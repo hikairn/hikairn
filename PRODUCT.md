@@ -1,278 +1,290 @@
-# Rando : ce que le produit doit être
+# Rando: what the product must be
 
-Ce document fait foi pour les fonctionnalités, leur état et les principes du projet. Il réunit le cahier des charges d'origine (`cahier-des-charges-appli-rando (1).md`), le plan (`plan-appli-rando.md`) et tout ce qui a été décidé depuis. En cas de contradiction, c'est lui qui l'emporte. On le met à jour dans le même commit que le code qu'il décrit.
+This document is the reference for the features, their state and the principles of the project. It brings together the first specification (`cahier-des-charges-appli-rando (1).md`), the plan (`plan-appli-rando.md`) and everything decided since. When they disagree, this document wins. It is updated in the same commit as the code it describes.
 
-**État** : **Fait**, **En partie**, **À faire**, **Plus tard** (pas avant que le reste marche), **Abandonné**.
+**State**: **Done**, **Partly**, **To do**, **Later** (not before the rest works), **Dropped**.
 
-## 1. L'idée
+## 1. The idea
 
-Une carte de randonnée mondiale qui répond à une question avant toutes les autres :
+A worldwide hiking map that answers one question before all others:
 
-> Est-ce que cette randonnée est faite pour moi, aujourd'hui ?
+> Is this hike right for me, today?
 
-Elle y répond avec la difficulté, l'exposition au vide et les conditions du jour. Elle est aussi si belle qu'on a envie de l'ouvrir pour le plaisir de regarder la montagne. Sur le téléphone, elle servira ensuite à suivre et à enregistrer la sortie.
+It answers with the difficulty, the exposure to a drop and the conditions of the day. It is also so beautiful that one opens it just to look at the mountains. On the phone, it will then follow and record the outing.
 
-**Ce qu'elle n'est pas** : un réseau social, un GPS de voiture ou de ville, l'habillage d'une appli existante.
+**What it is not**: a social network, a satnav for cars or cities, a skin over an existing app.
 
-## 2. Principes
+## 2. Principles
 
-Ces principes passent avant toute fonctionnalité. Une fonction qui les casse n'est pas ajoutée.
+These come before any feature. A feature that breaks them is not added.
 
-### 2.1 Tout est simple et unifié
+### 2.1 Everything is simple and unified
 
-- **Une seule logique pour la carte et le satellite.** Relief, lumière, ombres, ciel, sentiers, noms, gestes et réglages sont les mêmes. Seule change l'image posée sur le sol. Un défaut vu dans un mode se corrige dans la règle commune, jamais par un cas particulier.
-- **Une seule règle partout dans le monde.** Aucun pays, aucun massif n'est traité à part dans le code. Une source nationale peut apporter plus de détail, à condition de passer par le même chemin et d'avoir le même aspect que le reste.
-- **Une source par besoin**, derrière une seule porte.
-- **Un composant par rôle.** Le même élément a la même forme, la même place et le même comportement partout.
-- **Rien ne bouge sans raison.** Une barre d'options garde sa forme, la caméra ne saute pas, un lieu garde son aspect quand on tourne ou qu'on s'approche.
-- **Peu de choses à l'écran**, le détail à la demande.
+- **One logic for the map and the photos.** Relief, light, shadows, sky, trails, names, gestures and settings are the same. Only the picture laid on the ground changes. A flaw seen in one mode is fixed in the shared rule.
+- **One rule for the whole world.** The code does not treat a country, a massif or a zoom level apart.
+- **As few sources as possible, of the highest quality.** The ideal is one source per need. Never a chain of a hundred cases with fallbacks.
+- **A case per country is the very last resort**, once a single source has been searched for and ruled out. It then goes through the same path as the rest, looks the same, and is removed as soon as a single source can replace it.
+- **One component per role.** The same thing has the same shape, place and behaviour everywhere.
+- **Nothing moves without a reason.** An options bar keeps its shape, the camera does not jump, a place keeps its look when the view turns or comes closer.
+- **Little on the screen**, the detail on demand.
 
-### 2.2 Le code est excellent
+### 2.2 Never hide a problem
 
-- Simple, court, lisible sans commentaire. En anglais : noms, fichiers, commentaires, commits.
-- La règle générale plutôt que l'exception. Quand une exception semble nécessaire, la règle est sans doute mauvaise.
-- Des bibliothèques connues et maintenues plutôt que du code refait.
-- Le calcul (`engine`) ne connaît ni la carte ni l'écran.
-- Aucun code mort, aucune option que personne n'utilise.
-- Une correction est vérifiée par une mesure ou une image, pas par une impression.
+- **A fix removes the cause.** It never covers the symptom, in any situation. A patch that makes a flaw less visible is refused, even when it works on screen.
+- **A fix makes sense on paper first.** For movement, light, geometry or ratings, the rule is stated in one sentence and is mathematically right for every input, not only for the view where the flaw was seen. No tuned constant that only suits one place.
+- **A fix is measured.** The flaw is reproduced, measured, corrected, then measured again, with other places and other angles.
+- **When the ideal is not found, the search goes on.** The gap is written down in section 15 with what was tried, and looked at again later. A mediocre answer is never presented as the final one.
 
-### 2.3 Rapide
+### 2.3 The code is excellent
 
-- Tout se charge à la volée, sans compte ni téléchargement.
-- Le mouvement reste fluide : 60 images par seconde sur un ordinateur courant, sans à-coup en traversant une crête.
-- La vitesse vient de l'architecture, pas de rustines.
+- Clean, short, easy to maintain and to read without comments. Everything is in English: names, files, comments, commits, documents. Only the texts shown to users are translated.
+- The general rule rather than the exception. When an exception seems needed, the rule is probably wrong.
+- Well-known, maintained libraries rather than code written again.
+- The calculations (`engine`) know nothing of the map or the screen.
+- No dead code, no option that nobody uses.
 
-### 2.4 Gratuit, pour tout le monde
+### 2.4 Fast
 
-- Pas d'abonnement, pas de publicité, pas de pistage.
-- Aucune source avec un quota qui casserait la carte quand le nombre d'utilisateurs grandit.
-- Aucun service payant ni publication sans l'accord de Félix.
+- Everything loads on the fly, with no account and no download.
+- Movement stays smooth: 60 images per second on an ordinary computer, without a hitch when crossing a ridge.
+- Speed comes from the architecture, not from local tricks.
 
-### 2.5 Honnête sur la sécurité
+### 2.5 Free, for everyone
 
-- L'appli ne dit jamais qu'une rando est sûre.
-- Une donnée absente se voit. Elle s'affiche « inconnue », jamais « rien à signaler ».
-- Dans le doute, la note est la plus sévère.
-- Ce qui est estimé se distingue de ce qui est relevé.
+- No subscription, no advertising, no tracking.
+- No source with a quota that would break the map as the number of users grows.
+- No paid service and no publication without Félix's agreement.
 
-## 3. La beauté
+### 2.6 Honest about safety
 
-Le but est de s'approcher de ce que montre un moteur comme Unreal Engine, dans un navigateur : une montagne tellement belle qu'on a envie d'y aller. Le minimum acceptable est le niveau de Strava.
+- The app never says that a hike is safe.
+- Missing data shows. It reads "unknown", never "nothing to report".
+- When in doubt, the rating is the most severe one.
+- An estimate is told apart from a surveyed value.
 
-| N° | La carte doit… | État |
+## 3. Beauty
+
+The goal is to come close to what an engine like Unreal Engine shows, in a browser: mountains so beautiful that one wants to go there. Strava is the minimum acceptable level.
+
+| No. | The map must | State |
 |---|---|---|
-| BEAU-1 | Montrer le relief en 3D en permanence, sans bouton, du globe jusqu'au sentier | Fait |
-| BEAU-2 | Montrer une Terre ronde vue de loin | Fait |
-| BEAU-3 | Avoir un ciel et un horizon qui suivent l'heure | Fait |
-| BEAU-4 | Projeter les vraies ombres des montagnes à la date et à l'heure choisies | Fait |
-| BEAU-5 | Avoir une lumière qui donne du volume par défaut : soleil, ombre douce, creux plus sombres | À faire |
-| BEAU-6 | Donner au loin la profondeur de l'air, liée à la vraie distance et stable quand on bouge | À faire |
-| BEAU-7 | Garder un sol détaillé et naturel de près, même là où la photo est grossière | À faire |
-| BEAU-8 | Garder des couleurs de photo homogènes d'un pays à l'autre, sans couture | À faire |
-| BEAU-9 | Dessiner des sentiers qui semblent posés dans le terrain, pas collés dessus | En partie |
-| BEAU-10 | Rendre l'eau vivante : reflet du ciel, éclat du soleil | À faire |
-| BEAU-11 | Montrer les nuages du jour, sans cacher ce qu'on cherche | Plus tard |
-| BEAU-12 | Montrer les saisons | Abandonné, faute de source convenable |
+| LOOK-1 | Show the relief in 3D at all times, without a button, from the globe down to the trail | Done |
+| LOOK-2 | Show a round Earth from afar | Done |
+| LOOK-3 | Have a sky and a horizon that follow the time | Done |
+| LOOK-4 | Cast the real shadows of the mountains for a chosen date and time | Done |
+| LOOK-5 | Have a default light that gives volume: sun, soft shadows, darker hollows | To do |
+| LOOK-6 | Give the depth of real air, tied to true distance and stable when the view moves | To do |
+| LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | To do |
+| LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | To do |
+| LOOK-9 | Draw trails that belong to the ground instead of lying on it | Partly |
+| LOOK-10 | Make water alive: reflected sky, glint of the sun | To do |
+| LOOK-11 | Show the clouds of the day without hiding what one is looking for | Later |
+| LOOK-12 | Show the seasons | Dropped, no suitable source |
 
-Limites à respecter : rien d'excessif, sentiers toujours lisibles, effets identiques en carte et en satellite, et aucun effet qui change la lecture d'une donnée. Un détail inventé pour la beauté ne doit jamais passer pour une information : la note d'un sentier n'en dépend pas.
+Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
-L'ancienne brume a été retirée parce qu'elle dépendait de la vue : un même lieu devenait plus flou en s'approchant. BEAU-6 n'est acceptable que si ce défaut est impossible.
+The former haze was removed because it depended on the view: the same place got hazier as one came closer. LOOK-6 is only acceptable if its rule makes that impossible.
 
-## 4. Difficulté et exposition, le cœur du produit
+## 4. Difficulty and exposure, the heart of the product
 
-### 4.1 Cinq axes, jamais une moyenne
+### 4.1 Five axes, never an average
 
-| Axe | Question | Échelle |
+| Axis | Question | Scale |
 |---|---|---|
-| Technique | Faut-il mettre les mains, avoir le pied sûr ? | T1 à T6 (Club alpin suisse) |
-| Exposition | Que se passe-t-il si je tombe ? | E0 à E4 |
-| Effort | Est-ce que je vais tenir ? | Distance, dénivelé, durée |
-| Orientation | Est-ce que je vais trouver le chemin ? | Évidente, à suivre, à chercher |
-| Conditions du jour | Est-ce que ça change quelque chose aujourd'hui ? | Rien à signaler, attention, déconseillé, inconnues |
+| Technique | Do I need my hands, or a sure foot? | T1 to T6 (Swiss Alpine Club) |
+| Exposure | What happens if I fall? | E0 to E4 |
+| Effort | Can I keep going? | Distance, climb, duration |
+| Route finding | Will I find the way? | Obvious, needs attention, hard to find |
+| Conditions of the day | Does today change anything? | Nothing to report, caution, not advised, unknown |
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| DIF-1 | Donner une technique à chaque tronçon : celle d'OpenStreetMap, sinon une estimation plafonnée à T4 | Fait |
-| DIF-2 | Noter une rando d'après son passage le plus dur, avec sa longueur | Fait |
-| DIF-3 | Expliquer la note en phrases : où, combien de mètres, pourquoi | Fait |
-| DIF-4 | Montrer le passage le plus dur en un geste | Fait |
-| DIF-5 | Distinguer une cotation relevée d'une cotation estimée (pointillés, signe ≥) | Fait |
-| DIF-6 | Signaler une cotation que le relief contredit fortement | Fait |
-| DIF-7 | Filtrer sentiers et randos par technique et exposition maximales | Fait |
-| DIF-8 | Calculer un itinéraire qui respecte ces limites | Fait |
-| DIF-9 | Si rien ne passe, dire quelle limite il faudrait accepter et montrer le trajet | Fait |
-| DIF-10 | Offrir un profil personnel : allure, technique, exposition | En partie : les limites sont gardées, pas l'allure |
-| DIF-11 | Corriger une note après une sortie et recalibrer les estimations | À faire |
-| DIF-12 | Valider les notes sur 10 randos faites par Félix | À faire, prioritaire |
+| DIF-1 | Give a technique grade to every stretch: the one in OpenStreetMap, or else an estimate capped at T4 | Done |
+| DIF-2 | Rate a hike by its hardest passage, with its length | Done |
+| DIF-3 | Explain the rating in sentences: where, how many metres, why | Done |
+| DIF-4 | Show the hardest passage in one gesture | Done |
+| DIF-5 | Tell a surveyed grade from an estimated one (dashes, ≥ sign) | Done |
+| DIF-6 | Point out a grade that the relief strongly contradicts | Done |
+| DIF-7 | Filter trails and hikes by maximum technique and exposure | Done |
+| DIF-8 | Find a route that stays within these limits | Done |
+| DIF-9 | When nothing fits, say which limit would be needed and show the route | Done |
+| DIF-10 | Offer a personal profile: pace, technique, exposure | Partly: limits are kept, not the pace |
+| DIF-11 | Correct a rating after an outing and recalibrate the estimates | To do |
+| DIF-12 | Validate the ratings on 10 hikes done by Félix | To do, high priority |
 
-### 4.2 Exposition au vide
+### 4.2 Exposure to a drop
 
-L'exposition mesure les conséquences d'une chute, pas la difficulté à marcher.
+Exposure measures the consequences of a fall, not how hard the walking is.
 
-| Niveau | En clair | Hauteur de chute ou de glissade probable |
+| Level | In plain words | Likely height of the fall or slide |
 |---|---|---|
-| E0 | Pas de vide | Moins de 2 m |
-| E1 | Faible | 2 à 5 m |
-| E2 | Marquée, gênante en cas de vertige | 5 à 15 m |
-| E3 | Forte, chute grave | 15 à 50 m |
-| E4 | Très forte, chute sans doute mortelle | Plus de 50 m |
+| E0 | No drop | Under 2 m |
+| E1 | Low | 2 to 5 m |
+| E2 | Marked, unpleasant with a fear of heights | 5 to 15 m |
+| E3 | High, a fall is serious | 15 to 50 m |
+| E4 | Very high, a fall is probably fatal | Over 50 m |
 
-Ces seuils sont un point de départ à calibrer.
+These thresholds are a starting point to calibrate.
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| EXP-1 | Colorer chaque sentier et chaque itinéraire selon l'exposition | Fait |
-| EXP-2 | Indiquer le côté du vide | Fait |
-| EXP-3 | Donner la longueur cumulée et le plus long passage | Fait |
-| EXP-4 | Dire la précision du relief utilisé | Fait |
-| EXP-5 | Là où le relief est grossier, ne donner qu'un minimum prouvé (≥) et laisser le reste inconnu | Fait |
-| EXP-6 | Signaler câbles, échelles et passages équipés connus | Fait |
-| EXP-7 | Offrir un mode « vertige » qui évite E2 et plus | Fait par la limite d'exposition |
-| EXP-8 | Afficher l'exposition comme une couche, même hors sentier | À faire |
-| EXP-9 | Prévenir pendant la marche avant un passage exposé | À faire, téléphone |
+| EXP-1 | Colour every trail and route by exposure | Done |
+| EXP-2 | Say on which side the drop is | Done |
+| EXP-3 | Give the total length and the longest passage | Done |
+| EXP-4 | State the precision of the relief used | Done |
+| EXP-5 | On coarse relief, give only a proved minimum (≥) and leave the rest unknown | Done |
+| EXP-6 | Report known cables, ladders and equipped passages | Done |
+| EXP-7 | Offer a way to avoid E2 and above | Done, through the exposure limit |
+| EXP-8 | Show exposure as a layer, even away from trails | To do |
+| EXP-9 | Warn during the walk before an exposed passage | To do, phone |
 
-À toujours dire dans l'appli : le relief ne montre ni la largeur du sentier, ni une main courante, ni un surplomb. Les arbres cachent le vide sans réduire le danger.
+Always stated in the app: the relief shows neither the width of the trail, nor a handrail, nor an overhang. Trees hide the drop without making it less dangerous.
 
-## 5. Carte
+## 5. Map
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| CAR-1 | Marcher partout dans le monde, à la volée | Fait |
-| CAR-2 | Afficher sentiers, relief ombré, courbes de niveau, sommets, refuges et eau | Fait |
-| CAR-3 | Colorer les sentiers par technique, exposition ou pente, une seule couleur à la fois | Fait |
-| CAR-4 | Afficher une vue satellite nette partout, sans quota gênant | En partie, voir section 11 |
-| CAR-5 | Permettre de choisir l'heure et la date pour voir le soleil et les ombres | Fait |
-| CAR-6 | Chercher un lieu, un sommet, un refuge | Fait |
-| CAR-7 | Donner altitude, pente et note d'un point touché | Fait |
-| CAR-8 | Montrer les courtes routes qui relient deux sentiers, pour que les boucles soient visibles | Fait |
-| CAR-9 | « Marcher » : suivre l'itinéraire en 3D | À faire |
-| CAR-10 | Garder une caméra stable : ni saut en traversant une crête, ni changement d'altitude inattendu | Fait |
-| CAR-11 | Utiliser des icônes pour les réglages, avec une légende de taille fixe | Fait |
+| MAP-1 | Work everywhere in the world, on the fly | Done |
+| MAP-2 | Show trails, shaded relief, contour lines, summits, huts and water | Done |
+| MAP-3 | Colour trails by technique, exposure or slope, one at a time | Done |
+| MAP-4 | Offer a sharp photo view everywhere, without a quota that gets in the way | Partly, see section 11 |
+| MAP-5 | Let one choose the date and time to see the sun and the shadows | Done |
+| MAP-6 | Search for a place, a summit, a hut | Done |
+| MAP-7 | Give the altitude, slope and rating of a touched point | Done |
+| MAP-8 | Show the short roads that connect two trails, so that loops are visible | Done |
+| MAP-9 | "Walk" a route in 3D | To do |
+| MAP-10 | Keep a steady camera: when dragging, the ground follows the hand on one level plane, whatever the relief under the pointer | Done |
+| MAP-11 | Use icons for the settings, with a legend of fixed size | Done |
 
-## 6. Itinéraires et randos
+## 6. Routes and hikes
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| ITI-1 | Créer un trajet en touchant départ, étapes et arrivée | Fait |
-| ITI-2 | Proposer des boucles selon durée, dénivelé et limites | À faire |
-| ITI-3 | Afficher un profil d'altitude coloré, relié à la carte | Fait |
-| ITI-4 | Importer et exporter un GPX | Fait |
-| ITI-5 | Analyser un GPX importé comme un itinéraire de l'appli | Fait |
-| ITI-6 | Trouver les randos balisées d'une zone et les trier par difficulté, durée, distance | Fait |
-| ITI-7 | Comparer deux variantes | À faire |
-| ITI-8 | Partager un itinéraire par un simple lien | À faire |
-| ITI-9 | Emprunter les routes entre deux sentiers dans un itinéraire | À vérifier : elles sont affichées, leur usage dans le calcul reste à contrôler |
+| ROU-1 | Create a route by touching the start, stops and end | Done |
+| ROU-2 | Suggest loops by duration, climb and limits | To do |
+| ROU-3 | Show a coloured elevation profile tied to the map | Done |
+| ROU-4 | Import and export GPX | Done |
+| ROU-5 | Rate an imported GPX like a route made in the app | Done |
+| ROU-6 | Find the marked hikes of an area and sort them by difficulty, duration, distance | Done |
+| ROU-7 | Compare two variants | To do |
+| ROU-8 | Share a route with a plain link | To do |
+| ROU-9 | Let a route use the roads between two trails | To check: they are drawn, their use in routing has not been verified |
 
-## 7. Conditions du jour
+## 7. Conditions of the day
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| MET-1 | Donner la météo heure par heure au départ et au point haut | Fait |
-| MET-2 | Séparer nuages bas, moyens et hauts, et dire si le sommet risque d'être pris | Fait |
-| MET-3 | Afficher l'enneigement estimé et la limite du gel | Fait |
-| MET-4 | Afficher les alertes officielles, avec source et heure | En partie : liens seulement |
-| MET-5 | Afficher le bulletin d'avalanche du massif | En partie : liens seulement |
-| MET-6 | Séparer alerte officielle et avertissement calculé | Fait |
-| MET-7 | Dire que la cotation ne vaut plus avec de la neige | Fait |
-| MET-8 | Caler la météo sur l'heure de passage prévue | À faire |
-| MET-9 | Afficher nuages et neige sur la carte, avec un curseur de temps | À faire |
-| MET-10 | Notifier un bon créneau ou une alerte pour une rando enregistrée | Plus tard |
+| WEA-1 | Give the hourly weather at the start and at the highest point | Done |
+| WEA-2 | Separate low, middle and high cloud, and say if the summit may be in cloud | Done |
+| WEA-3 | Show the estimated snow depth and the freezing level | Done |
+| WEA-4 | Show official warnings with their source and time | Partly: links only |
+| WEA-5 | Show the avalanche bulletin of the massif | Partly: links only |
+| WEA-6 | Keep official warnings apart from computed ones | Done |
+| WEA-7 | Say that the grade no longer applies on snow | Done |
+| WEA-8 | Match the weather to the expected time at each place | To do |
+| WEA-9 | Show clouds and snow on the map with a time slider | To do |
+| WEA-10 | Notify of a good window or a warning for a saved hike | Later |
 
-## 8. Réseau mobile
+## 8. Mobile coverage
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| RES-1 | Afficher la réception estimée, par opérateur | À faire |
-| RES-2 | Utiliser les cartes officielles quand elles existent | À faire |
-| RES-3 | Ailleurs, estimer depuis les antennes et le relief | À faire |
-| RES-4 | Montrer sur le profil où le réseau disparaît | À faire |
-| RES-5 | Indiquer le niveau de confiance | À faire |
-| RES-6 | Mesurer la réception réelle, avec accord | Plus tard |
+| NET-1 | Show the estimated reception, per operator | To do |
+| NET-2 | Use official maps where they exist | To do |
+| NET-3 | Elsewhere, estimate from the known masts and the relief | To do |
+| NET-4 | Show on the profile where the signal is lost | To do |
+| NET-5 | State the level of confidence | To do |
+| NET-6 | Measure the real reception, with consent | Later |
 
-Avertissement permanent : une zone couverte ne garantit pas de pouvoir appeler les secours.
+Permanent warning: a covered area does not guarantee that the rescue services can be reached.
 
-## 9. Suivi et enregistrement (téléphone)
+## 9. Tracking and recording (phone)
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| SUI-1 | Enregistrer écran éteint et sans réseau | À faire |
-| SUI-2 | Ne rien perdre si l'appli se ferme ou si la batterie se vide | À faire |
-| SUI-3 | Mettre en pause, reprendre, terminer | À faire |
-| SUI-4 | Afficher en direct position, distance, montée, durée et reste à faire | À faire |
-| SUI-5 | Exporter la trace en GPX | À faire |
-| SUI-6 | Garder un historique avec statistiques et carte | À faire |
-| SUI-7 | Prévenir quand on s'écarte du tracé | À faire |
-| SUI-8 | Choisir entre précision et autonomie | À faire |
-| SUI-9 | Comparer prévu et réel | À faire |
-| SUI-10 | Accrocher des photos à l'endroit où elles ont été prises | Plus tard |
-| SUI-11 | Envoyer une sortie vers Strava | Plus tard |
+| REC-1 | Record with the screen off and without a network | To do |
+| REC-2 | Lose nothing if the app closes or the battery dies | To do |
+| REC-3 | Pause, resume, finish | To do |
+| REC-4 | Show position, distance, climb, time and what is left | To do |
+| REC-5 | Export the track as GPX | To do |
+| REC-6 | Keep a history with statistics and a map | To do |
+| REC-7 | Warn when leaving the route | To do |
+| REC-8 | Choose between precision and battery life | To do |
+| REC-9 | Compare the plan with what happened | To do |
+| REC-10 | Pin photos where they were taken | Later |
+| REC-11 | Send an outing to Strava | Later |
 
-Un site web ne peut pas enregistrer écran éteint : cette partie n'existe que dans l'appli. Le site affichera l'historique.
+A website cannot record with the screen off, so this part only exists in the app. The site will show the history.
 
-## 10. Hors ligne, compte et vie privée
+## 10. Offline, account and privacy
 
-| N° | L'appli doit… | État |
+| No. | The app must | State |
 |---|---|---|
-| HOR-1 | Marcher tout de suite, sans téléchargement ni compte | Fait |
-| HOR-2 | Garder ce qui a déjà été vu | En partie : cache du navigateur |
-| HOR-3 | Télécharger un itinéraire et ses alentours en un geste | À faire, dans l'appli plutôt que sur le site |
-| HOR-4 | Télécharger une région, avec sa taille affichée avant | À faire, dans l'appli |
-| HOR-5 | Inclure carte, relief, difficulté et exposition | À faire |
-| HOR-6 | Afficher l'âge de la dernière météo reçue | À faire |
-| HOR-7 | Gérer et supprimer les téléchargements | À faire |
-| HOR-8 | Donner hors ligne le numéro de secours du pays et la position exacte | À faire |
-| VIE-1 | S'utiliser sans compte | Fait |
-| VIE-2 | Garder les données sur l'appareil par défaut | Fait |
-| VIE-3 | Synchroniser téléphone et site, seulement si on l'active | À décider avec la question des comptes |
-| VIE-4 | Tout exporter et tout supprimer facilement | À faire, avec l'historique |
-| VIE-5 | Ne contenir ni publicité ni pistage | Fait |
+| OFF-1 | Work at once, without a download or an account | Done |
+| OFF-2 | Keep what has already been seen | Partly: browser cache |
+| OFF-3 | Download a route and its surroundings in one gesture | To do, in the app rather than on the site |
+| OFF-4 | Download a region, with its size shown first | To do, in the app |
+| OFF-5 | Include the map, relief, difficulty and exposure | To do |
+| OFF-6 | Show the age of the last forecast received | To do |
+| OFF-7 | Manage and delete downloads | To do |
+| OFF-8 | Give the local emergency number and the exact position offline | To do |
+| PRI-1 | Work without an account | Done |
+| PRI-2 | Keep data on the device by default | Done |
+| PRI-3 | Sync phone and site, only when turned on | To decide with the question of accounts |
+| PRI-4 | Export and delete everything easily | To do, with the history |
+| PRI-5 | Contain neither advertising nor tracking | Done |
 
 ## 11. Sources
 
-| Besoin | Source | Accès |
+| Need | Source | Access |
 |---|---|---|
-| Fond de carte | OpenStreetMap par OpenFreeMap | Sans clé |
-| Sentiers | OpenStreetMap par OpenStreetMap US | Sans clé, usage non commercial à faible volume : à remplacer par nos propres tuiles avant une vraie ouverture |
-| Relief | Mapterhorn | Sans clé, hébergement offert par Cloudflare |
-| Photos | VersaTiles | Sans clé, serveur de démonstration financé par des dons |
-| Randos balisées | Waymarked Trails | Sans clé, conditions à vérifier avant publication |
-| Recherche | Photon | Sans clé, usage raisonnable |
-| Météo | Open-Meteo | Sans clé, 10 000 appels par jour, non commercial |
+| Base map | OpenStreetMap through OpenFreeMap | No key |
+| Trails | OpenStreetMap through OpenStreetMap US | No key, low-volume non-commercial use: to replace with our own tiles before a real launch |
+| Relief | Mapterhorn | No key, hosting offered by Cloudflare |
+| Photos | VersaTiles | No key, demo server funded by donations |
+| Marked hikes | Waymarked Trails | No key, terms to check before publication |
+| Search | Photon | No key, reasonable use |
+| Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
-### La photo : ce qu'on veut
+What the photos must be: sharp everywhere, even in colour, and without a quota that blocks when there are many users. Ruled out: a shared key with a monthly quota (Mapbox, MapTiler, TomTom, Esri) and a personal account asked of each user.
 
-Nette partout, homogène, et sans quota qui bloque quand il y a beaucoup d'utilisateurs. Sont exclus : une clé partagée avec un quota mensuel (Mapbox, MapTiler, TomTom, Esri) et le compte personnel imposé à chaque utilisateur.
-
-La voie choisie est celle des **photos ouvertes** : les instituts nationaux publient leurs photos aériennes sous licence libre. Elles n'ont pas de quota parce qu'on a le droit de les copier et de les héberger. Là où aucun pays ne publie, la meilleure image libre du monde est à 10 m par pixel. BEAU-7 doit rendre ces zones belles malgré tout.
+The way forward is **open aerial photos**, which national agencies publish under free licences. They have no quota because anyone may copy and host them. Merging countries belongs in one set of tiles, not in the app.
 
 ## 12. Interface
 
-- Noir et blanc, neutre. La couleur est réservée aux données de la carte.
-- Composants shadcn/ui, icônes pour les réglages, français et anglais, thèmes clair et sombre.
-- Pas de point médian ni de tiret long, pas de petit texte au-dessus des titres, pas de dégradé décoratif, pas d'effet de verre, pas de cartes dans des cartes, pas d'emoji en guise d'icône, pas d'information ni de bouton en double.
-- Un bouton dit ce qu'il fait. Aucun jargon technique dans l'appli.
-- Un avertissement de sécurité est court, mais ne se supprime jamais.
+- Black and white, neutral. Colour is reserved for the data on the map.
+- shadcn/ui components, icons for the settings, French and English, light and dark themes.
+- No middle dot or long dash, no small text above titles, no decorative gradient, no glass effect, no cards in cards, no emoji as icons, no duplicate information or button.
+- A button says what it does. No technical jargon in the app.
+- A safety warning is short, but is never removed.
 
 ## 13. Architecture
 
-- `packages/engine` : difficulté, exposition, itinéraires. Aucun lien avec l'écran.
-- `packages/app` : toute l'interface, écrite une seule fois en React.
-- `apps/web` : Astro, qui publie l'interface sur le web.
-- `apps/mobile` : plus tard, une coque Expo mince qui ajoute le GPS écran éteint, l'enregistrement et le hors ligne.
+- `packages/engine`: difficulty, exposure, routes. No link with the screen.
+- `packages/app`: the whole interface, written once in React.
+- `apps/web`: Astro, which publishes the interface on the web.
+- `apps/mobile`: later, a thin Expo shell that adds GPS with the screen off, recording and offline use.
 
-## 14. Ordre de construction
+## 14. Order of work
 
-1. Photos sans quota et homogènes.
-2. Beauté : lumière, profondeur, sol détaillé, eau.
-3. Validation des notes sur 10 randos de Félix.
-4. Itinéraires : boucles, partage par lien, « Marcher ».
-5. Alertes officielles et bulletins d'avalanche.
-6. Mise en ligne, après contrôle des conditions de chaque source.
-7. Téléphone : enregistrement, historique, hors ligne.
-8. Réseau mobile, puis le reste.
+1. Photos: even colours, no quota.
+2. Beauty: light, depth, detailed ground, water.
+3. Validation of the ratings on 10 of Félix's hikes.
+4. Routes: loops, sharing by link, "Walk".
+5. Official warnings and avalanche bulletins.
+6. Publication, after checking the terms of every source.
+7. Phone: recording, history, offline.
+8. Mobile coverage, then the rest.
 
-## 15. À décider
+## 15. Open problems
 
-- Des comptes, ou tout sur l'appareil ?
-- Pour qui : proches seulement, ou public ? Cela change l'hébergement des sentiers et des photos.
-- Hiver : raquettes et ski de rando, ou marche seulement ?
+What is not good enough yet, and what is known about it. Each entry stays until the real answer is found.
+
+- **One sharp photo of the whole world, free and without a quota.** Not found. Mapterhorn Imagery (December 2026) is the closest: one set of tiles for the world, no key, hosting offered by Cloudflare, and a European grant to add every open photo of Europe. So far it is sharp in Switzerland only, and 10 m per pixel elsewhere. VersaTiles is sharp in many European countries, not in Spain, Slovenia, most of Italy, or outside Europe. Spain, Italy, the United States, Japan and New Zealand publish open photos that no worldwide set includes yet.
+- **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
+
+## 16. To decide
+
+- Accounts, or everything on the device?
+- For whom: friends only, or the public? This changes the hosting of trails and photos.
+- Winter: snowshoes and ski touring, or walking only?

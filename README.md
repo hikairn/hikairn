@@ -56,6 +56,7 @@ Addresses are in `packages/app/src/data/sources.ts`. Check the terms of each sou
 ## Rules for the code
 
 - One logic for the map and the photos, for every country and every zoom. Fix the rule, not the case.
+- A fix removes the cause and is right for every input. Never hide a symptom.
 - Simple, short code in English. Comments only give reasons the code cannot show.
 - Established libraries before custom code.
 - Measure or look at the result before calling a change done.
