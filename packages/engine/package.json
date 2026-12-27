@@ -1,0 +1,1 @@
+{"name":"@rando/engine","version":"0.0.0","private":true,"type":"module","exports":"./src/index.ts","dependencies":{"@tmcw/togeojson":"^7.1.4","cheap-ruler":"^4.1.1","flatqueue":"^3.1.0","kdbush":"^4.1.0","ngraph.graph":"^20.1.2","ngraph.path":"^1.6.1"}}

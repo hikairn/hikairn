@@ -1,0 +1,83 @@
+import { List, Trash2, Undo2 } from "lucide-react";
+import { type Locale, LocaleContext, useI18n } from "./i18n.ts";
+import { HikeMap } from "./map/HikeMap.tsx";
+import { MapOptions } from "./map/MapOptions.tsx";
+import { GpxImport } from "./panel/GpxImport.tsx";
+import { Hikes } from "./panel/Hikes.tsx";
+import { Limits } from "./panel/Limits.tsx";
+import { Result } from "./panel/Result.tsx";
+import { Search } from "./panel/Search.tsx";
+import { RATING_ZOOM, TRAIL_ZOOM, useStore } from "./store.ts";
+import { Button } from "./ui/button.tsx";
+
+function Toolbar() {
+  const { t } = useI18n();
+  const { listOpen, selection, toggleList } = useStore();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="floating" aria-pressed={listOpen && !selection} onClick={toggleList}><List />{t.hikes}</Button>
+      <Limits />
+      <GpxImport />
+    </div>
+  );
+}
+
+/** What the map is doing or waiting for. */
+function Status() {
+  const { t } = useI18n();
+  const { busy, notice, colour, zoom, exposureKnown, stops, undoStop, close } = useStore();
+  const tooFar = zoom >= TRAIL_ZOOM && zoom < RATING_ZOOM;
+  const tooCoarse = colour === "exposure" && zoom >= RATING_ZOOM && !exposureKnown;
+  const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar ? t.zoomIn : tooCoarse ? t.exposureUnknown : null;
+  return (
+    <div role="status" className="lg:self-end">
+      {message && (
+        <div className="floating flex min-h-10 w-fit flex-wrap items-center gap-2 px-4 py-1">
+          {message}
+          {stops.length > 0 && (
+            <div className="flex">
+              <Button variant="ghost" size="icon" title={t.undo} aria-label={t.undo} onClick={undoStop}><Undo2 /></Button>
+              <Button variant="ghost" size="icon" title={t.clear} aria-label={t.clear} onClick={close}><Trash2 /></Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The panel is a column on wide screens and a sheet at the bottom of phones. It only opens on demand. */
+function Panel() {
+  const { selection, listOpen } = useStore();
+  if (!selection && !listOpen) return null;
+  return (
+    <aside
+      key={selection ? "result" : "hikes"}
+      className="floating max-h-full overflow-y-auto [scrollbar-width:thin] max-lg:max-h-[50dvh] lg:w-(--panel) lg:shrink-0"
+    >
+      {selection ? <Result {...selection} /> : <Hikes />}
+    </aside>
+  );
+}
+
+/** The whole app: a map that fills the window, with everything else floating over it. The page around it provides the theme. */
+export default function App({ locale }: { locale: Locale }) {
+  return (
+    <LocaleContext value={locale}>
+      <div className="relative h-dvh overflow-hidden">
+        <HikeMap />
+        <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
+          <div className="mr-12 flex gap-2 max-lg:flex-col">
+            <Search />
+            <Toolbar />
+          </div>
+          <div className="flex min-h-0 flex-1 gap-2 max-lg:flex-col-reverse lg:items-start">
+            <Panel />
+            <Status />
+          </div>
+          <MapOptions />
+        </div>
+      </div>
+    </LocaleContext>
+  );
+}

@@ -1,0 +1,81 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source ".";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* The only place where the look is defined. The interface is black and white: colour belongs to the map. Pages and components use these names. */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #141414;
+  --muted: #f2f2f2;
+  --muted-foreground: #5f5f5f;
+  --border: #e2e2e2;
+  --primary: #141414;
+  --primary-foreground: #ffffff;
+  --destructive: #b3372a;
+  --radius: .625rem;
+  --panel: 24rem;
+  --shadow: 0 1px 2px rgb(0 0 0 / .12), 0 4px 16px rgb(0 0 0 / .12);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #1b1b1b;
+  --foreground: #f5f5f5;
+  --muted: #2c2c2c;
+  --muted-foreground: #ababab;
+  --border: #3a3a3a;
+  --primary: #f5f5f5;
+  --primary-foreground: #141414;
+  --destructive: #f0988c;
+}
+
+@theme static {
+  /* Caption, body, heading and title. No other size is used. */
+  --text-*: initial;
+  --text-xs: .8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: .9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.4;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.25;
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--background);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--background);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+/* Anything that floats over the map. */
+@utility floating { background: var(--background); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground text-sm font-sans antialiased; }
+  button:not(:disabled), [role="button"]:not(:disabled), select { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+}

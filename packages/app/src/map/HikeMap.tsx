@@ -1,0 +1,159 @@
+import type { LonLat } from "@rando/engine";
+import contour from "maplibre-contour";
+import {
+  addProtocol, AttributionControl, GeolocateControl, type GeoJSONSource, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
+} from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { RELIEF_TILES } from "../data/sources.ts";
+import { centreOf, sunAt } from "../data/sun.ts";
+import { useI18n } from "../i18n.ts";
+import { useStore } from "../store.ts";
+import { useTheme } from "../useTheme.ts";
+import { Heights } from "./Heights.ts";
+import "./map.css";
+import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
+import { PointPopup } from "./PointPopup.tsx";
+import { backdrop, createStyle, lightDirection, MAX_PITCH, skyOf, thicknessAt } from "./style.ts";
+import { SunLayer } from "./SunLayer.ts";
+import { TimeControl } from "./TimeControl.tsx";
+import { TrailLayer } from "./TrailLayer.ts";
+
+setWorkerUrl(workerUrl);
+
+const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
+contours.setupMaplibre({ addProtocol });
+const contourTiles = contours.contourProtocolUrl({
+  thresholds: { 11: [200, 1000], 12: [100, 500], 13: [50, 250], 14: [20, 100], 15: [10, 50] },
+});
+
+/** View on the first visit. The address then remembers the last one. */
+const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
+
+/** Sources that are not layers of the map. */
+const CREDITS = [
+  '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
+  '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
+];
+/** How long the credits stay open, in milliseconds. */
+const CREDITS_TIME = 5000;
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Space around a route so that it stays clear of the panels. */
+const clearance = () =>
+  (matchMedia("(width >= 64rem)").matches ? { top: 80, right: 80, bottom: 90, left: 440 } : { top: 120, right: 70, bottom: innerHeight * 0.6, left: 30 });
+
+/** MapLibre pulls the point that was grabbed. On a far ridge, a short drag then flies over whole valleys. Without that point, the ground follows the hand. */
+function dragEvenly(map: MapLibre) {
+  const handlers = map["_handlerManager"] as { _terrainGestureElevation: (...args: unknown[]) => number | undefined };
+  const grab = handlers._terrainGestureElevation.bind(handlers);
+  handlers._terrainGestureElevation = (...args) => ((args[4] as { zoom?: object }).zoom ? grab(...args) : undefined);
+}
+
+export function HikeMap() {
+  const { locale } = useI18n();
+  const theme = useTheme();
+  const container = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibre | null>(null);
+  const [{ trails, shadows }] = useState(() => {
+    const heights = new Heights();
+    const shadows = new SunLayer(heights);
+    return { trails: new TrailLayer(heights, shadows), shadows };
+  });
+  const timeButton = useMemo(() => document.createElement("div"), []);
+  const [touched, setTouched] = useState<LonLat | null>(null);
+  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, bounds } = useStore();
+  const satellite = basemap === "satellite";
+  const sun = useMemo(() => (moment !== null && bounds ? sunAt(moment, centreOf(bounds)) : null), [moment, bounds]);
+
+  const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0, sun });
+
+  useEffect(() => {
+    const instance = new MapLibre({
+      container: container.current!, style: withOverlay(style()), ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
+      attributionControl: false, canvasContextAttributes: { antialias: true },
+    });
+    dragEvenly(instance);
+    // A new style drops the layers it does not know, or puts its own above them.
+    instance.on("styledata", () => {
+      for (const [layer, next] of [[shadows, "border"], [trails, "stops"]] as const) {
+        const order = instance.getLayersOrder();
+        if (!order.includes(next)) return;
+        if (!order.includes(layer.id)) instance.addLayer(layer, next);
+        else if (order[order.indexOf(next) - 1] !== layer.id) instance.moveLayer(layer.id, next);
+      }
+    });
+    instance.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
+    const locate = new GeolocateControl({ trackUserLocation: true });
+    instance.addControl(locate, "top-right");
+    locate._container.prepend(timeButton);
+    instance.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }), "bottom-right");
+    instance.addControl(new ScaleControl({ maxWidth: 120 }), "bottom-right");
+    // The credits are read once, then fold behind their button.
+    const folding = setTimeout(() => container.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
+
+    const report = () => {
+      const [[west, south], [east, north]] = instance.getBounds().toArray();
+      useStore.getState().moveTo([west, south, east, north], instance.getZoom());
+    };
+    instance.once("style.load", () => {
+      setMap(instance);
+      report();
+      thinLines();
+    });
+    const thinLines = () => instance.setGlobalStateProperty("thickness", thicknessAt(instance.getPitch()));
+    instance.on("moveend", report);
+    instance.on("pitchend", thinLines);
+    instance.on("idle", () => useStore.setState({ exposureKnown: trails.exposureKnown() }));
+    instance.on("click", ({ lngLat }) => {
+      const point: LonLat = [lngLat.lng, lngLat.lat];
+      if (useStore.getState().stops.length) useStore.getState().addStop(point);
+      else setTouched(point);
+    });
+    return () => {
+      clearTimeout(folding);
+      instance.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
+  }, [map, theme, basemap, locale]);
+  useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
+
+  useEffect(() => {
+    if (!map) return;
+    const paint = () => void (map.getContainer().style.background = backdrop(theme, satellite, sun, map.getZoom()));
+    paint();
+    return map.on("zoom", paint).unsubscribe;
+  }, [map, theme, satellite, sun]);
+  useEffect(() => {
+    if (!map) return;
+    shadows.set(sun, satellite);
+    map.setSky(skyOf(theme, satellite, sun));
+    map.setGlobalStateProperty("light", lightDirection(sun));
+  }, [map, shadows, theme, satellite, sun]);
+
+  const show = (source: (typeof overlaySources)[number], data: GeoJSON.FeatureCollection) =>
+    void map?.getSource<GeoJSONSource>(source)?.setData(data);
+  const track = selection?.track ?? preview ?? undefined;
+  useEffect(() => show("track", trackFeatures(track, colour)), [map, track, colour]);
+  useEffect(() => trails.setTrack(track), [trails, track]);
+  useEffect(() => show("stops", stopFeatures(stops)), [map, stops]);
+  useEffect(() => show("cursor", cursorFeature(track, cursor)), [map, track, cursor]);
+
+  useEffect(() => {
+    if (focus) map?.fitBounds(focus, { padding: clearance(), maxZoom: 16, pitch: map.getPitch(), animate: !reducedMotion() });
+  }, [map, focus]);
+
+  return (
+    <>
+      <div className="absolute! inset-0 isolate" ref={container} />
+      {createPortal(<TimeControl />, timeButton)}
+      {map && touched && <PointPopup key={touched.join()} map={map} point={touched} onClose={() => setTouched(null)} />}
+    </>
+  );
+}

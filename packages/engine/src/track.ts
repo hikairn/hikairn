@@ -1,0 +1,76 @@
+export type LonLat = [lon: number, lat: number];
+export type Point = [lon: number, lat: number, elevation: number];
+
+export const UNKNOWN = "?";
+
+/**
+ * A line with one character per segment in every column, so tracks stay small
+ * as JSON and can be cut, joined and reversed like strings.
+ */
+export interface Track {
+  points: Point[];
+  /** SAC scale, 1 to 6. */
+  grade: string;
+  /** Origin of the grade: `o` OpenStreetMap, `d` OpenStreetMap but doubtful, `r` road or wide track, `e` estimated. */
+  source: string;
+  /** Worst plausible exposure on each side of the direction of travel, 0 to 4. */
+  left: string;
+  right: string;
+  /** Exposure of the line exactly as mapped, both sides combined. */
+  mapped: string;
+  /** `1` where the relief is coarse: it proves the exposure given, but may miss more. */
+  coarse: string;
+  /** Trail visibility: 1 obvious, 2 needs attention, 3 hard to find. */
+  visibility: string;
+  /** `1` where cables or ladders are mapped. */
+  equipped: string;
+}
+
+/** A mapped way, or the part of it that a map tile holds. */
+export interface Trail extends Track {
+  id: string;
+  name?: string;
+  kind: "path" | "track" | "road" | "ferrata";
+}
+
+export type Bounds = [west: number, south: number, east: number, north: number];
+
+export function boundsOf(points: readonly (readonly number[])[]): Bounds {
+  const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [lon, lat] of points) {
+    bounds[0] = Math.min(bounds[0], lon);
+    bounds[1] = Math.min(bounds[1], lat);
+    bounds[2] = Math.max(bounds[2], lon);
+    bounds[3] = Math.max(bounds[3], lat);
+  }
+  return bounds;
+}
+
+const columns = ["grade", "source", "left", "right", "mapped", "coarse", "visibility", "equipped"] as const;
+
+const mapColumns = (value: (column: (typeof columns)[number]) => string) =>
+  Object.fromEntries(columns.map((column) => [column, value(column)])) as unknown as Omit<Track, "points">;
+
+/** Cuts the track between two point indices. Swapped indices reverse it. */
+export function slice(track: Track, from: number, to: number): Track {
+  if (from <= to) {
+    return { points: track.points.slice(from, to + 1), ...mapColumns((column) => track[column].slice(from, to)) };
+  }
+  const forward = slice(track, to, from);
+  const reversed = mapColumns((column) => [...forward[column]].reverse().join(""));
+  return { ...reversed, points: forward.points.reverse(), left: reversed.right, right: reversed.left };
+}
+
+/** Joins tracks that each start where the previous one ends. */
+export function join(tracks: Track[]): Track {
+  return {
+    points: tracks.flatMap(({ points }, i) => (i ? points.slice(1) : points)),
+    ...mapColumns((column) => tracks.map((track) => track[column]).join("")),
+  };
+}
+
+/** Exposure of a segment on its worse side, or `null` when the relief is too coarse to tell. */
+export function exposureAt(track: Track, segment: number): number | null {
+  const known = [track.left[segment], track.right[segment]].filter((level) => level !== UNKNOWN);
+  return known.length ? Math.max(...known.map(Number)) : null;
+}

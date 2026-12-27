@@ -1,0 +1,61 @@
+---
+import { Font } from "astro:assets";
+import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from "astro:i18n";
+import App from "@rando/app";
+import { type Locale, strings } from "@rando/app/i18n";
+import { buttonVariants } from "@rando/app/ui/button";
+import { Moon, Sun } from "lucide-react";
+import "../styles/global.css";
+
+const locale = Astro.currentLocale as Locale;
+const { site, description, switchTheme } = strings[locale];
+const other = locale === "fr" ? "en" : "fr";
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
+    <link rel="alternate" hreflang="en" href={getAbsoluteLocaleUrl("en")} />
+    <link rel="alternate" hreflang="fr" href={getAbsoluteLocaleUrl("fr")} />
+    <link rel="icon" href="data:," />
+    <Font cssVariable="--font-body" preload />
+    <script is:inline>
+      document.documentElement.dataset.theme =
+        localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const preferred = localStorage.getItem("language") ?? navigator.language.slice(0, 2);
+      if (document.documentElement.lang === "en" && preferred === "fr") {
+        location.replace("/fr" + location.pathname + location.search + location.hash);
+      }
+    </script>
+  </head>
+  <body>
+    <h1 class="sr-only">{site}</h1>
+    <main><App client:only="react" locale={locale} /></main>
+    <div class="floating fixed top-3 right-3 z-2 grid">
+      <a
+        class:list={[buttonVariants({ variant: "ghost", size: "icon" }), "language"]}
+        href={getRelativeLocaleUrl(other)} hreflang={other} lang={other} aria-label={strings[other].language} title={strings[other].language}
+      >{other.toUpperCase()}</a>
+      <button id="theme" class={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={switchTheme} title={switchTheme}>
+        <Moon className="to-dark" /><Sun className="to-light" />
+      </button>
+    </div>
+    <script>
+      const root = document.documentElement;
+      document.getElementById("theme")!.addEventListener("click", () => {
+        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+        localStorage.setItem("theme", root.dataset.theme);
+      });
+      const language = document.querySelector<HTMLAnchorElement>(".language")!;
+      language.addEventListener("click", () => {
+        localStorage.setItem("language", language.hreflang);
+        language.hash = location.hash;
+      });
+    </script>
+  </body>
+</html>
