@@ -1,0 +1,61 @@
+# Rando
+
+A worldwide hiking map that answers one question first: is this hike right for me, today?
+
+Every trail is rated for technique and for exposure to a drop. A route adds effort, route finding and the conditions of the day. The relief is always in 3D, on the drawn map and on the photos alike.
+
+[PRODUCT.md](PRODUCT.md) describes what the product must be, with the state of every feature. Read it before adding anything.
+
+## Run it
+
+Node 24 or later.
+
+```sh
+npm install
+npm run dev      # http://localhost:4321, French under /fr/
+npm test         # rating engine
+npm run check    # types
+npm run build    # static site in apps/web/dist
+```
+
+There is no key, no account and no server to set up.
+
+## Layout
+
+| Folder | Content |
+|---|---|
+| `packages/engine` | Technique, exposure, summaries, routing, GPX. Knows nothing of the map or the screen. |
+| `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
+| `apps/web` | Astro site that publishes the interface. |
+
+A phone app will reuse `packages/app` in a thin Expo shell.
+
+## How a trail gets its rating
+
+1. `data/trails.ts` reads the trails of a tile, in a worker, and joins those separated by a short road.
+2. `data/relief.ts` gives the heights along and beside each trail.
+3. `engine` keeps the mapped technique grade, or estimates one up to T4, then follows the slope on both sides to find how far a fall would go.
+4. `map/TrailLayer.ts` paints the result on the ground.
+
+An estimate is always shown as one, and a missing value is shown as unknown.
+
+## Sources
+
+| Need | Source |
+|---|---|
+| Base map | [OpenFreeMap](https://openfreemap.org) |
+| Trails | [OpenStreetMap US](https://openstreetmap.us) |
+| Relief | [Mapterhorn](https://mapterhorn.com) |
+| Photos | [VersaTiles](https://versatiles.org) |
+| Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
+| Search | [Photon](https://photon.komoot.io) |
+| Weather | [Open-Meteo](https://open-meteo.com) |
+
+Addresses are in `packages/app/src/data/sources.ts`. Check the terms of each source before publishing the site.
+
+## Rules for the code
+
+- One logic for the map and the photos, for every country and every zoom. Fix the rule, not the case.
+- Simple, short code in English. Comments only give reasons the code cannot show.
+- Established libraries before custom code.
+- Measure or look at the result before calling a change done.
