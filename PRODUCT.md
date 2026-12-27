@@ -146,7 +146,7 @@ Ces seuils sont un point de départ à calibrer.
 | CAR-7 | Donner altitude, pente et note d'un point touché | Fait |
 | CAR-8 | Montrer les courtes routes qui relient deux sentiers, pour que les boucles soient visibles | Fait |
 | CAR-9 | « Marcher » : suivre l'itinéraire en 3D | À faire |
-| CAR-10 | Garder une caméra stable : ni saut en traversant une crête, ni changement d'altitude inattendu | En partie, vues rasantes à finir |
+| CAR-10 | Garder une caméra stable : ni saut en traversant une crête, ni changement d'altitude inattendu | Fait |
 | CAR-11 | Utiliser des icônes pour les réglages, avec une légende de taille fixe | Fait |
 
 ## 6. Itinéraires et randos
@@ -262,15 +262,14 @@ La voie choisie est celle des **photos ouvertes** : les instituts nationaux publ
 
 ## 14. Ordre de construction
 
-1. Caméra stable dans toutes les vues.
-2. Photos sans quota et homogènes.
-3. Beauté : lumière, profondeur, sol détaillé, eau.
-4. Validation des notes sur 10 randos de Félix.
-5. Itinéraires : boucles, partage par lien, « Marcher ».
-6. Alertes officielles et bulletins d'avalanche.
-7. Mise en ligne, après contrôle des conditions de chaque source.
-8. Téléphone : enregistrement, historique, hors ligne.
-9. Réseau mobile, puis le reste.
+1. Photos sans quota et homogènes.
+2. Beauté : lumière, profondeur, sol détaillé, eau.
+3. Validation des notes sur 10 randos de Félix.
+4. Itinéraires : boucles, partage par lien, « Marcher ».
+5. Alertes officielles et bulletins d'avalanche.
+6. Mise en ligne, après contrôle des conditions de chaque source.
+7. Téléphone : enregistrement, historique, hors ligne.
+8. Réseau mobile, puis le reste.
 
 ## 15. À décider
 

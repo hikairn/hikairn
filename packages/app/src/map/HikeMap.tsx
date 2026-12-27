@@ -46,11 +46,26 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 const clearance = () =>
   (matchMedia("(width >= 64rem)").matches ? { top: 80, right: 80, bottom: 90, left: 440 } : { top: 120, right: 70, bottom: innerHeight * 0.6, left: 30 });
 
-/** MapLibre pulls the point that was grabbed. On a far ridge, a short drag then flies over whole valleys. Without that point, the ground follows the hand. */
+interface Gestures {
+  _terrainGesture: { inFlight: boolean };
+  _terrainGestureElevation: (...args: unknown[]) => number | undefined;
+}
+
+/**
+ * MapLibre pulls the point that was grabbed. On a far ridge, a short drag then flies over whole valleys, from its first frame.
+ * Without that point, and once the height of the view is held, the ground follows the hand.
+ */
 function dragEvenly(map: MapLibre) {
-  const handlers = map["_handlerManager"] as { _terrainGestureElevation: (...args: unknown[]) => number | undefined };
-  const grab = handlers._terrainGestureElevation.bind(handlers);
-  handlers._terrainGestureElevation = (...args) => ((args[4] as { zoom?: object }).zoom ? grab(...args) : undefined);
+  const gestures = map["_handlerManager"] as unknown as Gestures;
+  const grab = gestures._terrainGestureElevation.bind(gestures);
+  gestures._terrainGestureElevation = (...args) => {
+    const { drag, zoom } = args[4] as { drag?: object; zoom?: object };
+    if (zoom || !drag) return grab(...args);
+    if (!gestures._terrainGesture.inFlight) {
+      gestures._terrainGesture.inFlight = true;
+      map["_camera"].holdElevation("gesture");
+    }
+  };
 }
 
 export function HikeMap() {
