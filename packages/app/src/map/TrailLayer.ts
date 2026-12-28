@@ -19,6 +19,8 @@ const KEPT = 250;
 /** Waiting time before a failed tile is asked again, in milliseconds. */
 const RETRY = 5000;
 const FLOATS = 4;
+/** Trails are moved this much towards the eye, so that the relief right under them does not hide them. */
+const PULL = 0.02;
 
 type Colour = [number, number, number];
 const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Colour;
@@ -126,7 +128,7 @@ export class TrailLayer implements CustomLayerInterface {
       ...this.ground.uniforms(origin), ...uniforms,
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_eyeReach: reachOf(this.map, fov), u_centreHeight: this.map.getCenterElevation(),
-      u_depthScale: (-2 * farZ * nearZ) / (farZ - nearZ),
+      u_pull: ((-2 * farZ * nearZ) / (farZ - nearZ)) * (1 / (1 - PULL) - 1),
       u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),

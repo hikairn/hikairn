@@ -16,7 +16,7 @@ in float a_levels;
 uniform vec3 u_tile;
 uniform vec2 u_viewport;
 uniform float u_width;
-uniform float u_depthScale;
+uniform float u_pull;
 uniform int u_shift;
 uniform vec2 u_limits;
 uniform bool u_edge;
@@ -26,9 +26,6 @@ uniform float u_centreHeight;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
 uniform vec3 u_ramp[7];
-
-/** Height of trees that may stand in front of a trail, in metres. */
-const float TREES = 30.0;
 
 out vec2 v_place;
 out float v_distance;
@@ -98,9 +95,7 @@ void main() {
   float beyond = shared ? 0.0 : reached;
   vec2 offset = normal * side * reached + along * (atEnd ? beyond : -beyond);
   position.xy += offset * 2.0 / u_viewport * position.w;
-  // Moved towards the eye, so that neither the relief right under them nor the trees around hide them.
-  float pulled = clamp(TREES * u_eyeReach / (u_reach * u_metres) / position.w, 0.02, 0.4);
-  position.z += u_depthScale * pulled / (1.0 - pulled);
+  position.z += u_pull;
   gl_Position = position;
 
   float share = atEnd ? stop : start;

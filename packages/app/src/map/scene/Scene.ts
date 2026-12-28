@@ -6,6 +6,7 @@ import { fadeShader, fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { lightShader } from "./light.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
+import { sharpenShader } from "./sharpen.ts";
 import { square } from "./square.ts";
 import { Trees } from "./Trees.ts";
 import { type View, viewOf, viewShader } from "./view.ts";
@@ -72,12 +73,15 @@ void main() {
 
 const screenShader = `#version 300 es
 precision highp float;
+precision highp int;
 uniform sampler2D u_lit;
 out vec4 colour;
+${sharpenShader}
+
 void main() {
   // A little noise hides the steps between close shades of the sky.
   float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-  colour = vec4(texelFetch(u_lit, ivec2(gl_FragCoord.xy), 0).rgb + noise / 255.0, 1.0);
+  colour = vec4(sharpAt(u_lit, ivec2(gl_FragCoord.xy)) + noise / 255.0, 1.0);
 }`;
 
 export class Scene implements CustomLayerInterface {
@@ -152,16 +156,17 @@ export class Scene implements CustomLayerInterface {
     }
     const [{ drawn, lit }, past] = this.frames;
     const view = viewOf(this.map, input);
-    const copy = () => {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    const copy = (source: WebGLFramebuffer | null, target: WebGLFramebuffer, buffers: number) => {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, buffers, gl.NEAREST);
     };
-    copy();
+    copy(null, drawn.framebuffer, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (this.trees.visible(view)) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      this.trees.draw(view, drawn.colours);
-      copy();
+      // They stay out of the depth of the map, as only the ground may hide a trail.
+      copy(drawn.framebuffer, lit.framebuffer, gl.COLOR_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
+      this.trees.draw(view, lit.colours);
     }
     const now = performance.now();
 

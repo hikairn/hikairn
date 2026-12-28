@@ -25,7 +25,7 @@ Photos need a key of [ArcGIS Location Platform](https://location.arcgis.com), li
 | Folder | Content |
 |---|---|
 | `packages/engine` | Technique, exposure, summaries, routing, GPX. Knows nothing of the map or the screen. |
-| `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
+| `packages/app` | The whole interface, in React. `map` draws, `map/scene` lights it, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
 
 A phone app will reuse `packages/app` in a thin Expo shell.
@@ -38,6 +38,20 @@ A phone app will reuse `packages/app` in a thin Expo shell.
 4. `map/TrailLayer.ts` paints the result on the ground.
 
 An estimate is always shown as one, and a missing value is shown as unknown.
+
+## How a picture is made
+
+MapLibre draws the ground, as photos or as a map. `map/scene/Scene.ts` then lights the result for each pixel of the screen, with the same rules for both:
+
+| File | Role |
+|---|---|
+| `Ground.ts`, `groundShaders.ts` | Relief around the camera, with its shadows and its view of the sky, worked out once per place |
+| `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
+| `light.ts`, `air.ts` | Light of the sun and of the sky, and the air in between |
+| `water.ts`, `clouds.ts`, `Trees.ts` | Lakes and seas, thin clouds, woods close to the eye |
+| `fade.ts`, `pictures.ts` | Changes that come in little by little, and the pictures kept for that |
+
+Trails come last, on the same relief and in the same light.
 
 ## Sources
 
