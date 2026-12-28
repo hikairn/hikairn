@@ -2,7 +2,7 @@ import { distancesOf, type Limits, type Track, toTile } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
-import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
+import { type ColourMode, levelAt, ramp, toRgb, unknownColour } from "../colours.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
@@ -22,8 +22,6 @@ const FLOATS = 4;
 /** Trails are moved this much towards the eye, so that the relief right under them does not hide them. */
 const PULL = 0.02;
 
-type Colour = [number, number, number];
-const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Colour;
 const COLOURS = [unknownColour, ...ramp].flatMap(toRgb);
 
 /** Where the levels of each mode are in the packed number. */

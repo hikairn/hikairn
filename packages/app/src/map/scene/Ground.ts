@@ -2,9 +2,11 @@ import { fromTile, TILE_SIZE } from "@rando/engine";
 import { wrap } from "comlink";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
+import { toRgb } from "../../colours.ts";
 import { COVER_SIZE } from "../../data/cover.ts";
 import type { GroundApi } from "../../data/ground.ts";
 import { exposureAt, MORNING, type Sun, sunAt, sunOutside } from "../../data/sun.ts";
+import { palettes } from "../style.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { LEVELS, shadowShader, SIZE, skyShader, SPAN } from "./groundShaders.ts";
 import { createLightTable } from "./light.ts";
@@ -28,13 +30,13 @@ interface Look {
   gain: number;
   /** Light of the air and of the sky, as the dark map shows a night. */
   air: number;
-  /** Woods are darker than this, and what is lighter among them has no tree. */
-  wood: number;
+  /** Usual colour of woods. */
+  wood: string;
 }
 export const LOOKS = {
-  light: { relief: 0.85, gain: 1, air: 1, wood: 0.9 },
-  dark: { relief: 0.85, gain: 1.3, air: 0.04, wood: 0.9 },
-  photos: { relief: 0.5, gain: 1.3, air: 1, wood: 0.36 },
+  light: { relief: 0.85, gain: 1, air: 1, wood: palettes.light.wood },
+  dark: { relief: 0.85, gain: 1.3, air: 0.04, wood: palettes.dark.wood },
+  photos: { relief: 0.5, gain: 1.3, air: 1, wood: "#2b3524" },
 } satisfies Record<string, Look>;
 
 interface Piece {
@@ -272,7 +274,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       u_lightTable: this.table, u_sunOutside: sunOutside,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airLight: this.look.air, u_woodBrightness: this.look.wood,
+      u_exposure: exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airLight: this.look.air, u_wood: toRgb(this.look.wood),
     };
   }
 }

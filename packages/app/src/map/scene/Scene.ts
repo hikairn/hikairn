@@ -156,17 +156,17 @@ export class Scene implements CustomLayerInterface {
     }
     const [{ drawn, lit }, past] = this.frames;
     const view = viewOf(this.map, input);
-    const copy = (source: WebGLFramebuffer | null, target: WebGLFramebuffer, buffers: number) => {
+    const copy = (source: WebGLFramebuffer | null, target: WebGLFramebuffer) => {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target);
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, buffers, gl.NEAREST);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     };
-    copy(null, drawn.framebuffer, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    copy(null, drawn.framebuffer);
     if (this.trees.visible(view)) {
       // They stay out of the depth of the map, as only the ground may hide a trail.
-      copy(drawn.framebuffer, lit.framebuffer, gl.COLOR_BUFFER_BIT);
+      copy(drawn.framebuffer, lit.framebuffer);
       gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
-      this.trees.draw(view, lit.colours);
+      this.trees.draw(view, lit, this.depthRange);
     }
     const now = performance.now();
 

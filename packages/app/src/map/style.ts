@@ -7,16 +7,16 @@ import { PHOTOS, PHOTOS_ZOOM } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
-const palettes = {
+export const palettes = {
   light: {
     ground: "#f3f1ea", wood: "#bfd0ae", grass: "#dfe7cd", rock: "#e3e0da", ice: "#f1f7fb", water: "#8dbdd6", town: "#e4ded4",
     building: "#d3cbbf", road: "#ffffff", roadEdge: "#b9b2a5", path: "#6f675a", contour: "#a5835a", ink: "#2c333c",
-    halo: "#fbfaf5", waterInk: "#2f6d8c", shadow: "#454b5a", light: "#fffdf5",
+    halo: "#fbfaf5", waterInk: "#2f6d8c",
   },
   dark: {
     ground: "#232422", wood: "#26302a", grass: "#292e28", rock: "#2e2e2c", ice: "#454b4d", water: "#2f4a55", town: "#31312f",
     building: "#464643", road: "#5d5d59", roadEdge: "#1a1b19", path: "#9b9b95", contour: "#857559", ink: "#ecece8",
-    halo: "#1a1b19", waterInk: "#9cc3cf", shadow: "#080908", light: "#6d6e69",
+    halo: "#1a1b19", waterInk: "#9cc3cf",
   },
 };
 

@@ -2,6 +2,7 @@ import * as twgl from "twgl.js";
 import type { Ground } from "./Ground.ts";
 import { groundShader } from "./groundShaders.ts";
 import { coverShader } from "./light.ts";
+import type { Picture } from "./pictures.ts";
 import { projectShader, type View } from "./view.ts";
 
 /** Trees stand on two grids fixed to the world: every tree close to the eye, then larger ones for a few. */
@@ -18,6 +19,8 @@ precision highp int;
 /** Turn around the trunk, height from 0 to 1. */
 in vec2 a_point;
 uniform sampler2D u_colours;
+uniform highp sampler2D u_depths;
+uniform float u_depthRange;
 uniform ivec2 u_first;
 uniform vec2 u_start;
 uniform float u_cell;
@@ -27,7 +30,8 @@ uniform float u_size;
 uniform vec4 u_range;
 uniform vec3 u_eye;
 uniform vec3 u_sunSide;
-uniform float u_woodBrightness;
+/** Usual colour of woods. */
+uniform vec3 u_wood;
 out vec3 v_colour;
 
 /** Brightness of the palest trees. */
@@ -35,6 +39,8 @@ const float LEAVES = 0.68;
 ${groundShader}
 ${coverShader}
 ${projectShader}
+
+float brightnessOf(vec3 colour) { return dot(colour, vec3(0.3, 0.59, 0.11)); }
 
 vec4 random(ivec2 cell) {
   uvec2 seed = uvec2(cell) * uvec2(1597334677u, 3812015801u);
@@ -62,9 +68,13 @@ void main() {
   around = clamp(abs(around), vec2(0.0005), vec2(0.01));
   vec3 own = 0.25 * (textureLod(u_colours, screen + around, 0.0).rgb + textureLod(u_colours, screen - around, 0.0).rgb
     + textureLod(u_colours, screen + around * vec2(1.0, -1.0), 0.0).rgb + textureLod(u_colours, screen - around * vec2(1.0, -1.0), 0.0).rgb);
+  // When a ridge hides the foot of a tree, what the screen shows there is not its ground.
+  float shown = textureLod(u_depths, screen, 0.0).r / u_depthRange;
+  float hidden = smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w));
+  own = mix(own, u_wood, hidden);
   // Clearings, tracks and rocks inside a wood have no tree.
-  float brightness = dot(own, vec3(0.3, 0.59, 0.11));
-  if (own.g < own.r * 0.97 || brightness > u_woodBrightness) return;
+  float brightness = brightnessOf(own);
+  if (own.g < own.r * 0.97 || brightness > min(2.0 * brightnessOf(u_wood), 0.9)) return;
 
   // Conifers higher up, round trees below, and both in between. The limit comes down away from the tropics.
   float conifers = clamp((height - 2100.0 + 28.0 * abs(degrees(atan(sinh(stretchedLatitude(place)))))) / 700.0 + chance.z, 0.0, 1.0);
@@ -126,7 +136,8 @@ export class Trees {
   /** Whether the eye is close enough to the ground to see any. */
   visible = ({ uniforms: { u_reach, u_metres, u_round } }: View) => u_round === 0 && u_reach * u_metres < FAR;
 
-  draw({ origin, uniforms }: View, colours: WebGLTexture) {
+  /** Draws over a picture, from a copy of its colours and depths. */
+  draw({ origin, uniforms }: View, { colours, depths }: Picture, depthRange: number) {
     const { gl } = this;
     const [x, y, z] = uniforms.u_eyeFlat;
     const eye = [x, y, z * uniforms.u_metres];
@@ -147,7 +158,7 @@ export class Trees {
       const near = wide * uniforms.u_metres;
       const last = (GRIDS[0].across / GRIDS[0].cells / 2) * uniforms.u_metres;
       twgl.setUniforms(this.program, {
-        ...ground, ...uniforms, u_colours: colours, u_eye: eye,
+        ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_eye: eye,
         u_first: first, u_start: first.map((place, axis) => place * cell - origin[axis]), u_cell: cell, u_across: across, u_size: size,
         u_range: i ? [last * 0.75, last, FAR * 0.7, FAR] : [-1, 0, near * 0.85, near * 1.15],
       });
