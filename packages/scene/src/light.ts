@@ -38,9 +38,9 @@ vec2 coverAt(vec2 place, float level) {
   return mix(coverIn(place, first), coverIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
 }
 
-/** The ground at a place. */
+/** The ground at a place. What covers it changes at once, where slopes change little by little, so it is read one level finer. */
 Ground groundAt(vec2 place, float level) {
-  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, int(clamp(level, 0.0, float(LEVELS - 1)))), coverAt(place, level), 0.0), place, level);
+  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, int(clamp(level, 0.0, float(LEVELS - 1)))), coverAt(place, level - 1.0), 0.0), place, level);
 }
 
 /**

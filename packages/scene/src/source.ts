@@ -2,17 +2,20 @@
 export interface GroundSource {
   /** Heights in metres of a tile of `TILE_SIZE` pixels, row by row, or `null` where the relief is not that fine. */
   heights(zoom: number, x: number, y: number): Promise<Float32Array | null>;
-  /** Colours of the ground of a tile, `COVER_SIZE` pixels wide and opaque, up to `SOIL_ZOOM`: those that it has in full light, without its trees. */
-  soil(zoom: number, x: number, y: number): Promise<Uint8Array>;
-  /** What is over the ground of a tile, as large: water in red, trees in green with `HEIGHT_STEPS` for each metre, and 255 in the last. */
+  /**
+   * The ground of a tile of `TILE_SIZE` pixels, up to `SOIL_FINEST`, on four bits each: its colour in full light, without trees nor snow,
+   * then 7 where there is no snow and 15 where there is.
+   */
+  soil(zoom: number, x: number, y: number): Promise<Uint16Array>;
+  /** What is over it, up to `COVER_FINEST`, on two bytes: water from 128 for none to 255, and height of the trees with `HEIGHT_STEPS` for each metre. */
   cover(zoom: number, x: number, y: number): Promise<Uint8Array>;
   /** Buildings of a tile of zoom `BUILDINGS_ZOOM`, or `null` where there are none. */
   buildings(x: number, y: number): Promise<BuildingShapes | null>;
 }
 
-/** Side of the pictures of what covers the ground, in pixels, and the finest zoom of its colours. */
-export const COVER_SIZE = 256;
-export const SOIL_ZOOM = 13;
+/** Finest zooms of the ground, whose pixels are 10 m wide, and of what is over it, whose pixels are as large as a tree. */
+export const SOIL_FINEST = 12;
+export const COVER_FINEST = 13;
 /** Steps of a tree height for each metre, up to 63 m. */
 export const HEIGHT_STEPS = 4;
 /** Zoom of the tiles of buildings, and units across one of them. */

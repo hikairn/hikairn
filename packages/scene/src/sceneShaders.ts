@@ -101,7 +101,7 @@ void main() {
     float standing = u_standing ? shownAt(distance) : 0.0;
     vec2 contact = standing > 0.0 ? mix(vec2(1.0), contactAt(v_place, dot(seen.path, u_rays[2])), standing) : vec2(1.0);
     // Of what is in the sky of a wood, only the mountains around hide the sun from its top, and from all but the lowest leaves.
-    Canopy canopy = canopyAt(seen.place, ground, level, max(side.a, standing));
+    Canopy canopy = canopyAt(seen.place, ground, level - 1.0, max(side.a, standing));
     side = mix(side, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
     contact *= mix(vec2(1.0), canopy.light, canopy.share);
     if (standing > 0.0 && side.a == 0.0) contact *= mix(1.0, underCrown(seen.place, seen.height), standing);
@@ -113,7 +113,7 @@ void main() {
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
     // What the map paints is laid on the ground, and covers its share of it.
     vec4 painted = textureLod(u_colours, v_place, 0.0);
-    vec3 bare = mix(groundColour(seen.place, level, ground.normal), u_leaves, canopy.share);
+    vec3 bare = mix(groundColour(seen.place, level - 1.0, ground.normal, distance * u_pixelAngle), u_leaves, canopy.share);
     vec3 own = reflectedBy(painted.rgb + bare * (1.0 - painted.a));
     own = mix(own, reflectedBy(u_ice), frozen);
     water -= frozen;

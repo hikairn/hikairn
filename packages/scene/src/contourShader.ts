@@ -11,7 +11,7 @@ uniform vec3 u_contour;
 uniform float u_pixelRatio;
 
 /** Points of the screen between two lines from which they have all their strength. */
-const float APART = 16.0;
+const float APART = 9.0;
 
 /** Share of a pixel that lines every so many metres take, for a height that changes by some metres from this pixel to the next. */
 float lineAt(float height, float change, float every, float width) {
@@ -29,5 +29,5 @@ float contourAt(Seen seen) {
   float change = max(length(vec2(dFdx(seen.height), dFdy(seen.height))), 1e-4);
   // The distance of the centre of the view, over that of this place, then half as wide on ground seen from its side as from above.
   float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * seen.path.z / distance);
-  return max(0.3 * lineAt(seen.height, change, u_contours.x, 0.6 * width), 0.6 * lineAt(seen.height, change, u_contours.y, width));
+  return max(0.5 * lineAt(seen.height, change, u_contours.x, 0.7 * width), 0.85 * lineAt(seen.height, change, u_contours.y, width));
 }`;

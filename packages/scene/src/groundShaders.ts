@@ -106,6 +106,10 @@ float groundHeight(vec2 place, int from) {
 
 /** Water and height of the trees in metres at a place. */
 export const coverShader = `
+/** Tables hold 0 where nothing is known, and these from half on. */
+bool isKnown(float value) { return value > 0.45; }
+float fromHalf(float value) { return clamp((value - 0.467) / 0.533, 0.0, 1.0); }
+
 /** Share of the ground that trees of some height hide. */
 float woodOf(float tall) { return smoothstep(1.0, 4.0, tall); }
 
@@ -113,9 +117,9 @@ float woodOf(float tall) { return smoothstep(1.0, 4.0, tall); }
 bool findCover(vec2 place, int from, int to, out vec2 cover) {
   for (int level = from; level < to; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec4 found = textureLod(u_covers, onLevel(place, level), 0.0);
-    if (found.a < 0.99) continue;
-    cover = found.rg * vec2(1.0, ${(255 / HEIGHT_STEPS).toFixed(2)});
+    vec2 found = textureLod(u_covers, onLevel(place, level), 0.0).rg;
+    if (!isKnown(found.r)) continue;
+    cover = vec2(clamp(2.0 * found.r - 1.0, 0.0, 1.0), found.g * ${(255 / HEIGHT_STEPS).toFixed(2)});
     return true;
   }
   cover = vec2(0.0);

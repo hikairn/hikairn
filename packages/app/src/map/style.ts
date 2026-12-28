@@ -7,7 +7,7 @@ import type { Locale } from "../i18n.ts";
 export type Theme = "light" | "dark";
 
 /** What is painted on the ground, in the colours that it would have in full light. The ground itself comes from the scene. */
-export const colours = { water: "#28505c", building: "#aaa196", road: "#cdc8bd", roadEdge: "#6e695f", contour: "#33291c" };
+export const colours = { water: "#28505c", building: "#aaa196", road: "#cdc8bd", roadEdge: "#6e695f", contour: "#21180e" };
 
 /** Names, and what surrounds them. */
 const inks = {

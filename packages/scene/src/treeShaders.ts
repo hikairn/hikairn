@@ -48,7 +48,7 @@ vec4 random(ivec2 cell) {
 vec2 placeIn(ivec2 cell, vec4 chance) { return (vec2(cell) + 0.15 + 0.7 * chance.xy - u_inCell) / CELLS; }
 
 /** Levels that say where trees stand, with pixels of at most four cells. The coarser ones only know that there is a wood. */
-int treeLevels() { return clamp(int(round(log2(4.0 * u_pixels / CELLS))), 0, LEVELS); }
+int treeLevels() { return clamp(int(round(log2(8.0 * u_pixels / CELLS))), 0, LEVELS); }
 
 /** Height of the tree of a cell counted from the origin, in metres. */
 float tallIn(ivec2 cell) {

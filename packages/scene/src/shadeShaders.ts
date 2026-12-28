@@ -66,8 +66,8 @@ float sentBackBy(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
     vec4 found = textureLod(u_soils, onLevel(place, level), 0.0);
-    if (found.a < 0.99) continue;
-    soil = dot(pow(found.rgb, vec3(2.2)), vec3(0.21, 0.72, 0.07));
+    if (!isKnown(found.a)) continue;
+    soil = mix(dot(pow(found.rgb, vec3(2.2)), vec3(0.21, 0.72, 0.07)), 0.85, fromHalf(found.a));
     break;
   }
   return mix(soil, DARK, max(cover.r, woodOf(cover.g)));

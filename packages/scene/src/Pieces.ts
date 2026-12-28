@@ -2,16 +2,17 @@ import { TILE_SIZE } from "@rando/engine";
 import pLimit from "p-limit";
 import { AROUND, CEILING_SIZE, LEVELS, SPAN } from "./groundShaders.ts";
 import type { Work } from "./Lighting.ts";
-import { COVER_SIZE, type GroundSource, RETRY, SOIL_ZOOM } from "./source.ts";
+import { COVER_FINEST, type GroundSource, RETRY, SOIL_FINEST } from "./source.ts";
 
-/** From here, a pixel of the cover is as large as a tree. */
-export const COVER_FINEST = 14;
 /** Height of what is not known. */
 const NOTHING = -99_999;
 /** Pieces of relief sent to the graphics card in a frame. */
 const ARRIVALS = 4;
 /** Answers waited for at once. The rest is asked for later, and only if it is still in view: a long flight crosses many places. */
 const ASKED = 32;
+
+/** Pixels of a tile, as the graphics card takes them. */
+type Content = Float32Array | Uint8Array | Uint16Array;
 
 /** Pictures that hold the same thing for every piece: one for each level, or a few when there is more to say. */
 export interface Stack {
@@ -63,7 +64,7 @@ export class Pieces {
   readonly ceilings: Stack;
   /** None holds a place until it is asked to. */
   readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => createPiece(NaN, 0, 0));
-  private arrivals: { piece: Piece; stack: Stack; content: Float32Array | Uint8Array }[] = [];
+  private arrivals: { piece: Piece; stack: Stack; content: Content }[] = [];
   /** Whether something was answered since the last frame, even by nothing. */
   private answered = false;
   private queue = pLimit(ASKED);
@@ -78,8 +79,8 @@ export class Pieces {
     this.repaint = repaint;
     this.heights = createStack(gl, gl.R32F, gl.NEAREST, TILE_SIZE);
     this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, TILE_SIZE);
-    this.soils = createStack(gl, gl.RGBA8, gl.LINEAR, COVER_SIZE);
-    this.covers = createStack(gl, gl.RGBA8, gl.LINEAR, COVER_SIZE);
+    this.soils = createStack(gl, gl.RGBA4, gl.LINEAR, TILE_SIZE);
+    this.covers = createStack(gl, gl.RG8, gl.LINEAR, TILE_SIZE);
     this.ceilings = createStack(gl, gl.RGBA16F, gl.LINEAR, CEILING_SIZE, AROUND);
     this.target = gl.createFramebuffer();
   }
@@ -104,7 +105,7 @@ export class Pieces {
     const { zoom, y } = piece;
     const x = modulo(piece.x, 2 ** zoom);
     const held = () => this.at(zoom, piece.x, y) === piece;
-    const answer = async (stack: Stack, request: () => Promise<Float32Array | Uint8Array | null>) => {
+    const answer = async (stack: Stack, request: () => Promise<Content | null>) => {
       while (held()) {
         const content = await this.queue(() => (held() ? request() : null)).catch(() => undefined);
         piece.asked ||= stack === this.heights;
@@ -115,7 +116,7 @@ export class Pieces {
         await new Promise((resolve) => setTimeout(resolve, RETRY));
       }
     };
-    if (zoom <= SOIL_ZOOM) answer(this.soils, () => this.source.soil(zoom, x, y));
+    if (zoom <= SOIL_FINEST) answer(this.soils, () => this.source.soil(zoom, x, y));
     await answer(this.heights, () => this.source.heights(zoom, x, y));
     // Trees stand on the relief, so they come after it.
     if (zoom <= COVER_FINEST) await answer(this.covers, () => this.source.cover(zoom, x, y));
@@ -136,9 +137,9 @@ export class Pieces {
   }
 
   /** Puts pixels in the place of a piece. */
-  private send({ texture, size }: Stack, { zoom, x, y }: Piece, content: Float32Array | Uint8Array) {
+  private send({ texture, size }: Stack, { zoom, x, y }: Piece, content: Content) {
     const { gl } = this;
-    const [format, type] = content instanceof Float32Array ? [gl.RED, gl.FLOAT] : [gl.RGBA, gl.UNSIGNED_BYTE];
+    const [format, type] = content instanceof Float32Array ? [gl.RED, gl.FLOAT] : content instanceof Uint16Array ? [gl.RGBA, gl.UNSIGNED_SHORT_4_4_4_4] : [gl.RG, gl.UNSIGNED_BYTE];
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);

@@ -1,3 +1,6 @@
+import { TILE_SIZE } from "@rando/engine";
+import { COVER_FINEST } from "./source.ts";
+
 /** Woods too far for each tree to be drawn: a rough surface, as high as their trees were measured. */
 export const canopyShader = `
 struct Canopy {
@@ -8,15 +11,15 @@ struct Canopy {
   vec2 light;
 };
 
-/** Finest level of the cover, whose pixels are twice as large as those of the relief. */
-float coverLevel() { return max(log2(u_pixels) - 23.0, 0.0); }
+/** Finest level that knows the trees. */
+float coverLevel() { return max(log2(u_pixels / ${(TILE_SIZE * 2 ** COVER_FINEST).toFixed(1)}), 0.0); }
 
 /** Share of a wood that trees do not already hide, with what it shows. */
 Canopy canopyAt(vec2 place, Ground ground, float level, float shown) {
   Canopy canopy = Canopy((1.0 - shown) * woodOf(ground.cover.g), ground.normal, vec2(1.0));
   if (canopy.share == 0.0) return canopy;
   level = clamp(max(level, coverLevel()), 0.0, float(LEVELS - 1));
-  float metres = 2.0 * pixelMetres(place, 0) * exp2(level);
+  float metres = pixelMetres(place, 0) * exp2(level);
   vec2 aside = vec2(metres / metresAt(place), 0.0);
   float west = coverAt(place - aside.xy, level).g, east = coverAt(place + aside.xy, level).g;
   float north = coverAt(place - aside.yx, level).g, south = coverAt(place + aside.yx, level).g;

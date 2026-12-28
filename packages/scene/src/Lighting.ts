@@ -1,7 +1,8 @@
 import type { ProgramInfo } from "twgl.js";
 import { LEVELS } from "./groundShaders.ts";
-import { COVER_FINEST, type Piece, type Pieces, type Stack } from "./Pieces.ts";
+import type { Piece, Pieces, Stack } from "./Pieces.ts";
 import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
+import { COVER_FINEST } from "./source.ts";
 import { createSquareProgram, drawSquare, type Mask } from "./square.ts";
 
 /** Shadows, view of the sky, and light from all around. */
