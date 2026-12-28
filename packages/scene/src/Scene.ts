@@ -9,6 +9,7 @@ import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
+import { slopesShader } from "./slopes.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { Trees } from "./Trees.ts";
 import { type View, viewOf } from "./view.ts";
@@ -24,6 +25,7 @@ export class Scene implements CustomLayerInterface {
   private gl?: WebGL2RenderingContext;
   private program!: ProgramInfo;
   private screen!: ProgramInfo;
+  private slopes!: ProgramInfo;
   private cloudProgram!: ProgramInfo;
   private clouds?: WebGLTexture;
   private contact!: Contact;
@@ -60,6 +62,7 @@ export class Scene implements CustomLayerInterface {
     this.gl = gl;
     this.program = createSquareProgram(gl, sceneShader);
     this.screen = createSquareProgram(gl, screenShader);
+    this.slopes = createSquareProgram(gl, slopesShader);
     this.trees = new Trees(gl);
     this.buildings = new Buildings(gl, this.ground.source);
     this.contact = new Contact(gl);
@@ -127,10 +130,16 @@ export class Scene implements CustomLayerInterface {
     gl.colorMask(true, true, true, true);
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     const standing = this.realistic && this.trees.standing(view, this.refresh);
+    const { photos } = this.ground;
+    // Trees and buildings are drawn over a copy, as they stay out of the depth of the map: only the ground may hide a trail.
+    if (standing || photos) copy(drawn.framebuffer, lit.framebuffer);
+    if (photos) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
+      drawSquare(gl, this.slopes, { ...ground, ...view.uniforms, u_photo: photos, u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange });
+      if (!standing) copy(lit.framebuffer, drawn.framebuffer);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
     if (standing) {
-      // They stay out of the depth of the map, as only the ground may hide a trail.
-      copy(drawn.framebuffer, lit.framebuffer);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
       this.trees.draw(view, ground, lit, this.depthRange);
       this.buildings.draw(view, ground, lit, this.depthRange, this.refresh);
     }

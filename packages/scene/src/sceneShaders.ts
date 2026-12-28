@@ -13,7 +13,6 @@ import { pixelNoiseShader, randomShader } from "./random.ts";
 import { edgesShader } from "./edges.ts";
 import { lensShader } from "./lens.ts";
 import { sharpenShader } from "./sharpen.ts";
-import { stretchShader } from "./stretch.ts";
 import { toneShader } from "./tone.ts";
 import { shownShader, treePlaceShader } from "./treeShaders.ts";
 import { viewShader } from "./view.ts";
@@ -104,7 +103,6 @@ ${shownShader}
 ${facetsShader}
 ${treePlaceShader}
 ${canopyShader}
-${stretchShader}
 ${contourShader}
 
 ${toneShader}
@@ -149,7 +147,7 @@ void main() {
   vec3 lit = vec3(0.0);
   float brightness = 0.0;
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
-  float contour = contourAt(seen.height);
+  float contour = contourAt(seen.height, length(seen.path));
   if (depth < 1.0) {
     vec3 point = vec3(v_place, min(depth / u_depthRange, 1.0));
     vec3 sun = sunAt(seen.place);
@@ -178,7 +176,7 @@ void main() {
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = coloursOnSlope(seen, ground, over.side.a, distance);
+    vec3 own = coloursAt(v_place, 0.0);
     if (u_photos) own = mix(own, waterIn(own), water);
     own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
     water -= frozen;

@@ -42,7 +42,7 @@ void main() {
     if (reached <= 0.0) break;
     away *= 1.14;
   }
-  light = vec4(smoothstep(0.0, 1.0, reached), 0.0, 0.0, 1.0);
+  light = vec4(smoothstep(0.0, 1.0, reached));
 }`;
 
 /**
@@ -202,12 +202,12 @@ void main() {
     vec2 aside = vec2(i % (2 * SIDE + 1), i / (2 * SIDE + 1)) / float(SIDE) - 1.0;
     vec2 there = place + aside * reach;
     if (!within(pixelOf(there, u_ownLevel))) continue;
-    vec2 photo = textureLod(u_photo, onLevel(there, u_ownLevel), 0.0).rg;
-    if (photo.g == 0.0) continue;
+    vec4 photo = textureLod(u_photo, onLevel(there, u_ownLevel), 0.0);
+    if (photo.rgb == vec3(0.0)) continue;
     vec4 light = lightIn(there, u_ownLevel);
     vec2 tilt = tiltOf(light);
     float facing = max(dot(vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01))), u_photoSun), 0.0);
-    vec2 found = log(vec2(photo.g * photo.g + DARKEST, (photo.r * facing + SKY * light.g) / (u_photoSun.z + SKY)));
+    vec2 found = log(vec2(dot(pow(photo.rgb, vec3(2.2)), vec3(0.21, 0.72, 0.07)) + DARKEST, (photo.a * facing + SKY * light.g) / (u_photoSun.z + SKY)));
     float near = exp(-2.0 * dot(aside, aside));
     mean += near * found;
     products += near * found.x * found;

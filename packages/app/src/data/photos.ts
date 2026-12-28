@@ -26,7 +26,7 @@ export async function drawPhoto(z: number, x: number, y: number, signal: AbortSi
 
 /** What the map shows of a place, or `null` as long as it shows nothing there. */
 export async function shownPhoto(z: number, x: number, y: number): Promise<ShownPhoto | null> {
-  const found = await drawer().brightness(z, x, y);
+  const found = await drawer().shown(z, x, y);
   if (!found) return null;
   const finer = 2 ** (found.zoom - z);
   return { ...found, sun: await sunFinder()(found.zoom, Math.floor(x * finer), Math.floor(y * finer)) };

@@ -3,7 +3,7 @@ import type { ProgramInfo } from "twgl.js";
 import { CEILING_SIZE, LEVELS } from "./groundShaders.ts";
 import { COVER_FINEST, type Piece, type Pieces } from "./Pieces.ts";
 import { ceilingsShader, heldShader, opennessShader, shadowShader } from "./shadeShaders.ts";
-import { BRIGHTNESS_SIZE } from "./source.ts";
+import { SHOWN_SIZE } from "./source.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { directionOf } from "./sun.ts";
 
@@ -98,8 +98,8 @@ export class Lighting {
       for (const { piece } of next) piece.heldShare = Math.min(1, (now - (piece.heldSince ??= now)) / COMING_IN);
       const sunOf = ({ photo }: Piece) => directionOf(photo!.sun);
       // The same shadows, for the sun of the photo.
-      gl.colorMask(true, false, false, false);
-      draw(this.shadow, next.filter(({ piece, count }) => piece.held < count), pieces.photos, BRIGHTNESS_SIZE, [0], (piece) => ({ u_usualSun: sunOf(piece) }));
+      gl.colorMask(false, false, false, true);
+      draw(this.shadow, next.filter(({ piece, count }) => piece.held < count), pieces.photos, SHOWN_SIZE, [0], (piece) => ({ u_usualSun: sunOf(piece) }));
       gl.colorMask(true, true, true, true);
       draw(this.held, next, pieces.ceilings, CEILING_SIZE, [3], (piece) => ({ u_photo: pieces.photos, u_photoSun: sunOf(piece), u_trust: piece.photo!.sun.trust, u_share: piece.heldShare }));
       for (const { piece, count } of next) piece.held = count;

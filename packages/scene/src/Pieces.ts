@@ -1,13 +1,13 @@
 import { TILE_SIZE } from "@rando/engine";
 import { AROUND, CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { BRIGHTNESS_SIZE, COVER_SIZE, type GroundSource, RETRY, type ShownPhoto } from "./source.ts";
+import { COVER_SIZE, type GroundSource, RETRY, SHOWN_SIZE, type ShownPhoto } from "./source.ts";
 
 /** From here, a pixel of the cover is as large as a tree. */
 export const COVER_FINEST = 14;
 /** Zoom from which the light of photos is looked for. Before it, the Earth is seen from too far for its relief to show. */
 const PHOTOS_FROM = 8;
 /** Photos this many levels finer than a piece still tell what is shown of it. */
-const FINER_PHOTOS = 3;
+const FINER_PHOTOS = 5;
 /** Height of what is not known. */
 const NOTHING = -99_999;
 /** Pieces of relief sent to the graphics card in a frame. */
@@ -55,7 +55,6 @@ export const modulo = (value: number, by: number) => ((value % by) + by) % by;
 export const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
 const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
 
-const NO_PHOTO = new Uint8Array(BRIGHTNESS_SIZE ** 2 * 2);
 /** Whether a photo that was just drawn may show a piece better than what it has. Nothing does better than its own photo. */
 function showsBetter({ zoom, x, y, photo }: Piece, z: number, column: number, row: number) {
   if (zoom < PHOTOS_FROM || z > zoom + FINER_PHOTOS || photo?.zoom === zoom || (z < zoom && z <= (photo?.zoom ?? -1))) return false;
@@ -76,7 +75,7 @@ export class Pieces {
   readonly lights: WebGLTexture;
   readonly covers: WebGLTexture;
   readonly ceilings: WebGLTexture;
-  /** For each photo, the share of the sun that got there, then its brightness. */
+  /** For each photo, its colours, then the share of the sun that got there. */
   photos?: WebGLTexture;
   readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => emptyPiece("", 0, 0, 0));
   private arrivals: { piece: Piece; content: Float32Array | Uint8Array | ShownPhoto }[] = [];
@@ -111,14 +110,17 @@ export class Pieces {
     this.all[index] = piece;
     gl.enable(gl.SCISSOR_TEST);
     gl.colorMask(true, true, true, true);
-    for (const [texture, size, value] of [[this.heights, TILE_SIZE, NOTHING], [this.lights, TILE_SIZE, 0], [this.covers, COVER_SIZE, 0], [this.ceilings, CEILING_SIZE, 0]] as const) {
-      const kinds = texture === this.ceilings ? Array.from({ length: AROUND }, (_, i) => i) : [0];
+    const empty = (texture: WebGLTexture, size: number, value = 0, kinds = [0]) => {
       this.aim(piece, texture, size, kinds);
       gl.scissor(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
-      for (const kind of kinds) gl.clearBufferfv(gl.COLOR, kind, [value, value, value, 0]);
-    }
+      kinds.forEach((_, i) => gl.clearBufferfv(gl.COLOR, i, [value, value, value, 0]));
+    };
+    empty(this.heights, TILE_SIZE, NOTHING);
+    empty(this.lights, TILE_SIZE);
+    empty(this.covers, COVER_SIZE);
+    empty(this.ceilings, CEILING_SIZE, 0, Array.from({ length: AROUND }, (_, i) => i));
+    if (this.photos) empty(this.photos, SHOWN_SIZE);
     gl.disable(gl.SCISSOR_TEST);
-    if (this.photos) this.send(this.photos, piece, BRIGHTNESS_SIZE, gl.RG, gl.UNSIGNED_BYTE, NO_PHOTO);
     if (zoom < 0 || y < 0 || y >= 2 ** zoom) {
       piece.asked = true;
       return true;
@@ -161,7 +163,7 @@ export class Pieces {
     const { gl } = this;
     piece.photoWanted = false;
     piece.photoAsked = true;
-    this.photos ??= createStack(gl, gl.RG8, gl.LINEAR, SPAN * BRIGHTNESS_SIZE);
+    this.photos ??= createStack(gl, gl.RGBA8, gl.LINEAR, SPAN * SHOWN_SIZE);
     const { zoom, x, y } = piece;
     try {
       const photo = await this.source.photo(zoom, modulo(x, 2 ** zoom), y);
@@ -176,12 +178,13 @@ export class Pieces {
   }
 
   /** Puts pixels in the place of a piece. */
-  private send(texture: WebGLTexture, { zoom, x, y }: Piece, size: number, format: number, type: number, content: Float32Array | Uint8Array) {
+  private send(texture: WebGLTexture, { zoom, x, y }: Piece, size: number, format: number, type: number, content: Float32Array | Uint8Array | ImageBitmap) {
     const { gl } = this;
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, modulo(x, SPAN) * size, modulo(y, SPAN) * size, modulo(zoom, LEVELS), size, size, 1, format, type, content);
+    // The two forms of this call are typed apart.
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, modulo(x, SPAN) * size, modulo(y, SPAN) * size, modulo(zoom, LEVELS), size, size, 1, format, type, content as ImageBitmap);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   }
 
@@ -198,10 +201,9 @@ export class Pieces {
         this.send(this.covers, piece, COVER_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, content);
         piece.covered++;
       } else {
-        // The first of the two is the share of the sun that got there, which is worked out next.
-        const pixels = new Uint8Array(NO_PHOTO.length);
-        content.brightness.forEach((value, i) => (pixels[i * 2 + 1] = value));
-        this.send(this.photos!, piece, BRIGHTNESS_SIZE, gl.RG, gl.UNSIGNED_BYTE, pixels);
+        // The share of the sun that got there is worked out next.
+        this.send(this.photos!, piece, SHOWN_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, content.picture);
+        content.picture.close();
         piece.photo = content;
         // It is also seen from the edges of those beside it.
         for (let i = 0; i < 9; i++) {

@@ -149,6 +149,11 @@ export class Ground {
     return true;
   });
 
+  /** Photos of the ground, when the map shows some. */
+  get photos() {
+    return this.look.photos ? this.pieces?.photos : undefined;
+  }
+
   /** Usual brightness of the ground, and how long it is exposed. */
   usual = () => ({ brightness: brightnessOf(this.look), exposed: this.look.exposed });
 

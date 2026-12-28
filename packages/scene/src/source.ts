@@ -39,15 +39,15 @@ export interface BuildingShapes {
 /** Waiting time before what failed is asked again, in milliseconds. */
 export const RETRY = 5000;
 
-/** Side of the pictures of brightness, in pixels. */
-export const BRIGHTNESS_SIZE = 256;
+/** Side of the photos given to the scene, in pixels. */
+export const SHOWN_SIZE = 256;
 
 /** A photo that the map shows, for its light to be taken out. */
 export interface ShownPhoto {
   /** Zoom of the photo, which may be coarser than the place it was asked for. */
   zoom: number;
-  /** Square root of the light in each pixel of the place, from 1 to 255, or 0 where nothing is known. */
-  brightness: Uint8Array;
+  /** What the map shows of the place, transparent where it shows nothing yet. */
+  picture: ImageBitmap;
   sun: PhotoSun;
 }
 

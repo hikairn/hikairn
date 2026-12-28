@@ -1,7 +1,6 @@
 import { EARTH_CIRCUMFERENCE, fromTile, TILE_SIZE } from "@rando/engine";
 import type { PhotoSun } from "@rando/scene";
 import { once } from "./fetch.ts";
-import { readBrightness } from "./brightness.ts";
 import { load } from "./photo.ts";
 import { loadHeights } from "./relief.ts";
 
@@ -18,6 +17,17 @@ const DARKEST = 0.01;
 /** Share of the differences in a photo that its light must explain to be fully trusted. The rest comes from the ground itself. */
 const TRUSTED = 0.08;
 
+const LIGHT = Float32Array.from({ length: 256 }, (_, value) => (value / 255) ** 2.2);
+
+/** Logarithm of the light in each pixel of a small copy of a picture. */
+function readLight(picture: ImageBitmap) {
+  const context = new OffscreenCanvas(SIZE, SIZE).getContext("2d", { alpha: false, willReadFrequently: true })!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(picture, 0, 0, SIZE, SIZE);
+  const { data } = context.getImageData(0, 0, SIZE, SIZE);
+  return Float32Array.from({ length: SIZE * SIZE }, (_, i) => Math.log(0.21 * LIGHT[data[i * 4]] + 0.72 * LIGHT[data[i * 4 + 1]] + 0.07 * LIGHT[data[i * 4 + 2]] + DARKEST));
+}
+
 /**
  * What each place of the sun explains of a photo. Taking the right light out leaves only the differences of the ground itself, so it
  * makes the photo more even. A shade that is not in the photo makes it less even, and counts against that place.
@@ -25,7 +35,7 @@ const TRUSTED = 0.08;
 const compare = once(async (z: number, x: number, y: number) => {
   const [photo, relief] = await Promise.all([load(z, x, y), loadHeights(z, x, y)]);
   if (!photo || !relief) return null;
-  const brightness = readBrightness(photo, SIZE);
+  const light = readLight(photo);
   const scale = TILE_SIZE / SIZE;
   const heights = Float32Array.from({ length: SIZE * SIZE }, (_, i) => relief[(Math.floor(i / SIZE) * TILE_SIZE + (i % SIZE)) * scale]);
   const metres = (EARTH_CIRCUMFERENCE * Math.cos((fromTile([x, y + 0.5], z)[1] * Math.PI) / 180)) / 2 ** z / SIZE;
@@ -33,7 +43,7 @@ const compare = once(async (z: number, x: number, y: number) => {
   const points: number[] = [];
   for (let row = 2; row < SIZE - 2; row += STEP) for (let column = 2; column < SIZE - 2; column += STEP) points.push(row * SIZE + column);
   const slopes = points.map(slopeAt);
-  const seen = points.map((i) => Math.log((brightness[i] / 255) ** 2 + DARKEST));
+  const seen = points.map((i) => light[i]);
   const differences = variance(seen);
 
   const explained = AZIMUTHS.flatMap((azimuth) => {
