@@ -1,5 +1,6 @@
+import { BRIGHTNESS_SIZE } from "@rando/scene/source";
 import { expose, transfer } from "comlink";
-import { BRIGHTNESS_SIZE, readBrightness } from "./brightness.ts";
+import { readBrightness } from "./brightness.ts";
 import { drawPhoto } from "./photo.ts";
 
 /** Photos whose brightness is remembered. Each takes 64 kB. */

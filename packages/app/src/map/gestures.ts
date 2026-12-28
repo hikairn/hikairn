@@ -1,6 +1,6 @@
 import { fromTile, toTile } from "@rando/engine";
 import type { Map as MapLibre } from "maplibre-gl";
-import { groundUnder, reachOf, worldMetres, worldSize } from "./scene/camera.ts";
+import { groundUnder, reachOf, worldMetres, worldSize } from "@rando/scene";
 
 interface Gestures {
   _terrainGesture: { inFlight: boolean };

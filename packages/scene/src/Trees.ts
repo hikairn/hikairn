@@ -1,5 +1,4 @@
 import * as twgl from "twgl.js";
-import { groundData } from "../../data/ground.ts";
 import type { Picture } from "./pictures.ts";
 import { createProgram } from "./programs.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
@@ -31,12 +30,14 @@ export class Trees {
   private async load(ready: () => void) {
     if (this.wanted) return;
     this.wanted = true;
-    const { width, height, data } = (await groundData.picture(new URL("./trees.webp", import.meta.url).href))!;
+    const file = await fetch(new URL("./trees.webp", import.meta.url));
+    const picture = await createImageBitmap(await file.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const { gl } = this;
     this.picture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.picture);
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    picture.close();
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     // Any smaller, and trees would mix with their neighbours in the picture.

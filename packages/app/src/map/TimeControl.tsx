@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import { useRef, useState } from "react";
-import { centreOf, clockAt } from "../data/sun.ts";
+import { centreOf, clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";

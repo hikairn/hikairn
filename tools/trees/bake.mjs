@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
 
-const OUT = new URL("../../packages/app/src/map/scene/", import.meta.url);
+const OUT = new URL("../../packages/scene/src/", import.meta.url);
 const TYPES = { html: "text/html", js: "text/javascript" };
 
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "chrome" });

@@ -2,15 +2,12 @@ import { distancesOf, type Limits, type Track, toTile } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
-import { type ColourMode, levelAt, ramp, toRgb, unknownColour } from "../colours.ts";
+import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
 import { RETRY } from "../data/fetch.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
-import { reachOf, worldMetres, worldSize } from "./scene/camera.ts";
-import type { Ground } from "./scene/Ground.ts";
-import { createProgram } from "./scene/programs.ts";
-import { viewOf } from "./scene/view.ts";
+import { createProgram, type Ground, reachOf, toRgb, viewOf, worldMetres, worldSize } from "@rando/scene";
 import { fragmentShader, vertexShader } from "./trailShaders.ts";
 
 /** Zooms of the tiles. From further away, the first ones are used. */

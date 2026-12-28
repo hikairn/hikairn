@@ -13,7 +13,7 @@ Node 24 or later.
 ```sh
 npm install
 npm run dev      # http://localhost:4321, French under /fr/
-npm test         # rating engine
+npm test         # ratings and sun
 npm run check    # types
 npm run build    # static site in apps/web/dist
 ```
@@ -31,7 +31,8 @@ Photos need a key of [ArcGIS Location Platform](https://location.arcgis.com), li
 | Folder | Content |
 |---|---|
 | `packages/engine` | Technique, exposure, summaries, routing, GPX. Knows nothing of the map or the screen. |
-| `packages/app` | The whole interface, in React. `map` draws, `map/scene` lights it, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
+| [`packages/scene`](packages/scene/README.md) | Lights a MapLibre map as a landscape. Knows nothing of hiking, of the interface or of where the data comes from. |
+| `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
 | `tools/trees` | Draws the pictures of the trees, only needed to change them. Has its own packages. |
 
@@ -48,9 +49,9 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How a picture is made
 
-`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance, `map/contours.ts` which contour lines show, `map/gestures.ts` how the camera moves and stays above the ground, and `map/HikeMap.tsx` ties it all to the interface. `map/scene/Scene.ts` then lights the result for each pixel of the screen, with the same rules for both.
+`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance, `map/contours.ts` which contour lines show, `map/gestures.ts` how the camera moves and stays above the ground, and `map/HikeMap.tsx` ties it all to the interface. `Scene.ts` in `packages/scene` then lights the result for each pixel of the screen, with the same rules for both.
 
-In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics card, and the file of the same name what runs it:
+In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphics card, and the file of the same name what runs it:
 
 | File | Role |
 |---|---|

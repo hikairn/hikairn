@@ -1,21 +1,15 @@
 import { fromTile, TILE_SIZE } from "@rando/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
-import { toRgb } from "../../colours.ts";
-import { COVER_SIZE } from "../../data/cover.ts";
-import { RETRY } from "../../data/fetch.ts";
-import { BRIGHTNESS_SIZE } from "../../data/brightness.ts";
-import { groundData } from "../../data/ground.ts";
-import { followPhotos, type ShownPhoto, shownPhoto } from "../../data/photos.ts";
-import { type Sun, sunAt, USUAL_ALTITUDE, usualSun } from "../../data/sun.ts";
-import { contoursAt } from "../contours.ts";
-import { PHOTO_COLOURS, palettes } from "../style.ts";
-import { Air, brightness } from "./air.ts";
+import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { AROUND, CEILING_SIZE, INNER, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { ceilingsShader, heldShader, opennessShader, shadowShader } from "./shadeShaders.ts";
+import { airOver, brightnessOf, type Look, toRgb } from "./look.ts";
 import { compiled } from "./programs.ts";
+import { ceilingsShader, heldShader, opennessShader, shadowShader } from "./shadeShaders.ts";
+import { BRIGHTNESS_SIZE, COVER_SIZE, type GroundSource, type ShownPhoto, type Sun } from "./source.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
+import { sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import { treeUniforms } from "./treeShaders.ts";
 
@@ -38,40 +32,8 @@ type Work = Exclude<keyof typeof IN_A_FRAME, "held">;
 const COMING_IN = 500;
 /** Pieces of relief sent to the graphics card in a frame. */
 const ARRIVALS = 4;
-
-interface Look {
-  /** Whether the map shows photos, which hold the light they were taken in. */
-  photos: boolean;
-  /**
-   * Maps and photos are brightened to be pleasant, up to showing grass or rock almost as pale as ice. This takes it back, for the ground
-   * to send back the light that it really does: 1 changes nothing, less darkens middle tones, while black and white stay as they are.
-   */
-  tone: number;
-  /** How long a usual view is exposed. */
-  exposed: number;
-  /** Usual colours of the ground, of woods and of ice, and that of contour lines. */
-  ground: string;
-  wood: string;
-  ice: string;
-  contour: string;
-}
-export const LOOKS = {
-  light: { photos: false, tone: 0.3, exposed: 1, ground: palettes.light.ground, wood: palettes.light.wood, ice: palettes.light.ice, contour: palettes.light.contour },
-  dark: { photos: false, tone: 1.3, exposed: 1.45, ground: palettes.dark.ground, wood: palettes.dark.wood, ice: palettes.dark.ice, contour: palettes.dark.contour },
-  photos: { photos: true, tone: 0.5, exposed: 2.2, ...PHOTO_COLOURS, contour: palettes.dark.contour },
-} satisfies Record<string, Look>;
-
-/** Share of the light that the usual ground sends back. */
-function brightnessOf({ tone, ground }: Look) {
-  const own = brightness(toRgb(ground).map((value) => value ** 2.2));
-  return (own * tone) / (1 + (tone - 1) * own);
-}
-
-/**
- * Light of the air and of the sky beside that of the ground. Nothing to choose for photos, as both are true. A drawn map is paler or
- * darker than any ground, and haze is seen by its contrast with it, so there it follows a part of the difference.
- */
-const airOver = (look: Look) => (brightnessOf(look) / brightnessOf(LOOKS.photos)) ** 0.375;
+/** Waiting time before what failed is asked again, in milliseconds. */
+const RETRY = 5000;
 
 /** A picture for each level. */
 function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size = SIZE, layers = LEVELS) {
@@ -166,15 +128,18 @@ export class Ground {
   ready = false;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
-  private look: Look = LOOKS.light;
+  private look!: Look;
+  private source: GroundSource;
 
-  constructor() {
-    followPhotos((zoom, x, y) => {
+  constructor(source: GroundSource) {
+    this.source = source;
+    source.followPhotos((zoom, x, y) => {
       for (const piece of this.pieces) if (showsBetter(piece, zoom, x, y)) piece.photoWanted = true;
       this.map?.triggerRepaint();
     });
   }
 
+  /** To call before the map draws, then each time that something changes. */
   set(moment: number | null, look: Look) {
     this.moment = moment;
     this.look = look;
@@ -307,11 +272,11 @@ export class Ground {
       }
     };
     const askAll = async () => {
-      await ask(() => groundData.heights(zoom, column, y));
+      await ask(() => this.source.heights(zoom, column, y));
       if (zoom > COVER_FINEST) return;
-      await ask(() => groundData.cover(zoom, column, y, false));
+      await ask(() => this.source.cover(zoom, column, y, false));
       // Trees stand on the relief, so they come after it.
-      await ask(() => groundData.cover(zoom, column, y, true));
+      await ask(() => this.source.cover(zoom, column, y, true));
     };
     askAll();
   }
@@ -323,7 +288,7 @@ export class Ground {
     this.photos ??= createStack(gl, gl.RG8, gl.LINEAR, SPAN * BRIGHTNESS_SIZE);
     const { zoom, x, y } = piece;
     try {
-      const photo = await shownPhoto(zoom, modulo(x, 2 ** zoom), y);
+      const photo = await this.source.photo(zoom, modulo(x, 2 ** zoom), y);
       if (!photo) return;
       this.arrivals.push({ piece, content: photo });
       this.map.triggerRepaint();
@@ -392,7 +357,6 @@ export class Ground {
     }
     return count;
   }
-
 
   /**
    * Works out a few pieces at each frame: first those without any light, then those with more relief known around them than before,
@@ -478,7 +442,7 @@ export class Ground {
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: this.ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
       u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood), u_ice: toRgb(this.look.ice),
-      u_contour: toRgb(this.look.contour), u_contours: (!this.look.photos && contoursAt(this.map.getZoom())) || [0, 0],
+      u_contour: this.look.contours ? toRgb(this.look.contours.colour) : [0, 0, 0], u_contours: this.look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }
 }

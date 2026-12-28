@@ -1,6 +1,6 @@
+import type { ShownPhoto } from "@rando/scene";
 import { type Remote, wrap } from "comlink";
 import type { PhotoApi } from "./photo.worker.ts";
-import type { PhotoSun } from "./photoSun.ts";
 import type { PhotoSunApi } from "./photoSun.worker.ts";
 
 // Drawn maps do without photos, so these only start with the first one. Finding the sun takes longer, and must not keep photos waiting.
@@ -22,14 +22,6 @@ export async function drawPhoto(z: number, x: number, y: number, signal: AbortSi
   const photo = await drawer().draw(id, z, x, y);
   if (photo) for (const follower of followers) follower(z, x, y);
   return photo;
-}
-
-/** A photo that the map shows, for its light to be taken out. */
-export interface ShownPhoto {
-  /** Zoom of the photo, which may be coarser than the place it was asked for. */
-  zoom: number;
-  brightness: Uint8Array;
-  sun: PhotoSun;
 }
 
 /** What the map shows of a place, or `null` as long as it shows nothing there. */

@@ -1,9 +1,9 @@
 import { EARTH_CIRCUMFERENCE, fromTile, TILE_SIZE } from "@rando/engine";
+import type { PhotoSun } from "@rando/scene";
 import { once } from "./fetch.ts";
 import { readBrightness } from "./brightness.ts";
 import { CLOSE, load } from "./photo.ts";
 import { loadHeights } from "./relief.ts";
-import type { Sun } from "./sun.ts";
 
 /** Side of the pictures in which the sun is looked for, and pixels from one point that is looked at to the next. */
 const SIZE = 128;
@@ -15,11 +15,6 @@ const SKY = 0.15;
 const DARKEST = 0.01;
 /** Share of the differences in a photo that its light must explain to be fully trusted. The rest comes from the ground itself. */
 const TRUSTED = 0.08;
-
-export interface PhotoSun extends Sun {
-  /** From 0 when the relief tells nothing about the photo, as in a plain, to 1. */
-  trust: number;
-}
 
 /**
  * What each place of the sun explains of a photo. Taking the right light out leaves only the differences of the ground itself, so it

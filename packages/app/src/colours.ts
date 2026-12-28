@@ -6,9 +6,6 @@ export type ColourMode = "grade" | "exposure" | "slope";
 export const ramp = ["#d9a200", "#dd7012", "#c93a28", "#932160", "#5a1a6b", "#24123a"];
 export const unknownColour = "#7d858f";
 
-/** Red, green and blue from 0 to 1. */
-export const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-
 const SLOPE_LIMITS = [0.15, 0.3, 0.45];
 
 export const slopeLevel = (slope: number) => SLOPE_LIMITS.filter((limit) => slope >= limit).length;

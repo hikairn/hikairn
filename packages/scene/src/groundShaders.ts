@@ -1,5 +1,5 @@
 import { TILE_SIZE } from "@rando/engine";
-import { HEIGHT_STEPS } from "../../data/cover.ts";
+import { HEIGHT_STEPS } from "./source.ts";
 import { placeShader } from "./view.ts";
 
 /** Zoom levels held at once, each twice as wide as the one before. */

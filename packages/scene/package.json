@@ -1,0 +1,16 @@
+{
+  "name": "@rando/scene",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./source": "./src/source.ts"
+  },
+  "dependencies": {
+    "@rando/engine": "^0.0.0",
+    "maplibre-gl": "^6.23.1",
+    "suncalc": "^2.1.4",
+    "twgl.js": "^7.0.6"
+  }
+}

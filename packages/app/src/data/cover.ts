@@ -1,13 +1,10 @@
 import { fromTile, TILE_SIZE } from "@rando/engine";
+import { COVER_SIZE, HEIGHT_STEPS } from "@rando/scene/source";
 import type { VectorTile } from "@mapbox/vector-tile";
 import { loadHeights } from "./relief.ts";
 import { loadTrees } from "./trees.ts";
 import { mapTiles, readLayers } from "./vectorTiles.ts";
 
-/** Side of the pictures of what covers the ground, in pixels. */
-export const COVER_SIZE = 256;
-/** Steps of a tree height for each metre, up to 63 m. */
-export const HEIGHT_STEPS = 4;
 /** Average height of the trees that nobody measured, in metres. */
 const USUAL_TREE = 15;
 

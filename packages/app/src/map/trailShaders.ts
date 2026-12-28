@@ -1,8 +1,4 @@
-import { skyAndAirShader } from "./scene/airShaders.ts";
-import { coverShader, groundShader } from "./scene/groundShaders.ts";
-import { lightShader } from "./scene/light.ts";
-import { toneShader } from "./scene/tone.ts";
-import { projectShader } from "./scene/view.ts";
+import { coverShader, groundShader, lightShader, projectShader, skyAndAirShader, toneShader } from "@rando/scene";
 
 /** Draws each segment as a ribbon of constant width on the screen, laid on the relief exactly as the map shows it. */
 export const vertexShader = `#version 300 es

@@ -1,6 +1,3 @@
-/** Side of the pictures of brightness, in pixels. */
-export const BRIGHTNESS_SIZE = 256;
-
 /** Square root of the light in each pixel of a picture, from 1 to 255. Nothing is quite black, as 0 means that nothing is known. */
 export function readBrightness(picture: CanvasImageSource, size: number) {
   const context = new OffscreenCanvas(size, size).getContext("2d", { alpha: false, willReadFrequently: true })!;

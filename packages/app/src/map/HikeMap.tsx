@@ -1,16 +1,17 @@
 import type { LonLat } from "@rando/engine";
+import { Ground, Scene } from "@rando/scene";
 import type { GeoJSONSource, Map as MapLibre } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
+import { groundSource } from "../data/ground.ts";
 import { useStore } from "../store.ts";
 import { useTheme } from "../useTheme.ts";
 import { contourTiles, createMap } from "./createMap.ts";
+import { looks } from "./looks.ts";
 import "./map.css";
 import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
-import { Ground, LOOKS } from "./scene/Ground.ts";
-import { Scene } from "./scene/Scene.ts";
 import { createStyle } from "./style.ts";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
@@ -27,7 +28,7 @@ export function HikeMap() {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [{ trails, ground, scene }] = useState(() => {
-    const ground = new Ground();
+    const ground = new Ground(groundSource);
     return { trails: new TrailLayer(ground), ground, scene: new Scene(ground) };
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
@@ -60,7 +61,7 @@ export function HikeMap() {
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
   }, [map, theme, basemap, locale]);
-  useEffect(() => ground.set(moment, LOOKS[satellite ? "photos" : theme]), [ground, moment, satellite, theme]);
+  useEffect(() => ground.set(moment, looks[satellite ? "photos" : theme]), [ground, moment, satellite, theme]);
   useEffect(() => scene.setRealistic(realistic), [scene, realistic]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 

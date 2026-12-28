@@ -40,7 +40,7 @@ These come before any feature. A feature that breaks them is not added.
 - Clean, short, easy to maintain and to read without comments. Everything is in English: names, files, comments, commits, documents. Only the texts shown to users are translated.
 - The general rule rather than the exception. When an exception seems needed, the rule is probably wrong.
 - Well-known, maintained libraries rather than code written again.
-- The calculations (`engine`) know nothing of the map or the screen.
+- The calculations (`engine`) know nothing of the map or the screen, and the rendering (`scene`) knows nothing of hiking.
 - No dead code, no option that nobody uses.
 
 ### 2.4 Fast
@@ -284,6 +284,7 @@ Photos come from Esri, chosen after seeing the alternatives side by side: it is 
 ## 13. Architecture
 
 - `packages/engine`: difficulty, exposure, routes. No link with the screen.
+- `packages/scene`: the rendering of the landscape, which any MapLibre map can use.
 - `packages/app`: the whole interface, written once in React.
 - `apps/web`: Astro, which publishes the interface on the web.
 - `apps/mobile`: later, a thin Expo shell that adds GPS with the screen off, recording and offline use.
