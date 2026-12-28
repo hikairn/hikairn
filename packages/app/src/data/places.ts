@@ -15,10 +15,13 @@ interface PhotonAnswer {
   }[];
 }
 
+/** Languages that the search can answer in. In any other, places keep their local name. */
+const ANSWERED = ["en", "fr", "de"];
+
 /** Searches OpenStreetMap names, closest to `near` first. */
 export async function findPlaces(query: string, near: LonLat, language: string): Promise<Place[]> {
   const parameters = new URLSearchParams({
-    q: query, limit: "6", lang: language, lon: near[0].toFixed(2), lat: near[1].toFixed(2),
+    q: query, limit: "6", lang: ANSWERED.includes(language) ? language : "default", lon: near[0].toFixed(2), lat: near[1].toFixed(2),
   });
   const { features } = await getJson<PhotonAnswer>(`https://photon.komoot.io/api/?${parameters}`);
   return features.filter(({ properties }) => properties.name).map(({ geometry, properties }) => ({

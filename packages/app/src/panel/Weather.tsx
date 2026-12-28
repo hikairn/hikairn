@@ -1,5 +1,5 @@
 import type { Track } from "@rando/engine";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Hourly } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
 import { Picker } from "../ui/picker.tsx";
@@ -14,8 +14,8 @@ interface Props {
   onDay: (day: number) => void;
 }
 
-/** Rough outline of France, where the linked official services apply. */
-const inFrance = ([lon, lat]: readonly number[]) => lon > -5.2 && lon < 7.8 && lat > 42.3 && lat < 51.1;
+/** Services that gather the official warnings and the avalanche bulletins of the countries of Europe. */
+const OFFICIAL = { Meteoalarm: "https://meteoalarm.org", "avalanches.org": "https://www.avalanches.org" };
 
 export function Weather({ forecast, track, highest, day, onDay }: Props) {
   const { t, format } = useI18n();
@@ -63,13 +63,10 @@ export function Weather({ forecast, track, highest, day, onDay }: Props) {
         </table>
       </div>
       <p className="text-xs text-muted-foreground">{t.computed}</p>
-      {inFrance(track.points[0]) ? (
-        <p className="[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4">
-          {t.official}{" "}
-          <a href="https://vigilance.meteofrance.fr" target="_blank" rel="noreferrer">{t.vigilance}</a>,{" "}
-          <a href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noreferrer">{t.avalanche}</a>.
-        </p>
-      ) : <p>{t.officialElsewhere}</p>}
+      <p className="[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4">
+        {t.official}
+        {Object.entries(OFFICIAL).map(([name, address]) => <Fragment key={name}> <a href={address} target="_blank" rel="noreferrer">{name}</a></Fragment>)}
+      </p>
     </section>
   );
 }

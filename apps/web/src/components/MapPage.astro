@@ -2,14 +2,13 @@
 import { Font } from "astro:assets";
 import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from "astro:i18n";
 import App from "@rando/app";
-import { type Locale, strings } from "@rando/app/i18n";
+import { type Locale, loadStrings, locales, nameOf } from "@rando/app/i18n";
 import { buttonVariants } from "@rando/app/ui/button";
 import { Moon, Sun } from "lucide-react";
 import "../styles/global.css";
 
 const locale = Astro.currentLocale as Locale;
-const { site, description, switchTheme } = strings[locale];
-const other = locale === "fr" ? "en" : "fr";
+const { site, description, language, switchTheme } = await loadStrings(locale);
 ---
 
 <!doctype html>
@@ -20,16 +19,15 @@ const other = locale === "fr" ? "en" : "fr";
     <title>{site}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
-    <link rel="alternate" hreflang="en" href={getAbsoluteLocaleUrl("en")} />
-    <link rel="alternate" hreflang="fr" href={getAbsoluteLocaleUrl("fr")} />
+    {locales.map((other) => <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />)}
     <link rel="icon" href="data:," />
     <Font cssVariable="--font-body" preload />
-    <script is:inline>
+    <script is:inline define:vars={{ locales }}>
       document.documentElement.dataset.theme =
         localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       const preferred = localStorage.getItem("language") ?? navigator.language.slice(0, 2);
-      if (document.documentElement.lang === "en" && preferred === "fr") {
-        location.replace("/fr" + location.pathname + location.search + location.hash);
+      if (document.documentElement.lang === locales[0] && locales.indexOf(preferred) > 0) {
+        location.replace(`/${preferred}` + location.pathname + location.search + location.hash);
       }
     </script>
   </head>
@@ -37,25 +35,31 @@ const other = locale === "fr" ? "en" : "fr";
     <h1 class="sr-only">{site}</h1>
     <main><App client:only="react" locale={locale} /></main>
     <div class="floating fixed top-3 right-3 z-2 grid">
-      <a
-        class:list={[buttonVariants({ variant: "ghost", size: "icon" }), "language"]}
-        href={getRelativeLocaleUrl(other)} hreflang={other} lang={other} aria-label={strings[other].language} title={strings[other].language}
-      >{other.toUpperCase()}</a>
+      <button popovertarget="languages" class={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={language} title={language}>{locale.toUpperCase()}</button>
       <button id="theme" class={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={switchTheme} title={switchTheme}>
         <Moon className="to-dark" /><Sun className="to-light" />
       </button>
     </div>
+    <nav id="languages" popover aria-label={language} class="floating fixed inset-auto top-3 right-16 gap-1 p-1 open:grid">
+      {locales.map((other) => (
+        <a
+          class:list={[buttonVariants({ variant: "ghost" }), "justify-start aria-[current]:bg-selected"]}
+          href={getRelativeLocaleUrl(other)} hreflang={other} lang={other} aria-current={other === locale ? "page" : undefined}
+        >{nameOf(other)}</a>
+      ))}
+    </nav>
     <script>
       const root = document.documentElement;
       document.getElementById("theme")!.addEventListener("click", () => {
         root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
         localStorage.setItem("theme", root.dataset.theme);
       });
-      const language = document.querySelector<HTMLAnchorElement>(".language")!;
-      language.addEventListener("click", () => {
-        localStorage.setItem("language", language.hreflang);
-        language.hash = location.hash;
-      });
+      for (const link of document.querySelectorAll<HTMLAnchorElement>("#languages a")) {
+        link.addEventListener("click", () => {
+          localStorage.setItem("language", link.hreflang);
+          link.hash = location.hash;
+        });
+      }
     </script>
   </body>
 </html>

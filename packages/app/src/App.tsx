@@ -1,5 +1,6 @@
 import { List, Trash2, Undo2 } from "lucide-react";
-import { type Locale, LocaleContext, useI18n } from "./i18n.ts";
+import { Suspense, use, useMemo, useState } from "react";
+import { formatter, I18n, type Locale, loadStrings, type Strings, useI18n } from "./i18n.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
 import { GpxImport } from "./panel/GpxImport.tsx";
@@ -62,10 +63,12 @@ function Panel() {
   );
 }
 
-/** The whole app: a map that fills the window, with everything else floating over it. The page around it provides the theme. */
-export default function App({ locale }: { locale: Locale }) {
+/** A map that fills the window, with everything else floating over it. */
+function Everything({ locale, strings }: { locale: Locale; strings: Promise<Strings> }) {
+  const t = use(strings);
+  const i18n = useMemo(() => ({ locale, t, format: formatter(locale) }), [locale, t]);
   return (
-    <LocaleContext value={locale}>
+    <I18n value={i18n}>
       <div className="relative h-dvh overflow-hidden">
         <HikeMap />
         <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
@@ -80,6 +83,12 @@ export default function App({ locale }: { locale: Locale }) {
           <MapOptions />
         </div>
       </div>
-    </LocaleContext>
+    </I18n>
   );
+}
+
+/** The whole app, in one language. The page around it provides the theme. */
+export default function App({ locale }: { locale: Locale }) {
+  const [strings] = useState(() => loadStrings(locale));
+  return <Suspense><Everything locale={locale} strings={strings} /></Suspense>;
 }

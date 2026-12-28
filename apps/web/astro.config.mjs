@@ -1,6 +1,7 @@
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
+import { locales } from "@rando/app/i18n";
 import { defineConfig, fontProviders } from "astro/config";
 
 export default defineConfig({
@@ -8,7 +9,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // Lets the other devices of a Tailscale network open the site.
   server: { allowedHosts: [".ts.net"] },
-  i18n: { defaultLocale: "en", locales: ["en", "fr"] },
+  i18n: { defaultLocale: locales[0], locales },
   integrations: [react(), sitemap()],
   prefetch: { prefetchAll: true },
   vite: { plugins: [tailwind()], worker: { format: "es" }, optimizeDeps: { exclude: ["@jsquash/webp"] } },
