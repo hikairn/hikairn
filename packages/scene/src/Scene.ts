@@ -9,10 +9,9 @@ import { Lens } from "./lens.ts";
 import { aimAt, createFrame, deleteFrame, type Frame, type Target } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
-import { Trees } from "./Trees.ts";
 import { viewOf } from "./view.ts";
 
-/** Draws everything between the map and its trails: trees, light, water and sky. */
+/** Draws everything between the map and its trails: buildings, light, water and sky. */
 export class Scene implements CustomLayerInterface {
   readonly id = "scene";
   readonly type = "custom";
@@ -31,7 +30,6 @@ export class Scene implements CustomLayerInterface {
   /** When the map last changed. */
   private changed = 0;
   private ground: Ground;
-  private trees!: Trees;
   private buildings!: Buildings;
   /** Share of the depth given to the ground, which depends on the number of layers. Asking for it stops the graphics card. */
   private depthRange = 0;
@@ -54,7 +52,6 @@ export class Scene implements CustomLayerInterface {
     this.gl = gl;
     this.program = createSquareProgram(gl, sceneShader);
     this.screen = createSquareProgram(gl, screenShader);
-    this.trees = new Trees(gl);
     this.buildings = new Buildings(gl, this.ground.source);
     this.contact = new Contact(gl);
     this.exposure = new Exposure(gl);
@@ -99,22 +96,18 @@ export class Scene implements CustomLayerInterface {
     const screen: Target = { framebuffer: null, size: [width, height] };
     const now = performance.now();
     // From the picture before, which is still there.
-    const exposure = this.exposure.follow(lit.colours, this.ground.exposed(), this.ground.closeness(), now);
+    const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.ground.closeness(), now);
     const view = viewOf(this.map, input);
     const ground = this.ground.uniforms(view.origin);
     gl.colorMask(true, true, true, true);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    const standing = this.trees.standing(view, this.refresh);
     aimAt(gl, drawn);
     // A copy goes to all the pictures of a target, so the one that says what stands on the ground is only emptied now.
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     // They stay out of the depth of the map: only the ground may hide a trail.
-    if (standing) {
-      this.trees.draw(view, ground, this.depthRange);
-      this.buildings.draw(view, ground, this.depthRange, this.refresh);
-    }
+    const standing = this.buildings.draw(view, ground, this.depthRange, this.refresh);
 
     const air = this.ground.air.look(view, ground);
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();

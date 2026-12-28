@@ -1,5 +1,4 @@
 import { TILE_SIZE } from "@rando/engine";
-import { HEIGHT_STEPS } from "./source.ts";
 import { placeShader } from "./view.ts";
 
 /** Zoom levels held at once, each twice as wide as the one before. */
@@ -9,12 +8,9 @@ export const SPAN = 4;
 export const SIZE = SPAN * TILE_SIZE;
 /** Corners of tiles inside a window, in each direction. */
 export const INNER = SPAN - 1;
-/** Side of the pictures of the heights under which mountains hide the sun, for each tile. */
-export const CEILING_SIZE = 128;
-/**
- * Pictures of each level that say what is around a place: these heights with how deep the ground is in their
- * shade, then the light of the sky, then that of the ground in view.
- */
+/** Side of the pictures of what is around a place, for each tile. */
+export const AROUND_SIZE = 128;
+/** Pictures of each level that say it: the light of the sky, then that of the ground in view, then the height under which mountains hide the sun, with whether all is known. */
 export const AROUND = 3;
 
 /** Reads the ground around the camera. Level 0 is the finest. */
@@ -26,7 +22,7 @@ const int SPAN = ${SPAN};
 const int INNER = ${INNER};
 uniform highp sampler2DArray u_heights;
 uniform mediump sampler2DArray u_lights;
-uniform mediump sampler2DArray u_covers;
+uniform mediump sampler2DArray u_waters;
 uniform vec4 u_windows[LEVELS];
 /**
  * For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not.
@@ -104,33 +100,16 @@ float groundHeight(vec2 place, int from) {
   return height;
 }`;
 
-/** Water and height of the trees in metres at a place. */
-export const coverShader = `
-/** Tables hold 0 where nothing is known, and all that they tell from half on. */
-bool isKnown(float value) { return value > 0.45; }
-/** From -1 for ice to 1 for plants. */
-float growthOf(float value) { return clamp((value * 255.0 - 192.0) / 63.0, -1.0, 1.0); }
-
-/** Share of the ground that trees of some height hide. */
-float woodOf(float tall) { return smoothstep(1.0, 4.0, tall); }
-
-/** Whether the cover is known at a place, from a level to the one before another. */
-bool findCover(vec2 place, int from, int to, out vec2 cover) {
-  for (int level = from; level < to; level++) {
+export const waterTableShader = `
+/** Share of the ground that water covers at a place. */
+float waterIn(vec2 place, int from) {
+  for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec2 found = textureLod(u_covers, onLevel(place, level), 0.0).rg;
-    if (!isKnown(found.r)) continue;
-    cover = vec2(clamp(2.0 * found.r - 1.0, 0.0, 1.0), found.g * ${(255 / HEIGHT_STEPS).toFixed(2)});
-    return true;
+    float found = textureLod(u_waters, onLevel(place, level), 0.0).r;
+    // Tables hold 0 where nothing is known, and all that they tell from half on.
+    if (found > 0.45) return clamp(2.0 * found - 1.0, 0.0, 1.0);
   }
-  cover = vec2(0.0);
-  return false;
-}
-
-vec2 coverIn(vec2 place, int from) {
-  vec2 cover;
-  findCover(place, from, LEVELS, cover);
-  return cover;
+  return 0.0;
 }`;
 
 /** Reads the light and the slope of the ground, once they are worked out. */
@@ -156,38 +135,9 @@ uniform vec3 u_usualSun;
 /** Direction of the sun at a place: east, south and up. */
 vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun; }`;
 
-/** Reads under which height mountains hide the sun, and the light that comes from all around. */
-export const ceilingShader = `
-uniform highp sampler2DArray u_ceilings;
-
-/** Finest level that knows what is around a place, or none, with what it says there. */
-int levelAround(vec2 place, int from, out vec4 found) {
-  for (int level = from; level < LEVELS; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    found = textureLod(u_ceilings, onLevel(place, level), 0.0);
-    if (found.g > 0.99) return level;
-  }
-  found = vec4(-10000.0, 0.0, 0.0, 0.0);
-  return -1;
-}
-
-float ceilingAt(vec2 place, int from) {
-  vec4 found;
-  levelAround(place, from, found);
-  return found.r;
-}
-
-/**
- * Share of the sun that gets to the top of a wood, which only mountains can hide. It counts from the ground that they were compared with, as
- * the ground on the screen is finer. The edge of a shadow is as soft as what a pixel of the relief can tell.
- */
-float sunOver(vec2 place, float tall, int from) {
-  vec4 found;
-  int level = levelAround(place, from, found);
-  if (level < 0) return 1.0;
-  float soft = max(4.0, 0.5 * pixelMetres(place, level));
-  return 1.0 - smoothstep(0.0, 2.0 * soft, found.b - tall);
-}
+/** Reads the light that comes from all around. */
+export const aroundShader = `
+uniform highp sampler2DArray u_around;
 
 /**
  * Light that comes to a place from all around: the sum of its directions, then how much there is. Light from a whole open sky is
@@ -198,12 +148,25 @@ struct Around {
   vec4 ground;
 };
 
+/** From the finest level that knows it. */
 Around aroundAt(vec2 place, int from) {
-  vec4 found;
-  int level = levelAround(place, from, found);
-  if (level < 0) return Around(vec4(0.0, 0.0, 1.0, 2.0), vec4(0.0));
-  vec3 at = onLevel(place, level);
-  return Around(textureLod(u_ceilings, at + vec3(0.0, 0.0, LEVELS), 0.0), textureLod(u_ceilings, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0));
+  for (int level = from; level < LEVELS; level++) {
+    if (!within(pixelOf(place, level))) continue;
+    vec3 at = onLevel(place, level);
+    if (textureLod(u_around, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0).g < 0.99) continue;
+    return Around(textureLod(u_around, at, 0.0), textureLod(u_around, at + vec3(0.0, 0.0, LEVELS), 0.0));
+  }
+  return Around(vec4(0.0, 0.0, 1.0, 2.0), vec4(0.0));
+}
+
+/** Height under which mountains hide the sun. */
+float ceilingAt(vec2 place, int from) {
+  for (int level = from; level < LEVELS; level++) {
+    if (!within(pixelOf(place, level))) continue;
+    vec2 found = textureLod(u_around, onLevel(place, level) + vec3(0.0, 0.0, 2 * LEVELS), 0.0).rg;
+    if (found.g > 0.99) return found.r;
+  }
+  return -10000.0;
 }
 
 /** What a side gets of it. This is exact for an even light, from everywhere or from half of the directions. */

@@ -1,9 +1,8 @@
 import type { ProgramInfo } from "twgl.js";
+import type { usualOf } from "./look.ts";
 import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 
-/** Share of the light that a usual view sends back. */
-const USUAL = 0.07;
 /** Share of the difference with the usual brightness that is made up for. All of it would make snow as dark as a wood. */
 const ADAPTATION = 0.5;
 /** Weakest and strongest exposures. Shade is hardly made up for, or it would look like daylight. */
@@ -37,8 +36,9 @@ const followShader = `#version 300 es
 precision highp float;
 uniform sampler2D u_points;
 uniform highp sampler2D u_before;
-/** Usual exposure. */
+/** Usual exposure, and share of the light that ground sends back then. */
 uniform float u_usual;
+uniform float u_reflected;
 /** How much the exposure follows the scene, and how much is left of the one before. */
 uniform float u_share;
 uniform float u_kept;
@@ -49,7 +49,7 @@ void main() {
   if (before == 0.0) before = u_usual;
   vec2 mean = texelFetch(u_points, ivec2(0), ${SMALLEST}).rg;
   float seen = 2.0 * mean.x / max(mean.y, 0.001);
-  float suits = clamp(pow(${USUAL} / max(seen * seen, 1e-6), ${ADAPTATION}), ${RANGE[0]}, ${RANGE[1]});
+  float suits = clamp(pow(u_reflected / max(seen * seen, 1e-6), ${ADAPTATION}), ${RANGE[0]}, ${RANGE[1]});
   // A view of the sky alone gives nothing to follow.
   float wanted = mean.y > 0.05 || u_share == 0.0 ? u_usual * pow(suits, u_share) : before;
   exposure = vec4(wanted * pow(before / wanted, u_kept));
@@ -77,12 +77,12 @@ export class Exposure {
   }
 
   /** Exposes the next picture from the one before it. `share` is how much it follows the scene. */
-  follow(lit: WebGLTexture, usual: number, share: number, now: number) {
+  follow(lit: WebGLTexture, { reflected, exposed }: ReturnType<typeof usualOf>, share: number, now: number) {
     const { gl, points } = this;
     if (share) fillTable(gl, points, this.look, { u_lit: lit });
     const [next, before] = this.tables.reverse();
     fillTable(gl, next, this.adapt, {
-      u_points: points.texture, u_before: before.texture, u_usual: usual, u_share: share, u_kept: Math.exp((this.at - now) / PACE),
+      u_points: points.texture, u_before: before.texture, u_usual: exposed, u_reflected: reflected, u_share: share, u_kept: Math.exp((this.at - now) / PACE),
     });
     this.at = now;
     return { u_exposures: next.texture };

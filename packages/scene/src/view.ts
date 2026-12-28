@@ -157,19 +157,19 @@ export function sightOf({ origin, uniforms: { u_toFlat: matrix, u_metres: metres
   };
 }
 
-/** Squares that the view may show up to a distance in metres, by their column and row, with how far they are. */
+/** Squares that the view may show up to a distance in metres, by their column and row. */
 export function squaresInView(view: View, size: number, far: number) {
   const { origin, uniforms: { u_eyeFlat: eye, u_metres: metres } } = view;
   const inSight = sightOf(view);
   const [column, row] = origin.map((from, axis) => Math.floor((from + eye[axis]) / size));
   const reach = Math.ceil(far / metres / size);
-  const squares: { corner: number[]; away: number }[] = [];
+  const squares: number[][] = [];
   for (let i = -reach; i <= reach; i++) {
     for (let j = -reach; j <= reach; j++) {
       const corner = [column + i, row + j];
       const [east, south] = corner.map((place, axis) => (place + 0.5) * size - origin[axis] - eye[axis]);
       const away = Math.max((Math.hypot(east, south) - size * Math.SQRT1_2) * metres - OUTSIDE, 0);
-      if (away <= far && inSight(corner.map((place) => place * size), size)) squares.push({ corner, away });
+      if (away <= far && inSight(corner.map((place) => place * size), size)) squares.push(corner);
     }
   }
   return squares;

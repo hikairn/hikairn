@@ -51,7 +51,7 @@ export interface Relief {
 
 /**
  * MapLibre draws each piece of relief from its own file, so two pieces side by side do not meet while files are on their way.
- * This gives it the same heights as the trees, the trails and the light, which have no step anywhere.
+ * This gives it the same heights as the trails and the light, which have no step anywhere.
  */
 export class Surface {
   private gl: WebGL2RenderingContext;

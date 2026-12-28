@@ -1,3 +1,7 @@
+/** Light that comes out as it is, and how much the gap between sun and shade is widened around it, as a screen would flatten it. */
+export const GREY = 0.18;
+export const CONTRAST = 1.1;
+
 /** How a camera renders light, for the ground as for the trails drawn on it. */
 export const toneShader = `
 uniform highp sampler2D u_exposures;
@@ -19,12 +23,12 @@ vec3 toneOf(vec3 light) {
 }
 
 /**
- * Colours of a light on the screen, where the gap between sun and shade is widened, as a screen would flatten it. Middle grey stays as it is.
+ * Colours of a light on the screen, with a wider gap between sun and shade.
  * Films do so in each of their three layers, which makes colours stronger. Half of it is done on the whole light instead, or haze would turn deep blue.
  */
 vec3 coloursOf(vec3 light) {
-  const float GREY = 0.18;
-  const float CONTRAST = 1.1;
+  const float GREY = ${GREY};
+  const float CONTRAST = ${CONTRAST};
   light = max(light, vec3(0.0)) * exposed();
   light = GREY * pow(light / GREY, vec3(CONTRAST));
   float whole = max(dot(light, vec3(0.21, 0.72, 0.07)), 1e-5);

@@ -1,4 +1,4 @@
-import { ceilingShader, groundShader, sunShader } from "./groundShaders.ts";
+import { aroundShader, groundShader, sunShader } from "./groundShaders.ts";
 import { placeShader } from "./view.ts";
 
 /** Sizes of the tables, in pixels. */
@@ -306,7 +306,7 @@ void main() {
 /** The air between the eye and the ground, cell by cell: its light in the lower half, and what gets through it in the upper one. Mountains keep the sun from the air behind them. */
 export const boxShader = `${target}
 ${groundShader}
-${ceilingShader}
+${aroundShader}
 ${airShader}
 ${lineShader}
 ${eyeShader}
@@ -347,6 +347,8 @@ export const skyAndAirShader = `
 ${eyeShader}
 uniform sampler2D u_sky;
 uniform sampler2D u_air;
+/** Light of the sky and of the haze, 1 being that of the day. */
+uniform float u_airShown;
 
 /** Light of the sky in a direction, from the eye or from the ground. */
 vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
@@ -359,7 +361,7 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
   float inside = ray.z > sin(ends.y) && ends.y < 0.0 ? 0.0 : 1.0;
   vec3 light = textureLod(u_sky, vec2(place.x, (place.y + (fromEye ? 0.0 : 1.0)) * 0.5), 0.0).rgb * u_sunOutside * u_exposure * PI;
   // Up in space, the moon has no air to light.
-  return (light + MOONLIGHT * exp(-u_eyeHeight / THINNING.x)) * inside;
+  return (light + MOONLIGHT * exp(-u_eyeHeight / THINNING.x)) * inside * u_airShown;
 }
 
 /** Adds the air between the eye and what it sees at some distance. */
@@ -377,5 +379,5 @@ vec3 throughAir(vec3 light, vec2 screen, float distance) {
   float some = first < 0.0 ? 0.0 : 1.0;
   vec3 added = mix(textureLod(u_air, near * LIGHT, 0.0).rgb * some, textureLod(u_air, far * LIGHT, 0.0).rgb, cell - first);
   vec3 clear = mix(mix(vec3(1.0), textureLod(u_air, near * LIGHT + CLEAR, 0.0).rgb, some), textureLod(u_air, far * LIGHT + CLEAR, 0.0).rgb, cell - first);
-  return light * clear + added * u_sunOutside * u_exposure * PI;
+  return light * clear + added * u_sunOutside * u_exposure * PI * u_airShown;
 }`;

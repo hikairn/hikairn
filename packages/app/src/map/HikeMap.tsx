@@ -8,7 +8,7 @@ import { groundSource } from "../data/ground.ts";
 import { useParts, useStore } from "../store.ts";
 import { useTheme } from "../useTheme.ts";
 import { contourTiles, createMap } from "./createMap.ts";
-import { lookOf } from "./looks.ts";
+import { looks } from "./looks.ts";
 import "./map.css";
 import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
@@ -61,7 +61,7 @@ export function HikeMap() {
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
   }, [map, theme, locale]);
-  useEffect(() => ground.set(moment, lookOf(theme)), [ground, moment, theme]);
+  useEffect(() => ground.set(moment, looks[theme]), [ground, moment, theme]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
   const track = selection?.track ?? preview ?? undefined;

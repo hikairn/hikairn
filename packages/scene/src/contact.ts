@@ -22,14 +22,14 @@ vec3 pointAt(vec2 screen) { return u_rays * vec3(screen * 2.0 - 1.0, 1.0) * ahea
 
 /**
  * What stands close to a point keeps some light from it. The shade of the relief is worked out beforehand, much finer than the triangles
- * that the map draws, so the screen only tells what the relief does not know: trees and buildings. The distances grow with the view, so the rule holds everywhere.
+ * that the map draws, so the screen only tells what the relief does not know: buildings. The distances grow with the view, so the rule holds everywhere.
  */
 const contactShader = `${pointShader}
 in vec2 v_place;
 out vec4 light;
 uniform mat3 u_toScreen;
 uniform vec3 u_sun;
-/** What stands in a pixel, above 0 for a tree or a building. */
+/** Buildings, above 0 in the pixels that show one. */
 uniform sampler2D u_shapes;
 ${pixelNoiseShader}
 
@@ -136,7 +136,7 @@ export class Contact {
 
   private free = () => this.tables.splice(0).forEach((table) => deleteTable(this.gl, table));
 
-  /** Looks at the depths and at the trees of a view, and gives what shaders need to read the result. */
+  /** Looks at the depths and at the buildings of a view, and gives what shaders need to read the result. */
   look({ uniforms }: View, depths: WebGLTexture, shapes: WebGLTexture, depthRange: number, sun: number[]) {
     fillTable(this.gl, this.tables[0], this.contact, { ...uniforms, u_depths: depths, u_shapes: shapes, u_depthRange: depthRange, u_sun: sun });
     fillTable(this.gl, this.tables[1], this.smooth, { u_contact: this.tables[0].texture });

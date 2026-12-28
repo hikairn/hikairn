@@ -1,4 +1,4 @@
-import { coverShader, groundShader, lightShader, projectShader, skyAndAirShader, toneShader } from "@rando/scene";
+import { groundShader, lightShader, projectShader, skyAndAirShader, toneShader } from "@rando/scene";
 
 /** How far trails and their edges are gone, the centre of the view being at 1. */
 export const GONE = 9;
@@ -27,7 +27,6 @@ out vec4 p_ground;
 out vec2 p_received;
 
 ${groundShader}
-${coverShader}
 ${lightShader}
 
 void main() {
@@ -90,7 +89,6 @@ flat out vec4 v_colour;
 flat out float v_dashed;
 
 ${groundShader}
-${coverShader}
 ${lightShader}
 ${projectShader}
 ${skyAndAirShader}

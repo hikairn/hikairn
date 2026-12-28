@@ -1,23 +1,21 @@
 /** What the scene asks about the world, and how it wants the answers. Places are tiles of the usual web maps. */
 export interface GroundSource {
-  /** Heights in metres of a tile of `TILE_SIZE` pixels, row by row, or `null` where the relief is not that fine. */
-  heights(zoom: number, x: number, y: number): Promise<Float32Array | null>;
-  /**
-   * The ground of a tile of `TILE_SIZE` pixels, up to `SOIL_FINEST`, on four bytes: its colour in full light, without its ice, then 192 for bare
-   * ground, up to 255 for plants and down to 129 for ice.
-   */
-  soil(zoom: number, x: number, y: number): Promise<Uint8Array>;
-  /** What is over it, up to `COVER_FINEST`, on two bytes: water from 128 for none to 255, and height of the trees with `HEIGHT_STEPS` for each metre. */
-  cover(zoom: number, x: number, y: number): Promise<Uint8Array>;
+  /** The relief of a tile and its water, or `null` where the relief is not that fine. */
+  ground(zoom: number, x: number, y: number): Promise<GroundTile | null>;
+  /** The whole Earth, a square like tile 0/0/0: in red how much grows in a place, in green how much it is a desert, in blue how much it is under ice. */
+  biomes(): Promise<TexImageSource>;
   /** Buildings of a tile of zoom `BUILDINGS_ZOOM`, or `null` where there are none. */
   buildings(x: number, y: number): Promise<BuildingShapes | null>;
 }
 
-/** Finest zooms of the ground, whose pixels are 10 m wide, and of what is over it, whose pixels are as large as a tree. */
-export const SOIL_FINEST = 12;
-export const COVER_FINEST = 13;
-/** Steps of a tree height for each metre, up to 63 m. */
-export const HEIGHT_STEPS = 4;
+/** What a tile of `TILE_SIZE` pixels says of the ground, row by row. */
+export interface GroundTile {
+  /** In metres. */
+  heights: Float32Array;
+  /** Share of each pixel that water covers, from 128 for none to 255. Lower is for what is not known. */
+  water: Uint8Array;
+}
+
 /** Zoom of the tiles of buildings, and units across one of them. */
 export const BUILDINGS_ZOOM = 14;
 export const BUILDINGS_GRID = 2 ** 14;

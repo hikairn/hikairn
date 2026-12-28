@@ -1,6 +1,5 @@
 import { TILE_SIZE } from "@rando/engine";
-import { CEILING_SIZE, sunShader, workedOutShader } from "./groundShaders.ts";
-import { treeShader } from "./treeShaders.ts";
+import { AROUND_SIZE, groundShader, sunShader, waterTableShader, workedOutShader } from "./groundShaders.ts";
 
 /** Each of these fills one tile, once, with what its light needs to know. */
 const tileShader = `#version 300 es
@@ -9,9 +8,9 @@ precision highp int;
 in vec2 v_place;
 uniform vec3 u_tile;
 uniform int u_ownLevel;
-${treeShader}`;
+${groundShader}`;
 
-/** Follows a ray from each point of the ground, or from the top of its trees, to the sun. */
+/** Follows a ray from each point of the ground to the sun. */
 export const shadowShader = `${tileShader}
 ${sunShader}
 out vec4 light;
@@ -19,7 +18,6 @@ out vec4 light;
 void main() {
   vec2 place = u_tile.xy + v_place * u_tile.z;
   float height = groundHeight(place, u_ownLevel);
-  height += treesOver(place, height, u_ownLevel);
   float metres = metresAt(place);
   float pixel = pixelMetres(place, u_ownLevel);
   float raise = raised(pixel);
@@ -35,10 +33,7 @@ void main() {
     // The sun is not a point, so shadows get softer with distance, and coarser heights are enough.
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.1)));
     vec2 there = place + direction * away;
-    float ground = groundHeight(there, level);
-    // Higher than any tree, there is only relief.
-    if (ray - ground < 50.0) ground += treesOver(there, ground, level);
-    reached = min(reached, 0.5 + raise * (ray - ground) / (away * 0.025 + pixel * 0.25));
+    reached = min(reached, 0.5 + raise * (ray - groundHeight(there, level)) / (away * 0.025 + pixel * 0.25));
     if (reached <= 0.0) break;
     away *= 1.14;
   }
@@ -49,29 +44,16 @@ void main() {
  * Looks towards the sun for the height that something needs to see it, then all around for the light of the sky and of the slopes in view.
  * That light is what fills the shade: a slope in the sun or a glacier in front of it makes it paler, a dark and closed valley does not.
  */
-export const ceilingsShader = `${tileShader}
+export const aroundLightShader = `${tileShader}
+${waterTableShader}
 ${sunShader}
 ${workedOutShader}
-layout(location = 0) out vec4 ceiling;
-layout(location = 1) out vec4 fromSky;
-layout(location = 2) out vec4 fromGround;
+layout(location = 0) out vec4 fromSky;
+layout(location = 1) out vec4 fromGround;
+layout(location = 2) out vec4 ceiling;
 
-uniform mediump sampler2DArray u_soils;
-
-/** Share of the light that the ground of a place sends back, with its water and its woods. */
-float sentBackBy(vec2 place, int from) {
-  const float DARK = 0.05;
-  vec2 cover = coverIn(place, from);
-  float soil = 0.2;
-  for (int level = from; level < LEVELS; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec4 found = textureLod(u_soils, onLevel(place, level), 0.0);
-    if (!isKnown(found.a)) continue;
-    soil = mix(dot(pow(found.rgb, vec3(2.2)), vec3(0.21, 0.72, 0.07)), 0.85, max(-growthOf(found.a), 0.0));
-    break;
-  }
-  return mix(soil, DARK, max(cover.r, woodOf(cover.g)));
-}
+/** Share of the light that the ground of a place sends back. Water is darker. */
+float sentBackBy(vec2 place, int from) { return mix(0.2, 0.05, waterIn(place, from)); }
 
 /** Side that the ground turns, and share of the light of the sun that it gets. */
 vec4 sideAndLight(vec2 place, vec3 sun, int level) {
@@ -136,21 +118,18 @@ void lookAround(vec2 place, vec3 sun) {
 
 void main() {
   vec2 place = u_tile.xy + v_place * u_tile.z;
-  float pixel = pixelMetres(place, u_ownLevel) * float(${TILE_SIZE / CEILING_SIZE});
+  float pixel = pixelMetres(place, u_ownLevel) * float(${TILE_SIZE / AROUND_SIZE});
   vec3 sun = sunAt(place);
   float flatPart = max(length(sun.xy), 0.001);
   vec2 direction = sun.xy / flatPart / metresAt(place);
-  float rise = sun.z / flatPart;
-  float own = groundHeight(place, u_ownLevel);
-  float highest = own;
+  float highest = groundHeight(place, u_ownLevel);
   float away = pixel;
   for (int i = 0; i < 40; i++) {
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.5)));
-    vec2 there = place + direction * away;
-    highest = max(highest, groundHeight(there, level) - away * rise);
+    highest = max(highest, groundHeight(place + direction * away, level) - away * sun.z / flatPart);
     away *= 1.2;
   }
-  ceiling = vec4(highest, 1.0, highest - own, 1.0);
+  ceiling = vec4(highest, 1.0, 0.0, 0.0);
   lookAround(place, sun);
 }`;
 

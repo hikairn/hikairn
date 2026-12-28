@@ -12,7 +12,7 @@ interface Tile {
   drawn?: { vertices: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number };
 }
 
-/** Buildings in relief, drawn like the trees before the scene is lit. */
+/** Buildings in relief, drawn over the map before the scene is lit. */
 export class Buildings {
   private gl: WebGL2RenderingContext;
   private source: GroundSource;
@@ -25,12 +25,14 @@ export class Buildings {
     this.program = createProgram(gl, [buildingVertexShader, buildingFragmentShader]);
   }
 
-  /** Draws over the map. Calls back when more buildings are there. */
+  /** Draws over the map, and says whether there was anything to draw. Calls back when more buildings are there. */
   draw(view: View, ground: object, depthRange: number, ready: () => void) {
     const { gl, tiles } = this;
     const { origin, uniforms } = view;
+    if (uniforms.u_round || uniforms.u_reach * uniforms.u_metres > 2 * BUILDINGS_FAR) return false;
+    let some = false;
     const size = 1 / 2 ** BUILDINGS_ZOOM;
-    const wanted = squaresInView(view, size, BUILDINGS_FAR).map(({ corner: [x, y] }) => ({ key: `${x}/${y}`, x, y }));
+    const wanted = squaresInView(view, size, BUILDINGS_FAR).map(([x, y]) => ({ key: `${x}/${y}`, x, y }));
     gl.useProgram(this.program.program);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -48,6 +50,7 @@ export class Buildings {
       tiles.delete(key);
       tiles.set(key, tile);
       if (!tile.drawn) continue;
+      some = true;
       twgl.setUniforms(this.program, { u_tile: [x * size - origin[0], y * size - origin[1], size] });
       gl.bindVertexArray(tile.drawn.vertices);
       gl.drawElements(gl.TRIANGLES, tile.drawn.count, gl.UNSIGNED_INT, 0);
@@ -59,6 +62,7 @@ export class Buildings {
       gl.deleteVertexArray(drawn.vertices);
       for (const buffer of drawn.buffers) gl.deleteBuffer(buffer);
     }
+    return some;
   }
 
   private async ask(key: string, x: number, y: number, ready: () => void) {

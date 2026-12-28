@@ -6,13 +6,18 @@ import type { Locale } from "../i18n.ts";
 
 export type Theme = "light" | "dark";
 
-/** What is painted on the ground, in the colours that it would have in full light. The ground itself comes from the scene. */
-export const colours = { water: "#28505c", building: "#aaa196", road: "#cdc8bd", roadEdge: "#6e695f", contour: "#21180e" };
-
-/** Names, and what surrounds them. */
-const inks = {
-  light: { ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78" },
-  dark: { ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2" },
+/** Few colours, all flat: the light on the relief says the rest. */
+export const palettes = {
+  light: {
+    bare: "#d6d0bf", plants: "#c7ccb3", desert: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
+    water: "#6a93ad", building: "#a3998b", road: "#f4f1ea", roadEdge: "#9d9587", contour: "#7a5f42",
+    ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78",
+  },
+  dark: {
+    bare: "#3b3b37", plants: "#383e35", desert: "#4a4336", ice: "#727b80", wood: "#2e3a32", grass: "#3b4338", rock: "#454540", town: "#4a4944",
+    water: "#2c4b58", building: "#5e5c57", road: "#7d7b75", roadEdge: "#262724", contour: "#9a8867",
+    ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2",
+  },
 };
 
 const FONT = ["Noto Sans Regular"];
@@ -41,10 +46,15 @@ export interface StyleOptions {
 }
 
 export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
-  const { ink, halo, waterInk } = inks[theme];
+  const colours = palettes[theme];
+  const { ink, halo, waterInk } = colours;
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
   const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
+  const landcover = (id: string, classes: string[], colour: string): LayerSpecification => ({
+    ...base, id, type: "fill", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", classes]],
+    paint: { "fill-color": colour, "fill-antialias": false },
+  });
   const road = (id: string, classes: string[], minzoom: number, ...width: number[]): LayerSpecification[] => {
     const filter: FilterSpecification = ["in", ["get", "class"], ["literal", classes]];
     const layout = { "line-cap": "round", "line-join": "round" } as const;
@@ -72,6 +82,15 @@ export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
+      landcover("wood", ["wood"], colours.wood),
+      landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
+      landcover("rock", ["rock"], colours.rock),
+      landcover("sand", ["sand"], colours.desert),
+      landcover("ice", ["ice"], colours.ice),
+      {
+        ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
+        paint: { "fill-color": colours.town },
+      },
       { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
       {
         ...base, id: "waterway", type: "line", "source-layer": "waterway",

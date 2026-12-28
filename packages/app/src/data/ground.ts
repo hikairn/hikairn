@@ -1,7 +1,6 @@
 import { BUILDINGS_ZOOM, type GroundSource } from "@rando/scene/source";
 import { wrap } from "comlink";
 import type { GroundApi } from "./ground.worker.ts";
-import type { TreesApi } from "./trees.worker.ts";
 
 /** Reading a tile takes much more time to a processor than to the network. One core stays free for the page. */
 const WORKERS = Math.min(4, Math.max(1, navigator.hardwareConcurrency - 1));
@@ -13,12 +12,12 @@ function readerOf(z: number, x: number, y: number) {
   return workers[(z - up + (x >> up) + 2 * (y >> up)) % WORKERS];
 }
 
-const trees = wrap<TreesApi>(new Worker(new URL("./trees.worker.ts", import.meta.url), { type: "module" }));
-
 /** All that the scene asks about the world, read in the background. */
 export const groundSource: GroundSource = {
-  heights: (z, x, y) => readerOf(z, x, y).heights(z, x, y),
-  soil: (z, x, y) => readerOf(z, x, y).soil(z, x, y),
-  cover: async (z, x, y) => readerOf(z, x, y).cover(z, x, y, await trees.heights(z, x, y)),
+  ground: (z, x, y) => readerOf(z, x, y).ground(z, x, y),
+  async biomes() {
+    const response = await fetch(new URL("./biomes.webp", import.meta.url));
+    return createImageBitmap(await response.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  },
   buildings: (x, y) => readerOf(BUILDINGS_ZOOM, x, y).buildings(x, y),
 };

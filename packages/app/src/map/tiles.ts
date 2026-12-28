@@ -3,7 +3,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 type Manager = MapLibre["style"]["tileManagers"][string];
 type TileId = Parameters<Manager["_getLoadedDescendentIDs"]>[0];
 
-/** Time for which a tile must stay in view during a movement before it is asked for, in milliseconds. Each photo counts in a monthly allowance. */
+/** Time for which a tile must stay in view during a movement before it is asked for, in milliseconds. */
 const LASTING = 100;
 /** Tiles kept out of view for each one in view: as much again on each side, to turn there and back. */
 const KEPT = 2;

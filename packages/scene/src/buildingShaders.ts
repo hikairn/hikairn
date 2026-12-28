@@ -5,11 +5,6 @@ import { projectShader } from "./view.ts";
 /** Distance in metres up to which buildings stand. */
 export const BUILDINGS_FAR = 4000;
 
-/** What stands in a pixel, as the pictures of shapes say it: 1 for a tree, 0 for nothing, and this for a building. */
-export const standingShader = `
-const float BUILT = 0.5;
-bool isBuilt(float standing) { return standing > 0.1 && standing < 0.9; }`;
-
 export const buildingVertexShader = `#version 300 es
 precision highp float;
 precision highp int;
@@ -46,11 +41,10 @@ in vec2 v_depth;
 flat in vec2 v_side;
 layout(location = 0) out vec4 colour;
 layout(location = 1) out vec4 shape;
-${standingShader}
 
 void main() {
   gl_FragDepth = (v_depth.x / v_depth.y * 0.5 + 0.5) * u_depthRange;
   colour = vec4(u_wall, 1.0);
   // A roof turns no side.
-  shape = vec4(vec3(v_side, v_side == vec2(0.0) ? 1.0 : 0.0) * 0.5 + 0.5, BUILT);
+  shape = vec4(vec3(v_side, v_side == vec2(0.0) ? 1.0 : 0.0) * 0.5 + 0.5, 1.0);
 }`;

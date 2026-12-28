@@ -1,18 +1,11 @@
 import type { ProgramInfo } from "twgl.js";
 import { LEVELS } from "./groundShaders.ts";
 import type { Piece, Pieces, Stack } from "./Pieces.ts";
-import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
-import { COVER_FINEST } from "./source.ts";
+import { aroundLightShader, opennessShader, shadowShader } from "./shadeShaders.ts";
 import { createSquareProgram, drawSquare, type Mask } from "./square.ts";
 
 /** Shadows, view of the sky, and light from all around. */
 export type Work = "shadow" | "sky" | "around";
-
-/** How much of what a kind of light needs is known around a piece, and whether more is on its way. */
-interface Known {
-  count: number;
-  coming: boolean;
-}
 
 interface Task {
   /** Zoom of the finest level. */
@@ -41,32 +34,26 @@ export class Lighting {
     this.works = {
       shadow: { program: createSquareProgram(gl, shadowShader), stack: pieces.lights, mask: [true, false, false, false], cost: 2 },
       sky: { program: createSquareProgram(gl, opennessShader), stack: pieces.lights, mask: [false, true, true, true], cost: 3 },
-      around: { program: createSquareProgram(gl, ceilingsShader), stack: pieces.ceilings, cost: 1 },
+      around: { program: createSquareProgram(gl, aroundLightShader), stack: pieces.around, cost: 1 },
     };
   }
 
   /**
-   * What is known around a piece, at its own level and at the coarser ones, where its light looks further. Only trees that are close count,
-   * once they are all there.
+   * How much relief is known around a piece, at its own level and at the coarser ones, where its light looks further, and whether more is on
+   * its way.
    */
-  private around({ zoom, x, y }: Piece, finest: number): Record<Work, Known> {
-    let [relief, trees] = [0, 0];
-    let [reliefComing, treesComing] = [false, false];
+  private around({ zoom, x, y }: Piece, finest: number) {
+    let count = 0;
+    let coming = false;
     for (let level = zoom; level > finest - LEVELS && level >= 0; level--) {
       const [column, row] = [x, y].map((place) => Math.floor(place / 2 ** (zoom - level)));
       for (let i = 0; i < 9; i++) {
         const piece = this.pieces.at(level, column - 1 + (i % 3), row - 1 + Math.floor(i / 3));
-        if (!piece) continue;
-        relief += Number(piece.known);
-        reliefComing ||= !piece.asked;
-        if (level === Math.min(zoom, COVER_FINEST) && piece.known) {
-          trees += Number(piece.covered);
-          treesComing ||= !piece.covered;
-        }
+        count += Number(piece?.known ?? false);
+        coming ||= piece?.asked === false;
       }
     }
-    const lit = { count: relief + (treesComing ? 0 : trees), coming: reliefComing };
-    return { sky: { count: relief, coming: reliefComing }, shadow: lit, around: lit };
+    return { count, coming };
   }
 
   /**
@@ -91,12 +78,12 @@ export class Lighting {
     const { gl, pieces } = this;
     const shown = pieces.all
       .filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS)
-      .map((piece) => ({ piece, around: this.around(piece, finest), seen: inSight([piece.x, piece.y].map((place) => place / 2 ** piece.zoom), 1 / 2 ** piece.zoom) }))
+      .map((piece) => ({ piece, ...this.around(piece, finest), seen: inSight([piece.x, piece.y].map((place) => place / 2 ** piece.zoom), 1 / 2 ** piece.zoom) }))
       .sort((a, b) => b.piece.zoom - a.piece.zoom);
     // The sky is as open at any time.
     const moments = { shadow: moment, sky: null, around: moment };
     const waiting = (work: Work) => shown
-      .map(({ piece, around, seen }) => ({ work, piece, seen, before: piece.lit[work], ...around[work] }))
+      .map((one) => ({ ...one, work, before: one.piece.lit[work] }))
       .filter(({ before, count, coming }) => before?.moment !== moments[work] || (before.count < count && !coming));
     // A piece shows once its view of the sky is known, so its shadows come first.
     const direct = [...waiting("shadow"), ...waiting("sky")];

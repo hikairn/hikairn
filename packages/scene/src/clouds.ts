@@ -66,7 +66,7 @@ vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
   vec2 crossed = THINNING * (exp(-height / THINNING) - exp(-CLOUDS / THINNING)) * distance / above;
   vec3 clear = exp(-MOLECULES * crossed.x - HAZE_LOST * crossed.y);
   float glow = 0.35 + 0.8 * pow(max(dot(ray, sun), 0.0), 12.0);
-  return mix(light, sunLight(CLOUDS, sun) * glow + skyLight(CLOUDS, sun) * 0.6, amount * clear);
+  return mix(light, sunLight(CLOUDS, sun) * glow + skyLight(CLOUDS, sun) * 0.6, amount * clear * u_airShown);
 }
 `;
 

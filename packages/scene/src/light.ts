@@ -1,11 +1,12 @@
 import { airShader } from "./airShaders.ts";
-import { ceilingShader, sunShader, workedOutShader } from "./groundShaders.ts";
+import { aroundShader, sunShader, waterTableShader, workedOutShader } from "./groundShaders.ts";
 
 /** Reads the ground at a place, with the light it gets. */
 export const lightShader = `
 ${airShader}
 ${sunShader}
-${ceilingShader}
+${waterTableShader}
+${aroundShader}
 ${workedOutShader}
 
 struct Ground {
@@ -13,10 +14,8 @@ struct Ground {
   /** Share of the sun, then of the sky, that gets there. */
   vec2 light;
   Around around;
-  /** Water and height of the trees. */
-  vec2 cover;
-  /** 1 for the leaves of a tree. */
-  float leaves;
+  /** Share that water covers. */
+  float water;
 };
 
 /** Gives some ground the slope and the light of a place. The part after the comma blends a level with the next. */
@@ -25,22 +24,21 @@ Ground slopeAt(Ground ground, vec2 place, float level) {
   int first = int(wanted);
   vec4 light = mix(lightIn(place, first), lightIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
   // Lakes are flat, whatever the measures say.
-  vec2 tilt = tiltOf(light) * (1.0 - smoothstep(0.3, 0.7, ground.cover.r));
+  vec2 tilt = tiltOf(light) * (1.0 - smoothstep(0.3, 0.7, ground.water));
   ground.normal = vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01)));
   ground.light = light.rg;
   return ground;
 }
 
-/** What covers the ground at a place. */
-vec2 coverAt(vec2 place, float level) {
+float waterAt(vec2 place, float level) {
   float wanted = clamp(level, 0.0, float(LEVELS - 1));
   int first = int(wanted);
-  return mix(coverIn(place, first), coverIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
+  return mix(waterIn(place, first), waterIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
 }
 
-/** The ground at a place. What covers it changes at once, where slopes change little by little, so it is read one level finer. */
+/** The ground at a place. Water stops at once, where slopes change little by little, so it is read one level finer. */
 Ground groundAt(vec2 place, float level) {
-  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, int(clamp(level, 0.0, float(LEVELS - 1)))), coverAt(place, level - 1.0), 0.0), place, level);
+  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, int(clamp(level, 0.0, float(LEVELS - 1)))), waterAt(place, level - 1.0)), place, level);
 }
 
 /**
@@ -48,8 +46,7 @@ Ground groundAt(vec2 place, float level) {
  * gets what is in front of it: the open sky, or a slope in the sun.
  */
 vec2 receivedBy(Ground ground, vec3 sun) {
-  // Leaves let some light through, so their dark side starts further.
-  float facing = max(dot(ground.normal, sun) + 0.2 * ground.leaves, 0.0) / (1.0 + 0.2 * ground.leaves);
+  float facing = max(dot(ground.normal, sun), 0.0);
   // Hollows too fine for what is known of the surroundings.
   float hollow = clamp(ground.light.g / max(ground.around.sky.z, 0.05), 0.0, 1.1);
   return vec2(ground.light.r * facing, 0.0) + hollow * vec2(gotFrom(ground.around.ground, ground.normal), gotFrom(ground.around.sky, ground.normal));

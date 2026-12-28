@@ -20,7 +20,6 @@
     "cn": "^0.5.2",
     "comlink": "^4.4.2",
     "earcut": "^3.2.5",
-    "geotiff": "^3.0.5",
     "lineclip": "^2.0.0",
     "lucide-react": "^1.96.0",
     "maplibre-contour": "^0.2.0",
@@ -38,5 +37,8 @@
   },
   "imports": {
     "#ui/*": "./src/ui/*.tsx"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
   }
 }

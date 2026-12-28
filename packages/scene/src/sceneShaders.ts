@@ -1,20 +1,17 @@
 import { skyAndAirShader } from "./airShaders.ts";
-import { canopyShader } from "./canopy.ts";
-import { standingShader } from "./buildingShaders.ts";
 import { cloudShader } from "./clouds.ts";
 import { contourShader } from "./contourShader.ts";
 import { contactLightShader } from "./contact.ts";
 import { brightnessShader } from "./exposure.ts";
 import { facetsShader } from "./facets.ts";
-import { coverShader, groundShader } from "./groundShaders.ts";
+import { groundShader } from "./groundShaders.ts";
 import { lightShader } from "./light.ts";
 import { mapShader } from "./mapShader.ts";
-import { pixelNoiseShader, randomShader } from "./random.ts";
+import { pixelNoiseShader } from "./random.ts";
 import { edgesShader } from "./edges.ts";
 import { lensShader } from "./lens.ts";
 import { sharpenShader } from "./sharpen.ts";
 import { toneShader } from "./tone.ts";
-import { shownShader, treePlaceShader } from "./treeShaders.ts";
 import { viewShader } from "./view.ts";
 import { waterShader } from "./water.ts";
 
@@ -27,28 +24,20 @@ precision highp float;
 precision highp int;
 in vec2 v_place;
 uniform sampler2D u_shapes;
-/** Whether trees are drawn up to where they fade. Without them, a wood is seen from above, like the top of its trees. */
+/** Whether some buildings are drawn. */
 uniform bool u_standing;
 out vec4 colour;
 ${groundShader}
-${coverShader}
-${randomShader}
 ${lightShader}
 ${viewShader}
 ${skyAndAirShader}
 ${cloudShader}
 
-uniform vec3 u_ice;
-
 ${mapShader}
 ${waterShader}
 ${brightnessShader}
 ${contactLightShader}
-${standingShader}
 ${facetsShader}
-${treePlaceShader}
-${shownShader}
-${canopyShader}
 ${contourShader}
 
 ${toneShader}
@@ -61,7 +50,7 @@ const float SUN_ANGLE = 0.00465;
 vec3 sunSeen(vec3 ray, vec3 sun, float height) {
   // From space, a pixel can be larger than the sun.
   float inside = 1.0 - smoothstep(SUN_ANGLE, SUN_ANGLE + 1.5 * u_pixelAngle, length(ray - sun));
-  return sunThrough(height, ray.z) * inside * 20.0;
+  return sunThrough(height, ray.z) * inside * 20.0 * u_airShown;
 }
 
 /** What is behind everything, in a direction of the screen. */
@@ -92,32 +81,19 @@ void main() {
     float level = levelFrom(distance);
     Ground ground = groundAt(seen.place, level);
     vec4 side = textureLod(u_shapes, v_place, 0.0);
-    bool built = isBuilt(side.a);
-    if (built) {
-      side.a = 1.0;
-      // Whatever covers the ground is under the building.
-      ground.cover = vec2(0.0);
-    }
-    float standing = u_standing ? shownAt(distance) : 0.0;
-    vec2 contact = standing > 0.0 ? mix(vec2(1.0), contactAt(v_place, dot(seen.path, u_rays[2])), standing) : vec2(1.0);
-    // Of what is in the sky of a wood, only the mountains around hide the sun from its top, and from all but the lowest leaves.
-    Canopy canopy = canopyAt(seen.place, ground, level - 1.0, max(side.a, standing));
-    side = mix(side, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
-    contact *= mix(vec2(1.0), canopy.light, canopy.share);
-    if (standing > 0.0 && side.a == 0.0) contact *= mix(1.0, underCrown(seen.place, seen.height), standing);
-    Standing over = Standing(side, built ? 0.0 : side.a, max(side.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
-    if (over.top > 0.0) over.reached = sunOver(seen.place, ground.cover.g, int(clamp(level, 0.0, float(LEVELS - 1))));
-    vec2 received = receivedByFacets(seen, ground, distance, over, sun);
-    float water = smoothstep(0.35, 0.65, ground.cover.r);
+    // Whatever covers the ground is under the building.
+    ground.water *= 1.0 - side.a;
+    vec2 contact = u_standing ? contactAt(v_place, dot(seen.path, u_rays[2])) : vec2(1.0);
+    vec2 received = receivedByFacets(seen, ground, distance, Standing(side, contact), sun);
+    float water = smoothstep(0.35, 0.65, ground.water);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
     // What the map paints is laid on the ground, and covers its share of it.
     vec4 painted = textureLod(u_colours, v_place, 0.0);
-    vec3 bare = mix(groundColour(seen.place, level - 1.0, ground, distance * u_pixelAngle), u_leaves, canopy.share);
-    vec3 own = reflectedBy(painted.rgb + bare * (1.0 - painted.a));
+    vec3 own = reflectedBy(painted.rgb + groundColour(seen.place) * (1.0 - painted.a));
     own = mix(own, reflectedBy(u_ice), frozen);
     water -= frozen;
-    own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - over.top));
+    own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));
     lit = own * lightOf(received, seen.height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);
     lit = throughAir(lit, v_place, distance);

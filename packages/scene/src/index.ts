@@ -8,7 +8,7 @@ export { groundUnder, reachOf, worldSize } from "./camera.ts";
 export { createProgram, isCompiled } from "./programs.ts";
 export { viewOf } from "./view.ts";
 export { skyAndAirShader } from "./airShaders.ts";
-export { coverShader, groundShader } from "./groundShaders.ts";
+export { groundShader } from "./groundShaders.ts";
 export { lightShader } from "./light.ts";
 export { toneShader } from "./tone.ts";
 export { projectShader } from "./view.ts";
