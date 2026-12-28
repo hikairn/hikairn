@@ -136,12 +136,12 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
       ...(satellite ? [] : [{
         id: "contour-heights", type: "symbol", source: "contours", "source-layer": "contours", minzoom: 13,
         filter: [">", ["get", "level"], 0],
-        layout: { "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": FONT, "text-size": 10 },
-        // Written on the ground, they cannot be read once the map is tilted.
-        paint: {
-          "text-color": colours.contour, "text-halo-color": colours.halo, "text-halo-width": 1.2,
-          "text-opacity": ["step", ["global-state", "thickness"], 0, 0.95, 1],
+        layout: {
+          "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": FONT, "text-size": 10,
+          // Written on the ground, they cannot be read once the map is tilted. They are not even worked out then.
+          visibility: ["step", ["global-state", "thickness"], "none", 0.95, "visible"],
         },
+        paint: { "text-color": colours.contour, "text-halo-color": colours.halo, "text-halo-width": 1.2 },
       } satisfies LayerSpecification]),
       {
         ...base, id: "peak", type: "symbol", "source-layer": "mountain_peak", minzoom: 10,

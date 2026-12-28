@@ -5,6 +5,8 @@ type TileId = Parameters<Manager["_getLoadedDescendentIDs"]>[0];
 
 /** Time for which a tile must stay in view during a movement before it is asked for, in milliseconds. */
 const LASTING = 100;
+/** Tiles kept out of view for each one in view: as much again on each side, to turn there and back. */
+const KEPT = 2;
 
 /**
  * While a tile is loading, MapLibre shows the finer ones that are already there. It looks through all its tiles for each one that is missing,
@@ -20,6 +22,10 @@ export function chooseTiles(map: MapLibre) {
     shared._loadTile = async function (this: Manager, tile, ...rest) {
       if (tile.state === "loading" && map.isMoving()) await new Promise((resolve) => setTimeout(resolve, LASTING));
       if (!tile.aborted) await load.call(this, tile, ...rest);
+    };
+    // MapLibre counts the tiles that would cover the screen from above, and a view up to the horizon has several times as many.
+    shared.updateCacheSize = function (this: Manager) {
+      this._outOfViewCache.setMaxSize(KEPT * this._inViewTiles.getAllTiles().length);
     };
     const usual = shared._retainLoadedChildren;
     shared._retainLoadedChildren = function (this: Manager, kept, missing) {

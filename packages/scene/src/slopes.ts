@@ -26,14 +26,15 @@ const float WIDEST = 40.0;
 /** Metres over which the slope is that of a whole side of the mountain, and not of each rock. */
 const float SIDE = 8.0;
 
-/** The photo at a place, in linear light, or nothing where it is not there yet. */
-vec3 photoAt(vec2 place, int from) {
+/** Finest level that has the photo of a place, and the photo there, in linear light. */
+int photoAt(vec2 place, int from, out vec3 photo) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec3 found = textureLod(u_photo, onLevel(place, level), 0.0).rgb;
-    if (found != vec3(0.0)) return pow(found, vec3(2.2));
+    photo = pow(textureLod(u_photo, onLevel(place, level), 0.0).rgb, vec3(2.2));
+    if (photo != vec3(0.0)) return level;
   }
-  return vec3(0.0);
+  photo = vec3(0.0);
+  return LEVELS;
 }
 
 void main() {
@@ -47,17 +48,19 @@ void main() {
   float stretched = 1.0 / sqrt(max(1.0 - dot(tilt, tilt), 0.03)) - 1.0;
   float wrong = WRONG * stretched * stretched;
   float around = wrong / (1.0 + wrong / WIDEST);
-  // Photos have half as many pixels as the relief. Finer than one of them, the map shows more than what is read here.
-  float share = smoothstep(1.0, 3.0, around / fine);
+  vec3 found;
+  int finest = photoAt(seen.place, 0, found);
+  if (finest == LEVELS) discard;
+  // Photos have half as many pixels as the relief. The map shows more than what is read here, unless the mean is wider than one of them.
+  float share = smoothstep(1.0, 3.0, 0.5 * around / pixelMetres(seen.place, finest));
   if (share == 0.0) discard;
   int from = clamp(int(log2(around / fine) - 1.0), 0, LEVELS - 1);
   vec3 sum = vec3(0.0);
   float count = 0.0;
   for (int i = 0; i < 12; i++) {
     float turn = float(i) * 2.4;
-    vec3 found = photoAt(seen.place + sqrt((float(i) + 0.5) / 12.0) * vec2(cos(turn), sin(turn)) * around / metresAt(seen.place), from);
+    count += float(photoAt(seen.place + sqrt((float(i) + 0.5) / 12.0) * vec2(cos(turn), sin(turn)) * around / metresAt(seen.place), from, found) < LEVELS);
     sum += found;
-    count += float(found != vec3(0.0));
   }
   if (count == 0.0) discard;
   colour = vec4(pow(mix(pow(drawn.rgb, vec3(2.2)), sum / count, share), vec3(1.0 / 2.2)), drawn.a);
