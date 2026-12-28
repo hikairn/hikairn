@@ -56,7 +56,9 @@ In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphic
 | File | Role |
 |---|---|
 | `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
-| `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, the light that slopes send back to each other, and the light that photos already hold, worked out once per place |
+| `Ground.ts`, `groundShaders.ts` | Follows the camera, and tells every shader how to read the ground around it |
+| `Pieces.ts` | Relief, cover and photos around the camera, tile by tile, as the source gives them |
+| `Lighting.ts`, `shadeShaders.ts` | What mountains and trees hide of the sun and of the sky, the light that slopes send back to each other, and the light that photos already hold, worked out once per place |
 | `Surface.ts` | Gives MapLibre the same relief as the light, trees and trails, coming in little by little |
 | `contourShader.ts` | Contour lines, drawn on the relief itself so that slopes never stretch them |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |

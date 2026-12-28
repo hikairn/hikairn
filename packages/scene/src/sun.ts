@@ -26,3 +26,9 @@ export function usualSun(latitude: number): Sun {
 }
 
 export const sunAt = (time: number, [lon, lat]: LonLat): Sun => getPosition(new Date(time), lat, lon);
+
+/** Direction of the sun: east, south and up. */
+export function directionOf({ azimuth, altitude }: Sun) {
+  const [turn, rise] = [azimuth, altitude].map((angle) => (angle * Math.PI) / 180);
+  return [Math.sin(turn) * Math.cos(rise), -Math.cos(turn) * Math.cos(rise), Math.sin(rise)];
+}
