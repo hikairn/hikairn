@@ -1,6 +1,7 @@
 import type { Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
 import { groundShader } from "./groundShaders.ts";
+import { aimAt } from "./pictures.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 
 /** Sides of the squares that make a piece of relief, and pixels that MapLibre expects around them. */
@@ -88,9 +89,8 @@ export class Surface {
       if (heights.state === state) continue;
       heights.state = state;
       changed = true;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
+      aimAt(gl, { framebuffer: this.target, size: [SIZE, SIZE] });
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, heights.texture, 0);
-      gl.viewport(0, 0, SIZE, SIZE);
       gl.colorMask(true, true, true, true);
       drawSquare(gl, this.program, { ...relief.uniforms(place), u_size: size, u_ownLevel: Math.max(relief.finest - z, 0) });
     }

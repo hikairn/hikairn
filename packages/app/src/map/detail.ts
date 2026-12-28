@@ -4,19 +4,22 @@ import type { CoveringTilesOptions, Map as MapLibre } from "maplibre-gl";
 const EVEN = [6.5, 10] as const;
 /** Side of a piece of relief, in pixels. Smaller pieces fit the view better, which takes less memory for the same detail. */
 const PIECE = 512;
-/** Pictures of pieces of relief kept ready at rest for those that come into view: about as many as a fast movement takes at once. */
+/** Pictures of pieces of relief kept ready for those that come into view: about as many as a fast movement takes at once. */
 const SPARE = 20;
 
 /**
  * MapLibre frees at rest the pictures that no piece of relief holds, then makes them again at the next movement, all at once. Each one takes
- * the graphics card a few milliseconds, which stopped the map for a tenth of a second. Some stay ready instead, made one at a time.
+ * the graphics card a few milliseconds, which stopped the map for a tenth of a second. Some stay ready instead. This gives what makes one more
+ * when some are missing, to call at each picture.
  */
 function keepSpares(map: MapLibre, size: number) {
   const { painter } = map;
+  const pool = painter._rttObjectRecyclePool;
   painter.clearRTTPool = () => {
-    const pool = painter._rttObjectRecyclePool;
     for (const { texture } of pool.splice(SPARE)) texture.destroy();
-    if (pool.length === SPARE) return;
+  };
+  return () => {
+    if (pool.length >= SPARE) return;
     const others = pool.splice(0);
     const spare = painter.acquireRTT(size);
     // The card only gives it room once something is drawn there.
@@ -42,7 +45,7 @@ export function keepDetail(map: MapLibre) {
   const usual = pieces.update.bind(pieces);
   pieces.tileSize = PIECE;
   Object.assign(map.painter.renderToTexture, { rttSize: PIECE * map.terrain.qualityFactor });
-  keepSpares(map, PIECE * map.terrain.qualityFactor);
+  const makeSpare = keepSpares(map, PIECE * map.terrain.qualityFactor);
 
   // MapLibre has no setting for the pieces. This is its own choice of them, with the rule of their source.
   pieces.update = (camera, world, terrain) => {
@@ -50,6 +53,7 @@ export function keepDetail(map: MapLibre) {
     if (!example) return usual(camera, world, terrain);
     const Piece = example.constructor as new (id: typeof example.tileID, size: number) => typeof example;
     const options = { tileSize: PIECE, minzoom: pieces.minzoom, maxzoom: pieces.maxzoom, terrain, calculateTileZoom: pieces.getSource().calculateTileZoom };
+    makeSpare();
     const before = pieces._tiles;
     pieces._tiles = {};
     let changed = false;

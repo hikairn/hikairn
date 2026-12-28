@@ -31,9 +31,9 @@ export class Lighting {
   private sky: ProgramInfo;
   private shaded: ProgramInfo;
   private held: ProgramInfo;
-  /** How much is worked out in a picture, and what tells that the graphics card is done with it. */
+  /** How much is worked out in a picture, and what tells that the graphics card is done with each of the last ones. */
   private share = 0;
-  private done: WebGLSync | null = null;
+  private done: WebGLSync[] = [];
 
   constructor(gl: WebGL2RenderingContext, pieces: Pieces) {
     this.gl = gl;
@@ -73,14 +73,15 @@ export class Lighting {
   }
 
   /**
-   * How much to work out in this picture: a little more each time that the graphics card was done before the next one, and half as much
-   * when it was late. So it suits any card and any screen.
+   * How much to work out in this picture: a little more as long as the graphics card keeps up, and half as much when it is two pictures
+   * late, as it is always one behind when it works well. So it suits any card and any screen.
    */
   private follow() {
     const { gl } = this;
-    const late = this.done && gl.getSyncParameter(this.done, gl.SYNC_STATUS) !== gl.SIGNALED;
+    const last = this.done.length > 1 ? this.done.shift()! : null;
+    const late = last && gl.getSyncParameter(last, gl.SYNC_STATUS) !== gl.SIGNALED;
     this.share = late ? this.share / 2 : this.share + 1;
-    gl.deleteSync(this.done);
+    gl.deleteSync(last);
     return this.share;
   }
 
@@ -145,7 +146,7 @@ export class Lighting {
       left -= COSTS[work];
       if (left <= 0) break;
     }
-    this.done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.done.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!);
     gl.colorMask(true, true, true, true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return true;

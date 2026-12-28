@@ -7,7 +7,7 @@ import { ADAPTED, Exposure } from "./exposure.ts";
 import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
 import { Mirror } from "./mirror.ts";
-import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
+import { aimAt, createFrame, deleteFrame, type Frame, type Target } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
 import { slopesShader } from "./slopes.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
@@ -111,28 +111,29 @@ export class Scene implements CustomLayerInterface {
       this.size = `${width}/${height}`;
     }
     const { drawn, lit } = this.frame!;
+    const screen: Target = { framebuffer: null, size: [width, height] };
     const now = performance.now();
     // From the picture before, which is still there.
     const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
     const view = viewOf(this.map, input);
     const ground = this.ground.uniforms(view.origin);
-    const copy = (source: WebGLFramebuffer | null, target: WebGLFramebuffer) => {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target);
+    const copy = (source: Target, target: Target) => {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.framebuffer);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.framebuffer);
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     };
     gl.colorMask(true, true, true, true);
-    copy(null, drawn.framebuffer);
+    copy(screen, drawn);
     const standing = this.realistic && this.trees.standing(view, this.refresh);
     const { photos } = this.ground;
     // Trees and buildings are drawn over a copy, as they stay out of the depth of the map: only the ground may hide a trail.
-    if (standing || photos) copy(drawn.framebuffer, lit.framebuffer);
+    if (standing || photos) copy(drawn, lit);
     if (photos) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
+      aimAt(gl, lit);
       drawSquare(gl, this.slopes, { ...ground, ...view.uniforms, u_photo: photos, u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange });
-      if (!standing) copy(lit.framebuffer, drawn.framebuffer);
+      if (!standing) copy(lit, drawn);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
+    aimAt(gl, drawn);
     // A copy goes to all the pictures of a target, so the one that says what stands on the ground is only emptied now.
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     if (standing) {
@@ -150,15 +151,13 @@ export class Scene implements CustomLayerInterface {
       u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange,
     };
     const mirrored = this.realistic ? this.mirror.look(view.origin, uniforms) : this.mirror.last();
-    gl.viewport(0, 0, width, height);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
+    aimAt(gl, lit);
     drawSquare(gl, this.program, {
       ...uniforms, ...contact, ...mirrored,
       u_shapes: drawn.shapes, u_standing: standing,
     });
     const spread = this.lens.look(lit.colours, this.realistic);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, width, height);
+    aimAt(gl, screen);
     drawSquare(gl, this.screen, { u_lit: lit.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_ahead: view.uniforms.u_ahead, ...spread });
 
     // The map stops drawing once it is still, which would freeze the exposure on its way.

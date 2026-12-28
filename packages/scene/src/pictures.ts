@@ -12,11 +12,21 @@ function createTexture(gl: WebGL2RenderingContext, format: number, [width, heigh
   return texture;
 }
 
-/** Values worked out by a shader for others to read, finer than colours. */
-export interface Table {
-  framebuffer: WebGLFramebuffer;
-  texture: WebGLTexture;
+/** Where to draw, with its size in pixels. The screen has no framebuffer. */
+export interface Target {
+  framebuffer: WebGLFramebuffer | null;
   size: readonly [width: number, height: number];
+}
+
+/** Draws what follows into a target. WebGL would otherwise keep the size of the one before. */
+export function aimAt(gl: WebGL2RenderingContext, { framebuffer, size }: Target) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.viewport(0, 0, ...size);
+}
+
+/** Values worked out by a shader for others to read, finer than colours. */
+export interface Table extends Target {
+  texture: WebGLTexture;
 }
 
 /** Exact values keep all their digits, but cannot be blended with their neighbours. */
@@ -27,9 +37,8 @@ export function createTable(gl: WebGL2RenderingContext, size: Table["size"], lev
   return { framebuffer, texture, size };
 }
 
-export function fillTable(gl: WebGL2RenderingContext, { framebuffer, size }: Table, program: twgl.ProgramInfo, uniforms: object) {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-  gl.viewport(0, 0, ...size);
+export function fillTable(gl: WebGL2RenderingContext, table: Table, program: twgl.ProgramInfo, uniforms: object) {
+  aimAt(gl, table);
   drawSquare(gl, program, uniforms);
 }
 
@@ -39,8 +48,7 @@ export function deleteTable(gl: WebGL2RenderingContext, { framebuffer, texture }
 }
 
 /** A picture that shaders can draw into, then read. */
-export interface Picture {
-  framebuffer: WebGLFramebuffer;
+export interface Picture extends Target {
   colours: WebGLTexture;
   depths: WebGLTexture;
   /** Direction that each leaf faces, and how much of the pixel it fills. */
@@ -69,6 +77,7 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
   if (shaped) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   return {
     framebuffer,
+    size: [width, height],
     colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR, shaped ? MEANS : 1),
     ...(shaped && { shapes: attach(gl.RGBA8, gl.COLOR_ATTACHMENT1, gl.NEAREST) }),
     depths: attach(gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT, gl.NEAREST),

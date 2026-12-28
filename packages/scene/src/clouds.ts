@@ -1,4 +1,5 @@
 import type { ProgramInfo } from "twgl.js";
+import { aimAt } from "./pictures.ts";
 import { randomShader } from "./random.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 
@@ -88,16 +89,14 @@ export function drawClouds(gl: WebGL2RenderingContext, program: ProgramInfo) {
   const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   const target = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  aimAt(gl, { framebuffer: target, size: [PIXELS, PIXELS] });
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  gl.viewport(0, 0, PIXELS, PIXELS);
   gl.colorMask(true, true, true, true);
   drawSquare(gl, program, {});
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
-  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.deleteFramebuffer(target);
   return texture;
 }
