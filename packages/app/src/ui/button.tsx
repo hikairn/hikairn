@@ -18,7 +18,7 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
-        floating: "floating hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[state=open]:bg-primary data-[state=open]:text-primary-foreground",
+        floating: "floating hover:bg-accent aria-pressed:bg-selected data-[state=open]:bg-selected",
       },
       size: {
         default: "h-10 px-4 py-2 has-[>svg]:px-3",

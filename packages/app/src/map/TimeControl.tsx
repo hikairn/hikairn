@@ -31,7 +31,7 @@ export function TimeControl() {
   return (
     <Popover open={opened} onOpenChange={toggle}>
       <PopoverTrigger asChild>
-        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-primary! data-[state=open]:text-primary-foreground" aria-label={t.sunlight} title={t.sunlight}>
+        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!" aria-label={t.sunlight} title={t.sunlight}>
           <Clock className="size-5" />
           {moment !== null && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
         </button>

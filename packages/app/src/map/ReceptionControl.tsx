@@ -13,7 +13,7 @@ export function ReceptionControl() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-primary! data-[state=open]:text-primary-foreground" aria-label={t.reception} title={t.reception}>
+        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!" aria-label={t.reception} title={t.reception}>
           <Signal className="size-5" />
           {reception && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
         </button>
