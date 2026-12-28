@@ -18,7 +18,7 @@ npm run check    # types
 npm run build    # static site in apps/web/dist
 ```
 
-There is no key, no account and no server to set up.
+Photos need a key of [ArcGIS Location Platform](https://location.arcgis.com), limited to basemaps. Put it in `apps/web/.env` as `PUBLIC_ESRI_KEY=`. It ends up in the page, so limit it to the addresses of the site.
 
 ## Layout
 
@@ -46,7 +46,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 | Base map | [OpenFreeMap](https://openfreemap.org) |
 | Trails | [OpenStreetMap US](https://openstreetmap.us) |
 | Relief | [Mapterhorn](https://mapterhorn.com) |
-| Photos | [VersaTiles](https://versatiles.org) |
+| Photos | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
 | Search | [Photon](https://photon.komoot.io) |
 | Weather | [Open-Meteo](https://open-meteo.com) |

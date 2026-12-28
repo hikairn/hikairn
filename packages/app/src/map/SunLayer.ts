@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRenderInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import type { Sun } from "../data/sun.ts";
+import { lightOf, type Sun } from "../data/sun.ts";
 import { TRAIL_ZOOM } from "../store.ts";
 import { type Area, cameraGround, type Heights, HEIGHTS_SIZE, heightsShader, insideShader, worldMetres } from "./Heights.ts";
 
@@ -46,30 +46,26 @@ void main() {
   light = vec4(clamp(reached, 0.0, 1.0), max(dot(normal, u_sun), 0.0), 0.0, 1.0);
 }`;
 
-/** Shade of a place, in the opacity, and its colour. The sun warms what it reaches when it is low. */
-export const shadeShader = `
+/** Light of a place, by which its usual colour is multiplied: the sun if it gets there, and the sky. */
+export const lightAtShader = `
 uniform highp sampler2D u_lights[3];
 uniform vec3 u_lit[3];
-uniform float u_altitude;
+uniform vec3 u_direct;
+uniform vec3 u_sky;
+uniform float u_level;
 uniform float u_slopes;
 uniform float u_strength;
 
-vec4 shadeAt(vec2 world) {
+vec3 lightAt(vec2 world) {
   vec2 near = (world - u_lit[0].xy) / u_lit[0].z;
   vec2 middle = (world - u_lit[1].xy) / u_lit[1].z;
   vec2 far = (world - u_lit[2].xy) / u_lit[2].z;
-  float level = max(sin(radians(u_altitude)), 0.0);
   vec2 light = inside(near) ? texture(u_lights[0], vec2(near.x, 1.0 - near.y)).rg
     : inside(middle) ? texture(u_lights[1], vec2(middle.x, 1.0 - middle.y)).rg
-    : inside(far) ? texture(u_lights[2], vec2(far.x, 1.0 - far.y)).rg : vec2(1.0, level);
-
-  float night = 1.0 - smoothstep(-8.0, 2.0, u_altitude);
-  float direct = smoothstep(-0.8, 2.0, u_altitude);
-  float facing = clamp(light.g / max(level, 0.3), 0.0, 1.0);
-  float lit = light.r * mix(1.0, facing, u_slopes) * direct;
-  float shade = mix(0.55 * (1.0 - lit), 0.74, night) * u_strength;
-  float warmth = lit * (1.0 - smoothstep(3.0, 22.0, u_altitude)) * 0.2 * u_strength;
-  return vec4(vec3(0.04, 0.07, 0.16) * shade + vec3(1.0, 0.5, 0.2) * warmth, shade);
+    : inside(far) ? texture(u_lights[2], vec2(far.x, 1.0 - far.y)).rg : vec2(1.0, u_level);
+  float facing = mix(1.0, light.g / max(u_level, 0.6), u_slopes);
+  vec3 received = u_direct * light.r * facing + u_sky;
+  return mix(vec3(1.0), pow(received, vec3(1.0 / 2.2)), u_strength);
 }`;
 
 const groundShader = `#version 300 es
@@ -78,9 +74,10 @@ in vec2 v_place;
 uniform float u_size;
 out vec4 colour;
 ${insideShader}
-${shadeShader}
+${lightAtShader}
 
-void main() { colour = shadeAt(vec2(v_place.x, 1.0 - v_place.y) * u_size); }`;
+// Halved, as the blending doubles it: slopes that face the sun get brighter than usual.
+void main() { colour = vec4(lightAt(vec2(v_place.x, 1.0 - v_place.y) * u_size) * 0.5, 0.5); }`;
 
 /** Areas that contain nothing. */
 const NOWHERE = [9, 9, 1, 9, 9, 1, 9, 9, 1];
@@ -177,7 +174,7 @@ export class SunLayer implements CustomLayerInterface {
     return {
       u_lights: this.pictures.map(({ attachments }) => attachments[0]),
       u_lit: near ? this.areas.flatMap(({ west, north, size }) => [west - x, north - y, size]) : NOWHERE,
-      u_altitude: this.sun?.altitude ?? 90, u_slopes: this.slopes,
+      ...lightOf(this.sun?.altitude ?? 90), u_slopes: this.slopes,
       // Seen from afar, it is not the same time everywhere.
       u_strength: this.sun ? Math.min(1, Math.max(0, (zoom - 6) / 3)) : 0,
     };
@@ -189,6 +186,8 @@ export class SunLayer implements CustomLayerInterface {
     gl.useProgram(this.shade.program);
     gl.bindVertexArray(this.empty);
     gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
     twgl.setUniforms(this.shade, { ...this.uniforms([x * u_size + wrap, y * u_size]), u_size });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);

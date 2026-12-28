@@ -1,5 +1,5 @@
 import { heightsShader } from "./Heights.ts";
-import { shadeShader } from "./SunLayer.ts";
+import { lightAtShader } from "./SunLayer.ts";
 
 /** Draws each segment as a ribbon of constant width on the screen, laid on the relief exactly as the map shows it. */
 export const vertexShader = `#version 300 es
@@ -29,12 +29,12 @@ out vec2 v_place;
 out float v_distance;
 out vec3 v_across;
 out vec3 v_along;
-out vec4 v_shade;
+out vec3 v_light;
 flat out vec4 v_colour;
 flat out float v_dashed;
 
 ${heightsShader}
-${shadeShader}
+${lightAtShader}
 
 vec4 project(vec2 point) {
   return u_matrix * vec4(point, heightAt(u_tile.xy + point * u_tile.z), 1.0);
@@ -98,7 +98,7 @@ void main() {
   v_distance = mix(a_from.z, a_to.z, share);
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
-  v_shade = shadeAt(u_tile.xy + v_place * u_tile.z);
+  v_light = lightAt(u_tile.xy + v_place * u_tile.z);
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;
@@ -118,7 +118,7 @@ in vec2 v_place;
 in float v_distance;
 in vec3 v_across;
 in vec3 v_along;
-in vec4 v_shade;
+in vec3 v_light;
 flat in vec4 v_colour;
 flat in float v_dashed;
 
@@ -141,6 +141,6 @@ void main() {
     // Dashes too small to be seen blend into a lighter line.
     opacity *= mix(mix(0.25, 1.0, dash), 0.7, smoothstep(0.2, 0.5, blur));
   }
-  // In the shade like the ground, though less, to stay readable.
-  colour = vec4(v_colour.rgb * (1.0 - 0.5 * v_shade.a) + 0.5 * v_shade.rgb, 1.0) * opacity;
+  // In the same light as the ground, though less, to stay readable.
+  colour = vec4(v_colour.rgb * mix(vec3(1.0), v_light, 0.5), 1.0) * opacity;
 }`;

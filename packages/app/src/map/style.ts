@@ -4,7 +4,7 @@ import type {
 import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Sun } from "../data/sun.ts";
 import type { Locale } from "../i18n.ts";
-import { PHOTO_TILES } from "./photos.ts";
+import { PHOTO_TILES, PHOTO_ZOOM } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
@@ -70,8 +70,8 @@ const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
 
 const photos: SourceSpecification = {
-  type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 17,
-  attribution: '<a href="https://versatiles.org/sources/">VersaTiles sources</a>',
+  type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: PHOTO_ZOOM,
+  attribution: 'Powered by <a href="https://www.esri.com">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
 };
 
 const relief = (maxzoom: number): SourceSpecification => ({

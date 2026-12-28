@@ -40,6 +40,9 @@ const CREDITS = [
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
+/** Zooms on screen up to the horizon when only the distance counts, and how many more tiles that may take. */
+const EVEN_DETAIL = [6.5, 10] as const;
+
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Space around a route so that it stays clear of the panels. */
@@ -100,6 +103,11 @@ export function HikeMap() {
         if (!order.includes(layer.id)) instance.addLayer(layer, next);
         else if (order[order.indexOf(next) - 1] !== layer.id) instance.moveLayer(layer.id, next);
       }
+    });
+    // The engine drops the detail of slanted ground, where mountains show their faces. Only the distance should count.
+    instance.on("styledata", () => {
+      const source = instance.getSource("photos");
+      if (source && !source.calculateTileZoom) instance.setSourceTileLodParams(...EVEN_DETAIL, "photos");
     });
     instance.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
     const locate = new GeolocateControl({ trackUserLocation: true });
