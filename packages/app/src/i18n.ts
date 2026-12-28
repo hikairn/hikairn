@@ -21,6 +21,9 @@ const en = {
   noHikes: "No marked hike here. You can draw your own route.",
   exposureLater: "Exposure is worked out when you open a hike.",
 
+  basemap: "Background",
+  map: "Map",
+  satellite: "Satellite",
   colourBy: "Trail colours",
   grade: "Technique",
   exposure: "Exposure",
@@ -152,7 +155,10 @@ const fr: Strings = {
   noHikes: "Aucune rando balisée ici. Tu peux tracer ton itinéraire.",
   exposureLater: "L'exposition est calculée à l'ouverture d'une rando.",
 
-  colourBy: "Couleur des sentiers",
+  basemap: "Fond de carte",
+  map: "Carte",
+  satellite: "Satellite",
+  colourBy: "$1",
   grade: "Technique",
   exposure: "Exposition",
   slope: "Pente",

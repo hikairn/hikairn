@@ -16,6 +16,7 @@ export interface Selection {
 }
 
 interface State {
+  basemap: "map" | "satellite";
   colour: ColourMode;
   limits: Limits;
   /** Time that lights the map, or `null` for the usual shading. */
@@ -94,6 +95,7 @@ export const useStore = create<State>()(
       };
 
       return {
+        basemap: "map",
         colour: "grade",
         limits: { grade: 3, exposure: 3 },
         moment: null,
@@ -165,7 +167,7 @@ export const useStore = create<State>()(
         close: () => set({ selection: null, preview: null, stops: [], cursor: null, notice: null }),
       };
     },
-    { name: "rando", partialize: ({ colour, limits, listOpen }) => ({ colour, limits, listOpen }) },
+    { name: "rando", partialize: ({ basemap, colour, limits, listOpen }) => ({ basemap, colour, limits, listOpen }) },
   ),
 );
 

@@ -1,10 +1,10 @@
 # Scene
 
-Turns a [MapLibre](https://maplibre.org) map into a lit landscape: sun, sky, air, shadows, light sent back by the slopes, buildings, water, clouds and an exposure that follows the view. MapLibre draws flat colours as usual, and the scene lights the result for each pixel of the screen.
+Turns a [MapLibre](https://maplibre.org) map into a lit landscape: sun, sky, air, shadows, light sent back by the slopes, buildings, water, clouds and an exposure that follows the view. MapLibre draws the ground as usual, in flat colours or as photos, and the scene lights the result for each pixel of the screen.
 
 It knows nothing of hiking, of the interface or of where the data comes from. It asks for two things:
 
-- A **source** (`GroundSource` in `source.ts`): heights, water, buildings, and one picture of the biomes of the Earth.
+- A **source** (`GroundSource` in `source.ts`): heights, water and buildings.
 - A **look** (`Look` in `look.ts`): the colours of the ground where the map paints nothing, and its contour lines.
 
 ```ts

@@ -55,7 +55,6 @@ In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphic
 | `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
 | `Ground.ts`, `groundShaders.ts` | Follows the camera, and tells every shader how to read the ground around it |
 | `Pieces.ts` | Relief and water around the camera, tile by tile, as the source gives them |
-| `Biomes.ts`, `mapShader.ts` | Colour of the ground where the map paints nothing: bare, green, desert or ice, from one small picture of the Earth |
 | `Lighting.ts`, `shadeShaders.ts` | What mountains hide of the sun and of the sky, and the light that slopes send back to each other, worked out once per place, a little in each picture as the graphics card keeps up |
 | `Surface.ts` | Gives MapLibre the same relief as the light and the trails |
 | `contourShader.ts` | Contour lines, drawn on the relief itself so that slopes never stretch them |
@@ -70,13 +69,13 @@ In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphic
 | `programs.ts` | Compiles all the shaders at the same time in the background, so that the page never stops |
 | `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
 
-In `data`, a file named `....worker.ts` runs in the background. `scripts/biomes.mjs` made `biomes.webp`, and is only run again to change it.
+In `data`, a file named `....worker.ts` runs in the background.
 
 Trails come last, on the same relief, in the same light and the same air. They take only a part of the shade and of the haze, so that their colours can still be told apart.
 
 The Earth is a globe up to zoom 11 and flat from zoom 12, because the graphics card places points to about 50 cm on a whole globe, too coarse for trails. In between, what the curve would hide fades into the sky.
 
-Both themes are the same scene with other colours. Everything else follows from them: in the usual light, bare ground is exposed so that it shows in the colour that was chosen for it.
+Both themes and the photos are the same scene with another palette. Everything else follows from them: in the usual light, bare ground is exposed so that it shows in the colour that was chosen for it.
 
 The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf), and bright colours are held back as in [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping).
 
@@ -87,7 +86,7 @@ The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf
 | Base map | [OpenFreeMap](https://openfreemap.org) |
 | Trails | [OpenStreetMap US](https://openstreetmap.us) |
 | Relief | [Mapterhorn](https://mapterhorn.com) |
-| Biomes | NASA Blue Marble, as served by [Mapterhorn](https://mapterhorn.com) |
+| Photos | [Mapterhorn](https://mapterhorn.com), about 10 m per pixel everywhere |
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
 | Search | [Photon](https://photon.komoot.io) |
 | Weather | [Open-Meteo](https://open-meteo.com) |

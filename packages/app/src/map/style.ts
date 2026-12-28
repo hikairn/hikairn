@@ -1,24 +1,30 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
 
 export type Theme = "light" | "dark";
 
-/** Few colours, all flat: the light on the relief says the rest. */
+/** Few colours, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
   light: {
-    bare: "#d6d0bf", plants: "#c7ccb3", desert: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
+    air: 1, bare: "#d6d0bf", sand: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
     water: "#6a93ad", building: "#a3998b", road: "#f4f1ea", roadEdge: "#9d9587", contour: "#7a5f42",
     ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78",
   },
   dark: {
-    bare: "#3b3b37", plants: "#383e35", desert: "#4a4336", ice: "#727b80", wood: "#2e3a32", grass: "#3b4338", rock: "#454540", town: "#4a4944",
+    air: 0.15, bare: "#3b3b37", sand: "#4a4336", ice: "#727b80", wood: "#2e3a32", grass: "#3b4338", rock: "#454540", town: "#4a4944",
     water: "#2c4b58", building: "#5e5c57", road: "#7d7b75", roadEdge: "#262724", contour: "#9a8867",
     ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2",
   },
+  /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed. */
+  satellite: {
+    air: 1, bare: "#7d7a68", building: "#8d867b", contour: "#f4f1ea",
+    ink: "#ffffff", halo: "#1c1e1d", waterInk: "#cfe6f0",
+  },
 };
+export type Palette = keyof typeof palettes;
 
 const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
@@ -38,19 +44,9 @@ export const thin = (width: number | ExpressionSpecification): ExpressionSpecifi
 const byZoom = (...stops: number[]): ExpressionSpecification =>
   ["interpolate", ["exponential", 1.4], ["zoom"], ...stops.map((stop, i) => (i % 2 ? thin(stop) : stop))] as unknown as ExpressionSpecification;
 
-export interface StyleOptions {
-  theme: Theme;
-  locale: Locale;
-  contourTiles: string;
-  pitch: number;
-}
-
-export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
-  const colours = palettes[theme];
-  const { ink, halo, waterInk } = colours;
+/** All that the drawn map paints on the ground. */
+function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
   const base = { source: "map" } as const;
-  const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
-  const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
   const landcover = (id: string, classes: string[], colour: string): LayerSpecification => ({
     ...base, id, type: "fill", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", classes]],
     paint: { "fill-color": colour, "fill-antialias": false },
@@ -64,6 +60,39 @@ export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions
       { ...shared, id, paint: { "line-color": colours.road, "line-width": byZoom(...width) } },
     ];
   };
+  return [
+    landcover("wood", ["wood"], colours.wood),
+    landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
+    landcover("rock", ["rock"], colours.rock),
+    landcover("sand", ["sand"], colours.sand),
+    landcover("ice", ["ice"], colours.ice),
+    {
+      ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
+      paint: { "fill-color": colours.town },
+    },
+    { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
+    {
+      ...base, id: "waterway", type: "line", "source-layer": "waterway",
+      paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
+    },
+    { ...base, id: "building", type: "fill", "source-layer": "building", minzoom: 14, paint: { "fill-color": colours.building } },
+    ...road("minor", ["minor", "service"], 11, 11, 0.5, 16, 6),
+    ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 7, 0.6, 16, 11),
+  ];
+}
+
+export interface StyleOptions {
+  palette: Palette;
+  locale: Locale;
+  contourTiles: string;
+  pitch: number;
+}
+
+export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
+  const { ink, halo, waterInk } = palettes[palette];
+  const base = { source: "map" } as const;
+  const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
+  const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
 
   return {
     version: 8,
@@ -79,26 +108,11 @@ export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
+      ...(palette === "satellite" && { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const }),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
-      landcover("wood", ["wood"], colours.wood),
-      landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
-      landcover("rock", ["rock"], colours.rock),
-      landcover("sand", ["sand"], colours.desert),
-      landcover("ice", ["ice"], colours.ice),
-      {
-        ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
-        paint: { "fill-color": colours.town },
-      },
-      { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
-      {
-        ...base, id: "waterway", type: "line", "source-layer": "waterway",
-        paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
-      },
-      { ...base, id: "building", type: "fill", "source-layer": "building", minzoom: 14, paint: { "fill-color": colours.building } },
-      ...road("minor", ["minor", "service"], 11, 11, 0.5, 16, 6),
-      ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 7, 0.6, 16, 11),
+      ...(palette === "satellite" ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const] : drawnGround(palettes[palette])),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },

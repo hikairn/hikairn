@@ -13,6 +13,10 @@ export const AROUND_SIZE = 128;
 /** Pictures of each level that say it: the light of the sky, then that of the ground in view, then the height under which mountains hide the sun, with whether all is known. */
 export const AROUND = 3;
 
+/** Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in the north. */
+const MEASURED = 85;
+const EDGE = 0.5 - Math.asinh(Math.tan((MEASURED * Math.PI) / 180)) / (2 * Math.PI);
+
 /** Reads the ground around the camera. Level 0 is the finest. */
 export const groundShader = `
 ${placeShader}
@@ -37,9 +41,9 @@ uniform float u_local;
 int layerOf(int level) { return (u_finest + LEVELS - level) % LEVELS; }
 vec2 pixelOf(vec2 place, int level) {
   float scale = u_pixels * exp2(-float(level));
-  // Maps stop before the poles, and their last row goes on up to there.
-  float south = u_origin + place.y;
-  place.y += max(1.0 / scale - south, 0.0) - max(south - 1.0 + 1.0 / scale, 0.0);
+  // From the last pixels that were measured to the pole, the ground goes on as it is.
+  float edge = ${EDGE} + 1.5 / scale;
+  place.y += max(edge - u_origin - place.y, 0.0) - max(u_origin + place.y - 1.0 + edge, 0.0);
   return place * scale + u_windows[level].xy;
 }
 /** Place in the picture that holds a level. */

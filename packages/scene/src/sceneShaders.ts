@@ -86,13 +86,9 @@ void main() {
     vec2 contact = u_standing ? contactAt(v_place, dot(seen.path, u_rays[2])) : vec2(1.0);
     vec2 received = receivedByFacets(seen, ground, distance, Standing(side, contact), sun);
     float water = smoothstep(0.35, 0.65, ground.water);
-    // The sea never thaws close to the poles, where maps stop.
-    float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
     // What the map paints is laid on the ground, and covers its share of it.
     vec4 painted = textureLod(u_colours, v_place, 0.0);
-    vec3 own = reflectedBy(painted.rgb + groundColour(seen.place) * (1.0 - painted.a));
-    own = mix(own, reflectedBy(u_ice), frozen);
-    water -= frozen;
+    vec3 own = reflectedBy(painted.rgb + u_bare * (1.0 - painted.a));
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));
     lit = own * lightOf(received, seen.height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);

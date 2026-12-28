@@ -1,7 +1,6 @@
 import { fromTile, TILE_SIZE } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
-import { Biomes } from "./Biomes.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
@@ -27,7 +26,6 @@ export class Ground {
   private gl?: WebGL2RenderingContext;
   private pieces?: Pieces;
   private lighting!: Lighting;
-  private biomes!: Biomes;
   /** Whether some light may have to be worked out. */
   private stale = true;
   /** When the ground last changed, and how many times it did, for those who keep what they read of it. */
@@ -74,7 +72,6 @@ export class Ground {
     gl.getExtension("EXT_color_buffer_float");
     this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
     this.lighting = new Lighting(gl, this.pieces);
-    this.biomes = new Biomes(gl, this.source, () => map.triggerRepaint());
     this.air = new Air(gl);
     this.surface = new Surface(map, gl);
   }
@@ -99,7 +96,6 @@ export class Ground {
       for (let i = 0; i < SPAN * SPAN; i++) if (pieces.hold(zoom, west + (i % SPAN), north + Math.floor(i / SPAN))) this.stale = true;
     }
     if (before !== `${this.finest}/${this.origins}`) this.version++;
-    if (this.biomes.receive()) this.noteChange();
     if (pieces.receive()) {
       this.stale = true;
       this.noteChange();
@@ -190,9 +186,8 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), 
-      u_biomes: this.biomes.texture, u_biomesFrom: [modulo(x, 1), y], u_bare: toRgb(look.biomes.bare), u_plants: toRgb(look.biomes.plants), u_desert: toRgb(look.biomes.desert), u_ice: toRgb(look.biomes.ice),
-      u_airShown: look.air, u_wall: toRgb(look.wall),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(),
+      u_bare: toRgb(look.bare), u_airShown: look.air, u_wall: toRgb(look.wall),
       u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }

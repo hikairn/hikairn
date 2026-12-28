@@ -37,8 +37,5 @@
   },
   "imports": {
     "#ui/*": "./src/ui/*.tsx"
-  },
-  "devDependencies": {
-    "sharp": "^0.35.6"
   }
 }

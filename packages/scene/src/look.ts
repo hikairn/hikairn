@@ -7,7 +7,7 @@ export const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i,
 /** What the scene has to know of the map that it lights. Colours are those of things in full light. */
 export interface Look {
   /** Ground where the map paints nothing. */
-  biomes: { bare: string; plants: string; desert: string; ice: string };
+  bare: string;
   /** Light of the sky and of the haze, 1 being that of the day. */
   air: number;
   /** Walls and roofs. */
@@ -17,7 +17,7 @@ export interface Look {
 }
 
 /** Share of the light that bare ground sends back, and how long to expose it so that it shows in its own colour. */
-export function usualOf({ biomes: { bare } }: Look) {
+export function usualOf({ bare }: Look) {
   const reflected = brightness(toRgb(bare).map((value) => value ** 2.2));
   return { reflected, exposed: (GREY / reflected) * (reflected / GREY) ** (1 / CONTRAST ** 2) };
 }

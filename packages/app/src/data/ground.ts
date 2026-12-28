@@ -15,9 +15,5 @@ function readerOf(z: number, x: number, y: number) {
 /** All that the scene asks about the world, read in the background. */
 export const groundSource: GroundSource = {
   ground: (z, x, y) => readerOf(z, x, y).ground(z, x, y),
-  async biomes() {
-    const response = await fetch(new URL("./biomes.webp", import.meta.url));
-    return createImageBitmap(await response.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  },
   buildings: (x, y) => readerOf(BUILDINGS_ZOOM, x, y).buildings(x, y),
 };

@@ -2,8 +2,6 @@
 export interface GroundSource {
   /** The relief of a tile and its water, or `null` where the relief is not that fine. */
   ground(zoom: number, x: number, y: number): Promise<GroundTile | null>;
-  /** The whole Earth, a square like tile 0/0/0: in red how much grows in a place, in green how much it is a desert, in blue how much it is under ice. */
-  biomes(): Promise<TexImageSource>;
   /** Buildings of a tile of zoom `BUILDINGS_ZOOM`, or `null` where there are none. */
   buildings(x: number, y: number): Promise<BuildingShapes | null>;
 }
