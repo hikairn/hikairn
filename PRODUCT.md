@@ -240,15 +240,13 @@ A website cannot record with the screen off, so this part only exists in the app
 |---|---|---|
 | Base map | OpenStreetMap through OpenFreeMap | No key |
 | Trails | OpenStreetMap through OpenStreetMap US | No key, low-volume non-commercial use: to replace with our own tiles before a real launch |
-| Relief | Mapterhorn | No key, hosting offered by Cloudflare |
-| Photos | VersaTiles | No key, demo server funded by donations |
+| Relief | Esri Terrain 3D | No key, right to use it outside Esri's own tools to confirm before publication |
+| Photos | Esri World Imagery | One key for the app, 2,000,000 free tiles a month, never saved offline |
 | Marked hikes | Waymarked Trails | No key, terms to check before publication |
 | Search | Photon | No key, reasonable use |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
-What the photos must be: sharp everywhere, even in colour, and without a quota that blocks when there are many users. Ruled out: a shared key with a monthly quota (Mapbox, MapTiler, TomTom, Esri) and a personal account asked of each user.
-
-The way forward is **open aerial photos**, which national agencies publish under free licences. They have no quota because anyone may copy and host them. Merging countries belongs in one set of tiles, not in the app.
+Photos and relief both come from Esri for now, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. The photos keep one set of colours from the whole Earth down to a valley: Esri shows other pictures from zoom 12, so the app brings both kinds together with one rule for the world.
 
 ## 12. Interface
 
@@ -280,7 +278,9 @@ The way forward is **open aerial photos**, which national agencies publish under
 
 What is not good enough yet, and what is known about it. Each entry stays until the real answer is found.
 
-- **One sharp photo of the whole world, free and without a quota.** Not found. Mapterhorn Imagery (December 2026) is the closest: one set of tiles for the world, no key, hosting offered by Cloudflare, and a European grant to add every open photo of Europe. So far it is sharp in Switzerland only, and 10 m per pixel elsewhere. VersaTiles is sharp in many European countries, not in Spain, Slovenia, most of Italy, or outside Europe. Spain, Italy, the United States, Japan and New Zealand publish open photos that no worldwide set includes yet.
+- **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
+- **Rights on Esri's relief.** Its use outside Esri's own tools is not clearly granted. To ask Esri before publication.
+- **Precision of the relief.** On 28 places compared with Mapterhorn, Esri is finer in Nepal, the Atlas, the Elbrus and Kenya, equal in about half of them, and coarser in the Écrins, the Vercors, the Pyrenees and Norway. In Banff and parts of Scotland it has steps of tens of metres that look like cliffs. It gives them at its finest zoom, so the app takes them for precise ground and the exposure shown there cannot be trusted.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 
 ## 16. Decided

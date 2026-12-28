@@ -1,13 +1,11 @@
 import type { LonLat } from "@rando/engine";
-import contour from "maplibre-contour";
 import {
-  addProtocol, AttributionControl, GeolocateControl, type GeoJSONSource, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
+  AttributionControl, GeolocateControl, type GeoJSONSource, Map as MapLibre, NavigationControl, ScaleControl, setMaxParallelImageRequests, setWorkerUrl,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { RELIEF_TILES } from "../data/sources.ts";
 import { centreOf, sunAt } from "../data/sun.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
@@ -22,12 +20,8 @@ import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
 
 setWorkerUrl(workerUrl);
-
-const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
-contours.setupMaplibre({ addProtocol });
-const contourTiles = contours.contourProtocolUrl({
-  thresholds: { 11: [200, 1000], 12: [100, 500], 13: [50, 250], 14: [20, 100], 15: [10, 50] },
-});
+// Esri answers many requests at once, and four times as many photos then come twice as fast.
+setMaxParallelImageRequests(64);
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
@@ -87,7 +81,7 @@ export function HikeMap() {
   const satellite = basemap === "satellite";
   const sun = useMemo(() => (moment !== null && bounds ? sunAt(moment, centreOf(bounds)) : null), [moment, bounds]);
 
-  const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0, sun });
+  const style = () => createStyle({ theme, satellite, locale, pitch: map?.getPitch() ?? 0, sun });
 
   useEffect(() => {
     const instance = new MapLibre({

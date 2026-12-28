@@ -1,10 +1,11 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SkySpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES } from "../data/sources.ts";
 import type { Sun } from "../data/sun.ts";
 import type { Locale } from "../i18n.ts";
-import { PHOTO_TILES, PHOTO_ZOOM } from "./photos.ts";
+import { CONTOURS, RELIEF } from "./ground.ts";
+import { PHOTOS, PHOTOS_ZOOM } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
@@ -70,13 +71,13 @@ const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
 
 const photos: SourceSpecification = {
-  type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: PHOTO_ZOOM,
+  type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: PHOTOS_ZOOM,
   attribution: 'Powered by <a href="https://www.esri.com">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
 };
 
 const relief = (maxzoom: number): SourceSpecification => ({
-  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom,
-  attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
+  type: "raster-dem", tiles: [RELIEF], encoding: "terrarium", tileSize: 512, maxzoom,
+  attribution: 'Relief: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR, GEBCO, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen, and the GIS User Community',
 });
 
 export const MAX_PITCH = 78;
@@ -93,12 +94,11 @@ export interface StyleOptions {
   /** Shows photos instead of the drawn map. */
   satellite: boolean;
   locale: Locale;
-  contourTiles: string;
   pitch: number;
   sun: Sun | null;
 }
 
-export function createStyle({ theme, satellite, locale, contourTiles, pitch, sun }: StyleOptions): StyleSpecification {
+export function createStyle({ theme, satellite, locale, pitch, sun }: StyleOptions): StyleSpecification {
   const colours = palettes[satellite ? "dark" : theme];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
@@ -175,7 +175,7 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch, sun
       map: { type: "vector", url: MAP_TILES },
       // The ground is drawn with a coarse mesh, which finer tiles would only slow down.
       terrain: relief(12),
-      ...(satellite ? { photos } : { shading: relief(14), contours: { type: "vector", tiles: [contourTiles], maxzoom: 15 } }),
+      ...(satellite ? { photos } : { shading: relief(14), contours: { type: "vector", tiles: [CONTOURS], minzoom: 11, maxzoom: 15 } }),
     },
     layers: [
       { id: "ground", type: "background", paint: { "background-color": colours.ground } },
