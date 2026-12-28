@@ -27,7 +27,8 @@ uniform sampler2D u_colours;
 uniform highp sampler2D u_depths;
 uniform sampler2D u_shapes;
 uniform float u_depthRange;
-uniform float u_gain;
+/** What makes the ground send back the light that it really does. */
+uniform float u_tone;
 /** Whether the map shows photos, which hold the light they were taken in. */
 uniform bool u_photos;
 /** Whether haze, close shadows, clouds and reflections are worked out. */
@@ -55,12 +56,12 @@ vec3 withoutItsLight(vec3 own) {
   return own + (sqrt(grey * grey + DARKEST * DARKEST) - grey) * vec3(1.0, 1.0, 0.88);
 }
 
-/** Colours of the map before any light. Exposed longer, dark ones get lighter while white stays white. */
+/** Share of the light that the ground sends back, for each colour. */
 vec3 coloursAt(vec2 screen, float water) {
   vec4 drawn = textureLod(u_colours, screen, 0.0);
   vec3 own = pow(drawn.rgb / max(drawn.a, 0.01), vec3(2.2));
   if (u_photos) own = mix(withoutItsLight(own), own, water);
-  return own * u_gain / (1.0 + (u_gain - 1.0) * own);
+  return own * u_tone / (1.0 + (u_tone - 1.0) * own);
 }
 ${waterShader}
 ${brightnessShader}

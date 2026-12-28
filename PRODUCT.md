@@ -81,15 +81,17 @@ The goal is to come close to what an engine like Unreal Engine shows, in a brows
 | LOOK-11 | Show the clouds of the day without hiding what one is looking for | Partly: thin clouds of fair weather, always the same, not those of the day |
 | LOOK-12 | Show the seasons | Dropped, no suitable source |
 | LOOK-13 | Let one turn off the costly effects, next to the choice of background, without a second look to maintain | Done |
-| LOOK-14 | Look like a real photo: bright sunlight, deep shadows, an exposure that follows the scene as a camera does | Partly: close to real photos of the Matterhorn, but ground that is pale in the photos of Esri stays too pale |
+| LOOK-14 | Look like a real photo: bright sunlight, deep shadows, an exposure that follows the scene as a camera does | Partly: close to real photos of the Matterhorn, but some flights of Esri are brighter than others, so the same rock can look paler from one region to the next |
 
 Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
+The ground sends back as much light as the real one, about 10 % for grass, 20 % for rock and most of it for snow. Photos and maps are published brighter than that, with rock almost as pale as ice, which looked like painted plaster whatever the light. The map takes this back first, then lights the ground, and only the exposure adapts, as in a camera.
+
 What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
 
-The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. It is as visible on the map as on the photos, because it follows how bright the ground of each is.
+The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.
 
-The exposure is the one thing that follows the view, as in a camera: snow and pale rock lower it, while woods and shade hardly raise it, so that shade stays shade. It makes up for half of the difference, in about a second, so that nothing flashes. Trails follow it, as they follow part of the shade and of the haze, but their colours must always be told apart.
+The exposure is the one thing that follows the view, as in a camera: snow and pale rock lower it, while woods and shade hardly raise it, so that shade stays shade. It makes up for half of the difference, in about a second, so that nothing flashes. It never changes the colours of trails, which only take a part of the shade and of the haze, so that they can always be told apart.
 
 Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
 

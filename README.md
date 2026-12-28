@@ -75,7 +75,7 @@ The Earth is a globe up to zoom 11 and flat from zoom 12, because the graphics c
 
 The "Realistic" switch turns off trees, the slopes finer than a pixel, haze, contact shadows, clouds, reflections and the exposure that follows the scene. The rest is the same scene, not a second one.
 
-The look of the map and of the photos differs by four values only, in `LOOKS` of `Ground.ts`. The strength of the air and the exposure follow from them.
+The look of the map and of the photos differs by a few values only, in `LOOKS` of `Ground.ts`. The strength of the air follows from them.
 
 The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf), and bright colours are held back as in [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping). The trees come from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
 

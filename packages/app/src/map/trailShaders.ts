@@ -193,6 +193,6 @@ void main() {
     // Dashes too small to be seen blend into a lighter line.
     opacity *= mix(mix(0.25, 1.0, dash), 0.7, smoothstep(0.2, 0.5, blur));
   }
-  // In the light, the air and the camera of the ground.
-  colour = vec4(coloursOf(pow(v_colour.rgb, vec3(2.2)) * v_light * v_clear + v_added), 1.0) * opacity;
+  // In the light and the air of the ground. The exposure is taken back, for the colours to stay those of the legend.
+  colour = vec4(coloursOf(pow(v_colour.rgb, vec3(2.2)) / u_exposed * v_light * v_clear + v_added), 1.0) * opacity;
 }`;

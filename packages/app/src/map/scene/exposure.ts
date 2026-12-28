@@ -2,12 +2,10 @@ import type { ProgramInfo } from "twgl.js";
 import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 
-/** Brightness that photos are exposed for, chosen beside real pictures of the same places. */
-const USUAL = 0.27;
 /** Share of the difference with the usual brightness that is made up for. All of it would make snow as dark as a wood. */
 const ADAPTATION = 0.5;
 /** Weakest and strongest exposures. Shade is hardly made up for, or it would look like daylight. */
-const RANGE = [0.5, 1.15];
+const RANGE = [0.45, 1.35];
 /** Time to get most of the way to another exposure, in milliseconds. */
 const PACE = 700;
 /** Time between two measures, in milliseconds. */
@@ -56,11 +54,11 @@ export class Exposure {
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   }
 
-  /** Exposure of the next picture, 1 being the one of the usual brightness, and whether it is still changing. A pale map asks for more light than photos, and a dark one for less. `share` is how much of this applies. */
-  follow(asked: number, share: number, now: number) {
+  /** Exposure of the next picture, and whether it is still changing. `share` is how much it follows the scene. */
+  follow({ brightness, exposed }: { brightness: number; exposed: number }, share: number, now: number) {
     this.receive();
-    if (this.average === null) return { exposure: 1, changing: false };
-    const wanted = Math.min(RANGE[1], Math.max(RANGE[0], ((USUAL * asked) / this.average) ** ADAPTATION)) ** share;
+    if (this.average === null) return { exposure: exposed, changing: false };
+    const wanted = exposed * Math.min(RANGE[1], Math.max(RANGE[0], (brightness / this.average) ** ADAPTATION)) ** share;
     const kept = this.current === null ? 0 : Math.exp((this.at - now) / PACE);
     this.current = wanted * ((this.current ?? 1) / wanted) ** kept;
     this.at = now;

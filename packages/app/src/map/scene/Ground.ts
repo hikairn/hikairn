@@ -29,31 +29,34 @@ const ARRIVALS = 4;
 interface Look {
   /** Whether the map shows photos, which hold the light they were taken in. */
   photos: boolean;
-  /** How long the picture is exposed. Photos are darker than a drawn map. */
-  gain: number;
+  /**
+   * Maps and photos are brightened to be pleasant, up to showing grass or rock almost as pale as ice. This takes it back, for the ground
+   * to send back the light that it really does: 1 changes nothing, less darkens middle tones, while black and white stay as they are.
+   */
+  tone: number;
+  /** How long a usual view is exposed. */
+  exposed: number;
   /** Usual colours of the ground and of woods. */
   ground: string;
   wood: string;
 }
 export const LOOKS = {
-  light: { photos: false, gain: 0.5, ground: palettes.light.ground, wood: palettes.light.wood },
-  dark: { photos: false, gain: 1.3, ground: palettes.dark.ground, wood: palettes.dark.wood },
-  photos: { photos: true, gain: 2.2, ...PHOTO_COLOURS },
+  light: { photos: false, tone: 0.3, exposed: 1, ground: palettes.light.ground, wood: palettes.light.wood },
+  dark: { photos: false, tone: 1.3, exposed: 1.45, ground: palettes.dark.ground, wood: palettes.dark.wood },
+  photos: { photos: true, tone: 0.5, exposed: 2.2, ...PHOTO_COLOURS },
 } satisfies Record<string, Look>;
 
-/** Brightness of the usual ground once exposed. */
-function brightnessOf({ gain, ground }: Look) {
+/** Share of the light that the usual ground sends back. */
+function brightnessOf({ tone, ground }: Look) {
   const own = brightness(toRgb(ground).map((value) => value ** 2.2));
-  return (own * gain) / (1 + (gain - 1) * own);
+  return (own * tone) / (1 + (tone - 1) * own);
 }
 
-/** How much more light the ground of a map sends back than photos do. The eye gets used to half of the difference. */
-const askedBy = (look: Look) => Math.sqrt(brightnessOf(look) / brightnessOf(LOOKS.photos));
-
-/** Light of the air and of the sky beside that of the ground of the photos, chosen beside real pictures of the same places. */
-const AIR = 1.7;
-/** Haze is seen by its contrast with the ground, so it follows most of its brightness, or it would hide a dark map and leave a pale one alone. */
-const airOver = (look: Look) => AIR * askedBy(look) ** 0.75;
+/**
+ * Light of the air and of the sky beside that of the ground. Nothing to choose for photos, as both are true. A drawn map is paler or
+ * darker than any ground, and haze is seen by its contrast with it, so there it follows a part of the difference.
+ */
+const airOver = (look: Look) => (brightnessOf(look) / brightnessOf(LOOKS.photos)) ** 0.375;
 
 interface Piece {
   key: string;
@@ -279,8 +282,8 @@ export class Ground {
     if (this.stale) this.map.triggerRepaint();
   }
 
-  /** Light that the map asks for, 1 being what photos do. */
-  asked = () => askedBy(this.look);
+  /** Usual brightness of the ground, and how long it is exposed. */
+  usual = () => ({ brightness: brightnessOf(this.look), exposed: this.look.exposed });
 
   /** From 0 for a view of the Earth to 1 for a view of a place. */
   closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
@@ -306,7 +309,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: this.ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_gain: this.look.gain, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood),
     };
   }
 }
