@@ -38,8 +38,8 @@ const meansOf = once(async (z: number, x: number, y: number) => {
   return means.get(keyOf(z, x, y)) ?? (picture && readMeans(picture));
 });
 
-/** Light under which a colour says little: haze and noise are as strong. */
-const FAINT = 25;
+/** What woods send back, 5 % of the light. A colour darker than that says little, as haze and noise are as strong. */
+const FAINT = 255 * 0.05 ** (1 / 2.2);
 /** Adding to this makes a colour lighter or darker, and leaves black and white as they are. */
 const toneOf = (value: number) => Math.log((value + FAINT) / (255 + FAINT - value));
 

@@ -279,7 +279,7 @@ A website cannot record with the screen off, so this part only exists in the app
 | Search | Photon | No key, reasonable use |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
-Photos come from Esri, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. Its relief was tried too and dropped: it is coarser in the French mountains, has steps that look like cliffs in Banff and Scotland, and its use outside Esri's own tools is not clearly granted. One rule keeps the same colours from the whole Earth down to a valley, whoever gives the photos: each zoom only adds the details that the one before could not show, and its broad tones stay those of the zoom before. Nothing in it knows Esri, its zooms or its flights. A colour that is almost black says little, so it counts less, and a small step can remain in dark woods.
+Photos come from Esri, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. Its relief was tried too and dropped: it is coarser in the French mountains, has steps that look like cliffs in Banff and Scotland, and its use outside Esri's own tools is not clearly granted. One rule keeps the same colours from the whole Earth down to a valley, whoever gives the photos: each zoom only adds the details that the one before could not show, and its broad tones stay those of the zoom before. Nothing in it knows Esri, its zooms or its flights. A colour darker than woods says little, so it counts less, and a step can remain where one zoom is much darker than the next, as between zooms 10 and 11 in the Alps.
 
 ## 12. Interface
 
@@ -317,7 +317,7 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **Shadows in the photos.** Most of the light that a photo holds is now taken out. The relief and the photo do not match to the metre, so a thin line can remain at the edge of a shadow, and what a photo shows as black has no colour to give back.
 - **Clouds in the photos.** Some photos of Esri hold clouds, such as by the Danube near Donaustauf. Nothing under them can be shown.
 - **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
-- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. How steep a face must be before this starts is a chosen limit. Measuring the streaks in the photo itself was tried twice to do without it, and left more of them. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
+- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. How steep a face must be before this starts is a chosen limit. Measuring the streaks in the photo itself was tried twice to do without it, and a rule that grows with the slope once. All three left more of them. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
 - **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 
