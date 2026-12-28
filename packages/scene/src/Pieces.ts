@@ -12,7 +12,7 @@ const ARRIVALS = 4;
 const ASKED = 32;
 
 /** Pixels of a tile, as the graphics card takes them. */
-type Content = Float32Array | Uint8Array | Uint16Array;
+type Content = Float32Array | Uint8Array;
 
 /** Pictures that hold the same thing for every piece: one for each level, or a few when there is more to say. */
 export interface Stack {
@@ -79,7 +79,7 @@ export class Pieces {
     this.repaint = repaint;
     this.heights = createStack(gl, gl.R32F, gl.NEAREST, TILE_SIZE);
     this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, TILE_SIZE);
-    this.soils = createStack(gl, gl.RGBA4, gl.LINEAR, TILE_SIZE);
+    this.soils = createStack(gl, gl.RGBA8, gl.LINEAR, TILE_SIZE);
     this.covers = createStack(gl, gl.RG8, gl.LINEAR, TILE_SIZE);
     this.ceilings = createStack(gl, gl.RGBA16F, gl.LINEAR, CEILING_SIZE, AROUND);
     this.target = gl.createFramebuffer();
@@ -139,7 +139,8 @@ export class Pieces {
   /** Puts pixels in the place of a piece. */
   private send({ texture, size }: Stack, { zoom, x, y }: Piece, content: Content) {
     const { gl } = this;
-    const [format, type] = content instanceof Float32Array ? [gl.RED, gl.FLOAT] : content instanceof Uint16Array ? [gl.RGBA, gl.UNSIGNED_SHORT_4_4_4_4] : [gl.RG, gl.UNSIGNED_BYTE];
+    const format = [gl.RED, gl.RG, gl.RGB, gl.RGBA][content.length / size ** 2 - 1];
+    const type = content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE;
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);

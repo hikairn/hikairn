@@ -3,10 +3,10 @@ export interface GroundSource {
   /** Heights in metres of a tile of `TILE_SIZE` pixels, row by row, or `null` where the relief is not that fine. */
   heights(zoom: number, x: number, y: number): Promise<Float32Array | null>;
   /**
-   * The ground of a tile of `TILE_SIZE` pixels, up to `SOIL_FINEST`, on four bits each: its colour in full light, without trees nor snow,
-   * then 7 where there is no snow and 15 where there is.
+   * The ground of a tile of `TILE_SIZE` pixels, up to `SOIL_FINEST`, on four bytes: its colour in full light, without its ice, then 192 for bare
+   * ground, up to 255 for plants and down to 129 for ice.
    */
-  soil(zoom: number, x: number, y: number): Promise<Uint16Array>;
+  soil(zoom: number, x: number, y: number): Promise<Uint8Array>;
   /** What is over it, up to `COVER_FINEST`, on two bytes: water from 128 for none to 255, and height of the trees with `HEIGHT_STEPS` for each metre. */
   cover(zoom: number, x: number, y: number): Promise<Uint8Array>;
   /** Buildings of a tile of zoom `BUILDINGS_ZOOM`, or `null` where there are none. */

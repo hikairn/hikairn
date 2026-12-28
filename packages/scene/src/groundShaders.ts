@@ -106,9 +106,10 @@ float groundHeight(vec2 place, int from) {
 
 /** Water and height of the trees in metres at a place. */
 export const coverShader = `
-/** Tables hold 0 where nothing is known, and these from half on. */
+/** Tables hold 0 where nothing is known, and all that they tell from half on. */
 bool isKnown(float value) { return value > 0.45; }
-float fromHalf(float value) { return clamp((value - 0.467) / 0.533, 0.0, 1.0); }
+/** From -1 for ice to 1 for plants. */
+float growthOf(float value) { return clamp((value * 255.0 - 192.0) / 63.0, -1.0, 1.0); }
 
 /** Share of the ground that trees of some height hide. */
 float woodOf(float tall) { return smoothstep(1.0, 4.0, tall); }

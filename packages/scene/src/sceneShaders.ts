@@ -113,7 +113,7 @@ void main() {
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
     // What the map paints is laid on the ground, and covers its share of it.
     vec4 painted = textureLod(u_colours, v_place, 0.0);
-    vec3 bare = mix(groundColour(seen.place, level - 1.0, ground.normal, distance * u_pixelAngle), u_leaves, canopy.share);
+    vec3 bare = mix(groundColour(seen.place, level - 1.0, ground, distance * u_pixelAngle), u_leaves, canopy.share);
     vec3 own = reflectedBy(painted.rgb + bare * (1.0 - painted.a));
     own = mix(own, reflectedBy(u_ice), frozen);
     water -= frozen;

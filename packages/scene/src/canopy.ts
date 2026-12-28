@@ -24,8 +24,8 @@ Canopy canopyAt(vec2 place, Ground ground, float level, float shown) {
   float west = coverAt(place - aside.xy, level).g, east = coverAt(place + aside.xy, level).g;
   float north = coverAt(place - aside.yx, level).g, south = coverAt(place + aside.yx, level).g;
   canopy.normal = normalize(ground.normal - vec3(east - west, south - north, 0.0) / (2.0 * metres));
-  // What stands lower than its surroundings gets less light.
+  // What stands lower than its surroundings gets less light, as far as trees are tall for the distance to them.
   float over = ground.cover.g - 0.25 * (west + east + north + south);
-  canopy.light = mix(vec2(0.45, 0.5), vec2(1.0), smoothstep(-0.35, 0.25, over / max(ground.cover.g, 4.0)));
+  canopy.light = mix(vec2(0.45, 0.5), vec2(1.0), smoothstep(-0.35, 0.25, over / max(ground.cover.g, metres)));
   return canopy;
 }`;

@@ -1,73 +1,111 @@
 import { TILE_SIZE } from "@rando/engine";
 import { once } from "./fetch.ts";
+import { openMap, type Paint } from "./paint.ts";
 import { loadPicture } from "./picture.ts";
-import { COVER_TILES, tileUrl } from "./sources.ts";
+import { EARTH_TILES, tileUrl } from "./sources.ts";
 
-interface Kind {
-  /** Colour that stands for it in the tiles. */
-  seen: number;
-  /** Colour of the real ground in full light. Under snow, it is that of rock. */
-  own: number;
-  /** Whether trees may grow there, then whether they do. */
-  trees?: boolean;
-  wooded?: boolean;
-  snow?: boolean;
-}
+/** Last zoom of the pictures of the whole Earth, which are the same everywhere, then first one of those taken from closer. */
+const WHOLE = 6;
+const CLOSER = 7;
+/** Darkest part of a colour from which a picture is too bright to tell it, then from which it tells nothing. */
+const BLINDED = [190, 235] as const;
+/** How much greener than grey a colour is where plants start to cover the ground, then where nothing else shows. */
+const PLANTS = [0.02, 0.14] as const;
+/** What is under ice, or where nobody looked. */
+const ROCK = [141, 136, 128];
+/** Brightness between which a picture tells how pale the ground is. Darker, it is in the shade. Brighter, it is blinded. */
+const [DIM, PALE] = [75, 125];
+const ICE = [{ layer: "landcover", wanted: (tags) => tags.class === "ice", colour: "#fff" }] satisfies Paint[];
+/** Squares across a tile for what changes slowly. */
+const GRID = 32;
 
-/** All that ESA WorldCover tells apart. */
-const KINDS = {
-  wood: { seen: 0x006400, own: 0x434e39, trees: true, wooded: true },
-  shrubs: { seen: 0xffbb22, own: 0x6d7053, trees: true },
-  grass: { seen: 0xffff4c, own: 0x7b8059, trees: true },
-  crops: { seen: 0xf096ff, own: 0x98916a, trees: true },
-  town: { seen: 0xfa0000, own: 0x9a958b, trees: true },
-  bare: { seen: 0xb4b4b4, own: 0x9b9386 },
-  snow: { seen: 0xf0f0f0, own: 0x9b9386, snow: true },
-  water: { seen: 0x0064c8, own: 0x7d8677 },
-  marsh: { seen: 0x0096a0, own: 0x676e51, trees: true },
-  mangrove: { seen: 0x00cf75, own: 0x434e39, trees: true, wooded: true },
-  moss: { seen: 0xfae6a0, own: 0x85835f },
-} satisfies Record<string, Kind>;
-const kinds = new Map<number, Kind>(Object.values(KINDS).map((kind) => [kind.seen, kind]));
+const smooth = ([from, to]: readonly [number, number], value: number) => {
+  const share = Math.min(Math.max((value - from) / (to - from), 0), 1);
+  return share * share * (3 - 2 * share);
+};
 
-/** Finest zoom of these tiles, and their side in pixels. */
-const FINEST = 13;
-const SIDE = 256;
+/** The last pictures, 1 MB each. */
+const pictureOf = once(async (z: number, x: number, y: number) => (await loadPicture(tileUrl(EARTH_TILES, z, x, y)))?.data ?? null, 12);
 
-/** Pictures of the last tiles, 256 kB each, as the colours of a place, its trees and the tile around it all need them. */
-const pictureOf = once(async (z: number, x: number, y: number) => {
-  const picture = await loadPicture(tileUrl(COVER_TILES, z, x, y));
-  return picture && new Uint32Array(picture.data.buffer);
-}, 48);
-
-/** What covers each pixel of a tile of `TILE_SIZE`. The source only leaves out the open sea and Antarctica. */
-export async function loadKinds(z: number, x: number, y: number) {
-  // Its tiles are half as wide, so those of the next zoom are as fine as needed.
-  const zoom = Math.min(z + 1, FINEST);
-  const up = z + 1 - zoom;
-  const across = Math.max(TILE_SIZE / SIDE >> up, 1);
-  const [left, top] = [x, y].map((place) => (place * TILE_SIZE) / SIDE / 2 ** up);
-  const pictures = await Promise.all(Array.from({ length: across * across }, (_, i) => pictureOf(zoom, left + (i % across), top + Math.floor(i / across))));
-  return (i: number): Kind => {
-    const [column, row] = [(i % TILE_SIZE) >> up, Math.floor(i / TILE_SIZE) >> up];
-    const picture = pictures[Math.floor(row / SIDE) * across + Math.floor(column / SIDE)];
-    if (!picture) return KINDS.snow;
-    // The first byte is red.
-    const seen = picture[(row % SIDE) * SIDE + (column % SIDE)];
-    return kinds.get(((seen & 0xff) << 16) | (seen & 0xff00) | ((seen >> 16) & 0xff)) ?? KINDS.snow;
+/** Reads the picture of a zoom at the places of a finer tile, given from 0 to 1. */
+async function reader(zoom: number, z: number, x: number, y: number) {
+  const span = 2 ** (z - zoom);
+  const [column, row] = [x, y].map((place) => Math.floor(place / span));
+  const pixels = await pictureOf(zoom, column, row);
+  return (east: number, south: number, part: number) => {
+    if (!pixels) return 0;
+    const [left, top] = [(x + east) / span - column, (y + south) / span - row].map((place) => Math.min(Math.max(place * TILE_SIZE - 0.5, 0), TILE_SIZE - 1.001));
+    const at = (Math.floor(top) * TILE_SIZE + Math.floor(left)) * 4 + part;
+    const [across, down] = [left % 1, top % 1];
+    const mix = (from: number) => pixels[from] + (pixels[from + 4] - pixels[from]) * across;
+    return mix(at) + (mix(at + TILE_SIZE * 4) - mix(at)) * down;
   };
 }
 
-/** What is added to each pixel of a square of four by four before it is rounded down. Their mean is then exact, by Bayer, 1973. */
-const ROUNDING = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((rank) => (rank + 0.5) / 16);
+/**
+ * How much to change each colour of a tile, on a grid. Deserts are too bright for the pictures taken from closer, which show them white.
+ * They take there the colour that they have from space, and only keep their own detail.
+ */
+async function correctionOf(z: number, x: number, y: number) {
+  if (z < CLOSER) return null;
+  const [close, whole] = await Promise.all([reader(CLOSER, z, x, y), reader(WHOLE, z, x, y)]);
+  const grid = new Float32Array((GRID + 1) ** 2 * 3).fill(1);
+  let changed = false;
+  for (let i = 0; i < (GRID + 1) ** 2; i++) {
+    const [east, south] = [(i % (GRID + 1)) / GRID, Math.floor(i / (GRID + 1)) / GRID];
+    const seen = [0, 1, 2].map((part) => close(east, south, part));
+    const share = smooth(BLINDED, Math.min(...seen));
+    if (!share) continue;
+    changed = true;
+    for (let part = 0; part < 3; part++) grid[i * 3 + part] = 1 + share * (whole(east, south, part) / seen[part] - 1);
+  }
+  return changed ? grid : null;
+}
+
+/** True colours of a tile as red, green and blue, or `null` where nobody looked, far out at sea. */
+export const loadColours = once(async (z: number, x: number, y: number) => {
+  const [picture, correction] = await Promise.all([pictureOf(z, x, y), correctionOf(z, x, y)]);
+  if (!picture) return null;
+  const colours = new Uint8ClampedArray(TILE_SIZE ** 2 * 3);
+  for (let i = 0; i < TILE_SIZE ** 2; i++) {
+    const [column, row] = [((i % TILE_SIZE) + 0.5) * (GRID / TILE_SIZE), (Math.floor(i / TILE_SIZE) + 0.5) * (GRID / TILE_SIZE)];
+    const at = (Math.floor(row) * (GRID + 1) + Math.floor(column)) * 3;
+    const [across, down] = [column % 1, row % 1];
+    for (let part = 0; part < 3; part++) {
+      let change = 1;
+      if (correction) {
+        const mix = (from: number) => correction[from] + (correction[from + 3] - correction[from]) * across;
+        const [top, bottom] = [mix(at + part), mix(at + part + (GRID + 1) * 3)];
+        change = top + (bottom - top) * down;
+      }
+      colours[i * 3 + part] = picture[i * 4 + part] * change;
+    }
+  }
+  return colours;
+}, 12);
+
+/** Share of the ground that plants cover, from its colour. */
+export const plantsIn = (red: number, green: number, blue: number) => smooth(PLANTS, (2 * green - red - blue) / (red + green + blue + 1));
+
+/** Colour in even light: the pictures hold the light of their own hour, bright on some sides and blue in the shade of the others. */
+function evened([red, green, blue]: ArrayLike<number> & Iterable<number>) {
+  const bright = 0.21 * red + 0.72 * green + 0.07 * blue;
+  const even = bright < DIM ? DIM - 0.6 * (DIM - bright) : bright > PALE ? PALE + 0.45 * (bright - PALE) : bright;
+  const grey = blue > red ? 0.7 : 0;
+  return [red, green, blue].map((part) => ((part + (bright - part) * grey) * even) / Math.max(bright, 1));
+}
 
 /** The ground of a tile, as the scene asks for it. */
 export async function loadSoil(z: number, x: number, y: number) {
-  const kindAt = await loadKinds(z, x, y);
-  return new Uint16Array(TILE_SIZE ** 2).map((_, i) => {
-    const { own, snow } = kindAt(i);
-    const rounding = ROUNDING[((i / TILE_SIZE) & 3) * 4 + (i & 3)];
-    const [red, green, blue] = [16, 8, 0].map((shift) => Math.floor(((own >> shift) & 0xff) / 17 + rounding));
-    return (red << 12) | (green << 8) | (blue << 4) | (snow ? 15 : 7);
-  });
+  const [colours, paint] = await Promise.all([loadColours(z, x, y), openMap(z, x, y)]);
+  const ice = paint(ICE, TILE_SIZE);
+  const soil = new Uint8Array(TILE_SIZE ** 2 * 4);
+  for (let i = 0; i < TILE_SIZE ** 2; i++) {
+    const seen = colours ? colours.subarray(i * 3, i * 3 + 3) : ROCK;
+    const frozen = (ice?.[i * 4] ?? 0) / 255;
+    const plants = colours ? plantsIn(seen[0], seen[1], seen[2]) * (1 - frozen) : 0;
+    soil.set(evened(seen).map((part, k) => Math.min(Math.round(part + (ROCK[k] - part) * frozen), 255)), i * 4);
+    soil[i * 4 + 3] = Math.round(192 + 63 * (plants - frozen));
+  }
+  return soil;
 }
