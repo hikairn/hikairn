@@ -99,6 +99,8 @@ The camera follows one rule: the ground is solid. When the camera would come too
 
 A photo of water often shows clouds, ice or the glint of the sun. What sends back much light in every colour says nothing of the water, so the water then takes its usual colour, and the scene adds its own reflections.
 
+The map times its own pictures while it moves. When a device is too slow to keep the movement smooth, it draws fewer pixels until it is, down to one for each point of the screen. No list of devices has to be kept.
+
 What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
 
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.

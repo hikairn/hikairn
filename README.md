@@ -49,7 +49,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How a picture is made
 
-`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance, `map/contours.ts` which contour lines show, `map/gestures.ts` how the camera moves and stays above the ground, and `map/HikeMap.tsx` ties it all to the interface. `Scene.ts` in `packages/scene` then lights the result for each pixel of the screen, with the same rules for both.
+`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance, `map/contours.ts` which contour lines show, `map/gestures.ts` how the camera moves and stays above the ground, `map/pace.ts` how many pixels the device can draw, and `map/HikeMap.tsx` ties it all to the interface. `Scene.ts` in `packages/scene` then lights the result for each pixel of the screen, with the same rules for both.
 
 In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphics card, and the file of the same name what runs it:
 

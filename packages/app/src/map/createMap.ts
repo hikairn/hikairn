@@ -10,6 +10,7 @@ import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
+import { keepPace } from "./pace.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
@@ -52,6 +53,7 @@ export function createMap({ container, style, layers, button }: Settings) {
   });
   dragEvenly(map);
   stayAbove(map);
+  keepPace(map);
   // The camera only leaves the ground when it moves, and a link may open inside a mountain that was not there yet.
   map.once("load", () => map.easeTo({ duration: 0 }));
 
