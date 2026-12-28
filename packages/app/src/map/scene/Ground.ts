@@ -4,6 +4,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { toRgb } from "../../colours.ts";
 import { COVER_SIZE } from "../../data/cover.ts";
+import { RETRY } from "../../data/fetch.ts";
 import type { GroundApi } from "../../data/ground.ts";
 import { exposureAt, MORNING, type Sun, sunAt, sunOutside } from "../../data/sun.ts";
 import { palettes } from "../style.ts";
@@ -93,6 +94,7 @@ export class Ground {
     this.moment = moment;
     this.look = look;
     this.stale = true;
+    this.changed = performance.now();
     this.map?.triggerRepaint();
   }
 
@@ -165,10 +167,13 @@ export class Ground {
       this.map.triggerRepaint();
     };
     const column = modulo(x, 2 ** zoom);
-    Promise.all([worker.heights(zoom, column, y).then(arrive), worker.cover(zoom, column, y).then(arrive)]).catch(() => {
-      // Asked again once the camera moves.
-      if (this.pieces[index] === piece) piece.key = "";
-    });
+    const ask = (request: () => Promise<Float32Array | Uint8Array | null>) => {
+      request().then(arrive).catch(() => setTimeout(() => {
+        if (this.pieces[index] === piece) ask(request);
+      }, RETRY));
+    };
+    ask(() => worker.heights(zoom, column, y));
+    ask(() => worker.cover(zoom, column, y));
   }
 
   private receive(gl: WebGL2RenderingContext) {
@@ -189,6 +194,7 @@ export class Ground {
     }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
     this.stale = true;
+    this.changed = performance.now();
     if (this.arrivals.length) this.map.triggerRepaint();
   }
 
@@ -231,8 +237,7 @@ export class Ground {
         this.aim(gl, piece);
         const size = 1 / 2 ** piece.zoom;
         // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
-        const { u_usualSun, u_sunward, ...uniforms } = this.uniforms([piece.x * size, piece.y * size]);
-        twgl.setUniforms(program, { ...uniforms, u_sun: directionOf(this.sunAt([(piece.x + 0.5) * size, (piece.y + 0.5) * size])), u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
+        twgl.setUniforms(program, { ...this.uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     };

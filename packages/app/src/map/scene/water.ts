@@ -66,7 +66,7 @@ vec3 waterSeen(vec3 depths, Seen seen, Ground ground, float level, vec3 sun, vec
   float metres = metresAt(seen.place);
   float distance = length(seen.path);
   vec3 ray = seen.path / distance;
-  float footprint = distance * u_pixelAngle / max(sqrt(-ray.z), 0.1);
+  float footprint = distance * u_pixelAngle / sqrt(max(-ray.z, 0.01));
   vec3 waves = ripples(seen.place, metres, footprint);
   vec3 normal = normalize(vec3(-waves.xy, 1.0));
   float facing = max(-dot(ray, normal), 0.02);

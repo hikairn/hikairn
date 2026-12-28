@@ -38,11 +38,15 @@ flat out float v_dashed;
 ${lightShader}
 ${projectShader}
 
-vec4 project(vec2 point) {
+/** Whether the ground is known under a point, and where it is on the screen. */
+bool project(vec2 point, out vec4 screen) {
   vec2 place = u_tile.xy + point * u_tile.z;
   // The level only needs a rough distance, which hardly depends on the height.
   float distance = screenOf(place, u_centreHeight).w / u_eyeReach * u_reach * u_metres;
-  return screenOf(place, groundHeight(place, int(levelFrom(max(distance, 1.0)))));
+  float height;
+  bool known = findHeight(place, int(levelFrom(max(distance, 1.0))), height);
+  screen = screenOf(place, height);
+  return known;
 }
 
 vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
@@ -50,8 +54,9 @@ vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   if (a_from.w != a_to.w) return;
-  vec4 from = project(a_from.xy);
-  vec4 to = project(a_to.xy);
+  vec4 from;
+  vec4 to;
+  if (!project(a_from.xy, from) || !project(a_to.xy, to)) return;
   float closest = u_eyeReach * 0.02;
   if (max(from.w, to.w) < closest) return;
 
@@ -72,9 +77,10 @@ void main() {
   bool shared = false;
   vec4 next = atEnd ? a_after : a_before;
   if (next.w == a_from.w && start == 0.0 && stop == 1.0) {
-    vec4 neighbour = project(next.xy);
+    vec4 neighbour;
+    bool known = project(next.xy, neighbour);
     vec2 step = atEnd ? toScreen(neighbour) - toScreen(last) : toScreen(first) - toScreen(neighbour);
-    if (neighbour.w > closest && length(step) > 0.001) {
+    if (known && neighbour.w > closest && length(step) > 0.001) {
       vec2 bisector = along + normalize(step);
       float cosine = length(bisector) * 0.5;
       shared = cosine > 0.6;

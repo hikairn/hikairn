@@ -3,6 +3,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } f
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
 import { type ColourMode, levelAt, ramp, toRgb, unknownColour } from "../colours.ts";
+import { RETRY } from "../data/fetch.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
@@ -16,8 +17,6 @@ const FIRST_ZOOM = 10;
 const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
-/** Waiting time before a failed tile is asked again, in milliseconds. */
-const RETRY = 5000;
 const FLOATS = 4;
 /** Trails are moved this much towards the eye, so that the relief right under them does not hide them. */
 const PULL = 0.02;
@@ -152,7 +151,10 @@ export class TrailLayer implements CustomLayerInterface {
     };
     const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
     drawAll(places, this.look.limits, grow(1.6, 5.5), grow(0.8, 3));
-    if (this.track) drawAll([this.track], { grade: 6, exposure: 4 }, 9, 5.5);
+    if (this.track) {
+      twgl.setUniforms(this.program, { u_shown: 1 });
+      drawAll([this.track], { grade: 6, exposure: 4 }, 9, 5.5);
+    }
 
     gl.bindVertexArray(null);
     gl.depthMask(true);

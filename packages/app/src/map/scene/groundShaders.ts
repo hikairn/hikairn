@@ -32,7 +32,8 @@ float pixelMetres(vec2 place, int level) { return metresAt(place) / u_pixels * e
 /** Seen from far away, slopes average out and mountains look flat. Real relief is rough at every scale, so it is raised to stay as rough. */
 float raised(float pixel) { return max(1.0, pow(pixel / 80.0, 0.4)); }
 
-float groundHeight(vec2 place, int from) {
+/** Whether the ground is known at a place, from a level to the coarsest. */
+bool findHeight(vec2 place, int from, out float height) {
   for (int level = max(from, 0); level < LEVELS; level++) {
     vec2 pixel = pixelOf(place, level) - 0.5;
     if (!within(pixel)) continue;
@@ -41,10 +42,27 @@ float groundHeight(vec2 place, int from) {
     if (min(min(around.x, around.y), min(around.z, around.w)) < -9999.0) continue;
     vec2 part = fract(pixel);
     vec2 rows = mix(around.xz, around.yw, part.x);
-    return mix(rows.x, rows.y, part.y);
+    height = mix(rows.x, rows.y, part.y);
+    return true;
   }
-  return 0.0;
+  height = 0.0;
+  return false;
+}
+
+float groundHeight(vec2 place, int from) {
+  float height;
+  findHeight(place, from, height);
+  return height;
 }`;
+
+export const sunShader = `
+/** Where the sun is, seen from the centre of the Earth. */
+uniform vec3 u_sunward;
+/** Direction of the usual sun, the same everywhere, or nothing once a time is chosen. */
+uniform vec3 u_usualSun;
+
+/** Direction of the sun at a place: east, south and up. */
+vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun; }`;
 
 /** Follows a ray from each point of the ground to the sun. */
 export const shadowShader = `#version 300 es
@@ -53,9 +71,9 @@ precision highp int;
 in vec2 v_place;
 uniform vec3 u_tile;
 uniform int u_ownLevel;
-uniform vec3 u_sun;
 out vec4 light;
 ${groundShader}
+${sunShader}
 
 void main() {
   vec2 place = u_tile.xy + v_place * u_tile.z;
@@ -63,9 +81,10 @@ void main() {
   float metres = metresAt(place);
   float pixel = pixelMetres(place, u_ownLevel);
   float raise = raised(pixel);
-  float flatPart = max(length(u_sun.xy), 0.001);
-  vec2 direction = u_sun.xy / flatPart / metres;
-  float rise = u_sun.z / flatPart / raise;
+  vec3 sun = sunAt(place);
+  float flatPart = max(length(sun.xy), 0.001);
+  vec2 direction = sun.xy / flatPart / metres;
+  float rise = sun.z / flatPart / raise;
   float reached = 1.0;
   float away = pixel * 1.5;
   for (int i = 0; i < 64; i++) {

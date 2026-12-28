@@ -2,6 +2,8 @@ import type { View } from "./view.ts";
 
 /** Time for most of a change to show, in milliseconds. */
 const PACE = 130;
+/** The map stops drawing while it is still. A longer wait between two frames is such a pause, and counts as one slow frame. */
+const LONGEST = 50;
 /** After this time without any change, the picture is final. */
 export const SETTLED = 900;
 
@@ -36,7 +38,7 @@ vec3 fadeIn(vec3 now, Seen seen) {
 }`;
 
 export const fadeUniforms = (now: View, before: View | null, elapsed: number) => ({
-  u_kept: before ? Math.exp(-elapsed / PACE) : 0,
+  u_kept: before ? Math.exp(-Math.min(elapsed, LONGEST) / PACE) : 0,
   ...(before && {
     u_toFlatBefore: before.uniforms.u_toFlat, u_toRoundBefore: before.uniforms.u_toRound, u_roundBefore: before.uniforms.u_round,
     u_metresBefore: before.uniforms.u_metres, u_originBefore: before.origin[1], u_moved: now.origin.map((place, i) => place - before.origin[i]),

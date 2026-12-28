@@ -1,6 +1,6 @@
 import * as twgl from "twgl.js";
 import { LIGHT_ALTITUDES, lightTable } from "../../data/sun.ts";
-import { groundShader } from "./groundShaders.ts";
+import { groundShader, sunShader } from "./groundShaders.ts";
 
 /** Water, woods and glaciers at a place. */
 export const coverShader = `
@@ -19,19 +19,13 @@ vec3 coverIn(vec2 place, int from) {
 export const lightShader = `
 ${groundShader}
 ${coverShader}
-/** Where the sun is, seen from the centre of the Earth. */
-uniform vec3 u_sunward;
-/** Direction of the usual sun, the same everywhere, or nothing once a time is chosen. */
-uniform vec3 u_usualSun;
+${sunShader}
 uniform sampler2D u_lightTable;
 uniform float u_exposure;
 uniform vec3 u_sunOutside;
 uniform float u_relief;
 
 const vec3 MOONLIGHT = vec3(0.02, 0.026, 0.04);
-
-/** Direction of the sun at a place: east, south and up. */
-vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun; }
 
 /** Rows: light of the sun on a slope that faces it, light from everywhere else. */
 vec3 lightOf(vec3 sun, float row) {
