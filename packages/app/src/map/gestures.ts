@@ -1,6 +1,5 @@
-import { fromTile, toTile } from "@rando/engine";
-import type { Map as MapLibre } from "maplibre-gl";
-import { worldMetres } from "@rando/engine";
+import { fromTile, toTile, worldMetres } from "@rando/engine";
+import type { CameraUpdateTransformFunction, Map as MapLibre } from "maplibre-gl";
 import { groundUnder, reachOf, worldSize } from "@rando/scene";
 
 interface Gestures {
@@ -28,6 +27,16 @@ export function dragEvenly(map: MapLibre) {
 /** Least height of the camera over the ground, compared to its distance to the centre of the view. */
 const CLEARANCE = 0.12;
 
+type Pose = Pick<Parameters<CameraUpdateTransformFunction>[0], "center" | "zoom" | "bearing" | "pitch" | "elevation">;
+
+/** Metres by which a camera is too low over the ground, below 0 when it is high enough or when that ground is not known yet. */
+function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: Pose) {
+  const away = reachOf(map, (map.getVerticalFieldOfView() * Math.PI) / 180) / worldSize(zoom);
+  const metres = away * worldMetres(center.lat);
+  const under = map.queryTerrainElevation(fromTile(groundUnder({ centre: toTile([center.lng, center.lat], 0), away, bearing, pitch }), 0)) ?? -Infinity;
+  return under + metres * CLEARANCE - (elevation + metres * Math.cos((pitch * Math.PI) / 180));
+}
+
 /**
  * The ground is solid: where it would come too close, it pushes the camera up, and nothing else changes. MapLibre only does so during
  * gestures. Elsewhere it turns the camera down, and leaves it there. Here, each movement around a place holds the height of the view as
@@ -36,13 +45,16 @@ const CLEARANCE = 0.12;
 export function stayAbove(map: MapLibre) {
   const camera = map["_camera"];
   let pushed = false;
-  map.setTransformCameraUpdate(({ center, zoom, bearing, pitch, elevation }) => {
-    const away = reachOf(map, (map.getVerticalFieldOfView() * Math.PI) / 180) / worldSize(zoom);
-    const metres = away * worldMetres(center.lat);
-    const under = map.queryTerrainElevation(fromTile(groundUnder({ centre: toTile([center.lng, center.lat], 0), away, bearing, pitch }), 0)) ?? 0;
-    const missing = under + metres * CLEARANCE - (elevation + metres * Math.cos((pitch * Math.PI) / 180));
+  map.setTransformCameraUpdate((pose) => {
+    const missing = missingAt(map, pose);
     pushed = missing > 0;
-    return pushed ? { elevation: elevation + missing } : {};
+    return pushed ? { elevation: pose.elevation + missing } : {};
+  });
+  // Relief that arrives later may rise around a camera at rest, which MapLibre does not check. A move to where it is does.
+  map.on("render", () => {
+    const { elevation } = camera.renderedState;
+    const pose = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), elevation };
+    if (!map.isMoving() && missingAt(map, pose) > 1) map.easeTo({ duration: 0 });
   });
 
   const [hold, release, ease, finish] = [camera.holdElevation, camera.releaseElevation, camera.easeTo, camera["_finishAnimationElevation"]].map((method) => method.bind(camera)) as
