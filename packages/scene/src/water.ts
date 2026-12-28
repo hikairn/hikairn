@@ -6,8 +6,31 @@ const LAYERS = [...RIPPLES, ...GUSTS].map((cells, i) => ({ angle: (i % RIPPLES.l
 /** Such a layer, as the two columns of a matrix. */
 const turned = ({ angle, cells }: (typeof LAYERS)[number]) => [Math.cos(angle) * cells, Math.sin(angle) * cells, -Math.sin(angle) * cells, Math.cos(angle) * cells];
 
+/** Colour of the water itself. */
+export const waterColourShader = `
+/**
+ * Water swallows most of the light that enters it, and mirrors the rest. What is pale and grey in a photo is a reflection or a cloud,
+ * while its colour is that of the water, which gets lighter over shallows.
+ */
+vec3 depthsOf(vec3 own) {
+  const float PALEST = 0.018;
+  const float BRIGHTEST = 0.045;
+  float grey = min(own.r, min(own.g, own.b));
+  vec3 tint = own - grey;
+  return min(grey, PALEST * u_airShown) + tint * min(BRIGHTEST * u_airShown / max(dot(tint, vec3(0.21, 0.72, 0.07)), 1e-4), 1.0);
+}
+
+/**
+ * Colour of the water in a photo. No water sends back much light in every colour, so what does is a cloud, or the ice of another season,
+ * and tells nothing of the water. It then has its usual colour.
+ */
+vec3 waterIn(vec3 own) {
+  const vec3 USUAL = vec3(0.012, 0.03, 0.036);
+  return mix(own, USUAL, smoothstep(0.08, 0.25, min(own.r, min(own.g, own.b))));
+}`;
+
 /** Lakes and seas: ripples that reflect the sky, the slopes around and the sun. */
-export const waterShader = `
+export const ripplesShader = `
 /** From a place to the cells of each layer. Every cell of the world has its own number, so that nothing repeats. */
 const mat2 LAYERS[${LAYERS.length}] = mat2[](${LAYERS.map((layer) => `mat2(${turned(layer).map((value) => value.toFixed(2)).join(", ")})`).join(", ")});
 /** Cell of each layer that holds the origin, and where the origin is in it. */
@@ -101,29 +124,8 @@ vec4 slopesAlong(vec2 place, float height, vec3 ray, float blur, float metres, f
   return vec4(own * lightOn(groundAt(there, float(coarse) + 1.0), top, sun), share);
 }
 
-/**
- * Water swallows most of the light that enters it, and mirrors the rest. What is pale and grey in a photo is a reflection or a cloud,
- * while its colour is that of the water, which gets lighter over shallows.
- */
-vec3 depthsOf(vec3 own) {
-  const float PALEST = 0.018;
-  const float BRIGHTEST = 0.045;
-  float grey = min(own.r, min(own.g, own.b));
-  vec3 tint = own - grey;
-  return min(grey, PALEST * u_airShown) + tint * min(BRIGHTEST * u_airShown / max(dot(tint, vec3(0.21, 0.72, 0.07)), 1e-4), 1.0);
-}
-
-/**
- * Colour of the water in a photo. No water sends back much light in every colour, so what does is a cloud, or the ice of another season,
- * and tells nothing of the water. It then has its usual colour.
- */
-vec3 waterIn(vec3 own) {
-  const vec3 USUAL = vec3(0.012, 0.03, 0.036);
-  return mix(own, USUAL, smoothstep(0.08, 0.25, min(own.r, min(own.g, own.b))));
-}
-
-/** Light of the water towards the eye, from the colour of its depths. */
-vec3 waterSeen(vec3 depths, Seen seen, Ground ground, float level, vec3 sun) {
+/** Light that the water reflects towards the eye, then the share of its own light that this replaces. */
+vec4 reflectedAt(Seen seen, float level, vec3 sun) {
   float metres = metresAt(seen.place);
   float distance = length(seen.path);
   vec3 ray = seen.path / distance;
@@ -147,9 +149,10 @@ vec3 waterSeen(vec3 depths, Seen seen, Ground ground, float level, vec3 sun) {
   float spread = (1.0 - cosine * cosine) / (cosine * cosine);
   float glint = exp(-spread / rough) / (rough * pow(max(cosine, 0.2), 4.0)) * step(0.0, sun.z);
   float sunFresnel = 0.02 + 0.98 * pow(1.0 - max(dot(halfway, sun), 0.0), 5.0);
-  vec3 sparkle = sunLight(seen.height, sun) * ground.light.r * min(glint * sunFresnel / max(-4.0 * ray.z, 0.4), 6.0);
+  float reached = groundAt(seen.place, level).light.r * sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
+  vec3 sparkle = sunLight(seen.height, sun) * reached * min(glint * sunFresnel / max(-4.0 * ray.z, 0.4), 6.0);
 
-  return depths * (1.0 - reflected) + mix(sky, slopes.rgb, slopes.a) * reflected + sparkle;
+  return vec4(mix(sky, slopes.rgb, slopes.a) * reflected + sparkle, reflected);
 }`;
 
 /** Where the layers are, computed in double precision. */

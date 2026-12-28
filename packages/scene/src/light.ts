@@ -31,12 +31,16 @@ Ground slopeAt(Ground ground, vec2 place, float level) {
   return ground;
 }
 
-/** The ground at a place. */
-Ground groundAt(vec2 place, float level) {
+/** What covers the ground at a place. */
+vec3 coverAt(vec2 place, float level) {
   float wanted = clamp(level, 0.0, float(LEVELS - 1));
   int first = int(wanted);
-  vec3 cover = mix(coverIn(place, first), coverIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
-  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, first), cover, 0.0), place, level);
+  return mix(coverIn(place, first), coverIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
+}
+
+/** The ground at a place. */
+Ground groundAt(vec2 place, float level) {
+  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, int(clamp(level, 0.0, float(LEVELS - 1)))), coverAt(place, level), 0.0), place, level);
 }
 
 /**

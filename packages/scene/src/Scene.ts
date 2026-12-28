@@ -7,13 +7,13 @@ import { Exposure } from "./exposure.ts";
 import { fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
+import { Mirror } from "./mirror.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
 import { slopesShader } from "./slopes.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { Trees } from "./Trees.ts";
 import { type View, viewOf } from "./view.ts";
-import { waterUniforms } from "./water.ts";
 
 /** Draws everything between the map and its trails: trees, light, water and sky. */
 export class Scene implements CustomLayerInterface {
@@ -29,6 +29,7 @@ export class Scene implements CustomLayerInterface {
   private cloudProgram!: ProgramInfo;
   private clouds?: WebGLTexture;
   private contact!: Contact;
+  private mirror!: Mirror;
   private exposure!: Exposure;
   private lens!: Lens;
   /** The frame being drawn, then the one before. */
@@ -66,6 +67,7 @@ export class Scene implements CustomLayerInterface {
     this.trees = new Trees(gl);
     this.buildings = new Buildings(gl, this.ground.source);
     this.contact = new Contact(gl);
+    this.mirror = new Mirror(gl);
     this.exposure = new Exposure(gl);
     this.lens = new Lens(gl);
     this.cloudProgram = createCloudProgram(gl);
@@ -114,6 +116,7 @@ export class Scene implements CustomLayerInterface {
       this.free(gl);
       this.frames = [0, 1].map(() => createFrame(gl, width, height));
       this.contact.resize(width, height);
+      this.mirror.resize(width, height);
       this.lens.resize(width, height);
       this.size = `${width}/${height}`;
     }
@@ -151,12 +154,17 @@ export class Scene implements CustomLayerInterface {
     this.ground.camera = { ...air, u_exposed: exposure, u_realistic: this.realistic };
     gl.bindTexture(gl.TEXTURE_2D, drawn.colours);
     gl.generateMipmap(gl.TEXTURE_2D);
+    const uniforms = {
+      ...ground, ...view.uniforms, ...this.ground.camera, ...cloudUniforms(view.origin, this.clouds),
+      u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange,
+    };
+    const mirrored = this.realistic ? this.mirror.look(view.origin, uniforms) : this.mirror.last();
     gl.viewport(0, 0, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     drawSquare(gl, this.program, {
-      ...ground, ...view.uniforms, ...this.ground.camera, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds), ...contact,
+      ...uniforms, ...contact, ...mirrored,
       ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
-      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_standing: standing, u_depthRange: this.depthRange,
+      u_shapes: drawn.shapes, u_standing: standing,
     });
     const spread = this.lens.look(lit.colours, this.realistic);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

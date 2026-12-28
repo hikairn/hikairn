@@ -9,7 +9,7 @@ import { loadTrees } from "./trees.ts";
 const USUAL_TREE = 15;
 
 /** Heights of the last tiles, 1 MB each, as their trees are asked for later. */
-const heightsOf = once(loadHeights, 32);
+const heightsOf = once(loadHeights, 16);
 
 const landcover = (kind: string, colour: string): Paint => ({ layer: "landcover", wanted: (tags) => tags.class === kind, colour });
 const COVERS = [{ layer: "water", wanted: ({ intermittent }) => !intermittent, colour: "#f00" }, landcover("wood", "#0f0"), landcover("ice", "#00f")] satisfies Paint[];
