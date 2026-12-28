@@ -62,9 +62,9 @@ void main() {
     vec3 seen = (u_toSkies[i] * vec4(v_place, 1.0)).xyz * 0.5 + 0.5;
     open += step(seen.z - 0.012, texture(u_skies, vec3(seen.xy, float(i))).r);
   }
-  // A crown is lit like the volume it fills more than like the leaves themselves.
+  // A crown is lit both like the volume it fills and like its leaves, whose sides make it look alive.
   vec3 crown = u_toView * normalize((v_place - u_centre) / u_size);
-  vec3 normal = normalize(crown + 0.8 * v_normal * sign(v_normal.z + 0.0001));
+  vec3 normal = normalize(crown + 1.7 * v_normal * sign(v_normal.z + 0.0001));
   normal = normalize(vec3(normal.xy, max(normal.z, 0.05)));
   float shade = dot(leaf.rgb, vec3(0.21, 0.72, 0.07)) * (u_cut ? 1.0 : 0.5);
   colour = vec4(normal.xy * 0.5 + 0.5, shade * open / float(${SKIES}), 1.0);

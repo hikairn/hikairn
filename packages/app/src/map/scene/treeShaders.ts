@@ -3,8 +3,8 @@ import { randomShader } from "./random.ts";
 import shapes from "./trees.json";
 import { projectShader, viewShader } from "./view.ts";
 
-/** Beyond this distance in metres, trees are a few pixels high and the map itself is enough. */
-export const FAR = 4000;
+/** Distance in metres up to which trees are drawn one by one. Further, `canopy.ts` finds them for each pixel. */
+export const FAR = 2800;
 /** Trees stand in the cells of a grid fixed to the world, one in each cell of a wood. */
 export const CELLS = 2 ** 22;
 
@@ -12,10 +12,9 @@ const float = (value: number) => value.toFixed(3);
 const list = (values: number[]) => `float[](${values.map(float).join(", ")})`;
 
 /** Says where every tree is and how it looks, for those who draw it and for those who need its shadow. */
-export const treeShader = `
-${groundShader}
-${coverShader}
-${randomShader}
+export const treePlaceShader = `
+/** Cells across the world. */
+const float CELLS = ${CELLS.toFixed(1)};
 /** Cell that holds the origin, and where the origin is in it. */
 uniform ivec2 u_originCell;
 uniform vec2 u_inCell;
@@ -38,6 +37,8 @@ struct Tree {
   vec2 place;
   /** Height in metres. */
   float tall;
+  /** Width of its crown for this height, 1 being usual. */
+  float wide;
   /** The first two are conifers. */
   int kind;
   vec4 chance;
@@ -47,7 +48,7 @@ vec4 random(ivec2 cell) {
   return vec4((uvec4(mixedFrom(cell)) * uvec4(1u, 48271u, 69621u, 39373u)) >> 16) / 65536.0;
 }
 
-vec2 placeIn(ivec2 cell, vec4 chance) { return (vec2(cell) + 0.15 + 0.7 * chance.xy - u_inCell) / ${CELLS.toFixed(1)}; }
+vec2 placeIn(ivec2 cell, vec4 chance) { return (vec2(cell) + 0.15 + 0.7 * chance.xy - u_inCell) / CELLS; }
 
 /** The tree of a cell counted from the origin, for some height of the ground. */
 Tree treeAt(ivec2 cell, float height) {
@@ -57,23 +58,48 @@ Tree treeAt(ivec2 cell, float height) {
   float conifers = (height - 2100.0 + 28.0 * abs(degrees(atan(sinh(stretchedLatitude(place)))))) / 700.0 + chance.z;
   float other = fract(chance.z * 16.0);
   int kind = conifers > 0.5 ? (other < 0.7 ? 0 : 1) : (other < 0.5 ? 2 : 3);
-  return Tree(place, (kind < 2 ? 23.0 : 17.0) * (0.55 + 0.75 * chance.w * chance.w), kind, chance);
+  return Tree(place, (kind < 2 ? 23.0 : 17.0) * (0.55 + 0.75 * chance.w * chance.w), 0.8 + 0.45 * fract(chance.w * 16.0), kind, chance);
 }
+
+/** Colour of leaves from that of a wood on the map. */
+vec3 leavesOf(vec3 own) {
+  // Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map.
+  const float PALEST = 0.52;
+  // Leaves send back more green than red or blue. What a photo shows beyond that is the ground between the trees.
+  const vec2 LEAST_GREEN = vec2(0.86, 0.78);
+  own.rb = min(own.rb, LEAST_GREEN * own.g);
+  return own * min(PALEST / brightnessOf(own), 1.0);
+}
+
+/** Half of the width of its crown, in metres. */
+float crownOf(Tree tree) { return 0.45 * tree.tall * tree.wide * WIDE[tree.kind] / TALL[tree.kind]; }
+
+/** Height of its leaves at some part of that width from its trunk. */
+float crownHeight(Tree tree, float away) {
+  if (away > 1.0) return 0.0;
+  return tree.tall * (tree.kind < 2 ? 1.0 - away : 0.45 + 0.55 * sqrt(1.0 - away * away));
+}
+
+/** No two trees have the same green. */
+vec3 treeTint(Tree tree) { return 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.1, 0.03, -0.06) * (tree.chance.x - 0.5); }
 
 /** Height of the trees over the ground at a place. When their crowns are finer than the level, only the top of the wood is known. */
 float treesOver(vec2 place, float height, int level) {
   float wood = smoothstep(0.3, 0.7, coverIn(place, level).g);
   if (wood == 0.0) return 0.0;
   float metres = metresAt(place);
-  if (pixelMetres(place, level) > 0.6 * metres / ${CELLS.toFixed(1)}) return wood * CANOPY;
-  Tree tree = treeAt(ivec2(floor(place * ${CELLS.toFixed(1)} + u_inCell)), height);
-  float radius = 0.45 * tree.tall * WIDE[tree.kind] / TALL[tree.kind];
-  float away = length(place - tree.place) * metres / radius;
-  if (away > 1.0) return 0.0;
-  return wood * tree.tall * (tree.kind < 2 ? 1.0 - away : 0.45 + 0.55 * sqrt(1.0 - away * away));
+  if (pixelMetres(place, level) > 0.6 * metres / CELLS) return wood * CANOPY;
+  Tree tree = treeAt(ivec2(floor(place * CELLS + u_inCell)), height);
+  return wood * crownHeight(tree, length(place - tree.place) * metres / crownOf(tree));
 }`;
 
-/** Share of the trees that shows at a distance in metres. The shade under them leaves with them. */
+export const treeShader = `
+${groundShader}
+${coverShader}
+${randomShader}
+${treePlaceShader}`;
+
+/** Share of the trees that is drawn at a distance in metres. `canopy.ts` takes the place of the others. */
 export const shownShader = `
 float shownAt(float distance) { return 1.0 - smoothstep(0.4, 1.0, distance / ${float(FAR)}); }`;
 
@@ -126,17 +152,15 @@ precision highp int;
 uniform sampler2D u_colours;
 uniform highp sampler2D u_depths;
 uniform float u_depthRange;
-/** Cell of the first tree, counted from the origin, then steps between trees and between rows. The last ones are the closest. */
+/** Cell of the first tree, counted from the origin, then cells between two trees, and trees in a row. */
 uniform ivec2 u_first;
-uniform ivec2 u_along;
-uniform ivec2 u_down;
+uniform int u_step;
 uniform int u_across;
 uniform vec3 u_eye;
 out vec2 v_corner;
 /** Column and row in the picture, then share of the next column. */
 flat out vec3 v_picture;
 flat out vec3 v_colour;
-flat out float v_shown;
 flat out vec3 v_right;
 flat out vec3 v_top;
 flat out vec3 v_towards;
@@ -145,11 +169,6 @@ out vec2 v_depth;
 ${treeShader}
 ${projectShader}
 ${shownShader}
-
-/** Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map. */
-const float PALEST = 0.52;
-/** Leaves send back more green than red or blue. What a photo shows beyond that is the ground between the trees. */
-const vec2 LEAST_GREEN = vec2(0.86, 0.78);
 
 /** Colour of a wood around a place of the screen. Any closer, a photo shows the light and dark sides of the trees it was taken of. */
 vec3 coloursAround(vec4 foot, float metres) {
@@ -171,7 +190,11 @@ vec3 coloursAround(vec4 foot, float metres) {
 
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  ivec2 cell = u_first + u_along * (gl_InstanceID % u_across) + u_down * (gl_InstanceID / u_across);
+  ivec2 cell = u_first + u_step * ivec2(gl_InstanceID % u_across, gl_InstanceID / u_across);
+  // One tree in four stays further away, any of its square, or they would stand in lines.
+  ivec2 corner = (u_originCell + cell) & ~1;
+  ivec2 staying = corner + ivec2(greaterThan(random(corner).zw, vec2(0.5))) - u_originCell;
+  if (u_step > 1) cell = staying;
   vec2 place = placeIn(cell, random(u_originCell + cell));
   float metres = metresAt(place);
   if (length((place - u_eye.xy) * metres) > ${float(FAR)} || coverIn(place, 0).g < 0.5) return;
@@ -182,30 +205,29 @@ void main() {
   vec4 foot = screenOf(place, height);
   if (foot.w <= 0.0 || abs(foot.x) > 1.1 * foot.w || foot.y < -1.6 * foot.w || foot.y > 1.1 * foot.w) return;
 
-  // One tree in four stays further away, and takes the room of the others.
+  // Those that stay take the room of the others.
   float thinned = smoothstep(0.7, 1.0, distance / ${float(THINNING)});
-  bool stays = ((cell + u_originCell) & 1) == ivec2(0);
+  bool stays = cell == staying;
   float size = stays ? 1.0 : 1.0 - thinned;
-  v_shown = shownAt(distance);
-  if (min(size, v_shown) < 0.05) return;
+  // Each shrinks into the wood at its own distance. Seen through, it would only be the ghost of a tree.
+  size *= smoothstep(0.0, 0.2, 1.2 * shownAt(distance) - fract(tree.chance.x * 16.0));
+  if (size < 0.05) return;
 
   vec3 own = coloursAround(foot, metres);
   if (leafy(own) < 0.5) return;
-  own.rb = min(own.rb, LEAST_GREEN * own.g);
-  v_colour = own * min(PALEST / brightnessOf(own), 1.0);
-  // No two trees have the same green.
-  v_colour *= 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.1, 0.03, -0.06) * (tree.chance.x - 0.5);
+  v_colour = leavesOf(own) * treeTint(tree);
 
   // The picture faces the eye.
   v_towards = path / distance;
   vec2 way = normalize(v_towards.xy + vec2(0.0, 0.0001));
-  v_right = vec3(way.y, -way.x, 0.0);
+  // One in two is seen in a mirror.
+  v_right = vec3(way.y, -way.x, 0.0) * (fract(tree.chance.y * 16.0) < 0.5 ? 1.0 : -1.0);
   float rise = clamp(v_towards.z, -1.0, 1.0);
   v_top = vec3(-way * rise, sqrt(1.0 - rise * rise));
   v_corner = vec2(gl_VertexID % 2, gl_VertexID / 2);
   float side = tree.tall / TALL[tree.kind] * size;
-  vec2 corner = (v_corner - 0.5) * side * vec2(stays ? 1.0 + 0.6 * thinned : 1.0, 1.0);
-  vec3 offset = v_right * corner.x + v_top * corner.y;
+  vec2 aside = (v_corner - 0.5) * side * vec2(tree.wide * (stays ? 1.0 + 0.6 * thinned : 1.0), 1.0);
+  vec3 offset = v_right * aside.x + v_top * aside.y;
   gl_Position = screenOf(place + offset.xy / metres, height + 0.48 * tree.tall * size + offset.z);
 
   // The picture is flat, but the crown is as deep as it is wide.
@@ -226,7 +248,6 @@ uniform sampler2D u_trees;
 in vec2 v_corner;
 flat in vec3 v_picture;
 flat in vec3 v_colour;
-flat in float v_shown;
 flat in vec3 v_right;
 flat in vec3 v_top;
 flat in vec3 v_towards;
@@ -246,14 +267,13 @@ void main() {
   vec4 tree = mix(first, second, smoothstep(0.35, 0.65, v_picture.z));
   // Smaller versions of the picture blur the leaves with the gaps between them.
   float smaller = max(log2(length(right) * ${float(CELL_PIXELS)}), 0.0);
-  float amount = smoothstep(0.25, 0.6, tree.a * (1.0 + 0.25 * smaller));
-  if (amount < 0.1) discard;
-  amount *= v_shown;
+  if (tree.a * (1.0 + 0.25 * smaller) < 0.42) discard;
   vec2 tilt = tree.rg * 2.0 - 1.0;
   float front = sqrt(max(1.0 - dot(tilt, tilt), 0.0));
   vec3 normal = v_right * tilt.x + v_top * tilt.y + v_towards * front;
   gl_FragDepth = (v_depth.x + v_depth.y * front) * u_depthRange;
   // The colour of a wood is the average of its trees, kept at 100 out of 255 in the picture.
-  colour = vec4(min(v_colour * pow(tree.b * 2.55, 0.4545), 1.0) * amount, amount);
-  shape = vec4((normal * 0.5 + 0.5) * amount, amount);
+  // The sun leaves the inside of a crown darker than an even sky does.
+  colour = vec4(min(v_colour * pow(tree.b * 2.55, 0.65), 1.0), 1.0);
+  shape = vec4(normal * 0.5 + 0.5, 1.0);
 }`;

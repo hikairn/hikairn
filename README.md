@@ -58,6 +58,8 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, worked out once per place |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
+| `canopy.ts` | The same trees from further away, looked for by each pixel along its line of sight |
+| `stretch.ts` | Colours of cliffs, which photos taken from above only hold as long streaks |
 | `light.ts`, `facets.ts` | Light that a place gets from the sun and from the sky, then the mean of all the slopes that a pixel holds |
 | `contact.ts` | Shadows where trees touch the ground and each other, worked out on the screen |
 | `exposure.ts`, `tone.ts`, `lens.ts` | The camera: how long it exposes, how it renders bright colours, how its lens spreads light |

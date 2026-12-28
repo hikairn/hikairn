@@ -23,6 +23,6 @@ const { width, height, shapes, pixels } = await page.evaluate("window.baked");
 await browser.close();
 
 const picture = sharp(Buffer.from(pixels, "base64"), { raw: { width, height, channels: 4 } });
-await picture.clone().webp({ quality: 70, alphaQuality: 75, exact: true, effort: 6 }).toFile(fileURLToPath(new URL("trees.webp", OUT)));
+await picture.clone().webp({ quality: 82, alphaQuality: 85, exact: true, effort: 6 }).toFile(fileURLToPath(new URL("trees.webp", OUT)));
 await writeFile(new URL("trees.json", OUT), `${JSON.stringify(shapes)}\n`);
 console.log("Baked", width, height, shapes);

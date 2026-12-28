@@ -37,13 +37,17 @@ vec3 receivedByFacets(Seen seen, vec3 normal, float distance, Standing over, vec
   vec3 top = cross(side, ray);
   vec2 along = (top - ray * dot(top, normal) / min(dot(ray, normal), -0.12)).xy * size;
 
+  // Leaves in front of the sun shine with the light that crosses them.
+  float through = 0.35 * pow(max(dot(ray, sun), 0.0), 4.0);
   vec3 sum = vec3(0.0);
   float shown = 0.0;
   for (int i = 0; i < count; i++) {
     vec2 place = seen.place + along * ((float(i) + 0.5) / float(count) - 0.5) + side.xy * size * (count == 1 ? 0.0 : i % 2 == 0 ? -0.25 : 0.25);
     Ground facet = under(groundAt(place, level), over);
     float surface = max(-dot(facet.normal, ray), 0.05) / max(facet.normal.z, 0.1);
-    sum += receivedBy(facet, sun) * surface;
+    vec3 received = receivedBy(facet, sun);
+    received.x += facet.light.r * facet.leaves * through;
+    sum += received * surface;
     shown += surface;
   }
   return sum / shown;

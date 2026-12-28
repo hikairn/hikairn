@@ -64,26 +64,18 @@ export class Trees {
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
     gl.disable(gl.CULL_FACE);
-    gl.enable(gl.BLEND);
-    gl.blendEquation(gl.FUNC_ADD);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.BLEND);
     twgl.setUniforms(this.program, { ...seen, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres] });
-    // From the furthest to the closest, so that the edges of leaves blend with what is behind.
-    for (const { first, away, middle } of this.plots(origin, uniforms)) {
+    for (const { first, away } of this.plots(origin, uniforms)) {
       const step = away > THINNING ? 2 : 1;
       const across = PLOT / step;
-      const towards = middle.map((place) => (place < 0 ? step : -step));
-      const start = first.map((from, axis) => (towards[axis] > 0 ? from : from + PLOT - step));
-      const [column, row] = [[towards[0], 0], [0, towards[1]]];
-      const sideways = Math.abs(middle[0]) > Math.abs(middle[1]);
-      twgl.setUniforms(this.program, { u_first: start, u_along: sideways ? row : column, u_down: sideways ? column : row, u_across: across });
+      twgl.setUniforms(this.program, { u_first: first, u_step: step, u_across: across });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, across * across);
     }
-    gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   }
 
-  /** Squares of cells that the view may show, the furthest first. Their middle is counted from the eye. */
+  /** Squares of cells that the view may show, with their distance in metres. */
   private plots(origin: readonly number[], { u_toFlat: matrix, u_eyeFlat: [x, y], u_metres: metres, u_groundHeight: height }: View["uniforms"]) {
     // Sides of what the screen shows, as planes: a place is inside when the result is positive.
     const sides = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
@@ -95,17 +87,16 @@ export class Trees {
     const radius = (size * Math.SQRT1_2 + 30 / metres);
     const [column, row] = [x, y].map((place, axis) => Math.floor((origin[axis] + place) / size));
     const reach = Math.ceil(FAR / metres / size);
-    const plots: { first: number[]; middle: number[]; away: number }[] = [];
+    const plots: { first: number[]; away: number }[] = [];
     for (let i = -reach; i <= reach; i++) {
       for (let j = -reach; j <= reach; j++) {
         const corner = [column + i, row + j];
         const [east, south] = corner.map((place, axis) => (place + 0.5) * size - origin[axis]);
-        const middle = [east - x, south - y];
-        const away = Math.max(Math.hypot(...middle) - radius, 0) * metres;
+        const away = Math.max(Math.hypot(east - x, south - y) - radius, 0) * metres;
         const hidden = away > FAR || sides.some(([a, b, c, d]) => [-RELIEF, RELIEF].every((rise) => a * east + b * south + (c * (height + rise)) / metres + d < -radius));
-        if (!hidden) plots.push({ first: corner.map((place, axis) => place * PLOT - Math.floor(origin[axis] * CELLS)), middle, away });
+        if (!hidden) plots.push({ first: corner.map((place, axis) => place * PLOT - Math.floor(origin[axis] * CELLS)), away });
       }
     }
-    return plots.sort((a, b) => b.away - a.away);
+    return plots;
   }
 }

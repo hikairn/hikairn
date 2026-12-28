@@ -1,4 +1,5 @@
 import { skyAndAirShader } from "./airShaders.ts";
+import { canopyShader } from "./canopy.ts";
 import { cloudShader } from "./clouds.ts";
 import { contactLightShader } from "./contact.ts";
 import { brightnessShader } from "./exposure.ts";
@@ -10,8 +11,9 @@ import { pixelNoiseShader, randomShader } from "./random.ts";
 import { edgesShader } from "./edges.ts";
 import { lensShader } from "./lens.ts";
 import { sharpenShader } from "./sharpen.ts";
+import { stretchShader } from "./stretch.ts";
 import { toneShader } from "./tone.ts";
-import { shownShader } from "./treeShaders.ts";
+import { shownShader, treePlaceShader } from "./treeShaders.ts";
 import { viewShader } from "./view.ts";
 import { waterShader } from "./water.ts";
 
@@ -56,12 +58,16 @@ vec3 withoutItsLight(vec3 own) {
   return own + (sqrt(grey * grey + DARKEST * DARKEST) - grey) * vec3(1.0, 1.0, 0.88);
 }
 
-/** Share of the light that the ground sends back, for each colour. */
-vec3 coloursAt(vec2 screen, float water) {
-  vec4 drawn = textureLod(u_colours, screen, 0.0);
-  vec3 own = pow(drawn.rgb / max(drawn.a, 0.01), vec3(2.2));
+/** Share of the light that the ground sends back, for each colour of the map. */
+vec3 reflectedBy(vec3 drawn, float water) {
+  vec3 own = pow(drawn, vec3(2.2));
   if (u_photos) own = mix(withoutItsLight(own), own, water);
   return own * u_tone / (1.0 + (u_tone - 1.0) * own);
+}
+
+vec3 coloursAt(vec2 screen, float water) {
+  vec4 drawn = textureLod(u_colours, screen, 0.0);
+  return reflectedBy(drawn.rgb / max(drawn.a, 0.01), water);
 }
 ${waterShader}
 ${brightnessShader}
@@ -69,6 +75,9 @@ ${fadeShader}
 ${contactLightShader}
 ${shownShader}
 ${facetsShader}
+${treePlaceShader}
+${canopyShader}
+${stretchShader}
 
 ${toneShader}
 
@@ -122,13 +131,19 @@ void main() {
     float standing = u_standing ? shownAt(distance) : 0.0;
     vec2 contact = standing > 0.0 ? mix(vec2(1.0), contactAt(v_place, dot(seen.path, u_rays[2])), standing) : vec2(1.0);
     // Of what is in the sky of a wood, only the mountains around hide the sun from its top, and from all but the lowest leaves.
+    Canopy canopy = canopyAt(seen, ground, distance, leaf.a);
+    leaf = mix(leaf, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
+    contact *= mix(vec2(1.0), canopy.light, canopy.share);
     Standing over = Standing(leaf, max(leaf.a, ground.cover.g * (1.0 - standing)), 0.0, contact);
     if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + CANOPY * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec3 received = receivedByFacets(seen, ground.normal, distance, over, sun);
+    // Leaves hide the slope they stand on.
+    vec3 slope = mix(ground.normal, vec3(0.0, 0.0, 1.0), over.leaf.a);
     ground = under(ground, over);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
-    vec3 own = coloursAt(v_place, water);
+    vec3 own = coloursOnSlope(seen, slope, distance, water);
+    if (canopy.share > 0.0) own = mix(own, reflectedBy(canopy.own, 0.0), canopy.share);
     // Old light tints the glaciers of the photos green and blue.
     float grey = dot(own, vec3(0.21, 0.72, 0.07));
     own = mix(own, grey * vec3(0.97, 1.0, 1.04), 0.8 * ground.cover.b);

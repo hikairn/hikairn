@@ -44,7 +44,7 @@ Ground groundAt(vec2 place, float level) {
 /** Share of the light of the sun, of the sky and of the slopes in front that the ground receives. */
 vec3 receivedBy(Ground ground, vec3 sun) {
   // Leaves let some light through, so their dark side starts further.
-  float facing = max(dot(ground.normal, sun) + 0.4 * ground.leaves, 0.0) / (1.0 + 0.4 * ground.leaves);
+  float facing = max(dot(ground.normal, sun) + 0.2 * ground.leaves, 0.0) / (1.0 + 0.2 * ground.leaves);
   // The sky and the slopes in front are brighter on the side of the sun, which gives a shape to what is in the shade.
   vec3 brightest = normalize(vec3(sun.xy, 1.0));
   float open = ground.light.g * (1.0 + dot(ground.normal, brightest)) / (1.0 + brightest.z);

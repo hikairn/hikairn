@@ -95,7 +95,7 @@ The exposure is the one thing that follows the view, as in a camera: snow and pa
 
 Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
 
-Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed. They stand whatever the side they are seen from, also from straight above, and far away they fade together with their shade.
+Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed. They stand whatever the side they are seen from, also from straight above. Further than about 2 km, too many would have to be drawn, so each pixel looks for the tree that its line of sight meets, among the same trees at the same places. A tree is either drawn or looked for, never half of each. Once a pixel holds many trees, it shows their mean.
 
 ## 4. Difficulty and exposure, the heart of the product
 
@@ -295,7 +295,7 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **Shadows in the photos.** A photo keeps the shadows of the hour it was taken, so at another time some slopes hold two shadows. The light shown by default is therefore close to that hour. Removing them cleanly for the whole world has no known answer yet.
 - **Hills on the sea.** The relief has errors near some coasts, such as a hill on the water by the island of Riou, off Marseille. The sea should be flat everywhere, whatever the measures say.
 - **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
-- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
+- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
 - **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 
