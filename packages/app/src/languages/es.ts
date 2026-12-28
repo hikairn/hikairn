@@ -30,7 +30,7 @@ export default {
   tilted: "Vista en relieve",
   reception: "Cobertura móvil",
   receptionLevels: ([high, fair, low]) => [`Muy probable, más del ${high} %`, `Probable, más del ${fair} %`, `Incierta, más del ${low} %`, "Ninguna antena conocida al alcance"],
-  receptionLimits: "Una estimación, a partir de las antenas conocidas (registros oficiales en Francia y Suiza, OpenCelliD en el resto) y del relieve que las oculta. Faltan algunas antenas. Todas las redes cuentan juntas, como en una llamada al 112: la tuya puede cubrir menos. No confíes nunca en ella para tu seguridad.",
+  receptionLimits: "Una estimación, a partir de las antenas que los teléfonos han comunicado a OpenCelliD y del relieve que las oculta. Faltan algunas antenas. Todas las redes cuentan juntas, como en una llamada al 112: la tuya puede cubrir menos. No confíes nunca en ella para tu seguridad.",
   sunlight: "Hora, fecha y luz del sol",
   time: "Hora",
   date: "Fecha",

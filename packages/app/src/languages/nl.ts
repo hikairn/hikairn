@@ -30,7 +30,7 @@ export default {
   tilted: "Weergave in reliëf",
   reception: "Telefoonbereik",
   receptionLevels: ([high, fair, low]) => [`Zeer waarschijnlijk, meer dan ${high}%`, `Waarschijnlijk, meer dan ${fair}%`, `Onzeker, meer dan ${low}%`, "Geen bekende antenne binnen bereik"],
-  receptionLimits: "Een schatting op basis van de bekende antennes (officiële registers in Frankrijk en Zwitserland, elders OpenCelliD) en het reliëf dat ze verbergt. Sommige antennes ontbreken. Alle netwerken tellen samen, zoals bij een oproep naar 112: het jouwe kan minder dekken. Vertrouw er nooit op voor je veiligheid.",
+  receptionLimits: "Een schatting op basis van de antennes die telefoons aan OpenCelliD hebben gemeld en het reliëf dat ze verbergt. Sommige antennes ontbreken. Alle netwerken tellen samen, zoals bij een oproep naar 112: het jouwe kan minder dekken. Vertrouw er nooit op voor je veiligheid.",
   sunlight: "Tijd, datum en zonlicht",
   time: "Tijd",
   date: "Datum",

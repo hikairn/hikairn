@@ -119,7 +119,7 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
       ...(reception && {
         reception: {
           type: "raster", tiles: [location.origin + RECEPTION_TILES], tileSize: SIZE, minzoom: FIRST, maxzoom: LAST,
-          attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://data.anfr.fr">ANFR</a>, <a href="https://www.bakom.admin.ch">OFCOM</a>',
+          attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
         } as const,
       }),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },

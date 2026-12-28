@@ -5,9 +5,9 @@ import { Worker } from "node:worker_threads";
 import { type LonLat, REACH, toTile, worldMetres } from "@rando/engine";
 import pLimit from "p-limit";
 import sharp from "sharp";
+import { CACHE, loadAntennas } from "./antennas.ts";
 import type { Task } from "./draw.worker.ts";
 import { FIRST, LAST, SIZE } from "./pictures.ts";
-import { CACHE, loadAntennas } from "./registers.ts";
 
 /** Where the site finds them. They are drawn elsewhere first, so that a failure leaves the last ones in place. */
 const PICTURES = fileURLToPath(new URL("../../../apps/web/public/reception", import.meta.url));

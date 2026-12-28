@@ -3,8 +3,8 @@ import { parentPort, threadId } from "node:worker_threads";
 import { decodeTerrarium, fromTile, type LonLat, REACH, RECEPTION, receptionOn, TILE_SIZE, toTile, worldMetres } from "@rando/engine";
 import pRetry from "p-retry";
 import sharp from "sharp";
+import { CACHE } from "./antennas.ts";
 import { COLOURS, LAST, SIZE } from "./pictures.ts";
-import { CACHE } from "./registers.ts";
 
 /** Relief with pixels as wide as those of the pictures, and its tiles across one of them. */
 const RELIEF = LAST + Math.log2(SIZE / TILE_SIZE);
@@ -56,7 +56,9 @@ parentPort!.on("message", async ({ x, y, antennas, folder }: Task) => {
     return [place[1] * side + place[0], place];
   }));
   const margin = around * TILE_SIZE;
-  const levels = receptionOn({ heights, side, metres }, [...places.values()].filter((place) => place.every((value) => value >= 0 && value < side)), margin);
+  // In any order, the result is the same. Mixed, the first ones cover most of a town, and the others are skipped.
+  const mixed = [...places.values()].filter((place) => place.every((value) => value >= 0 && value < side)).map((place) => [Math.random(), place] as const).sort(([a], [b]) => a - b);
+  const levels = receptionOn({ heights, side, metres }, mixed.map(([, place]) => place), margin);
   const pixels = new Uint8ClampedArray(SIZE * SIZE * 4);
   for (let i = 0; i < SIZE * SIZE; i++) {
     const level = levels[(Math.floor(i / SIZE) + margin) * side + (i % SIZE) + margin];
