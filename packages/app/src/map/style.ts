@@ -26,6 +26,12 @@ export const palettes = {
 };
 export type Palette = keyof typeof palettes;
 
+/** Reception from the best to the weakest: red, green, blue and opacity, from 0 to 255. */
+export const receptionColours = [[36, 92, 255, 130], [36, 92, 255, 80], [36, 92, 255, 38]];
+/** Address and zoom of the pictures of the reception, which the app draws itself. One of its pixels is about 100 m wide in the Alps. */
+export const RECEPTION_TILES = "reception";
+const RECEPTION_ZOOM = 10;
+
 const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
@@ -36,6 +42,8 @@ const relief: SourceSpecification = {
 };
 
 export const MAX_PITCH = 78;
+/** Tilt of the view in relief when it is asked for. */
+export const USUAL_PITCH = 60;
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
 export const thicknessAt = (pitch: number) => 1 - Math.max(0, pitch - 40) / (MAX_PITCH - 40) / 2;
 export const thin = (width: number | ExpressionSpecification): ExpressionSpecification => ["*", width, ["global-state", "thickness"]];
@@ -83,12 +91,13 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
 
 export interface StyleOptions {
   palette: Palette;
+  reception: boolean;
   locale: Locale;
   contourTiles: string;
   pitch: number;
 }
 
-export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
+export function createStyle({ palette, reception, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
   const { ink, halo, waterInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
@@ -109,10 +118,17 @@ export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptio
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
       ...(palette === "satellite" && { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const }),
+      ...(reception && {
+        reception: {
+          type: "raster", tiles: [`${RECEPTION_TILES}://{z}/{x}/{y}`], tileSize: 512, minzoom: RECEPTION_ZOOM, maxzoom: RECEPTION_ZOOM,
+          attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
+        } as const,
+      }),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
       ...(palette === "satellite" ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const] : drawnGround(palettes[palette])),
+      ...(reception ? [{ id: "reception", type: "raster", source: "reception", paint: { "raster-fade-duration": 0 } } as const] : []),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },

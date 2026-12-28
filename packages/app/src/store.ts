@@ -17,6 +17,10 @@ export interface Selection {
 
 interface State {
   basemap: "map" | "satellite";
+  /** Whether the map is only seen straight from above. */
+  flat: boolean;
+  /** Whether the map shows where phones find a network. */
+  reception: boolean;
   colour: ColourMode;
   limits: Limits;
   /** Time that lights the map, or `null` for the usual shading. */
@@ -96,6 +100,8 @@ export const useStore = create<State>()(
 
       return {
         basemap: "map",
+        flat: false,
+        reception: false,
         colour: "grade",
         limits: { grade: 3, exposure: 3 },
         moment: null,
@@ -167,7 +173,7 @@ export const useStore = create<State>()(
         close: () => set({ selection: null, preview: null, stops: [], cursor: null, notice: null }),
       };
     },
-    { name: "rando", partialize: ({ basemap, colour, limits, listOpen }) => ({ basemap, colour, limits, listOpen }) },
+    { name: "rando", partialize: ({ basemap, flat, reception, colour, limits, listOpen }) => ({ basemap, flat, reception, colour, limits, listOpen }) },
   ),
 );
 

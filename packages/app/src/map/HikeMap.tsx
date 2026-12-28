@@ -12,7 +12,9 @@ import { looks } from "./looks.ts";
 import "./map.css";
 import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
-import { createStyle } from "./style.ts";
+import { ReceptionControl } from "./ReceptionControl.tsx";
+import { createStyle, MAX_PITCH, USUAL_PITCH } from "./style.ts";
+import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
 
@@ -31,16 +33,16 @@ export function HikeMap() {
     const ground = new Ground(groundSource);
     return { trails: new TrailLayer(ground), ground, scene: new Scene(ground) };
   });
-  const timeButton = useMemo(() => document.createElement("div"), []);
+  const buttons = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
-  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment } = useParts(
-    "basemap", "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment",
+  const { basemap, flat, reception, colour, limits, stops, selection, preview, cursor, focus, moment } = useParts(
+    "basemap", "flat", "reception", "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment",
   );
   const palette = basemap === "satellite" ? "satellite" : theme;
-  const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
+  const style = () => createStyle({ palette, reception, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
   useEffect(() => {
-    const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], button: timeButton });
+    const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], buttons });
     const report = () => {
       const [[west, south], [east, north]] = instance.getBounds().toArray();
       useStore.getState().moveTo([west, south, east, north], instance.getZoom());
@@ -61,7 +63,15 @@ export function HikeMap() {
 
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
-  }, [map, palette, locale]);
+  }, [map, palette, reception, locale]);
+  useEffect(() => {
+    if (!map || flat === (map.getMaxPitch() === 0)) return;
+    const lock = () => map.setMaxPitch(0);
+    map.setMaxPitch(MAX_PITCH);
+    map.easeTo({ pitch: flat ? 0 : USUAL_PITCH, animate: !reducedMotion() });
+    if (flat) map.once("moveend", lock);
+    return () => void map.off("moveend", lock);
+  }, [map, flat]);
   useEffect(() => ground.set(moment, looks[palette]), [ground, moment, palette]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
@@ -78,7 +88,7 @@ export function HikeMap() {
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
-      {createPortal(<TimeControl />, timeButton)}
+      {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
       {map && touched && <PointPopup key={touched.join()} map={map} point={touched} onClose={() => setTouched(null)} />}
     </>
   );

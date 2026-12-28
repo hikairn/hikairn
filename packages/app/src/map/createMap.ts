@@ -6,6 +6,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { drawReception } from "../data/reception.ts";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
@@ -13,7 +14,7 @@ import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
 import { makeReliefOpaque } from "./opaque.ts";
 import { prepareProjections } from "./projections.ts";
-import { MAX_PITCH, thicknessAt } from "./style.ts";
+import { MAX_PITCH, RECEPTION_TILES, receptionColours, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
 
 setWorkerUrl(workerUrl);
@@ -22,6 +23,11 @@ const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium
 contours.setupMaplibre({ addProtocol });
 /** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
 export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
+
+addProtocol(RECEPTION_TILES, async ({ url }, stop) => {
+  const [z, x, y] = url.split("/").slice(-3).map(Number);
+  return { data: await drawReception(z, x, y, receptionColours, stop) };
+});
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
@@ -41,12 +47,12 @@ interface Settings {
   style: StyleSpecification;
   /** Layers of our own, each with the one it goes under. */
   layers: (readonly [layer: CustomLayerInterface, next: string])[];
-  /** Button that goes above the one that finds the user. */
-  button: HTMLElement;
+  /** Buttons that go above the one that finds the user. */
+  buttons: HTMLElement;
 }
 
 /** The map with its controls and gestures. It knows nothing of the rest of the interface. */
-export function createMap({ container, style, layers, button }: Settings) {
+export function createMap({ container, style, layers, buttons }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
@@ -79,7 +85,7 @@ export function createMap({ container, style, layers, button }: Settings) {
   const locate = new GeolocateControl({ trackUserLocation: true });
   map.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
   map.addControl(locate, "top-right");
-  locate._container.prepend(button);
+  locate._container.prepend(buttons);
   map.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }), "bottom-right");
   map.addControl(new ScaleControl({ maxWidth: 120 }), "bottom-right");
   // The credits are read once, then fold behind their button.
