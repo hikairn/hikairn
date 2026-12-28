@@ -5,7 +5,6 @@ import { cloudShader, cloudUniforms, createClouds } from "./clouds.ts";
 import { Contact, contactLightShader } from "./contact.ts";
 import { fadeShader, fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
-import { createGrain, grainShader, grainUniforms } from "./grain.ts";
 import { ceilingShader } from "./groundShaders.ts";
 import { lightShader } from "./light.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
@@ -29,7 +28,7 @@ uniform highp sampler2D u_depths;
 uniform sampler2D u_shapes;
 uniform float u_depthRange;
 uniform float u_gain;
-/** Whether matter, close shadows, clouds and reflections are worked out. */
+/** Whether close shadows, clouds and reflections are worked out. */
 uniform bool u_realistic;
 out vec4 colour;
 ${treeShader}
@@ -47,32 +46,10 @@ vec3 coloursAt(vec2 screen) {
 ${waterShader}
 ${fadeShader}
 ${contactLightShader}
-${grainShader}
 
-/**
- * Gives matter to a point of the ground. A photo taken from above stretches along steep slopes, so its colours are averaged
- * there on both sides, and the grain brings the detail back.
- */
-vec3 matterAt(vec3 own, vec2 place, float height, float distance, inout Ground ground) {
-  float metres = metresAt(place);
-  float steep = 1.0 - smoothstep(0.55, 0.85, ground.normal.z);
-  if (steep > 0.0) {
-    vec2 across = normalize(vec2(-ground.normal.y, ground.normal.x)) * (1.0 / ground.normal.z) * 0.8 / metres;
-    vec4 sum = vec4(own, 1.0);
-    for (int i = 0; i < 8; i++) {
-      vec4 point = screenOf(place + across * (float(i / 2) + 1.0) * (i % 2 == 0 ? 1.0 : -1.0), height);
-      vec2 screen = point.xy / point.w * 0.5 + 0.5;
-      if (textureLod(u_depths, screen, 0.0).r < u_depthRange) sum += vec4(coloursAt(screen), 1.0);
-    }
-    own = mix(own, sum.rgb / sum.a, steep);
-  }
-  vec4 grain = grainAt(place, height, metres, steep, 1.5 * distance * u_pixelAngle);
-  // Rock is rougher than grass, and snow is smooth.
-  float rough = mix(0.45, 1.0, steep) * (1.0 - 0.8 * ground.cover.b) * (1.0 - smoothstep(0.2, 0.5, ground.cover.r));
-  ground.normal = normalize(ground.normal - mix(1.1, 1.7, steep) * rough * grain.xyz);
-  // A photo shows the top of a wood. Under its trees, the ground is in their shade.
-  float under = ground.cover.g * leafy(textureLod(u_colours, v_place, 0.0).rgb) * (1.0 - smoothstep(0.6, 1.0, distance / ${FAR.toFixed(1)}));
-  return own * max(1.0 + mix(1.0, 1.7, steep) * rough * grain.w, 0.2) * (1.0 - 0.72 * under);
+/** A photo shows the top of a wood. The ground under its trees is in their shade, as far as trees are drawn. */
+float underTrees(Ground ground, float distance) {
+  return 0.72 * ground.cover.g * leafy(textureLod(u_colours, v_place, 0.0).rgb) * (1.0 - smoothstep(0.6, 1.0, distance / ${FAR.toFixed(1)}));
 }
 
 const vec3 SPACE = vec3(0.002);
@@ -128,7 +105,7 @@ void main() {
     // Old light tints the glaciers of the photos green and blue.
     float grey = dot(own, vec3(0.21, 0.72, 0.07));
     own = mix(own, grey * vec3(0.97, 1.0, 1.04), 0.8 * ground.cover.b);
-    if (close && leaf.a < 1.0) own = mix(matterAt(own, seen.place, seen.height, distance, ground), own, leaf.a);
+    if (close) own *= 1.0 - underTrees(ground, distance) * (1.0 - leaf.a);
     lit = own * lightOn(ground, seen.height, sun);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     if (u_realistic && water > 0.0) lit = mix(lit, waterSeen(lit, seen, ground, level, sun), water);
@@ -164,7 +141,6 @@ export class Scene implements CustomLayerInterface {
   private program!: twgl.ProgramInfo;
   private screen!: twgl.ProgramInfo;
   private clouds!: WebGLTexture;
-  private grain!: WebGLTexture;
   private contact?: Contact;
   /** The frame being drawn, then the one before. */
   private frames: Frame[] = [];
@@ -189,7 +165,6 @@ export class Scene implements CustomLayerInterface {
     this.screen = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, screenShader]);
     this.trees = new Trees(gl, this.ground);
     this.clouds = createClouds(gl);
-    this.grain = createGrain(gl);
     map.on("styledata", this.forgetDepth);
     map.on("move", this.noteChange);
     map.on("data", this.noteChange);
@@ -215,7 +190,6 @@ export class Scene implements CustomLayerInterface {
     this.trees.delete();
     for (const { program } of [this.program, this.screen]) gl.deleteProgram(program);
     gl.deleteTexture(this.clouds);
-    gl.deleteTexture(this.grain);
   }
 
   private free(gl: WebGL2RenderingContext) {
@@ -264,7 +238,7 @@ export class Scene implements CustomLayerInterface {
     gl.viewport(0, 0, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     drawSquare(gl, this.program, {
-      ...ground, ...view.uniforms, ...air, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds), ...contact, ...grainUniforms(view.origin, this.grain),
+      ...ground, ...view.uniforms, ...air, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds), ...contact,
       ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
       u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_realistic: this.realistic, u_depthRange: this.depthRange,
     });

@@ -16,7 +16,7 @@ export interface Selection {
 
 interface State {
   basemap: "map" | "satellite";
-  /** Whether trees, matter, close shadows, clouds and reflections are drawn. Slow devices do better without. */
+  /** Whether trees, close shadows, clouds and reflections are drawn. Slow devices do better without. */
   realistic: boolean;
   colour: ColourMode;
   limits: Limits;

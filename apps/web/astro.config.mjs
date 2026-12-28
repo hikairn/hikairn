@@ -6,6 +6,8 @@ import { defineConfig, fontProviders } from "astro/config";
 export default defineConfig({
   site: "https://rando.example",
   devToolbar: { enabled: false },
+  // Lets the other devices of a Tailscale network open the preview.
+  server: { allowedHosts: [".ts.net"] },
   i18n: { defaultLocale: "en", locales: ["en", "fr"] },
   integrations: [react(), sitemap()],
   prefetch: { prefetchAll: true },

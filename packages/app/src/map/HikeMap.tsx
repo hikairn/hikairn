@@ -14,6 +14,7 @@ import { useTheme } from "../useTheme.ts";
 import "./map.css";
 import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
+import { stayAbove } from "./scene/camera.ts";
 import { Ground, LOOKS } from "./scene/Ground.ts";
 import { Scene } from "./scene/Scene.ts";
 import { createStyle, MAX_PITCH, thicknessAt } from "./style.ts";
@@ -38,6 +39,8 @@ const CREDITS = [
   '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
   '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
 ];
+/** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
+const SHARPEST = 2;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
@@ -91,7 +94,7 @@ export function HikeMap() {
   useEffect(() => {
     const instance = new MapLibre({
       container: container.current!, style: withOverlay(style()), ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
-      attributionControl: false, canvasContextAttributes: { antialias: true },
+      attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), canvasContextAttributes: { antialias: true },
     });
     dragEvenly(instance);
     // A new style drops the layers it does not know, or puts its own above them.
@@ -116,6 +119,10 @@ export function HikeMap() {
     instance.addControl(new ScaleControl({ maxWidth: 120 }), "bottom-right");
     // The credits are read once, then fold behind their button.
     const folding = setTimeout(() => container.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
+
+    instance.setTransformCameraUpdate(stayAbove(instance));
+    // The camera only leaves the ground when it moves, and a link may open inside a mountain that was not there yet.
+    instance.once("load", () => instance.jumpTo({ zoom: instance.getZoom() }));
 
     const report = () => {
       const [[west, south], [east, north]] = instance.getBounds().toArray();
