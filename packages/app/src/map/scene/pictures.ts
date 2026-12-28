@@ -72,8 +72,8 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
 
 export const createFrame = (gl: WebGL2RenderingContext, width: number, height: number): Frame => ({
   drawn: createPicture(gl, width, height, gl.RGBA8, true),
-  // Fine enough to fade slowly without getting stuck between two shades.
-  lit: createPicture(gl, width, height, gl.RGB10_A2),
+  // Fine enough to fade slowly without getting stuck between two shades, and to keep the brightness of the ground beside its colours.
+  lit: createPicture(gl, width, height, gl.RGBA16F),
 });
 
 export function deleteFrame(gl: WebGL2RenderingContext, { drawn, lit }: Frame) {

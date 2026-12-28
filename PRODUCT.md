@@ -87,7 +87,7 @@ Limits: nothing excessive, trails always readable, the same effects on the map a
 
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. It is as visible on the map as on the photos, because it follows how bright the ground of each is.
 
-The exposure is the one thing that follows the view, as in a camera: snow lowers it, woods and shade raise it. It makes up for half of the difference, in about a second, so that nothing flashes. It never changes the colours of trails.
+The exposure is the one thing that follows the view, as in a camera: snow and pale rock lower it, while woods and shade hardly raise it, so that shade stays shade. It makes up for half of the difference, in about a second, so that nothing flashes. It never changes the colours of trails.
 
 Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
 
