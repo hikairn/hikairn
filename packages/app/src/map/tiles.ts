@@ -7,10 +7,13 @@ type TileId = Parameters<Manager["_getLoadedDescendentIDs"]>[0];
 const LASTING = 100;
 /** Tiles kept out of view for each one in view: as much again on each side, to turn there and back. */
 const KEPT = 2;
+/** Zooms between a tile and the coarser one that stands in for it, itself with a coarser one, up to the whole planet. */
+const COARSER = 3;
 
 /**
  * While a tile is loading, MapLibre shows the finer ones that are already there. It looks through all its tiles for each one that is missing,
  * and a view up to the horizon misses hundreds as it turns, which took a third of the time of a picture. Here all of them are sorted once.
+ * It also only has the finer ones when the view widens, so the ground around them stayed bare. Here coarser ones are always at hand.
  */
 export function chooseTiles(map: MapLibre) {
   map.once("style.load", () => {
@@ -47,6 +50,15 @@ export function chooseTiles(map: MapLibre) {
         }
       }
       this._getLoadedDescendentIDs = ({ key }) => finer.get(key) ?? [];
+      for (const id of Object.values(kept)) {
+        for (let zoom = id.overscaledZ - COARSER; zoom >= this._source.minzoom; zoom -= COARSER) {
+          const coarser = id.scaledTo(zoom);
+          // Once there, it waits out of view, where MapLibre looks for what stands in.
+          if (kept[coarser.key] || this._outOfViewCache.has(coarser) || this.getTile(coarser)?.hasData()) break;
+          this._addTile(coarser);
+          kept[coarser.key] = coarser;
+        }
+      }
       return usual.call(this, kept, missing);
     };
   });
