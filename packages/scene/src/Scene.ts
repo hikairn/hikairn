@@ -6,7 +6,6 @@ import { Contact } from "./contact.ts";
 import { ADAPTED, Exposure } from "./exposure.ts";
 import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
-import { Mirror } from "./mirror.ts";
 import { aimAt, createFrame, deleteFrame, type Frame, type Target } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
@@ -26,13 +25,11 @@ export class Scene implements CustomLayerInterface {
   private cloudProgram!: ProgramInfo;
   private clouds?: WebGLTexture;
   private contact!: Contact;
-  private mirror!: Mirror;
   private exposure!: Exposure;
   private lens!: Lens;
   private frame?: Frame;
   /** When the map last changed. */
   private changed = 0;
-  private realistic = true;
   private ground: Ground;
   private trees!: Trees;
   private buildings!: Buildings;
@@ -60,18 +57,12 @@ export class Scene implements CustomLayerInterface {
     this.trees = new Trees(gl);
     this.buildings = new Buildings(gl, this.ground.source);
     this.contact = new Contact(gl);
-    this.mirror = new Mirror(gl);
     this.exposure = new Exposure(gl);
     this.lens = new Lens(gl);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
     this.frame = undefined;
     this.map.getCanvas().style.opacity = "0";
-  }
-
-  setRealistic(realistic: boolean) {
-    this.realistic = realistic;
-    if (this.map) this.refresh();
   }
 
   private forgetDepth = () => void (this.depthRange = 0);
@@ -102,21 +93,20 @@ export class Scene implements CustomLayerInterface {
       if (this.frame) deleteFrame(gl, this.frame);
       this.frame = createFrame(gl, width, height);
       this.contact.resize(width, height);
-      this.mirror.resize(width, height);
       this.lens.resize(width, height);
     }
     const { drawn, lit } = this.frame!;
     const screen: Target = { framebuffer: null, size: [width, height] };
     const now = performance.now();
     // From the picture before, which is still there.
-    const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
+    const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.ground.closeness(), now);
     const view = viewOf(this.map, input);
     const ground = this.ground.uniforms(view.origin);
     gl.colorMask(true, true, true, true);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    const standing = this.realistic && this.trees.standing(view, this.refresh);
+    const standing = this.trees.standing(view, this.refresh);
     aimAt(gl, drawn);
     // A copy goes to all the pictures of a target, so the one that says what stands on the ground is only emptied now.
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
@@ -126,24 +116,19 @@ export class Scene implements CustomLayerInterface {
       this.buildings.draw(view, ground, this.depthRange, this.refresh);
     }
 
-    const air = this.ground.air.look(view, ground, this.realistic);
+    const air = this.ground.air.look(view, ground);
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
-    this.ground.camera = { ...air, ...exposure, u_realistic: this.realistic };
-    const uniforms = {
-      ...ground, ...view.uniforms, ...this.ground.camera, ...cloudUniforms(view.origin, this.clouds),
-      u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange,
-    };
-    const mirrored = this.realistic ? this.mirror.look(view.origin, uniforms) : this.mirror.last();
+    this.ground.camera = { ...air, ...exposure };
     aimAt(gl, lit);
     drawSquare(gl, this.program, {
-      ...uniforms, ...contact, ...mirrored,
-      u_shapes: drawn.shapes, u_standing: standing,
+      ...ground, ...view.uniforms, ...this.ground.camera, ...contact, ...cloudUniforms(view.origin, this.clouds),
+      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_depthRange: this.depthRange, u_standing: standing,
     });
-    const spread = this.lens.look(lit.colours, this.realistic);
+    const spread = this.lens.look(lit.colours);
     aimAt(gl, screen);
     drawSquare(gl, this.screen, { u_lit: lit.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_ahead: view.uniforms.u_ahead, ...spread });
 
     // The map stops drawing once it is still, which would freeze the exposure on its way.
-    if (this.realistic && now - Math.max(this.changed, this.ground.changed) < ADAPTED) this.map.triggerRepaint();
+    if (now - Math.max(this.changed, this.ground.changed) < ADAPTED) this.map.triggerRepaint();
   }
 }

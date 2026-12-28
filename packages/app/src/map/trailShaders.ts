@@ -19,7 +19,6 @@ precision highp int;
 in vec4 a_point;
 
 uniform vec3 u_tile;
-uniform bool u_realistic;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
 
@@ -67,7 +66,6 @@ void main() {
   float distance = max(p_screen.w * scale, 1.0);
   Ground ground = groundAt(place, 1.0);
   p_light = vec4(mix(vec3(1.0), lightOn(ground, height, sunAt(place)), SHADE), forward(place, height, distance, ground.normal));
-  if (!u_realistic) return;
   vec2 screen = clamp(p_screen.xy / p_screen.w * 0.5 + 0.5, 0.0, 1.0);
   p_added.rgb = throughAir(vec3(0.0), screen, distance);
   p_clear.rgb = mix(vec3(1.0), throughAir(vec3(1.0), screen, distance) - p_added.rgb, VEIL);

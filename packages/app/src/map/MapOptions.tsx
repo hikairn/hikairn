@@ -1,8 +1,7 @@
 import { type ColourMode, inkOn, ramp, unknownColour } from "../colours.ts";
 import { useI18n } from "../i18n.ts";
-import { useParts, useStore } from "../store.ts";
+import { useStore } from "../store.ts";
 import { Picker } from "../ui/picker.tsx";
-import { Switch } from "../ui/switch.tsx";
 
 const SLOPES = ["<15%", "15-30%", "30-45%", ">45%"];
 
@@ -27,12 +26,9 @@ function Legend({ colour }: { colour: ColourMode }) {
 /** Everything that changes how the map looks, in one place. */
 export function MapOptions() {
   const { t } = useI18n();
-  const { realistic, colour } = useParts("realistic", "colour");
+  const colour = useStore((state) => state.colour);
   return (
     <div className="floating flex w-fit flex-wrap items-center gap-2 p-1.5">
-      <label title={t.realisticMeaning} className="flex h-8 cursor-pointer items-center gap-2 px-1 text-sm font-medium pointer-coarse:h-10">
-        <Switch checked={realistic} onCheckedChange={(value) => useStore.setState({ realistic: value })} />{t.realistic}
-      </label>
       <Picker
         size="sm" className="w-32" label={t.colourBy} value={colour} onChange={(value: ColourMode) => useStore.setState({ colour: value })}
         options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}

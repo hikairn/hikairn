@@ -29,8 +29,8 @@ vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, v
   const int FACETS = 6;
   /** Levels between the usual one, of two pixels, and the one whose slopes are finer than a pixel. */
   const float FINER = 1.5;
-  // One slope is enough under a tree or a roof, and when the picture must stay light.
-  int count = u_realistic && over.side.a < 0.99 ? FACETS : 1;
+  // One slope is enough under a tree or a roof.
+  int count = over.side.a < 0.99 ? FACETS : 1;
   float level = levelFrom(distance) - (count > 1 ? FINER : 0.0);
   vec3 ray = seen.path / distance;
   // The pixel laid on the ground, longer the lower the slope is seen.

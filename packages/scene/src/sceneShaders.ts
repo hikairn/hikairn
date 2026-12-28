@@ -9,7 +9,6 @@ import { facetsShader } from "./facets.ts";
 import { coverShader, groundShader } from "./groundShaders.ts";
 import { lightShader } from "./light.ts";
 import { mapShader } from "./mapShader.ts";
-import { mirrorLightShader } from "./mirror.ts";
 import { pixelNoiseShader, randomShader } from "./random.ts";
 import { edgesShader } from "./edges.ts";
 import { lensShader } from "./lens.ts";
@@ -17,7 +16,7 @@ import { sharpenShader } from "./sharpen.ts";
 import { toneShader } from "./tone.ts";
 import { shownShader, treePlaceShader } from "./treeShaders.ts";
 import { viewShader } from "./view.ts";
-import { waterColourShader } from "./water.ts";
+import { waterShader } from "./water.ts";
 
 /**
  * Lights what the map has drawn so far: the sun, the sky and the air in between.
@@ -28,8 +27,6 @@ precision highp float;
 precision highp int;
 in vec2 v_place;
 uniform sampler2D u_shapes;
-/** Whether haze, close shadows, clouds and reflections are worked out. */
-uniform bool u_realistic;
 /** Whether trees are drawn up to where they fade. Without them, a wood is seen from above, like the top of its trees. */
 uniform bool u_standing;
 out vec4 colour;
@@ -44,8 +41,7 @@ ${cloudShader}
 uniform vec3 u_ice;
 
 ${mapShader}
-${waterColourShader}
-${mirrorLightShader}
+${waterShader}
 ${brightnessShader}
 ${contactLightShader}
 ${standingShader}
@@ -73,7 +69,7 @@ vec3 skyBehind() {
   vec3 ray = normalize(u_rays * vec3(v_place * 2.0 - 1.0, 1.0));
   vec3 sun = sunAt(u_eyePlace);
   vec3 sky = SPACE + sunSeen(ray, sun, u_eyeHeight) + skySeen(ray, sun, true);
-  return u_realistic ? throughClouds(sky, u_eyePlace, u_eyeHeight, ray, sun) : sky;
+  return throughClouds(sky, u_eyePlace, u_eyeHeight, ray, sun);
 }
 
 /** Share of the ground at some distance that the curve of the Earth would hide. A flat map goes on beyond the horizon. */
@@ -113,7 +109,7 @@ void main() {
     if (standing > 0.0 && side.a == 0.0) contact *= mix(1.0, underCrown(seen.place, seen.height), standing);
     Standing over = Standing(side, built ? 0.0 : side.a, max(side.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
     if (over.top > 0.0) over.reached = sunOver(seen.place, ground.cover.g, int(clamp(level, 0.0, float(LEVELS - 1))));
-    if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
+    over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec2 received = receivedByFacets(seen, ground, distance, over, sun);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
@@ -123,10 +119,9 @@ void main() {
     water -= frozen;
     if (canopy.share > 0.0) own = mix(own, reflectedBy(canopy.own), canopy.share);
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - over.top));
-    if (u_realistic) own = mix(own, depthsOf(own), water);
     lit = own * lightOf(received, seen.height, sun);
-    if (u_realistic) lit = mix(lit, mirroredOver(lit), water);
-    if (u_realistic) lit = throughAir(lit, v_place, distance);
+    lit = underSky(lit, water, seen.path / distance, sun);
+    lit = throughAir(lit, v_place, distance);
     brightness = written(lit);
     lit = coloursOf(mix(lit, behind, beyond));
   }

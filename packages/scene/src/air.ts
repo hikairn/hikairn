@@ -76,11 +76,11 @@ export class Air {
   /** What shaders need to know of the light, whatever the view. */
   uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
 
-  /** Works out the sky of a view, with the haze in front of the ground or not, and gives what shaders need to read them. */
-  look({ uniforms }: View, ground: object, haze: boolean) {
+  /** Works out the sky of a view, with the haze in front of the ground, and gives what shaders need to read them. */
+  look({ uniforms }: View, ground: object) {
     const all = { ...ground, ...uniforms };
     fillTable(this.gl, this.sky, this.skyProgram, all);
-    if (haze) fillTable(this.gl, this.box, this.boxProgram, all);
+    fillTable(this.gl, this.box, this.boxProgram, all);
     return { u_sky: this.sky.texture, u_air: this.box.texture };
   }
 }

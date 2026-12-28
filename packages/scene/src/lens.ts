@@ -22,7 +22,7 @@ void main() {
 export const lensShader = `
 uniform sampler2D u_spread;
 /** Share of the light that is spread. */
-uniform float u_spreading;
+const float SPREADING = 0.1;
 
 /** Smooth even where a pixel of the small picture covers many of the screen: a cubic filter in four readings. */
 vec3 softAt(vec2 place, float level) {
@@ -41,13 +41,10 @@ vec3 softAt(vec2 place, float level) {
 }
 
 vec3 throughLens(vec3 colour, vec2 place) {
-  if (u_spreading == 0.0) return colour;
   vec3 spread = vec3(0.0);
   for (int level = 1; level < ${LEVELS}; level++) spread += softAt(place, float(level)) / ${(LEVELS - 1).toFixed(1)};
-  return pow(mix(pow(max(colour, 0.0), vec3(2.2)), spread, u_spreading), vec3(1.0 / 2.2));
+  return pow(mix(pow(max(colour, 0.0), vec3(2.2)), spread, SPREADING), vec3(1.0 / 2.2));
 }`;
-
-const SPREADING = 0.1;
 
 export class Lens {
   private gl: WebGL2RenderingContext;
@@ -65,9 +62,9 @@ export class Lens {
   }
 
   /** Spreads the light of a finished picture, and gives what shaders need to add it. */
-  look(lit: WebGLTexture, realistic: boolean) {
+  look(lit: WebGLTexture) {
     const table = this.table!;
-    if (realistic) fillTable(this.gl, table, this.smaller, { u_lit: lit });
-    return { u_spread: table.texture, u_spreading: realistic ? SPREADING : 0 };
+    fillTable(this.gl, table, this.smaller, { u_lit: lit });
+    return { u_spread: table.texture, };
   }
 }

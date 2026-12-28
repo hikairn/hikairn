@@ -16,8 +16,6 @@ export interface Selection {
 }
 
 interface State {
-  /** Whether trees, haze, close shadows, clouds and reflections are drawn. Slow devices do better without. */
-  realistic: boolean;
   colour: ColourMode;
   limits: Limits;
   /** Time that lights the map, or `null` for the usual shading. */
@@ -96,7 +94,6 @@ export const useStore = create<State>()(
       };
 
       return {
-        realistic: true,
         colour: "grade",
         limits: { grade: 3, exposure: 3 },
         moment: null,
@@ -168,7 +165,7 @@ export const useStore = create<State>()(
         close: () => set({ selection: null, preview: null, stops: [], cursor: null, notice: null }),
       };
     },
-    { name: "rando", partialize: ({ realistic, colour, limits, listOpen }) => ({ realistic, colour, limits, listOpen }) },
+    { name: "rando", partialize: ({ colour, limits, listOpen }) => ({ colour, limits, listOpen }) },
   ),
 );
 

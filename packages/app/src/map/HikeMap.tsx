@@ -33,8 +33,8 @@ export function HikeMap() {
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
-  const { colour, limits, stops, selection, preview, cursor, focus, moment, realistic } = useParts(
-    "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment", "realistic",
+  const { colour, limits, stops, selection, preview, cursor, focus, moment } = useParts(
+    "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment",
   );
   const style = () => createStyle({ theme, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
@@ -62,7 +62,6 @@ export function HikeMap() {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
   }, [map, theme, locale]);
   useEffect(() => ground.set(moment, looks[theme]), [ground, moment, theme]);
-  useEffect(() => scene.setRealistic(realistic), [scene, realistic]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
   const track = selection?.track ?? preview ?? undefined;

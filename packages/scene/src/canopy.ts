@@ -47,7 +47,7 @@ Canopy canopyAt(Seen seen, Ground ground, float distance, float hidden) {
   Canopy canopy = Canopy(0.0, ground.normal, vec3(0.0), vec2(1.0));
   float pixel = distance * u_pixelAngle;
   // Once a pixel holds many trees, it shows the mean that the map already has.
-  canopy.share = float(u_realistic) * (1.0 - hidden) * woodOf(ground.cover.g) * (1.0 - shownAt(distance)) * (1.0 - smoothstep(8.0, 20.0, pixel));
+  canopy.share = (1.0 - hidden) * woodOf(ground.cover.g) * (1.0 - shownAt(distance)) * (1.0 - smoothstep(8.0, 20.0, pixel));
   if (canopy.share == 0.0) return canopy;
   float metres = metresAt(seen.place);
 

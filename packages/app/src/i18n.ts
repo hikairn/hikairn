@@ -13,8 +13,6 @@ const en = {
   noPlace: "No place found.",
   searchFailed: "Search is not answering. Try again in a moment.",
 
-  realistic: "Realistic",
-  realisticMeaning: "Trees, haze, clouds, close shadows and reflections. The map is lighter without.",
   loadingTrails: "Loading trails",
   trailsFailed: "The trails could not be loaded. Move the map to try again.",
   hikesFailed: "The hikes could not be loaded. Move the map to try again.",
@@ -146,8 +144,6 @@ const fr: Strings = {
   noPlace: "Aucun lieu trouvé.",
   searchFailed: "La recherche ne répond pas. Réessaie dans un moment.",
 
-  realistic: "Réaliste",
-  realisticMeaning: "Arbres, brume, nuages, ombres proches et reflets. Sans eux, la carte est plus légère.",
   loadingTrails: "Chargement des sentiers",
   trailsFailed: "Les sentiers n'ont pas pu être chargés. Déplace la carte pour réessayer.",
   hikesFailed: "Les randos n'ont pas pu être chargées. Déplace la carte pour réessayer.",
