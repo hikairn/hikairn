@@ -3,17 +3,17 @@ import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 
 /** Side of each picture of the heights, in pixels. */
-export const HEIGHTS_SIZE = 1024;
+const HEIGHTS_SIZE = 1024;
 /** Sizes on the ground compared to the distance of the camera. The closest one is the most detailed. */
 const REACHES = [1.2, 5, 20];
 
-export interface Area {
+interface Area {
   west: number;
   north: number;
   size: number;
 }
 
-export const insideShader = "bool inside(vec2 place) { return all(greaterThan(place, vec2(0.01))) && all(lessThan(place, vec2(0.99))); }";
+const insideShader = "bool inside(vec2 place) { return all(greaterThan(place, vec2(0.01))) && all(lessThan(place, vec2(0.99))); }";
 
 /** Reads the heights around the camera. Positions are relative to the ground under it, the world being 1 wide. */
 export const heightsShader = `
@@ -90,10 +90,15 @@ export const worldSize = (map: MapLibre) => 512 * 2 ** map.getZoom();
 /** Distance from the camera to the centre of the view, in pixels. */
 export const reachOf = (map: MapLibre, fov: number) => map.getCanvas().clientHeight / 2 / Math.tan(fov / 2);
 
+/** Centre of the view, the world being 1 wide. */
+export function centreGround(map: MapLibre) {
+  const { lng, lat } = map.getCenter();
+  return toTile([lng, lat], 0);
+}
+
 /** Point of the ground under the camera, the world being 1 wide. */
 export function cameraGround(map: MapLibre, fov: number): [number, number] {
-  const { lng, lat } = map.getCenter();
-  const [x, y] = toTile([lng, lat], 0);
+  const [x, y] = centreGround(map);
   const bearing = (map.getBearing() * Math.PI) / 180;
   const back = (reachOf(map, fov) * Math.sin((map.getPitch() * Math.PI) / 180)) / worldSize(map);
   return [x - back * Math.sin(bearing), y + back * Math.cos(bearing)];

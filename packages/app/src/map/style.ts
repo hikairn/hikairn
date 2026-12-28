@@ -1,10 +1,8 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SkySpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES } from "../data/sources.ts";
-import type { Sun } from "../data/sun.ts";
+import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
-import { CONTOURS, RELIEF } from "./ground.ts";
 import { PHOTOS, PHOTOS_ZOOM } from "./photos.ts";
 
 export type Theme = "light" | "dark";
@@ -27,26 +25,17 @@ const skies = {
   dark: { sky: "#1c1e1d", horizon: "#3a3d3b" },
   photos: { sky: "#6fa6d6", horizon: "#dbe8f1" },
 };
-const DUSK = { sky: "#4d6699", horizon: "#f2b27d" };
-const NIGHT = { sky: "#0a0f1e", horizon: "#1f2a44" };
-
 const mix = (from: string, to: string, share: number) =>
   `#${[1, 3, 5].map((i) => {
     const [a, b] = [from, to].map((colour) => parseInt(colour.slice(i, i + 2), 16));
     return Math.round(a + (b - a) * Math.min(1, Math.max(0, share))).toString(16).padStart(2, "0");
   }).join("")}`;
 
-/** Colours of the air, which follow the sun when a time is chosen. The dark map keeps its own. */
-function airOf(theme: Theme, satellite: boolean, sun: Sun | null) {
-  const usual = skies[satellite ? "photos" : theme];
-  if (!sun || usual === skies.dark) return usual;
-  const at = (part: "sky" | "horizon") =>
-    (sun.altitude > 1 ? mix(DUSK[part], usual[part], (sun.altitude - 1) / 11) : mix(NIGHT[part], DUSK[part], (sun.altitude + 8) / 9));
-  return { sky: at("sky"), horizon: at("horizon") };
-}
+const airOf = (theme: Theme, satellite: boolean) => skies[satellite ? "photos" : theme];
 
-export function skyOf(theme: Theme, satellite: boolean, sun: Sun | null): SkySpecification {
-  const air = airOf(theme, satellite, sun);
+/** Sky around the globe. Closer to the ground, the scene draws its own. */
+export function skyOf(theme: Theme, satellite: boolean): SkySpecification {
+  const air = airOf(theme, satellite);
   return {
     "sky-color": air.sky,
     "horizon-color": air.horizon,
@@ -58,13 +47,9 @@ export function skyOf(theme: Theme, satellite: boolean, sun: Sun | null): SkySpe
 }
 
 /** What shows behind the map: space around the globe, then the horizon, which hides the thin gap left while the globe flattens. */
-export function backdrop(theme: Theme, satellite: boolean, sun: Sun | null, zoom: number) {
-  return mix("#0d1017", airOf(theme, satellite, sun).horizon, (zoom - 8.5) * 2);
+export function backdrop(theme: Theme, satellite: boolean, zoom: number) {
+  return mix("#0d1017", airOf(theme, satellite).horizon, (zoom - 8.5) * 2);
 }
-
-/** Direction the usual light comes from, in degrees. */
-const USUAL_LIGHT = 335;
-export const lightDirection = (sun: Sun | null) => (sun && sun.altitude > 0 ? sun.azimuth : USUAL_LIGHT);
 
 const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
@@ -75,10 +60,11 @@ const photos: SourceSpecification = {
   attribution: 'Powered by <a href="https://www.esri.com">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
 };
 
-const relief = (maxzoom: number): SourceSpecification => ({
-  type: "raster-dem", tiles: [RELIEF], encoding: "terrarium", tileSize: 512, maxzoom,
-  attribution: 'Relief: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR, GEBCO, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen, and the GIS User Community',
-});
+const relief: SourceSpecification = {
+  // The ground is drawn with a coarse mesh, which finer tiles would only slow down.
+  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom: 12,
+  attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
+};
 
 export const MAX_PITCH = 78;
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
@@ -94,11 +80,11 @@ export interface StyleOptions {
   /** Shows photos instead of the drawn map. */
   satellite: boolean;
   locale: Locale;
+  contourTiles: string;
   pitch: number;
-  sun: Sun | null;
 }
 
-export function createStyle({ theme, satellite, locale, pitch, sun }: StyleOptions): StyleSpecification {
+export function createStyle({ theme, satellite, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
   const colours = palettes[satellite ? "dark" : theme];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
@@ -129,18 +115,6 @@ export function createStyle({ theme, satellite, locale, pitch, sun }: StyleOptio
           paint: { "fill-color": colours.town },
         },
         {
-          id: "hillshade", type: "hillshade", source: "shading",
-          paint: {
-            "hillshade-exaggeration": theme === "dark" ? 0.4 : 0.3,
-            // Relative to the ground, not to the screen, so that slopes keep their shade when the map turns.
-            "hillshade-illumination-direction": ["global-state", "light"],
-            "hillshade-illumination-anchor": "map",
-            "hillshade-shadow-color": colours.shadow,
-            "hillshade-highlight-color": colours.light,
-            "hillshade-accent-color": colours.shadow,
-          },
-        },
-        {
           ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water },
         },
         {
@@ -163,19 +137,18 @@ export function createStyle({ theme, satellite, locale, pitch, sun }: StyleOptio
 
   return {
     version: 8,
-    state: { thickness: { default: thicknessAt(pitch) }, light: { default: lightDirection(sun) } },
+    state: { thickness: { default: thicknessAt(pitch) } },
     // A globe from afar. It only flattens once the horizon is too close to look curved.
     projection: { type: ["interpolate", ["linear"], ["zoom"], 9, "vertical-perspective", 10, "mercator"] },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
-    sky: skyOf(theme, satellite, sun),
+    sky: skyOf(theme, satellite),
     // Always on: switching the relief with the tilt makes the camera jump.
     terrain: { source: "terrain" },
     sources: {
       map: { type: "vector", url: MAP_TILES },
-      // The ground is drawn with a coarse mesh, which finer tiles would only slow down.
-      terrain: relief(12),
-      ...(satellite ? { photos } : { shading: relief(14), contours: { type: "vector", tiles: [CONTOURS], minzoom: 11, maxzoom: 15 } }),
+      terrain: relief,
+      ...(satellite ? { photos } : { contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 } }),
     },
     layers: [
       { id: "ground", type: "background", paint: { "background-color": colours.ground } },

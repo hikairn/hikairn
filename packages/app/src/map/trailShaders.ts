@@ -1,5 +1,5 @@
+import { lightShader } from "./Ground.ts";
 import { heightsShader } from "./Heights.ts";
-import { lightAtShader } from "./SunLayer.ts";
 
 /** Draws each segment as a ribbon of constant width on the screen, laid on the relief exactly as the map shows it. */
 export const vertexShader = `#version 300 es
@@ -34,7 +34,7 @@ flat out vec4 v_colour;
 flat out float v_dashed;
 
 ${heightsShader}
-${lightAtShader}
+${lightShader}
 
 vec4 project(vec2 point) {
   return u_matrix * vec4(point, heightAt(u_tile.xy + point * u_tile.z), 1.0);
@@ -98,7 +98,7 @@ void main() {
   v_distance = mix(a_from.z, a_to.z, share);
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
-  v_light = lightAt(u_tile.xy + v_place * u_tile.z);
+  v_light = pow(lightAt(u_tile.xy + v_place * u_tile.z, 1.0), vec3(1.0 / 2.2));
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;

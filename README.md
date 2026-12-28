@@ -45,7 +45,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 |---|---|
 | Base map | [OpenFreeMap](https://openfreemap.org) |
 | Trails | [OpenStreetMap US](https://openstreetmap.us) |
-| Relief | [Esri Terrain 3D](https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer) |
+| Relief | [Mapterhorn](https://mapterhorn.com) |
 | Photos | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
 | Search | [Photon](https://photon.komoot.io) |

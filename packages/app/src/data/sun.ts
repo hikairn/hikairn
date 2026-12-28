@@ -13,10 +13,12 @@ const AIR = {
   /** Ozone absorbs orange, hence the blue hour. */
   ozone: [0.035, 0.02, 0.003],
 };
-/** Altitude of the sun in usual photos, in degrees. */
-const USUAL_SUN = 45;
+/** Light shown until a time is chosen: a summer morning. It comes from above on the screen, or slopes would look hollow. */
+export const MORNING: Sun = { azimuth: 70, altitude: 35 };
+/** Part of the light that the slopes around send back into the shade. */
+const BOUNCE = 0.28;
 /** How much the eye gets used to a weaker light: 1 would hide the evening. */
-const ADAPTATION = 0.7;
+const ADAPTATION = 0.8;
 const MOONLIGHT = [0.02, 0.026, 0.04];
 
 const brightness = ([red, green, blue]: number[]) => 0.21 * red + 0.72 * green + 0.07 * blue;
@@ -37,18 +39,24 @@ function received(altitude: number) {
   };
 }
 
-const total = ({ sun, sky }: ReturnType<typeof received>) => sun.map((value, i) => value + sky[i]);
-const usual = total(received(USUAL_SUN));
+/** Light of open flat ground. */
+const flat = ({ sun, sky }: ReturnType<typeof received>, altitude: number) =>
+  sun.map((value, i) => value * Math.max(0, Math.sin((altitude * Math.PI) / 180)) + sky[i]);
+const usual = flat(received(MORNING.altitude), MORNING.altitude).map((value) => value * (1 + BOUNCE));
 
-/** Light at some altitude of the sun, compared to the light of usual photos. */
+/** Light at some altitude of the sun, 1 being open flat ground in the morning. */
 export function lightOf(altitude: number) {
   const now = received(altitude);
-  const seen = (brightness(total(now)) / brightness(usual)) ** -ADAPTATION;
+  const ground = flat(now, altitude);
+  const seen = (brightness(ground.map((value) => value * (1 + BOUNCE))) / brightness(usual)) ** -ADAPTATION;
   const compare = (light: number[]) => light.map((value, i) => (value * seen) / usual[i]);
   return {
+    /** Light of the sun on a slope that faces it. */
     u_direct: compare(now.sun),
-    u_sky: compare(now.sky).map((value, i) => value + MOONLIGHT[i]),
-    u_level: Math.max(0, Math.sin((altitude * Math.PI) / 180)),
+    /** Light from everywhere else. */
+    u_sky: compare(now.sky.map((value, i) => value + BOUNCE * ground[i])).map((value, i) => value + MOONLIGHT[i]),
+    /** Light that the air itself sends to the eye. */
+    u_air: compare(now.sun.map((value, i) => 0.6 * value + now.sky[i])).map((value, i) => value + MOONLIGHT[i]),
   };
 }
 

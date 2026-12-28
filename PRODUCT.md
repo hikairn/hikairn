@@ -240,13 +240,13 @@ A website cannot record with the screen off, so this part only exists in the app
 |---|---|---|
 | Base map | OpenStreetMap through OpenFreeMap | No key |
 | Trails | OpenStreetMap through OpenStreetMap US | No key, low-volume non-commercial use: to replace with our own tiles before a real launch |
-| Relief | Esri Terrain 3D | No key, right to use it outside Esri's own tools to confirm before publication |
+| Relief | Mapterhorn | No key, hosting offered by Cloudflare |
 | Photos | Esri World Imagery | One key for the app, 2,000,000 free tiles a month, never saved offline |
 | Marked hikes | Waymarked Trails | No key, terms to check before publication |
 | Search | Photon | No key, reasonable use |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
-Photos and relief both come from Esri for now, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. The photos keep one set of colours from the whole Earth down to a valley: Esri shows other pictures from zoom 12, so the app brings both kinds together with one rule for the world.
+Photos come from Esri, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. Its relief was tried too and dropped: it is coarser in the French mountains, has steps that look like cliffs in Banff and Scotland, and its use outside Esri's own tools is not clearly granted. The photos keep one set of colours from the whole Earth down to a valley: Esri shows other pictures from zoom 12, so the app brings both kinds together with one rule for the world.
 
 ## 12. Interface
 
@@ -279,8 +279,7 @@ Photos and relief both come from Esri for now, chosen after seeing the alternati
 What is not good enough yet, and what is known about it. Each entry stays until the real answer is found.
 
 - **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
-- **Rights on Esri's relief.** Its use outside Esri's own tools is not clearly granted. To ask Esri before publication.
-- **Precision of the relief.** On 28 places compared with Mapterhorn, Esri is finer in Nepal, the Atlas, the Elbrus and Kenya, equal in about half of them, and coarser in the Écrins, the Vercors, the Pyrenees and Norway. In Banff and parts of Scotland it has steps of tens of metres that look like cliffs. It gives them at its finest zoom, so the app takes them for precise ground and the exposure shown there cannot be trusted.
+- **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 
 ## 16. Decided

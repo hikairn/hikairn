@@ -6,8 +6,8 @@ import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
+import type { Ground } from "./Ground.ts";
 import { cameraGround, type Heights, reachOf, worldMetres, worldSize } from "./Heights.ts";
-import type { SunLayer } from "./SunLayer.ts";
 import { fragmentShader, vertexShader } from "./trailShaders.ts";
 
 const LAST_ZOOM = 14;
@@ -61,16 +61,16 @@ export class TrailLayer implements CustomLayerInterface {
   private map!: MapLibre;
   private program!: twgl.ProgramInfo;
   private heights: Heights;
-  private sun: SunLayer;
+  private ground: Ground;
   private tiles = new Map<string, Tile>();
   private wanted = new Set<string>();
   private queue = pLimit(8);
   private look: { colour: ColourMode; limits: Limits } = { colour: "grade", limits: { grade: 6, exposure: 4 } };
   private track: (Place & { shape: Shape }) | null = null;
 
-  constructor(heights: Heights, sun: SunLayer) {
+  constructor(heights: Heights, ground: Ground) {
     this.heights = heights;
-    this.sun = sun;
+    this.ground = ground;
   }
 
   onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
@@ -128,7 +128,7 @@ export class TrailLayer implements CustomLayerInterface {
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
     twgl.setUniforms(this.program, {
-      ...this.heights.uniforms(camera), ...this.sun.uniforms(camera),
+      ...this.heights.uniforms(camera), ...this.ground.uniforms(camera),
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_reach: reachOf(this.map, fov),
       u_pull: ((-2 * farZ * nearZ) / (farZ - nearZ)) * (1 / (1 - PULL) - 1),

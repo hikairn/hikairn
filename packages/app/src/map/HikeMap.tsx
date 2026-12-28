@@ -1,27 +1,36 @@
 import type { LonLat } from "@rando/engine";
+import contour from "maplibre-contour";
 import {
-  AttributionControl, GeolocateControl, type GeoJSONSource, Map as MapLibre, NavigationControl, ScaleControl, setMaxParallelImageRequests, setWorkerUrl,
+  addProtocol, AttributionControl, GeolocateControl, type GeoJSONSource, Map as MapLibre, NavigationControl, ScaleControl, setMaxParallelImageRequests, setWorkerUrl,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { centreOf, sunAt } from "../data/sun.ts";
+import { RELIEF_TILES } from "../data/sources.ts";
+import { centreOf, MORNING, sunAt } from "../data/sun.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { useTheme } from "../useTheme.ts";
+import { Ground } from "./Ground.ts";
 import { Heights } from "./Heights.ts";
 import "./map.css";
 import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
-import { backdrop, createStyle, lightDirection, MAX_PITCH, skyOf, thicknessAt } from "./style.ts";
-import { SunLayer } from "./SunLayer.ts";
+import { Scene } from "./Scene.ts";
+import { backdrop, createStyle, MAX_PITCH, skyOf, thicknessAt } from "./style.ts";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
 
 setWorkerUrl(workerUrl);
 // Esri answers many requests at once, and four times as many photos then come twice as fast.
 setMaxParallelImageRequests(64);
+
+const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
+contours.setupMaplibre({ addProtocol });
+const contourTiles = contours.contourProtocolUrl({
+  thresholds: { 11: [200, 1000], 12: [100, 500], 13: [50, 250], 14: [20, 100], 15: [10, 50] },
+});
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
@@ -70,18 +79,18 @@ export function HikeMap() {
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
-  const [{ trails, shadows }] = useState(() => {
+  const [{ trails, ground, scene }] = useState(() => {
     const heights = new Heights();
-    const shadows = new SunLayer(heights);
-    return { trails: new TrailLayer(heights, shadows), shadows };
+    const ground = new Ground();
+    return { trails: new TrailLayer(heights, ground), ground, scene: new Scene(ground) };
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
   const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, bounds } = useStore();
   const satellite = basemap === "satellite";
-  const sun = useMemo(() => (moment !== null && bounds ? sunAt(moment, centreOf(bounds)) : null), [moment, bounds]);
+  const sun = useMemo(() => (moment !== null && bounds ? sunAt(moment, centreOf(bounds)) : MORNING), [moment, bounds]);
 
-  const style = () => createStyle({ theme, satellite, locale, pitch: map?.getPitch() ?? 0, sun });
+  const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
   useEffect(() => {
     const instance = new MapLibre({
@@ -91,7 +100,7 @@ export function HikeMap() {
     dragEvenly(instance);
     // A new style drops the layers it does not know, or puts its own above them.
     instance.on("styledata", () => {
-      for (const [layer, next] of [[shadows, "border"], [trails, "stops"]] as const) {
+      for (const [layer, next] of [[trails, "stops"], [scene, "trails"]] as const) {
         const order = instance.getLayersOrder();
         if (!order.includes(next)) return;
         if (!order.includes(layer.id)) instance.addLayer(layer, next);
@@ -139,20 +148,16 @@ export function HikeMap() {
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
   }, [map, theme, basemap, locale]);
+  useEffect(() => ground.set(sun, satellite ? 0.5 : 0.85), [ground, sun, satellite]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
   useEffect(() => {
     if (!map) return;
-    const paint = () => void (map.getContainer().style.background = backdrop(theme, satellite, sun, map.getZoom()));
+    const paint = () => void (map.getContainer().style.background = backdrop(theme, satellite, map.getZoom()));
     paint();
     return map.on("zoom", paint).unsubscribe;
-  }, [map, theme, satellite, sun]);
-  useEffect(() => {
-    if (!map) return;
-    shadows.set(sun, satellite);
-    map.setSky(skyOf(theme, satellite, sun));
-    map.setGlobalStateProperty("light", lightDirection(sun));
-  }, [map, shadows, theme, satellite, sun]);
+  }, [map, theme, satellite]);
+  useEffect(() => void map?.setSky(skyOf(theme, satellite)), [map, theme, satellite]);
 
   const show = (source: (typeof overlaySources)[number], data: GeoJSON.FeatureCollection) =>
     void map?.getSource<GeoJSONSource>(source)?.setData(data);

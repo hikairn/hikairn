@@ -17,7 +17,6 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "comlink": "^4.4.2",
-    "lerc": "^4.3.2",
     "lineclip": "^2.0.0",
     "lucide-react": "^1.96.0",
     "maplibre-contour": "^0.2.0",
