@@ -14,7 +14,7 @@ import { keepPace } from "./pace.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
-// Esri answers many requests at once, and four times as many photos then come twice as fast.
+// Servers of photos answer many requests at once, and four times as many photos then come twice as fast.
 setMaxParallelImageRequests(64);
 
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });

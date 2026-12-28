@@ -2,8 +2,6 @@ import { addProtocol } from "maplibre-gl";
 import { drawPhoto } from "../data/photos.ts";
 
 export const PHOTOS = "photo://{z}/{x}/{y}";
-/** Finest zoom at which the map asks for photos. */
-export const PHOTOS_ZOOM = 18;
 
 addProtocol("photo", async ({ url }, { signal }) => {
   const [z, x, y] = url.split("://")[1].split("/").map(Number);

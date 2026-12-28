@@ -75,7 +75,7 @@ The goal is to come close to what an engine like Unreal Engine shows, in a brows
 | LOOK-5 | Have a default light that gives volume: sun, soft shadows, darker hollows | Done |
 | LOOK-6 | Give the depth of real air, tied to true distance and stable when the view moves | Done |
 | LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief, trees and contact shadows, but coarse photos and cliffs stay soft |
-| LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels, but two flights can still differ |
+| LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels and flights, but the edge of a flight can still show inside a photo |
 | LOOK-9 | Draw trails that belong to the ground instead of lying on it | Done |
 | LOOK-10 | Make water alive: reflected sky, glint of the sun | Done |
 | LOOK-11 | Show the clouds of the day without hiding what one is looking for | Partly: thin clouds of fair weather, always the same, not those of the day |
@@ -279,7 +279,7 @@ A website cannot record with the screen off, so this part only exists in the app
 | Search | Photon | No key, reasonable use |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
-Photos come from Esri, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. Its relief was tried too and dropped: it is coarser in the French mountains, has steps that look like cliffs in Banff and Scotland, and its use outside Esri's own tools is not clearly granted. The photos keep one set of colours from the whole Earth down to a valley: Esri shows other pictures from zoom 12, so the app brings both kinds together with one rule for the world.
+Photos come from Esri, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. Its relief was tried too and dropped: it is coarser in the French mountains, has steps that look like cliffs in Banff and Scotland, and its use outside Esri's own tools is not clearly granted. One rule keeps the same colours from the whole Earth down to a valley, whoever gives the photos: each zoom only adds the details that the one before could not show, and its broad tones stay those of the zoom before. Nothing in it knows Esri, its zooms or its flights. A colour that is almost black says little, so it counts less, and a small step can remain in dark woods.
 
 ## 12. Interface
 
@@ -312,7 +312,7 @@ Photos come from Esri, chosen after seeing the alternatives side by side: it is 
 
 What is not good enough yet, and what is known about it. Each entry stays until the real answer is found.
 
-- **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
+- **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit took about 1,800 of them when it was measured, or about 1,100 such visits a month. Keeping the same colours at every zoom has since added about 30 %. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
 - **Shadows in the photos.** Most of the light that a photo holds is now taken out. The relief and the photo do not match to the metre, so a thin line can remain at the edge of a shadow, and what a photo shows as black has no colour to give back.
 - **Clouds in the photos.** Some photos of Esri hold clouds, such as by the Danube near Donaustauf. Nothing under them can be shown.

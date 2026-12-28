@@ -1,9 +1,9 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES, PHOTO_CREDIT, PHOTOS_ZOOM, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
-import { PHOTOS, PHOTOS_ZOOM } from "./photos.ts";
+import { PHOTOS } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
@@ -25,8 +25,7 @@ const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
 
 const photos: SourceSpecification = {
-  type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: PHOTOS_ZOOM,
-  attribution: 'Powered by <a href="https://www.esri.com">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
+  type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: PHOTOS_ZOOM, attribution: PHOTO_CREDIT,
 };
 
 const relief: SourceSpecification = {

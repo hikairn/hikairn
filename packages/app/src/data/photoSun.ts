@@ -2,9 +2,11 @@ import { EARTH_CIRCUMFERENCE, fromTile, TILE_SIZE } from "@rando/engine";
 import type { PhotoSun } from "@rando/scene";
 import { once } from "./fetch.ts";
 import { readBrightness } from "./brightness.ts";
-import { CLOSE, load } from "./photo.ts";
+import { load } from "./photo.ts";
 import { loadHeights } from "./relief.ts";
 
+/** Finest zoom of the pictures in which the sun is looked for. They show whole valleys, with both their sides. */
+const VALLEYS = 12;
 /** Side of the pictures in which the sun is looked for, and pixels from one point that is looked at to the next. */
 const SIZE = 128;
 const STEP = 3;
@@ -65,16 +67,15 @@ function variance(values: number[]) {
 }
 
 /**
- * Where the sun was in a photo of the map: where it explains best its light and its shade, given the relief. Close pictures come from
- * real flights, and nine tiles beside each other tell more than one. Distant ones were shaded by a computer, all the same way.
+ * Where the sun was in a photo of the map: where it explains best its light and its shade, given the relief. Nine pictures beside each
+ * other tell more than one.
  */
 export async function findPhotoSun(z: number, x: number, y: number): Promise<PhotoSun> {
   // The map draws each photo from pictures one zoom finer.
-  const close = z + 1 >= CLOSE;
-  const zoom = close ? CLOSE : z;
+  const zoom = Math.min(z + 1, VALLEYS);
   const [column, row] = [x, y].map((place) => Math.floor(place * 2 ** (zoom - z)));
   const world = 2 ** zoom;
-  const around = close ? [-1, 0, 1].flatMap((down) => [-1, 0, 1].map((aside) => [(column + aside + world) % world, row + down])) : [[column, row]];
+  const around = [-1, 0, 1].flatMap((down) => [-1, 0, 1].map((aside) => [(column + aside + world) % world, row + down]));
   const found = (await Promise.all(around.filter(([, place]) => place >= 0 && place < world).map(([a, b]) => compare(zoom, a, b)))).filter((one) => one !== null);
   const differences = found.reduce((sum, one) => sum + one.differences, 0);
   const scores = AZIMUTHS.flatMap((_, i) => ALTITUDES.map((_, j) => found.reduce((sum, one) => sum + one.explained[i * ALTITUDES.length + j], 0) / (differences || 1)));

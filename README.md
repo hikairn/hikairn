@@ -75,7 +75,7 @@ In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphic
 | `programs.ts` | Compiles all the shaders at the same time in the background, so that the page never stops |
 | `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
 
-In `data`, a file named `....worker.ts` runs in the background. `photo.ts` draws the photos of the map there, and `photoSun.ts` finds where the sun was when they were taken.
+In `data`, a file named `....worker.ts` runs in the background. `photo.ts` draws the photos of the map there, with the same tones at every zoom, and `photoSun.ts` finds where the sun was when they were taken.
 
 Trails come last, on the same relief, in the same light and the same air. They take only a part of the shade and of the haze, so that their colours can still be told apart.
 
