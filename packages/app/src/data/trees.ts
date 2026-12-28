@@ -1,4 +1,4 @@
-import { fromUrl } from "geotiff";
+import { type BlockedSourceOptions, fromUrl, type RemoteSourceOptions } from "geotiff";
 import { find, once } from "./fetch.ts";
 import { TREE_HEIGHTS } from "./sources.ts";
 
@@ -6,6 +6,11 @@ import { TREE_HEIGHTS } from "./sources.ts";
 const FILE_ZOOM = 10;
 /** Pixels read across a tile, which is one block of the file. */
 const READ = 512;
+/**
+ * Files are read by blocks of this many bytes, which hold the whole table of what is inside. Asked for entry by entry, that table alone
+ * takes ten seconds. The last blocks are remembered, as close tiles share them.
+ */
+const BLOCKS: RemoteSourceOptions & BlockedSourceOptions = { blockSize: 2 ** 17, cacheSize: 16 };
 /** Height given where clouds hid the ground. */
 const UNKNOWN = 255;
 
@@ -22,8 +27,10 @@ const quartersTo = (zoom: number, x: number, y: number) =>
 /** Pictures of a file from the finest to the coarsest, or `null` where there is only sea. */
 const open = once(async (x: number, y: number) => {
   const url = TREE_HEIGHTS.replace("{quarters}", quartersTo(FILE_ZOOM, x, y));
-  if (!(await find(url, { method: "HEAD" }))) return null;
-  const file = await fromUrl(url);
+  // Both at once, as the library does not tell a file that is not there from a failure.
+  const [exists, file] = await Promise.all([find(url, { method: "HEAD" }), fromUrl(url, BLOCKS).catch(() => null)]);
+  if (!exists) return null;
+  if (!file) throw new Error("The heights of trees did not answer");
   const all = await Promise.all(Array.from({ length: await file.getImageCount() }, (_, i) => file.getImage(i)));
   // Each size comes twice: the heights, then where clouds were.
   return new Map(all.reverse().map((picture) => [picture.getWidth(), picture]));
