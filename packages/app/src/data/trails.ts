@@ -21,6 +21,8 @@ interface Way {
   id: string;
   tags: Tags;
   line: LonLat[];
+  /** Whether only the base map has it. */
+  minor?: boolean;
 }
 
 const roadTiles = once(async () => (await getJson<{ tiles: string[] }>(MAP_TILES)).tiles[0]);
@@ -60,7 +62,7 @@ const readWays = once(async (x: number, y: number): Promise<Way[]> => {
     roadTiles().then((template) => readTile(template, "transportation", x, y)),
   ]);
   const ofClass = (classes: string[]) => roads.filter(({ tags }) => classes.includes(tags.class ?? ""))
-    .map((way): Way => ({ ...way, tags: { highway: way.tags.class, access: way.tags.access } })).filter(walkable);
+    .map((way): Way => ({ ...way, minor: true, tags: { highway: way.tags.class, access: way.tags.access } })).filter(walkable);
   // The trail tiles leave out many tracks.
   const ruler = new CheapRuler(toLonLat(x, y, ZOOM)[1], "meters");
   const tracks = ofClass(["track"]).filter(({ line }) => {
@@ -81,17 +83,17 @@ async function readLinks(x: number, y: number): Promise<LonLat[][]> {
 }
 
 /** Rates the trails of a tile, and the roads that connect them. */
-const rateTile = once(async (x: number, y: number): Promise<Trail[]> => {
+const rateTile = once(async (x: number, y: number): Promise<(Trail & Pick<Way, "minor">)[]> => {
   const ways = await readWays(x, y);
-  return Promise.all(ways.map(async ({ id, tags, line }) => {
+  return Promise.all(ways.map(async ({ id, tags, line, minor }) => {
     const mapped = readTags(tags);
     const { track } = await analyse(line, relief, () => mapped);
-    return { id, name: tags.name, kind: mapped.kind, ...track };
+    return { id, name: tags.name, kind: mapped.kind, minor, ...track };
   }));
 });
 
 const UNRATED = { exposure: -1, slope: -1 };
-const ROAD = { grade: -1, ...UNRATED, road: true };
+const ROAD = { grade: -1, ...UNRATED, road: true, minor: true };
 
 /** Trails of a tile as they are mapped, or rated, which takes longer. */
 export async function trailLines(zoom: number, x: number, y: number, rated: boolean) {
@@ -113,7 +115,7 @@ export async function trailLines(zoom: number, x: number, y: number, rated: bool
     const level = (i: number, mode: "grade" | "exposure" | "slope") => levelAt(trail, i, mode, distances);
     return {
       points: trail.points, distances,
-      levels: (i) => ({ grade: level(i, "grade"), exposure: level(i, "exposure"), slope: level(i, "slope"), estimated: trail.source[i] === "e", coarse: trail.coarse[i] === "1" }),
+      levels: (i) => ({ grade: level(i, "grade"), exposure: level(i, "exposure"), slope: level(i, "slope"), estimated: trail.source[i] === "e", coarse: trail.coarse[i] === "1", minor: trail.minor }),
     };
   })], zoom, x, y);
 }

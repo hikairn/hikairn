@@ -135,6 +135,8 @@ export class TrailLayer implements CustomLayerInterface {
       u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),
+      // They come in little by little from the zoom where they are loaded.
+      u_minor: Math.min(1, Math.max(0, zoom - RATING_ZOOM) / 1.5),
     });
 
     const draw = ({ zoom: z, x, y, shape, clip }: Place) => {

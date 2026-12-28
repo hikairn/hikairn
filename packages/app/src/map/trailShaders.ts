@@ -22,6 +22,7 @@ uniform float u_pull;
 uniform int u_shift;
 uniform vec2 u_limits;
 uniform bool u_edge;
+uniform float u_minor;
 uniform vec3 u_ramp[7];
 
 out vec2 v_place;
@@ -78,10 +79,12 @@ void main() {
 
   int levels = int(a_levels);
   bool road = (levels & 2048) != 0;
+  float presence = (levels & 4096) != 0 ? u_minor : 1.0;
+  if (presence == 0.0) return;
   bool unknown = !road && ((levels >> u_shift) & 7) == 0;
   vec4 position = atEnd ? last : first;
   float away = position.w / u_reach;
-  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0);
+  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0) * mix(0.5, 1.0, presence);
   float reached = width * 0.5 + 1.0;
   // The other ends are round.
   float beyond = shared ? 0.0 : reached;
@@ -97,13 +100,13 @@ void main() {
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
   v_shade = shadeAt(u_tile.xy + v_place * u_tile.z);
 
- int grade = levels & 7;
+  int grade = levels & 7;
   int exposure = (levels >> 3) & 7;
   bool allowed = float(grade) <= u_limits.x && float(exposure - 1) <= u_limits.y;
- float opacity = (allowed ? 1.0 : 0.35) * (1.0 - smoothstep(5.0, 9.0, away));
+  float opacity = presence * (allowed ? 1.0 : 0.35) * (1.0 - smoothstep(5.0, 9.0, away));
   vec3 own = road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
   // The edge is a darker shade of the trail. From afar it would only blur the map.
-  v_colour = u_edge ? vec4(own * 0.35, (allowed && !unknown ? 0.55 : 0.0) * (1.0 - smoothstep(1.5, 4.0, away))) : vec4(own, road ? opacity * 0.85 : opacity);
+  v_colour = u_edge ? vec4(own * 0.35, (allowed && !unknown ? 0.55 : 0.0) * presence * (1.0 - smoothstep(1.5, 4.0, away))) : vec4(own, road ? opacity * 0.85 : opacity);
   bool unsure = (u_shift == 0 && (levels & 512) != 0) || (u_shift == 3 && exposure > 0 && (levels & 1024) != 0);
   v_dashed = !u_edge && unsure ? 1.0 : 0.0;
 }`;

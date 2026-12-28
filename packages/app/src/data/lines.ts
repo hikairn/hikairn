@@ -13,6 +13,8 @@ export interface Levels {
   coarse?: boolean;
   /** Whether it is a road between trails. */
   road?: boolean;
+  /** Whether it only shows up close, as only the finest tiles have it. */
+  minor?: boolean;
 }
 
 export interface Line {
@@ -22,8 +24,8 @@ export interface Line {
 }
 
 /** Three bits per level, shifted by one so that unknown is 0. The shader of the trails reads them back. */
-const pack = ({ grade, exposure, slope, estimated, coarse, road }: Levels) =>
-  (grade + 1) | ((exposure + 1) << 3) | ((slope + 1) << 6) | (estimated ? 1 << 9 : 0) | (coarse ? 1 << 10 : 0) | (road ? 1 << 11 : 0);
+const pack = ({ grade, exposure, slope, estimated, coarse, road, minor }: Levels) =>
+  (grade + 1) | ((exposure + 1) << 3) | ((slope + 1) << 6) | (estimated ? 1 << 9 : 0) | (coarse ? 1 << 10 : 0) | (road ? 1 << 11 : 0) | (minor ? 1 << 12 : 0);
 
 export const hasExposure = (packed: number) => (packed >> 3) % 8 > 0;
 

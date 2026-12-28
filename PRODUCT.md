@@ -283,8 +283,18 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **One sharp photo of the whole world, free and without a quota.** Not found. Mapterhorn Imagery (December 2026) is the closest: one set of tiles for the world, no key, hosting offered by Cloudflare, and a European grant to add every open photo of Europe. So far it is sharp in Switzerland only, and 10 m per pixel elsewhere. VersaTiles is sharp in many European countries, not in Spain, Slovenia, most of Italy, or outside Europe. Spain, Italy, the United States, Japan and New Zealand publish open photos that no worldwide set includes yet.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 
-## 16. To decide
+## 16. Decided
+
+- **The app is for the public.** Every source must therefore allow many users, or be replaced before the launch.
+- **Winter matters.** Snowshoeing and ski touring come after the summer ratings are validated, because a winter rating is a different question.
+
+| No. | In winter, the app must | State |
+|---|---|---|
+| WIN-1 | Show marked snowshoe and ski touring routes | To do |
+| WIN-2 | Rate them on their own scales, never with the summer grades | To do |
+| WIN-3 | Show the slopes where avalanches start, from 30°, and the ground below them | To do |
+| WIN-4 | Put the official avalanche bulletin first, and never replace it by a computed value | To do |
+
+## 17. To decide
 
 - Accounts, or everything on the device?
-- For whom: friends only, or the public? This changes the hosting of trails and photos.
-- Winter: snowshoes and ski touring, or walking only?
