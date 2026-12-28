@@ -3,8 +3,8 @@
  * The steeper the ground, the less a photo knows of it, so only the mean colour along the cliff stays. Its shape comes from the relief.
  */
 export const stretchShader = `
-vec3 coloursOnSlope(Seen seen, float leaves, float distance, float water) {
-  vec3 own = coloursAt(v_place, 0.0, water);
+vec3 coloursOnSlope(Seen seen, float leaves, float distance) {
+  vec3 own = coloursAt(v_place, 0.0);
   // Slope of the whole cliff, and not of each of its rocks.
   const float ROCKS = 8.0;
   vec3 normal = groundAt(seen.place, max(levelFrom(distance), log2(ROCKS / pixelMetres(seen.place, 0)))).normal;
@@ -29,7 +29,7 @@ vec3 coloursOnSlope(Seen seen, float leaves, float distance, float water) {
     // What stands in front is not this slope.
     float depth = textureLod(u_depths, screen, 0.0).r / u_depthRange;
     float same = 1.0 - smoothstep(0.02, 0.05, abs((1.0 - depth) / (0.5 - 0.5 * point.z / point.w) - 1.0));
-    sum += same * coloursAt(screen, between, water);
+    sum += same * coloursAt(screen, between);
     count += same;
   }
   return sum / count;

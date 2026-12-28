@@ -63,17 +63,35 @@ vec3 withoutItsLight(vec3 own) {
   return own + (sqrt(grey * grey + DARKEST * DARKEST) - grey) * vec3(1.0, 1.0, 0.88);
 }
 
-/** Share of the light that the ground sends back, for each colour of the map. */
-vec3 reflectedBy(vec3 drawn, float water) {
-  vec3 own = pow(drawn, vec3(2.2));
-  if (u_photos) own = mix(withoutItsLight(own), own, water);
-  return own * u_tone / (1.0 + (u_tone - 1.0) * own);
+/** No ground sends back more light than fresh snow. What looks brighter got more light than was found, so it comes gently to that limit. */
+vec3 upToSnow(vec3 own) {
+  const float SNOW = 0.9;
+  float most = max(own.r, max(own.g, own.b)) / SNOW;
+  return own / pow(1.0 + pow(most, 8.0), 0.125);
 }
 
-/** Colours of the map around a point of the screen, as a mean over 2 ^ level pixels. */
-vec3 coloursAt(vec2 screen, float level, float water) {
+float brightnessIn(vec3 light) { return dot(light, vec3(0.21, 0.72, 0.07)); }
+
+/** Share of the light that the ground sends back, for a colour of the map in linear light. */
+vec3 reflectedBy(vec3 own, float water, float held) {
+  if (u_photos) own = mix(upToSnow(withoutItsLight(own / held)), own, water);
+  return own * u_tone / (1.0 + (u_tone - 1.0) * own);
+}
+/** The same for a colour that was chosen. */
+vec3 reflectedBy(vec3 chosen) { return reflectedBy(pow(chosen, vec3(2.2)), 1.0, 1.0); }
+
+/** Light held by a photo where it has a colour. The part after the comma blends a level with the next. */
+float heldIn(vec3 own, vec2 place, float level) {
+  if (!u_photos) return 1.0;
+  float sent = brightnessIn(own);
+  int first = int(level);
+  return mix(1.0, mix(heldAt(place, first, sent), heldAt(place, first + 1, sent), fract(level)), u_local);
+}
+
+/** Colours of the map around a point of the screen, in linear light, as a mean over 2 ^ level pixels. */
+vec3 coloursAt(vec2 screen, float level) {
   vec4 drawn = textureLod(u_colours, screen, level);
-  return reflectedBy(drawn.rgb / max(drawn.a, 0.01), water);
+  return pow(drawn.rgb / max(drawn.a, 0.01), vec3(2.2));
 }
 ${waterShader}
 ${brightnessShader}
@@ -150,10 +168,14 @@ void main() {
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = mix(coloursOnSlope(seen, over.leaf.a, distance, water), reflectedBy(u_ice, 1.0), frozen);
+    vec3 own = coloursOnSlope(seen, over.leaf.a, distance);
+    own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
     water -= frozen;
-    if (canopy.share > 0.0) own = mix(own, reflectedBy(canopy.own, 0.0), canopy.share);
-    own = mix(own, reflectedBy(u_contour, 1.0), contour * (1.0 - water) * (1.0 - over.top));
+    if (canopy.share > 0.0) {
+      vec3 wood = pow(canopy.own, vec3(2.2));
+      own = mix(own, reflectedBy(wood, 0.0, heldIn(wood, seen.place, level)), canopy.share);
+    }
+    own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - over.top));
     // Old light tints the glaciers of the photos green and blue.
     float grey = dot(own, vec3(0.21, 0.72, 0.07));
     own = mix(own, grey * vec3(0.97, 1.0, 1.04), 0.8 * ground.cover.b);

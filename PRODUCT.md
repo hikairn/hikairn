@@ -89,6 +89,12 @@ The ground sends back as much light as the real one, about 10 % for grass, 20 % 
 
 Shade is not even. Each place looks once around it, from its own slope up to the sky, and gets the light that the ground in view sends back: a lot under a glacier in the sun, little at the bottom of a dark valley. This is worked out once per place and per time, not at each frame, so it stays light without ray tracing.
 
+The light comes from a real place in the sky. Unless a time is chosen, the sun is where it stands two hours before noon in summer at that latitude, so mountains are lit from the south east in Europe and from the north east in New Zealand.
+
+Photos already hold the light they were taken in. The map finds where the sun was from the relief: the right place is the one that explains best which slopes are bright and which are dark. It then divides the photo by that light, and lights the ground again as it does on the drawn map. Where the relief explains nothing, as in a plain, the photo stays as it is. This only reads the photos that the map shows, so it uses no more of the quota than a few tiles to find the sun.
+
+The ground, its light, the trees and the trails share one relief. Finer relief comes in little by little, everywhere at the same time, so nothing floats and nothing opens.
+
 What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
 
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.
@@ -295,8 +301,9 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 
 - **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
-- **Shadows in the photos.** A photo keeps the shadows of the hour it was taken, so at another time some slopes hold two shadows. The light shown by default is therefore close to that hour. Removing them cleanly for the whole world has no known answer yet.
+- **Shadows in the photos.** Most of the light that a photo holds is now taken out. The relief and the photo do not match to the metre, so a thin line can remain at the edge of a shadow, and what a photo shows as black has no colour to give back.
 - **Hills on the sea.** The relief has errors near some coasts, such as a hill on the water by the island of Riou, off Marseille. The sea should be flat everywhere, whatever the measures say.
+- **Clouds in the photos.** Some photos of Esri hold clouds, such as by the Danube near Donaustauf. Nothing under them can be shown.
 - **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
 - **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
 - **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.

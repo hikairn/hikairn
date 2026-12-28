@@ -4,14 +4,16 @@ import type { ProgramInfo } from "twgl.js";
 import { toRgb } from "../../colours.ts";
 import { COVER_SIZE } from "../../data/cover.ts";
 import { RETRY } from "../../data/fetch.ts";
+import { BRIGHTNESS_SIZE } from "../../data/brightness.ts";
 import { groundData } from "../../data/ground.ts";
+import { followPhotos, type ShownPhoto, shownPhoto } from "../../data/photos.ts";
 import { type Sun, sunAt, USUAL_ALTITUDE, usualSun } from "../../data/sun.ts";
 import { contoursAt } from "../contours.ts";
 import { PHOTO_COLOURS, palettes } from "../style.ts";
 import { Air, brightness } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { AROUND, CEILING_SIZE, INNER, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
+import { ceilingsShader, heldShader, opennessShader, shadowShader } from "./shadeShaders.ts";
 import { compiled } from "./programs.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { Surface } from "./Surface.ts";
@@ -21,13 +23,15 @@ import { treeUniforms } from "./treeShaders.ts";
 const FINEST = 17;
 /** From here, a pixel of the cover is as large as a tree. */
 const COVER_FINEST = 14;
+/** Zoom from which the light of photos is looked for. Before it, the Earth is seen from too far for its relief to show. */
+const PHOTOS_FROM = 8;
 /** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
 const AHEAD = 1;
 /** Height of what is not known. */
 const NOTHING = -99_999;
-/** Pieces of ground whose view of the sky, then shadows, then light from all around, are worked out in a frame. */
-const IN_A_FRAME = { sky: 3, shadow: 8, around: 8 };
-type Work = keyof typeof IN_A_FRAME;
+/** Pieces of ground whose view of the sky, then shadows, then light from all around, then light held by the photo, are worked out in a frame. */
+const IN_A_FRAME = { sky: 3, shadow: 8, around: 8, held: 12 };
+type Work = Exclude<keyof typeof IN_A_FRAME, "held">;
 /** Time that finer relief takes to replace the one before, in milliseconds. */
 const COMING_IN = 500;
 /** Pieces of relief sent to the graphics card in a frame. */
@@ -67,6 +71,16 @@ function brightnessOf({ tone, ground }: Look) {
  */
 const airOver = (look: Look) => (brightnessOf(look) / brightnessOf(LOOKS.photos)) ** 0.375;
 
+/** A picture for each level. */
+function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size = SIZE, layers = LEVELS) {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, size, size, layers);
+  for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+  return texture;
+}
+
 interface Piece {
   key: string;
   zoom: number;
@@ -83,11 +97,27 @@ interface Piece {
   around: number;
   shadowMoment?: number | null;
   aroundMoment?: number | null;
+  held: number;
+  /** When its light held by the photo started to come in. */
+  heldSince?: number;
+  heldShare: number;
+  /** The photo that the map shows there, and whether there may be a better one than that. */
+  photo?: ShownPhoto;
+  photoWanted: boolean;
 }
 
 const modulo = (value: number, by: number) => ((value % by) + by) % by;
 const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
 const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
+
+const NO_PHOTO = new Uint8Array(BRIGHTNESS_SIZE ** 2 * 2);
+/** Whether a photo that was just drawn may show a piece better than what it has. Nothing does better than its own photo. */
+function showsBetter({ zoom, x, y, photo }: Piece, z: number, column: number, row: number) {
+  if (zoom < PHOTOS_FROM || z > zoom + 1 || photo?.zoom === zoom || (z < zoom && z <= (photo?.zoom ?? -1))) return false;
+  // Both at the coarser of the two zooms.
+  const at = (place: number, from: number) => Math.floor(place / 2 ** Math.max(from === z ? z - zoom : zoom - z, 0));
+  return at(modulo(x, 2 ** zoom), zoom) === at(column, z) && at(y, zoom) === at(row, z);
+}
 
 /** East, south and up. */
 function directionOf({ azimuth, altitude }: Sun) {
@@ -110,8 +140,11 @@ export class Ground {
   private shadow!: ProgramInfo;
   private sky!: ProgramInfo;
   private shaded!: ProgramInfo;
+  private held!: ProgramInfo;
+  /** For each photo, the share of the sun that got there, then its brightness. */
+  private photos?: WebGLTexture;
   private pieces: Piece[] = [];
-  private arrivals: { piece: Piece; content: Float32Array | Uint8Array }[] = [];
+  private arrivals: { piece: Piece; content: Float32Array | Uint8Array | ShownPhoto }[] = [];
   /** Whether some light may have to be worked out. */
   private stale = true;
   /** When the ground last changed. */
@@ -132,6 +165,13 @@ export class Ground {
   private moment: number | null = null;
   private look: Look = LOOKS.light;
 
+  constructor() {
+    followPhotos((zoom, x, y) => {
+      for (const piece of this.pieces) if (showsBetter(piece, zoom, x, y)) piece.photoWanted = true;
+      this.map?.triggerRepaint();
+    });
+  }
+
   set(moment: number | null, look: Look) {
     this.moment = moment;
     this.look = look;
@@ -146,25 +186,19 @@ export class Ground {
     this.gl = gl;
     this.ready = false;
     gl.getExtension("EXT_color_buffer_float");
-    const stack = (format: number, filter: number, size = SIZE, layers = LEVELS) => {
-      const texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, size, size, layers);
-      for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-      return texture;
-    };
-    this.heights = stack(gl.R32F, gl.NEAREST);
-    this.lights = stack(gl.RGBA8, gl.LINEAR);
-    this.covers = stack(gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
-    this.ceilings = stack(gl.RGBA16F, gl.LINEAR, SPAN * CEILING_SIZE, LEVELS * AROUND);
+    this.heights = createStack(gl, gl.R32F, gl.NEAREST);
+    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR);
+    this.covers = createStack(gl, gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
+    this.ceilings = createStack(gl, gl.RGBA16F, gl.LINEAR, SPAN * CEILING_SIZE, LEVELS * AROUND);
+    this.photos = undefined;
     this.air = new Air(gl);
     this.surface = new Surface(map, gl);
     this.target = gl.createFramebuffer();
     this.shadow = createSquareProgram(gl, shadowShader);
     this.sky = createSquareProgram(gl, opennessShader);
     this.shaded = createSquareProgram(gl, ceilingsShader);
-    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0 }));
+    this.held = createSquareProgram(gl, heldShader);
+    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, heldShare: 0, photoWanted: false }));
   }
 
   /** To call before drawing: follows the camera and lights what has just come into view. */
@@ -185,6 +219,7 @@ export class Ground {
       this.origins[level] = [west, north];
       for (let i = 0; i < SPAN * SPAN; i++) this.hold(gl, zoom, west + (i % SPAN), north + Math.floor(i / SPAN));
     }
+    if (this.look.photos) for (const piece of this.pieces) if (piece.photoWanted) this.askPhoto(gl, piece);
     this.receive(gl);
     this.followCorners(performance.now());
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
@@ -240,17 +275,19 @@ export class Ground {
     const index = indexOf(zoom, x, y);
     const key = keyOf(zoom, x, y);
     if (this.pieces[index].key === key) return;
-    const piece: Piece = { key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0 };
+    const piece: Piece = { key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, heldShare: 0, photoWanted: zoom >= PHOTOS_FROM };
     this.pieces[index] = piece;
     this.stale = true;
     gl.enable(gl.SCISSOR_TEST);
     gl.colorMask(true, true, true, true);
     for (const [texture, size, value] of [[this.heights, TILE_SIZE, NOTHING], [this.lights, TILE_SIZE, 0], [this.covers, COVER_SIZE, 0], [this.ceilings, CEILING_SIZE, 0]] as const) {
-      this.aim(gl, piece, texture, size);
+      const kinds = texture === this.ceilings ? Array.from({ length: AROUND }, (_, i) => i) : [0];
+      this.aim(gl, piece, texture, size, kinds);
       gl.scissor(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
-      for (let i = 0; i < this.layersOf(texture); i++) gl.clearBufferfv(gl.COLOR, i, [value, value, value, 0]);
+      for (const kind of kinds) gl.clearBufferfv(gl.COLOR, kind, [value, value, value, 0]);
     }
     gl.disable(gl.SCISSOR_TEST);
+    if (this.photos) this.send(gl, this.photos, piece, BRIGHTNESS_SIZE, gl.RG, gl.UNSIGNED_BYTE, NO_PHOTO);
     if (zoom < 0 || y < 0 || y >= 2 ** zoom) {
       piece.asked = true;
       return;
@@ -276,37 +313,63 @@ export class Ground {
     askAll();
   }
 
+  /** Asks for what the map shows of a piece, and for where the sun was in it. Nothing is loaded for that. */
+  private async askPhoto(gl: WebGL2RenderingContext, piece: Piece) {
+    piece.photoWanted = false;
+    this.photos ??= createStack(gl, gl.RG8, gl.LINEAR, SPAN * BRIGHTNESS_SIZE);
+    const { zoom, x, y } = piece;
+    try {
+      const photo = await shownPhoto(zoom, modulo(x, 2 ** zoom), y);
+      if (!photo) return;
+      this.arrivals.push({ piece, content: photo });
+      this.map.triggerRepaint();
+    } catch {
+      setTimeout(() => (piece.photoWanted = true), RETRY);
+    }
+  }
+
+  /** Puts pixels in the place of a piece. */
+  private send(gl: WebGL2RenderingContext, texture: WebGLTexture, { zoom, x, y }: Piece, size: number, format: number, type: number, content: Float32Array | Uint8Array) {
+    for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, modulo(x, SPAN) * size, modulo(y, SPAN) * size, modulo(zoom, LEVELS), size, size, 1, format, type, content);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+  }
+
   private receive(gl: WebGL2RenderingContext) {
     this.arrivals = this.arrivals.filter(({ piece }) => this.pieces[indexOf(piece.zoom, piece.x, piece.y)] === piece);
     if (!this.arrivals.length) return;
-    for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     for (const { piece, content } of this.arrivals.splice(0, ARRIVALS)) {
-      const [column, row, layer] = [modulo(piece.x, SPAN), modulo(piece.y, SPAN), modulo(piece.zoom, LEVELS)];
       if (content instanceof Float32Array) {
-        gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.heights);
-        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * TILE_SIZE, row * TILE_SIZE, layer, TILE_SIZE, TILE_SIZE, 1, gl.RED, gl.FLOAT, content);
+        this.send(gl, this.heights, piece, TILE_SIZE, gl.RED, gl.FLOAT, content);
         piece.known = true;
-      } else {
-        gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.covers);
-        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * COVER_SIZE, row * COVER_SIZE, layer, COVER_SIZE, COVER_SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, content);
+      } else if (content instanceof Uint8Array) {
+        this.send(gl, this.covers, piece, COVER_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, content);
         piece.covered++;
+      } else {
+        // The first of the two is the share of the sun that got there, which is worked out next.
+        const pixels = new Uint8Array(NO_PHOTO.length);
+        content.brightness.forEach((value, i) => (pixels[i * 2 + 1] = value));
+        this.send(gl, this.photos!, piece, BRIGHTNESS_SIZE, gl.RG, gl.UNSIGNED_BYTE, pixels);
+        piece.photo = content;
+        // It is also seen from the edges of those beside it.
+        for (let i = 0; i < 9; i++) {
+          const beside = this.pieceAt(piece.zoom, piece.x - 1 + (i % 3), piece.y - 1 + Math.floor(i / 3));
+          if (beside) beside.held = 0;
+        }
       }
     }
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
     this.stale = true;
     this.changed = performance.now();
     if (this.arrivals.length) this.map.triggerRepaint();
   }
 
-  private layersOf = (texture: WebGLTexture) => (texture === this.ceilings ? AROUND : 1);
-
-  /** Draws the next pixels into the place of a piece. */
-  private aim(gl: WebGL2RenderingContext, { zoom, x, y }: Piece, texture = this.lights, size = TILE_SIZE) {
+  /** Draws the next pixels into the place of a piece, in one or more pictures of its level. */
+  private aim(gl: WebGL2RenderingContext, { zoom, x, y }: Piece, texture: WebGLTexture, size: number, kinds: number[]) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-    const layers = this.layersOf(texture);
-    for (let i = 0; i < AROUND; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, i < layers ? texture : null, 0, modulo(zoom, LEVELS) + i * LEVELS);
-    gl.drawBuffers(Array.from({ length: layers }, (_, i) => gl.COLOR_ATTACHMENT0 + i));
+    for (let i = 0; i < AROUND; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, i in kinds ? texture : null, 0, modulo(zoom, LEVELS) + (kinds[i] ?? 0) * LEVELS);
+    gl.drawBuffers(kinds.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
     gl.viewport(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
   }
 
@@ -324,6 +387,7 @@ export class Ground {
     return count;
   }
 
+
   /**
    * Works out a few pieces at each frame: first those without any light, then those with more relief known around them than before,
    * the finest before the others. What slopes send to each other comes last, as it reads their light.
@@ -337,18 +401,19 @@ export class Ground {
       .filter(({ piece, count }) => piece[work] < count || (work !== "sky" && piece[`${work}Moment`] !== this.moment))
       .sort((a, b) => Number(a.piece[work] > 0) - Number(b.piece[work] > 0));
     const [skies, shadows, arounds] = [waiting("sky"), waiting("shadow"), waiting("around")];
-    this.stale = skies.length > 0 || shadows.length > 0 || arounds.length > 0;
+    const holding = shown.filter(({ piece, count }) => this.look.photos && piece.photo && (piece.held < count || piece.heldShare < 1));
+    this.stale = skies.length > 0 || shadows.length > 0 || arounds.length > 0 || holding.length > 0;
     if (!this.stale) return;
     this.changed = performance.now();
 
     // Light is worked out once for the relief to come, and not again at each step of its way in.
     const settled = this.corners.map(Math.ceil);
-    const draw = (program: ProgramInfo, pieces: { piece: Piece }[], texture = this.lights, tileSize = TILE_SIZE) => {
+    const draw = (program: ProgramInfo, pieces: { piece: Piece }[], texture = this.lights, tileSize = TILE_SIZE, kinds = [0], more = (_: Piece) => ({})) => {
       for (const { piece } of pieces) {
-        this.aim(gl, piece, texture, tileSize);
+        this.aim(gl, piece, texture, tileSize, kinds);
         const size = 1 / 2 ** piece.zoom;
         // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
-        drawSquare(gl, program, { ...this.uniforms([piece.x * size, piece.y * size]), u_known: settled, u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
+        drawSquare(gl, program, { ...this.uniforms([piece.x * size, piece.y * size]), u_known: settled, u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom, ...more(piece) });
       }
     };
     gl.colorMask(false, true, true, true);
@@ -359,8 +424,20 @@ export class Ground {
     for (const { piece, count } of shadows.slice(0, IN_A_FRAME.shadow)) Object.assign(piece, { shadow: count, shadowMoment: this.moment });
     gl.colorMask(true, true, true, true);
     if (skies.length <= IN_A_FRAME.sky && shadows.length <= IN_A_FRAME.shadow) {
-      draw(this.shaded, arounds.slice(0, IN_A_FRAME.around), this.ceilings, CEILING_SIZE);
+      draw(this.shaded, arounds.slice(0, IN_A_FRAME.around), this.ceilings, CEILING_SIZE, [0, 1, 2]);
       for (const { piece, count } of arounds.slice(0, IN_A_FRAME.around)) Object.assign(piece, { around: count, aroundMoment: this.moment });
+    }
+    if (skies.length <= IN_A_FRAME.sky && this.photos) {
+      const next = holding.slice(0, IN_A_FRAME.held);
+      const now = performance.now();
+      for (const { piece } of next) piece.heldShare = Math.min(1, (now - (piece.heldSince ??= now)) / COMING_IN);
+      const sunOf = ({ photo }: Piece) => directionOf(photo!.sun);
+      // The same shadows, for the sun of the photo.
+      gl.colorMask(true, false, false, false);
+      draw(this.shadow, next.filter(({ piece, count }) => piece.held < count), this.photos, BRIGHTNESS_SIZE, [0], (piece) => ({ u_usualSun: sunOf(piece) }));
+      gl.colorMask(true, true, true, true);
+      draw(this.held, next, this.ceilings, CEILING_SIZE, [3], (piece) => ({ u_photo: this.photos, u_photoSun: sunOf(piece), u_trust: piece.photo!.sun.trust, u_share: piece.heldShare }));
+      for (const { piece, count } of next) piece.held = count;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (this.stale) this.map.triggerRepaint();

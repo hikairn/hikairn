@@ -106,7 +106,7 @@ vec4 slopesAlong(vec2 place, float height, vec3 ray, float blur, float metres, f
   vec2 screen = point.xy / point.w * 0.5 + 0.5;
   // What the map shows there, or the usual colour of a slope when it is out of view.
   float inView = point.w > 0.0 ? smoothstep(0.0, 0.08, min(min(screen.x, screen.y), min(1.0 - screen.x, 1.0 - screen.y))) : 0.0;
-  vec3 own = mix(vec3(0.09, 0.1, 0.07), coloursAt(clamp(screen, 0.0, 1.0), 0.0, 0.0), inView);
+  vec3 own = mix(vec3(0.09, 0.1, 0.07), reflectedBy(coloursAt(clamp(screen, 0.0, 1.0), 0.0), 0.0, 1.0), inView);
   return vec4(own * lightOn(groundAt(there, float(coarse) + 1.0), top, sun), share);
 }
 

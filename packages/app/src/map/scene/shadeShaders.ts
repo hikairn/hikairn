@@ -170,3 +170,51 @@ void main() {
   // An open sky of zero means not known yet. The middle of the bytes is flat ground.
   light = vec4(0.0, max(open / 12.0, 0.02), (tilt * 127.0 + 128.0) / 255.0);
 }`;
+
+/**
+ * Finds the light that a photo holds, from where the sun was and which slopes it reached. The relief and the photo do not match to the
+ * metre, so that light is not used as it is: around each point, it is described as a line of the brightness of the photo, which has its
+ * edges at the right place. This is the guided filter of Kaiming He, Jian Sun and Xiaoou Tang, "Guided Image Filtering", 2010.
+ */
+export const heldShader = `${tileShader}
+${workedOutShader}
+uniform highp sampler2DArray u_photo;
+/** Direction of the sun in the photo, and how sure it is. */
+uniform vec3 u_photoSun;
+uniform float u_trust;
+/** How much it has come in, from 0 to 1. */
+uniform float u_share;
+out vec4 held;
+
+void main() {
+  const float SKY = 0.15;
+  const float DARKEST = 0.01;
+  /** Differences of light too small to tell shade from ground. */
+  const float NOISE = 0.02;
+  const int SIDE = 4;
+  vec2 place = u_tile.xy + v_place * u_tile.z;
+  // Metres by which they may be apart.
+  float reach = max(15.0, 20.0 * pixelMetres(place, u_ownLevel)) / metresAt(place);
+  vec2 mean = vec2(0.0);
+  vec2 products = vec2(0.0);
+  float count = 0.0;
+  for (int i = 0; i < (2 * SIDE + 1) * (2 * SIDE + 1); i++) {
+    vec2 aside = vec2(i % (2 * SIDE + 1), i / (2 * SIDE + 1)) / float(SIDE) - 1.0;
+    vec2 there = place + aside * reach;
+    if (!within(pixelOf(there, u_ownLevel))) continue;
+    vec2 photo = textureLod(u_photo, onLevel(there, u_ownLevel), 0.0).rg;
+    if (photo.g == 0.0) continue;
+    vec4 light = lightIn(there, u_ownLevel);
+    vec2 tilt = tiltOf(light);
+    float facing = max(dot(vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01))), u_photoSun), 0.0);
+    vec2 found = log(vec2(photo.g * photo.g + DARKEST, (photo.r * facing + SKY * light.g) / (u_photoSun.z + SKY)));
+    float near = exp(-2.0 * dot(aside, aside));
+    mean += near * found;
+    products += near * found.x * found;
+    count += near;
+  }
+  mean /= max(count, 0.001);
+  products = products / max(count, 0.001) - mean.x * mean;
+  float follows = clamp(products.y / (products.x + NOISE), 0.0, 1.0);
+  held = u_share * vec4(u_trust * vec2(follows, mean.y - follows * mean.x), 0.0, 1.0);
+}`;

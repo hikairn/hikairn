@@ -48,14 +48,16 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How a picture is made
 
-`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/HikeMap.tsx` ties it to the interface. `map/scene/Scene.ts` then lights the result for each pixel of the screen, with the same rules for both.
+`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance, `map/contours.ts` which contour lines show, and `map/HikeMap.tsx` ties it all to the interface. `map/scene/Scene.ts` then lights the result for each pixel of the screen, with the same rules for both.
 
 In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics card, and the file of the same name what runs it:
 
 | File | Role |
 |---|---|
 | `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
-| `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, and the light that slopes send back to each other, worked out once per place |
+| `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, the light that slopes send back to each other, and the light that photos already hold, worked out once per place |
+| `Surface.ts` | Gives MapLibre the same relief as the light, trees and trails, coming in little by little |
+| `contourShader.ts` | Contour lines, drawn on the relief itself so that slopes never stretch them |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Trees close to the eye, each standing at a fixed place of the world, where and as high as measured |
 | `canopy.ts` | The same trees from further away, looked for by each pixel along its line of sight |
@@ -69,7 +71,7 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | `programs.ts` | Compiles all the shaders at the same time in the background, so that the page never stops |
 | `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
 
-In `data`, a file named `....worker.ts` runs in the background, and the file of the same name starts it.
+In `data`, a file named `....worker.ts` runs in the background. `photo.ts` draws the photos of the map there, and `photoSun.ts` finds where the sun was when they were taken.
 
 Trails come last, on the same relief, in the same light and the same air. They take only a part of the shade and of the haze, so that their colours can still be told apart.
 
