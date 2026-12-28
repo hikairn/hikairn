@@ -61,6 +61,9 @@ float groundHeight(vec2 place, int from) {
 
 /** Water, woods and glaciers at a place. */
 export const coverShader = `
+/** Average height of the top of a wood, in metres. */
+const float CANOPY = 15.0;
+
 vec3 coverIn(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;

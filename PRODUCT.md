@@ -25,7 +25,7 @@ These come before any feature. A feature that breaks them is not added.
 - **As few sources as possible, of the highest quality.** The ideal is one source per need. Never a chain of a hundred cases with fallbacks.
 - **A case per country is the very last resort**, once a single source has been searched for and ruled out. It then goes through the same path as the rest, looks the same, and is removed as soon as a single source can replace it.
 - **One component per role.** The same thing has the same shape, place and behaviour everywhere.
-- **Nothing moves without a reason.** An options bar keeps its shape, the camera does not jump, a place keeps its look when the view turns or comes closer.
+- **Nothing moves without a reason.** An options bar keeps its shape, the camera does not jump, a place keeps its look when the view turns or comes closer. Nothing that opens or appears pushes something else away.
 - **Little on the screen**, the detail on demand.
 
 ### 2.2 Never hide a problem
@@ -81,12 +81,17 @@ The goal is to come close to what an engine like Unreal Engine shows, in a brows
 | LOOK-11 | Show the clouds of the day without hiding what one is looking for | Partly: thin clouds of fair weather, always the same, not those of the day |
 | LOOK-12 | Show the seasons | Dropped, no suitable source |
 | LOOK-13 | Let one turn off the costly effects, next to the choice of background, without a second look to maintain | Done |
+| LOOK-14 | Look like a real photo: bright sunlight, deep shadows, an exposure that follows the scene as a camera does | Partly: close to real photos of the Matterhorn, but ground that is pale in the photos of Esri stays too pale |
 
 Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
-The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera.
+The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. It is as visible on the map as on the photos, because it follows how bright the ground of each is.
 
-Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed.
+The exposure is the one thing that follows the view, as in a camera: snow lowers it, woods and shade raise it. It makes up for half of the difference, in about a second, so that nothing flashes. It never changes the colours of trails.
+
+Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
+
+Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed. Seen from straight above, they give way to the map or to the photo, and far away they fade together with their shade.
 
 ## 4. Difficulty and exposure, the heart of the product
 

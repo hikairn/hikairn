@@ -5,7 +5,6 @@ import { sunShader } from "./groundShaders.ts";
 export const lightShader = `
 ${airShader}
 ${sunShader}
-uniform float u_relief;
 
 /** Share of the light that slopes send back to those they hide the sky from. */
 const float BOUNCED = 0.25;
@@ -49,10 +48,8 @@ vec3 lightOn(Ground ground, float height, vec3 sun) {
   float open = ground.light.g * (1.0 + dot(ground.normal, brightest)) / (1.0 + brightest.z);
   vec3 direct = sunLight(height, sun);
   vec3 sky = skyLight(height, sun);
-  // Slopes only change the light of flat ground, which gives the colour of the hour.
   vec3 onFlat = direct * max(sun.z, 0.0) + sky;
   // Leaves let some light through, so their dark side starts further.
   float facing = max(dot(ground.normal, sun) + 0.4 * ground.leaves, 0.0) / (1.0 + 0.4 * ground.leaves);
-  vec3 received = direct * ground.light.r * facing + sky * open + BOUNCED * onFlat * (1.0 - ground.light.g);
-  return onFlat * pow(received / onFlat, vec3(mix(u_relief, 1.0, ground.leaves)));
+  return direct * ground.light.r * facing + sky * open + BOUNCED * onFlat * (1.0 - ground.light.g);
 }`;

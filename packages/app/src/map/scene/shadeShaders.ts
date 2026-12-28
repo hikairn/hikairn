@@ -91,9 +91,6 @@ void main() {
     }
     open += 1.0 / (1.0 + steepest * steepest);
   }
-  // Under the trees, little of the sky is left.
-  float under = coverIn(place, u_ownLevel).g * (1.0 - min(treesOver(place, height, u_ownLevel) / CANOPY, 1.0));
-  open *= 1.0 - 0.6 * under;
   vec2 side = vec2(pixel / metres, 0.0);
   vec2 slope = vec2(
     groundHeight(place + side.xy, u_ownLevel) - groundHeight(place - side.xy, u_ownLevel),

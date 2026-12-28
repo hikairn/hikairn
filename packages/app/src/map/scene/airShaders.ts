@@ -23,13 +23,13 @@ const float = (value: number) => value.toFixed(1);
  * Sky and Atmosphere Rendering Technique", 2020. Its tables hold for any place, any hour and any height, so they are computed once.
  */
 export const airShader = `
-/** Light scattered per metre at sea level, summed over the spectrum for the red, green and blue of a screen. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little: over the whole height of the air, they stop 5 % of the light, as on a clear day in the mountains. */
-const vec3 MOLECULES = vec3(7.1e-6, 13.8e-6, 33.1e-6);
-const float HAZE = 3.9e-5;
-const float HAZE_LOST = 4.2e-5;
+/** Light scattered per metre at sea level, for red, green and blue. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little: over the whole height of the air, they stop 7 % of the light, as on a fine day in the mountains. */
+const vec3 MOLECULES = vec3(5.8e-6, 13.6e-6, 33.1e-6);
+const float HAZE = 5.4e-5;
+const float HAZE_LOST = 5.8e-5;
 /** Ozone absorbs orange the most, hence the blue hour. */
 const vec3 OZONE = vec3(3.06e-6, 1.69e-6, 0.0);
-/** Heights over which molecules, then haze, get rarer. */
+/** Heights over which molecules, then haze, get rarer. Summits stand above most of the haze, hence their deep blue sky. */
 const vec2 THINNING = vec2(8000.0, 1200.0);
 const float TOP = 80000.0;
 
@@ -83,8 +83,8 @@ vec3 skyLight(float height, vec3 sun) {
   float altitude = (degrees(asin(clamp(sun.z, -1.0, 1.0))) - ${float(LOWEST)}) / ${float(HIGHEST - LOWEST)};
   vec2 place = inTable(vec2(altitude, clamp(height, 0.0, ${float(SUMMIT)}) / ${float(SUMMIT)}), vec2(${SKY_LIGHT[0]}, ${SKY_LIGHT[1] / 2}));
   vec3 light = u_sunOutside * u_exposure * textureLod(u_skyLightTable, vec2(place.x, place.y * 0.5), 0.0).rgb;
-  // The eye gets used to the blue of the shade, and sees less of it than there is.
-  return mix(vec3(dot(light, vec3(0.21, 0.72, 0.07))), light, 0.5) + MOONLIGHT;
+  // The eye gets used to the blue of the shade, and sees a little less of it than there is.
+  return mix(vec3(dot(light, vec3(0.21, 0.72, 0.07))), light, 0.8) + MOONLIGHT;
 }`;
 
 /** Follows a line through the air. A shader that uses it says where the sun shines. */
@@ -348,7 +348,7 @@ export const skyAndAirShader = `
 ${eyeShader}
 uniform sampler2D u_sky;
 uniform sampler2D u_air;
-/** Light of the air and of the sky, as the dark map shows a night. */
+/** Light of the air and of the sky, as bright as the ground of the map asks for. */
 uniform float u_airShown;
 
 /** Light of the sky in a direction, from the eye or from the ground. */

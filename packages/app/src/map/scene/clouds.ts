@@ -44,7 +44,7 @@ const float CLOUDS = 9000.0;
 /** Share of the light that clouds hold back, over a footprint in metres. */
 float cloudsAt(vec2 place, vec2 along, vec2 across) {
   float size = metresAt(place) / float(${PATTERN});
-  return smoothstep(0.5, 0.78, textureGrad(u_clouds, place * float(${PATTERN}) + u_cloudPattern, along / size, across / size).r);
+  return smoothstep(0.54, 0.86, textureGrad(u_clouds, place * float(${PATTERN}) + u_cloudPattern, along / size, across / size).r);
 }
 
 /** Adds the clouds that a ray meets on its way to space. */
@@ -57,7 +57,8 @@ vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
   float rise = ray.z + distance / EARTH_RADIUS;
   vec2 way = normalize(ray.xy);
   float footprint = distance * u_pixelAngle;
-  float amount = 0.7 * below * cloudsAt(place + ray.xy * distance / metresAt(place), way * footprint / rise, vec2(-way.y, way.x) * footprint);
+  // Seen from the side, wisps merge into a veil.
+  float amount = 0.7 * below * smoothstep(0.03, 0.25, rise) * cloudsAt(place + ray.xy * distance / metresAt(place), way * footprint / rise, vec2(-way.y, way.x) * footprint);
 
   // Distant clouds fade into the air in front of them.
   vec2 crossed = THINNING * (exp(-height / THINNING) - exp(-CLOUDS / THINNING)) * distance / above;

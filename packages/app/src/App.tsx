@@ -14,7 +14,7 @@ function Toolbar() {
   const { t } = useI18n();
   const { listOpen, selection, toggleList } = useStore();
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex shrink-0 gap-2">
       <Button variant="floating" aria-pressed={listOpen && !selection} onClick={toggleList}><List />{t.hikes}</Button>
       <Limits />
       <GpxImport />
@@ -22,7 +22,7 @@ function Toolbar() {
   );
 }
 
-/** What the map is doing or waiting for. */
+/** What the map is doing or waiting for. It keeps one place, whatever opens, and pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
   const { busy, notice, colour, zoom, exposureKnown, stops, undoStop, close } = useStore();
@@ -30,7 +30,7 @@ function Status() {
   const tooCoarse = colour === "exposure" && zoom >= RATING_ZOOM && !exposureKnown;
   const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar ? t.zoomIn : tooCoarse ? t.exposureUnknown : null;
   return (
-    <div role="status" className="lg:self-end">
+    <div role="status" className="h-10 min-w-0">
       {message && (
         <div className="floating flex min-h-10 w-fit flex-wrap items-center gap-2 px-4 py-1">
           {message}
@@ -53,7 +53,7 @@ function Panel() {
   return (
     <aside
       key={selection ? "result" : "hikes"}
-      className="floating max-h-full overflow-y-auto [scrollbar-width:thin] max-lg:max-h-[50dvh] lg:w-(--panel) lg:shrink-0"
+      className="floating max-h-full overflow-y-auto [scrollbar-width:thin] max-lg:max-h-[50dvh] max-lg:w-full lg:w-(--panel)"
     >
       {selection ? <Result {...selection} /> : <Hikes />}
     </aside>
@@ -67,13 +67,13 @@ export default function App({ locale }: { locale: Locale }) {
       <div className="relative h-dvh overflow-hidden">
         <HikeMap />
         <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
-          <div className="mr-12 flex gap-2 max-lg:flex-col">
+          <div className="mr-12 flex gap-2 max-lg:flex-col lg:items-start">
             <Search />
             <Toolbar />
-          </div>
-          <div className="flex min-h-0 flex-1 gap-2 max-lg:flex-col-reverse lg:items-start">
-            <Panel />
             <Status />
+          </div>
+          <div className="flex min-h-0 flex-1 max-lg:items-end">
+            <Panel />
           </div>
           <MapOptions />
         </div>

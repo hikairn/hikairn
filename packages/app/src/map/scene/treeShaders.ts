@@ -1,7 +1,7 @@
 import { coverShader, groundShader } from "./groundShaders.ts";
 import { randomShader } from "./random.ts";
 import shapes from "./trees.json";
-import { projectShader } from "./view.ts";
+import { projectShader, viewShader } from "./view.ts";
 
 /** Beyond this distance in metres, trees are a few pixels high and the map itself is enough. */
 export const FAR = 4000;
@@ -22,8 +22,6 @@ uniform vec2 u_inCell;
 /** Height and width of each kind of tree in its square picture. */
 const float TALL[${shapes.length}] = ${list(shapes.map(({ tall }) => tall))};
 const float WIDE[${shapes.length}] = ${list(shapes.map(({ wide }) => wide))};
-/** Average height of the top of a wood, in metres. */
-const float CANOPY = 15.0;
 
 /** Usual colour of woods. */
 uniform vec3 u_wood;
@@ -75,11 +73,44 @@ float treesOver(vec2 place, float height, int level) {
   return wood * tree.tall * (tree.kind < 2 ? 1.0 - away : 0.45 + 0.55 * sqrt(1.0 - away * away));
 }`;
 
+/** Share of the trees that shows at a distance in metres. The shade under them leaves with them. */
+const shownShader = `
+float shownAt(float distance) { return 1.0 - smoothstep(0.4, 1.0, distance / ${float(FAR)}); }`;
+
 /** Where the grid is, computed in double precision. */
 export const treeUniforms = (origin: readonly number[]) => ({
   u_originCell: origin.map((place) => Math.floor(place * CELLS)),
   u_inCell: origin.map((place) => place * CELLS - Math.floor(place * CELLS)),
 });
+
+/** Puts the ground of woods in the shade of the trees that will stand on it. A photo shows their tops there. */
+export const treeShadeShader = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 v_place;
+uniform sampler2D u_colours;
+uniform highp sampler2D u_depths;
+uniform float u_depthRange;
+uniform float u_standing;
+layout(location = 0) out vec4 colour;
+layout(location = 1) out vec4 shape;
+${treeShader}
+${viewShader}
+${shownShader}
+
+/** Share of the light that trees take. */
+const float TAKEN = 0.72;
+
+void main() {
+  colour = textureLod(u_colours, v_place, 0.0);
+  shape = vec4(0.0);
+  float depth = textureLod(u_depths, v_place, 0.0).r;
+  if (depth >= 1.0) return;
+  Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
+  float distance = length(seen.path);
+  float wood = coverIn(seen.place, int(min(levelFrom(distance), float(LEVELS - 1)))).g * leafy(colour.rgb);
+  colour.rgb *= pow(1.0 - TAKEN * u_standing * wood * shownAt(distance), 1.0 / 2.2);
+}`;
 
 /** Distance in metres at which three trees out of four have left. The last ones get wider and take their room. */
 export const THINNING = 1200;
@@ -87,8 +118,7 @@ export const THINNING = 1200;
 const TURNS = 8;
 const RISES = [5, 88];
 const ROWS = 4;
-const CELL_PIXELS = 128;
-
+const CELL_PIXELS = 192;
 
 /** Stands a square picture at the place of each tree. */
 export const treeVertexShader = `#version 300 es
@@ -107,14 +137,18 @@ out vec2 v_corner;
 /** Column and row in the picture, then share of the next column. */
 flat out vec3 v_picture;
 flat out vec3 v_colour;
+flat out float v_shown;
 flat out vec3 v_right;
 flat out vec3 v_top;
 flat out vec3 v_towards;
+/** Depth on the screen of the middle of the tree, and how much closer the front of its crown is. */
+out vec2 v_depth;
 ${treeShader}
 ${projectShader}
+${shownShader}
 
 /** Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map. */
-const float PALEST = 0.68;
+const float PALEST = 0.52;
 /** Leaves send back more green than red or blue. What a photo shows beyond that is the ground between the trees. */
 const vec2 LEAST_GREEN = vec2(0.86, 0.78);
 
@@ -152,15 +186,16 @@ void main() {
   // One tree in four stays further away, and takes the room of the others.
   float thinned = smoothstep(0.7, 1.0, distance / ${float(THINNING)});
   bool stays = ((cell + u_originCell) & 1) == ivec2(0);
-  float size = 1.0 - (stays ? smoothstep(0.7, 1.0, distance / ${float(FAR)}) : thinned);
-  if (size < 0.05) return;
+  float size = stays ? 1.0 : 1.0 - thinned;
+  v_shown = shownAt(distance);
+  if (min(size, v_shown) < 0.05) return;
 
   vec3 own = coloursAround(foot, metres);
   if (leafy(own) < 0.5) return;
   own.rb = min(own.rb, LEAST_GREEN * own.g);
-  v_colour = pow(own, vec3(max(log(PALEST) / log(brightnessOf(own)), 1.0)));
+  v_colour = own * min(PALEST / brightnessOf(own), 1.0);
   // No two trees have the same green.
-  v_colour *= 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.16, 0.05, -0.1) * (tree.chance.x - 0.5);
+  v_colour *= 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.1, 0.03, -0.06) * (tree.chance.x - 0.5);
 
   // The picture faces the eye.
   v_towards = path / distance;
@@ -174,6 +209,12 @@ void main() {
   vec3 offset = v_right * corner.x + v_top * corner.y;
   gl_Position = screenOf(place + offset.xy / metres, height + 0.48 * tree.tall * size + offset.z);
 
+  // The picture is flat, but the crown is as deep as it is wide.
+  vec3 front = v_towards * 0.5 * side * WIDE[tree.kind];
+  vec4 closer = screenOf(place + (offset + front).xy / metres, height + 0.48 * tree.tall * size + offset.z + front.z);
+  v_depth = vec2(gl_Position.z / gl_Position.w, closer.w > 0.0 ? closer.z / closer.w : gl_Position.z / gl_Position.w) * 0.5 + 0.5;
+  v_depth.y -= v_depth.x;
+
   // Trees do not all switch to another picture at once.
   float turn = (atan(way.x, -way.y) / (2.0 * PI) + tree.chance.y + 1.0) * ${float(TURNS)};
   float row = (degrees(asin(rise)) - ${float(RISES[0])}) / ${float((RISES[1] - RISES[0]) / (ROWS - 1))} + 0.5 * (tree.chance.x - 0.5);
@@ -186,9 +227,14 @@ uniform sampler2D u_trees;
 in vec2 v_corner;
 flat in vec3 v_picture;
 flat in vec3 v_colour;
+flat in float v_shown;
 flat in vec3 v_right;
 flat in vec3 v_top;
 flat in vec3 v_towards;
+in vec2 v_depth;
+/** How much of the trees shows. */
+uniform float u_standing;
+uniform float u_depthRange;
 layout(location = 0) out vec4 colour;
 layout(location = 1) out vec4 shape;
 
@@ -205,9 +251,12 @@ void main() {
   float smaller = max(log2(length(right) * ${float(CELL_PIXELS)}), 0.0);
   float amount = smoothstep(0.25, 0.6, tree.a * (1.0 + 0.25 * smaller));
   if (amount < 0.1) discard;
+  amount *= u_standing * v_shown;
   vec2 tilt = tree.rg * 2.0 - 1.0;
-  vec3 normal = v_right * tilt.x + v_top * tilt.y + v_towards * sqrt(max(1.0 - dot(tilt, tilt), 0.0));
+  float front = sqrt(max(1.0 - dot(tilt, tilt), 0.0));
+  vec3 normal = v_right * tilt.x + v_top * tilt.y + v_towards * front;
+  gl_FragDepth = (v_depth.x + v_depth.y * front) * u_depthRange;
   // The colour of a wood is the average of its trees, kept at 100 out of 255 in the picture.
-  colour = vec4(min(v_colour * pow(tree.b * 2.55, 0.4545), 1.0), amount);
-  shape = vec4(normal * 0.5 + 0.5, amount);
+  colour = vec4(min(v_colour * pow(tree.b * 2.55, 0.4545), 1.0) * amount, amount);
+  shape = vec4((normal * 0.5 + 0.5) * amount, amount);
 }`;

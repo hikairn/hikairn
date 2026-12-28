@@ -9,7 +9,7 @@ const USUAL_HEIGHT = 1000;
 /** How much the eye gets used to a weaker light: 1 would hide the evening. */
 const ADAPTATION = 0.75;
 
-const brightness = ([red, green, blue]: number[]) => 0.21 * red + 0.72 * green + 0.07 * blue;
+export const brightness = ([red, green, blue]: number[]) => 0.21 * red + 0.72 * green + 0.07 * blue;
 
 /** The air of the whole scene: tables that never change, then those of each view. */
 export class Air {
@@ -68,11 +68,11 @@ export class Air {
   /** What shaders need to know of the light, whatever the view. */
   uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
 
-  /** Works out the sky and the air of a view, and gives what shaders need to read them. */
-  look({ uniforms }: View, ground: object) {
+  /** Works out the sky of a view, with the haze in front of the ground or not, and gives what shaders need to read them. */
+  look({ uniforms }: View, ground: object, haze: boolean) {
     const all = { ...ground, ...uniforms };
     fillTable(this.gl, this.sky, this.skyProgram, all);
-    fillTable(this.gl, this.box, this.boxProgram, all);
+    if (haze) fillTable(this.gl, this.box, this.boxProgram, all);
     return { u_sky: this.sky.texture, u_air: this.box.texture };
   }
 

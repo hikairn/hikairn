@@ -7,7 +7,7 @@ import { RETRY } from "../../data/fetch.ts";
 import { groundData } from "../../data/ground.ts";
 import { MORNING, type Sun, sunAt } from "../../data/sun.ts";
 import { palettes } from "../style.ts";
-import { Air } from "./air.ts";
+import { Air, brightness } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
 import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
@@ -26,20 +26,31 @@ const SKIES = 3;
 const ARRIVALS = 4;
 
 interface Look {
-  /** How much the light changes the colours. Photos already hold some of the shade of their slopes, so they need less. */
-  relief: number;
+  /** Whether the map shows photos, which hold the light they were taken in. */
+  photos: boolean;
   /** How long the picture is exposed. Photos are darker than a drawn map. */
   gain: number;
-  /** Light of the air and of the sky, as the dark map shows a night. */
-  air: number;
-  /** Usual colour of woods. */
+  /** Usual colours of the ground and of woods. */
+  ground: string;
   wood: string;
 }
 export const LOOKS = {
-  light: { relief: 0.85, gain: 1, air: 1, wood: palettes.light.wood },
-  dark: { relief: 0.85, gain: 1.3, air: 0.04, wood: palettes.dark.wood },
-  photos: { relief: 0.8, gain: 1.9, air: 1, wood: "#2b3524" },
+  light: { photos: false, gain: 0.5, ground: palettes.light.ground, wood: palettes.light.wood },
+  dark: { photos: false, gain: 1.3, ground: palettes.dark.ground, wood: palettes.dark.wood },
+  photos: { photos: true, gain: 2.2, ground: "#58594d", wood: "#2b3524" },
 } satisfies Record<string, Look>;
+
+/** Brightness of the usual ground once exposed. */
+function brightnessOf({ gain, ground }: Look) {
+  const own = brightness(toRgb(ground).map((value) => value ** 2.2));
+  return (own * gain) / (1 + (gain - 1) * own);
+}
+
+/**
+ * Light of the air and of the sky. Haze is seen by its contrast with the ground, so it follows its brightness, or it would hide the photos
+ * and leave the drawn map alone. The eye gets used to half of the difference.
+ */
+const airOver = (look: Look) => Math.sqrt(brightnessOf(look) / brightnessOf(LOOKS.photos));
 
 interface Piece {
   key: string;
@@ -91,7 +102,7 @@ export class Ground {
   air!: Air;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
-  private look = LOOKS.light;
+  private look: Look = LOOKS.light;
 
   set(moment: number | null, look: Look) {
     this.moment = moment;
@@ -254,8 +265,11 @@ export class Ground {
     if (this.stale) this.map.triggerRepaint();
   }
 
+  /** Light that the map asks for, 1 being what photos do. */
+  asked = () => airOver(this.look);
+
   /** From 0 on the globe to 1 on the flat map. */
-  private flatness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
+  flatness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
 
   private sunAt(place: readonly [number, number]): Sun {
     return this.moment === null ? MORNING : sunAt(this.moment, fromTile([modulo(place[0], 1), place[1]], 0));
@@ -278,7 +292,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: this.ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airShown: this.look.air, u_wood: toRgb(this.look.wood),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.flatness(), u_gain: this.look.gain, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood),
     };
   }
 }

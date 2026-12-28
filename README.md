@@ -60,7 +60,8 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
 | `light.ts` | Light that a place gets from the sun and from the sky |
-| `contact.ts` | Shadows where things touch, worked out on the screen |
+| `contact.ts` | Shadows where trees touch the ground and each other, worked out on the screen |
+| `exposure.ts` | Exposes the picture like a camera, by the light of what it shows |
 | `water.ts`, `clouds.ts` | Lakes and seas, thin clouds |
 | `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
 | `fade.ts`, `sharpen.ts` | Changes that come in little by little, and the detail of the final picture |
@@ -70,7 +71,9 @@ In `data`, a file named `....worker.ts` runs in the background, and the file of 
 
 Trails come last, on the same relief and in the same light.
 
-The "Realistic" button turns off trees, contact shadows, clouds and reflections. The rest is the same scene, not a second one.
+The "Realistic" switch turns off trees, haze, contact shadows, clouds, reflections and the exposure that follows the scene. The rest is the same scene, not a second one.
+
+The look of the map and of the photos differs by four values only, in `LOOKS` of `Ground.ts`. The strength of the air and the exposure follow from them.
 
 The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf), and bright colours are held back as in [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping). The trees come from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
 

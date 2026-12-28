@@ -2,6 +2,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } f
 import type { ProgramInfo } from "twgl.js";
 import { cloudUniforms, createClouds } from "./clouds.ts";
 import { Contact } from "./contact.ts";
+import { Exposure } from "./exposure.ts";
 import { fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
@@ -22,6 +23,7 @@ export class Scene implements CustomLayerInterface {
   private screen!: ProgramInfo;
   private clouds!: WebGLTexture;
   private contact!: Contact;
+  private exposure!: Exposure;
   /** The frame being drawn, then the one before. */
   private frames: Frame[] = [];
   private size = "";
@@ -45,6 +47,7 @@ export class Scene implements CustomLayerInterface {
     this.screen = createSquareProgram(gl, screenShader);
     this.trees = new Trees(gl);
     this.contact = new Contact(gl);
+    this.exposure = new Exposure(gl);
     this.clouds = createClouds(gl);
     map.on("styledata", this.forgetDepth);
     map.on("move", this.noteChange);
@@ -70,6 +73,7 @@ export class Scene implements CustomLayerInterface {
     this.free(gl);
     this.trees.delete();
     this.contact.delete();
+    this.exposure.delete();
     for (const { program } of [this.program, this.screen]) gl.deleteProgram(program);
     gl.deleteTexture(this.clouds);
   }
@@ -105,30 +109,34 @@ export class Scene implements CustomLayerInterface {
     gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
     gl.colorMask(true, true, true, true);
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
-    if (this.realistic && this.trees.visible(view, this.refresh)) {
+    const standing = this.realistic ? this.trees.standing(view, this.refresh) : 0;
+    if (standing) {
       // They stay out of the depth of the map, as only the ground may hide a trail.
       copy(drawn.framebuffer, lit.framebuffer);
       gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
-      this.trees.draw(view, ground, lit, this.depthRange);
+      this.trees.draw(view, ground, lit, this.depthRange, standing);
     }
     const now = performance.now();
 
-    const air = this.ground.air.look(view, ground);
-    // On the globe, nothing is close enough.
-    const contact = this.realistic && !view.uniforms.u_round ? this.contact.look(view, drawn.depths, this.depthRange, ground.u_sunSide) : this.contact.last();
+    const air = this.ground.air.look(view, ground, this.realistic);
+    const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
+    const { exposure, changing } = this.exposure.follow(this.ground.asked(), this.realistic ? this.ground.flatness() : 0, now);
     gl.viewport(0, 0, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     drawSquare(gl, this.program, {
       ...ground, ...view.uniforms, ...air, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds), ...contact,
       ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
-      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_realistic: this.realistic, u_depthRange: this.depthRange,
+      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_realistic: this.realistic, u_standing: standing, u_exposed: exposure, u_depthRange: this.depthRange,
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     drawSquare(gl, this.screen, { u_lit: lit.colours });
+    if (this.realistic) this.exposure.measure(lit.colours, now);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, width, height);
 
     this.frames.reverse();
     this.before = { view, at: now };
     // The map stops drawing once it is still, which would freeze what is coming in.
-    if (now - Math.max(this.changed, this.ground.changed) < SETTLED) this.map.triggerRepaint();
+    if (changing || now - Math.max(this.changed, this.ground.changed) < SETTLED) this.map.triggerRepaint();
   }
 }

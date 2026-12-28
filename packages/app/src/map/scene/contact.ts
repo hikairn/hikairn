@@ -21,14 +21,16 @@ float aheadAt(vec2 screen) { return 1.0 / (u_ahead.x * (textureLod(u_depths, scr
 vec3 pointAt(vec2 screen) { return u_rays * vec3(screen * 2.0 - 1.0, 1.0) * aheadAt(screen); }`;
 
 /**
- * What stands close to a point keeps some light from it. The relief is too coarse to tell, but the screen itself shows it:
- * the foot of a tree, the bottom of a cliff, the far side of a ridge. The distances grow with the view, so the rule holds everywhere.
+ * What stands close to a point keeps some light from it. The shade of the relief is worked out beforehand, much finer than the triangles
+ * that the map draws, so the screen only tells what the relief does not know: the trees. The distances grow with the view, so the rule holds everywhere.
  */
 const contactShader = `${pointShader}
 in vec2 v_place;
 out vec4 light;
 uniform mat3 u_toScreen;
 uniform vec3 u_sun;
+/** How much of a pixel a tree takes. */
+uniform sampler2D u_shapes;
 ${pixelNoiseShader}
 
 const int SIDES = 12;
@@ -56,9 +58,10 @@ void main() {
   for (int i = 0; i < SIDES; i++) {
     float part = (float(i) + noise) / float(SIDES);
     float angle = float(i) * 2.399963 + noise * 6.2831853;
-    vec3 way = pointAt(v_place + vec2(cos(angle), sin(angle)) * shape * wide * sqrt(part)) - point;
+    vec2 screen = v_place + vec2(cos(angle), sin(angle)) * shape * wide * sqrt(part);
+    vec3 way = pointAt(screen) - point;
     float away = length(way);
-    hidden += max(dot(way, normal) / away - 0.08, 0.0) * max(1.0 - away / (2.0 * reach), 0.0);
+    hidden += textureLod(u_shapes, screen, 0.0).a * max(dot(way, normal) / away - 0.08, 0.0) * max(1.0 - away / (2.0 * reach), 0.0);
   }
 
   float reached = 1.0;
@@ -70,7 +73,7 @@ void main() {
     vec2 screen = there.xy / there.z * 0.5 + 0.5;
     if (any(lessThan(screen, vec2(0.0))) || any(greaterThan(screen, vec2(1.0)))) break;
     float behind = there.z - aheadAt(screen);
-    if (behind > 0.0008 * ahead && behind < reach) {
+    if (behind > 0.0008 * ahead && behind < reach && textureLod(u_shapes, screen, 0.0).a > 0.5) {
       reached = smoothstep(0.6, 1.0, part);
       break;
     }
@@ -133,9 +136,9 @@ export class Contact {
 
   private free = () => this.tables.splice(0).forEach((table) => deleteTable(this.gl, table));
 
-  /** Looks at the depths of a view, and gives what shaders need to read the result. */
-  look({ uniforms }: View, depths: WebGLTexture, depthRange: number, sun: number[]) {
-    fillTable(this.gl, this.tables[0], this.contact, { ...uniforms, u_depths: depths, u_depthRange: depthRange, u_sun: sun });
+  /** Looks at the depths and at the trees of a view, and gives what shaders need to read the result. */
+  look({ uniforms }: View, depths: WebGLTexture, shapes: WebGLTexture, depthRange: number, sun: number[]) {
+    fillTable(this.gl, this.tables[0], this.contact, { ...uniforms, u_depths: depths, u_shapes: shapes, u_depthRange: depthRange, u_sun: sun });
     fillTable(this.gl, this.tables[1], this.smooth, { u_contact: this.tables[0].texture });
     return this.last();
   }

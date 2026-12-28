@@ -1,7 +1,8 @@
 import * as twgl from "twgl.js";
 import { groundData } from "../../data/ground.ts";
 import type { Picture } from "./pictures.ts";
-import { CELLS, FAR, THINNING, treeFragmentShader, treeVertexShader } from "./treeShaders.ts";
+import { createSquareProgram, drawSquare } from "./square.ts";
+import { CELLS, FAR, THINNING, treeFragmentShader, treeShadeShader, treeVertexShader } from "./treeShaders.ts";
 import type { View } from "./view.ts";
 
 /** Woods are drawn by squares of this many cells, so that only those in view cost anything. */
@@ -9,10 +10,15 @@ const PLOT = 32;
 /** Metres above and below the centre of the view between which the ground may be. */
 const RELIEF = 1500;
 
+/** How much the view looks down, from 0 at the horizon to 1 at its feet, once every tree stands and when none does. */
+const TILTED = 0.77;
+const FROM_ABOVE = 0.94;
+
 /** Woods in relief close to the eye. They are drawn on the map before it is lit, and get the same light as the ground. */
 export class Trees {
   private gl: WebGL2RenderingContext;
   private program: twgl.ProgramInfo;
+  private shade: twgl.ProgramInfo;
   private vertices: WebGLVertexArrayObject;
   private picture: WebGLTexture | null = null;
   private wanted = false;
@@ -20,6 +26,7 @@ export class Trees {
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [treeVertexShader, treeFragmentShader]);
+    this.shade = createSquareProgram(gl, treeShadeShader);
     this.vertices = gl.createVertexArray();
   }
 
@@ -36,22 +43,28 @@ export class Trees {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     // Any smaller, and trees would mix with their neighbours in the picture.
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5);
     gl.bindTexture(gl.TEXTURE_2D, null);
     ready();
   }
 
-  /** Whether there is any to draw. */
-  visible({ uniforms: { u_reach, u_metres, u_round } }: View, ready: () => void) {
+  /**
+   * How much of them shows. From above, crowns are all alike and a wood is an even surface, which the map itself shows best.
+   * They rise as the view tilts, all together.
+   */
+  standing({ uniforms: { u_reach, u_metres, u_round, u_rays } }: View, ready: () => void) {
     const close = u_round === 0 && u_reach * u_metres < FAR;
     if (close) this.load(ready).catch(() => (this.wanted = false));
-    return close && !!this.picture;
+    const flat = Math.min(1, Math.max(0, (-u_rays[8] - TILTED) / (FROM_ABOVE - TILTED)));
+    return close && this.picture ? 1 - flat * flat * (3 - 2 * flat) : 0;
   }
 
   /** Draws over a picture, from a copy of its colours and depths. */
-  draw({ origin, uniforms }: View, ground: object, { colours, depths }: Picture, depthRange: number) {
+  draw({ origin, uniforms }: View, ground: object, { colours, depths }: Picture, depthRange: number, standing: number) {
     const { gl } = this;
     const [x, y, z] = uniforms.u_eyeFlat;
+    const seen = { ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_standing: standing };
+    drawSquare(gl, this.shade, seen);
     gl.useProgram(this.program.program);
     gl.bindVertexArray(this.vertices);
     gl.enable(gl.DEPTH_TEST);
@@ -60,10 +73,8 @@ export class Trees {
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    twgl.setUniforms(this.program, {
-      ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres],
-    });
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    twgl.setUniforms(this.program, { ...seen, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres] });
     // From the furthest to the closest, so that the edges of leaves blend with what is behind.
     for (const { first, away, middle } of this.plots(origin, uniforms)) {
       const step = away > THINNING ? 2 : 1;
@@ -108,6 +119,6 @@ export class Trees {
   delete() {
     this.gl.deleteTexture(this.picture);
     this.gl.deleteVertexArray(this.vertices);
-    this.gl.deleteProgram(this.program.program);
+    for (const { program } of [this.program, this.shade]) this.gl.deleteProgram(program);
   }
 }
