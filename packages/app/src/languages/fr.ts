@@ -29,7 +29,7 @@ export default {
   fromAbove: "Vue de dessus, sans inclinaison",
   tilted: "Vue en relief",
   reception: "Réception du téléphone",
-  receptionLevels: ([high, fair, low]) => [`Très probable, plus de ${high} %`, `Probable, plus de ${fair} %`, `Incertaine, plus de ${low} %`, "Aucune antenne connue à portée"],
+  receptionChance: "Chance de trouver un réseau",
   receptionLimits: "Une estimation, à partir des antennes que des téléphones ont signalées à OpenCelliD et du relief qui les cache. Il manque des antennes. Tous les réseaux comptent ensemble, comme pour un appel au 112 : le tien peut couvrir moins. Ne compte jamais dessus pour ta sécurité.",
   sunlight: "Heure, date et soleil",
   time: "Heure",

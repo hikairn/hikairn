@@ -1,77 +1,43 @@
-import { cpSync, mkdirSync, rmSync } from "node:fs";
-import { availableParallelism, constants, setPriority } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Worker } from "node:worker_threads";
-import { type LonLat, REACH, toTile, worldMetres } from "@rando/engine";
-import pLimit from "p-limit";
-import sharp from "sharp";
-import { CACHE, loadAntennas } from "./antennas.ts";
-import type { Task } from "./draw.worker.ts";
-import { FIRST, LAST, SIZE } from "./pictures.ts";
+import { toTile } from "@rando/engine";
+import { loadAntennas } from "./antennas.ts";
+import { ANTENNAS, FIRST, LAST, SIZE } from "./tiles.ts";
 
-/** Where the site finds them. They are drawn elsewhere first, so that a failure leaves the last ones in place. */
-const PICTURES = fileURLToPath(new URL("../../../apps/web/public/reception", import.meta.url));
-const DRAFT = fileURLToPath(new URL("pictures", CACHE));
+/** Where the site finds them. */
+const PUBLIC = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
+/** Pixels across a file, and across the world at the last zoom. */
+const WITHIN = 2 * SIZE;
+const WORLD = 2 ** (LAST - 1) * WITHIN;
 
-/** Antennas of each picture that they reach, by its column and row. */
-function byPicture(antennas: LonLat[]) {
-  const pictures = new Map<string, LonLat[]>();
-  for (const antenna of antennas) {
-    const [column, row] = toTile(antenna, LAST);
-    const reach = (REACH / worldMetres(antenna[1])) * 2 ** LAST;
-    for (let x = Math.floor(column - reach); x <= column + reach; x++) {
-      for (let y = Math.max(Math.floor(row - reach), 0); y <= Math.min(row + reach, 2 ** LAST - 1); y++) {
-        const key = `${(x + 2 ** LAST) % 2 ** LAST}/${y}`;
-        const reached = pictures.get(key);
-        if (reached) reached.push(antenna);
-        else pictures.set(key, [antenna]);
-      }
-    }
+/** Puts numbers in any order. */
+function mix(values: number[]) {
+  for (let i = values.length - 1; i > 0; i--) {
+    const other = Math.floor(Math.random() * (i + 1));
+    [values[i], values[other]] = [values[other], values[i]];
   }
-  return pictures;
+  return values;
 }
 
-/** Draws the pictures of the last zoom, on every core. */
-async function drawAll(pictures: Map<string, LonLat[]>) {
-  // The longest first, so that all the cores end together.
-  const queue = [...pictures].sort(([, a], [, b]) => a.length - b.length);
-  await Promise.all(Array.from({ length: availableParallelism() }, () => new Promise<void>((done, fail) => {
-    const worker = new Worker(new URL("./draw.worker.ts", import.meta.url));
-    const next = () => {
-      const task = queue.pop();
-      if (!task) return void worker.terminate().then(() => done());
-      const [x, y] = task[0].split("/").map(Number);
-      worker.postMessage({ x, y, antennas: task[1], folder: DRAFT } satisfies Task);
-    };
-    worker.on("message", next).on("error", fail);
-    next();
-  })));
+// Those on the same pixel count once. Mixed, the first ones cover most of a town, and the browser skips the others.
+let places = mix([...new Set((await loadAntennas()).map((antenna) => {
+  const [column, row] = toTile(antenna, LAST - 1).map((value) => Math.floor(value * WITHIN));
+  return row * WORLD + column;
+}))]);
+rmSync(`${PUBLIC}/${ANTENNAS.split("/")[1]}`, { recursive: true, force: true });
+for (let zoom = LAST - 1; zoom >= FIRST - 1; zoom--) {
+  const files = new Map<string, number[]>();
+  for (const place of places) {
+    const [column, row] = [place % WORLD, Math.floor(place / WORLD)];
+    const key = ANTENNAS.replace("{z}", `${zoom}`).replace("{x}", `${Math.floor(column / WITHIN)}`).replace("{y}", `${Math.floor(row / WITHIN)}`);
+    const file = files.get(key);
+    if (file) file.push(column % WITHIN, row % WITHIN);
+    else files.set(key, [column % WITHIN, row % WITHIN]);
+  }
+  for (const [name, values] of files) {
+    mkdirSync(PUBLIC + name.slice(0, name.lastIndexOf("/")), { recursive: true });
+    writeFileSync(PUBLIC + name, new Uint16Array(values));
+  }
+  console.log(`zoom ${zoom}: ${places.length} antennas in ${files.size} files`);
+  places = [...new Set(places.map((place) => Math.floor(place / WORLD / 2) * WORLD + Math.floor((place % WORLD) / 2)))];
 }
-
-/** Puts four pictures of a zoom together to make each one of the zoom before. */
-async function drawBefore(zoom: number, children: Set<string>) {
-  const parents = new Set([...children].map((key) => key.split("/").map((value) => Number(value) >> 1).join("/")));
-  const limit = pLimit(availableParallelism());
-  await Promise.all([...parents].map((key) => limit(async () => {
-    const [x, y] = key.split("/").map(Number);
-    const parts = [0, 1, 2, 3].map((i) => [i % 2, i >> 1]).filter(([right, low]) => children.has(`${2 * x + right}/${2 * y + low}`));
-    const inputs = await Promise.all(parts.map(async ([right, low]) => ({
-      input: await sharp(`${DRAFT}/${zoom + 1}/${2 * x + right}/${2 * y + low}.webp`).resize(SIZE / 2).png().toBuffer(), left: (right * SIZE) / 2, top: (low * SIZE) / 2,
-    })));
-    mkdirSync(`${DRAFT}/${zoom}/${x}`, { recursive: true });
-    await sharp({ create: { width: SIZE, height: SIZE, channels: 4, background: "transparent" } }).composite(inputs).webp({ lossless: true }).toFile(`${DRAFT}/${zoom}/${x}/${y}.webp`);
-  })));
-  return parents;
-}
-
-// The world takes long, so everything else on the computer goes first.
-setPriority(constants.priority.PRIORITY_LOW);
-const antennas = await loadAntennas();
-const pictures = byPicture(antennas);
-console.log(`${antennas.length} antennas, ${pictures.size} pictures`);
-rmSync(DRAFT, { recursive: true, force: true });
-await drawAll(pictures);
-let drawn = new Set(pictures.keys());
-for (let zoom = LAST - 1; zoom >= FIRST; zoom--) drawn = await drawBefore(zoom, drawn);
-rmSync(PICTURES, { recursive: true, force: true });
-cpSync(DRAFT, PICTURES, { recursive: true });

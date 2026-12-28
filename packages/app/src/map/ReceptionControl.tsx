@@ -1,5 +1,4 @@
-import { COLOURS } from "@rando/coverage";
-import { RECEPTION } from "@rando/engine";
+import { COLOUR, SCALE } from "@rando/coverage";
 import { Signal } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
@@ -8,7 +7,7 @@ import { Switch } from "../ui/switch.tsx";
 
 /** Shows where a phone should find a network, and what that is worth. */
 export function ReceptionControl() {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const reception = useStore((state) => state.reception);
   return (
     <Popover>
@@ -23,16 +22,15 @@ export function ReceptionControl() {
           {t.reception}
           <Switch checked={reception} onCheckedChange={(value) => useStore.setState({ reception: value })} />
         </label>
-        <ul className="grid gap-1 text-sm">
-          {t.receptionLevels(RECEPTION.map(({ chance }) => `${chance * 100}`)).map((name, i) => {
-            const [red, green, blue, opacity] = COLOURS[i] ?? [0, 0, 0, 0];
-            return (
-              <li key={name} className="flex items-center gap-2">
-                <span className="size-4 rounded-sm border" style={{ background: `rgb(${red} ${green} ${blue} / ${opacity / 255})` }} />{name}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="grid gap-1 text-xs text-muted-foreground tabular-nums">
+          <p className="text-sm text-foreground">{t.receptionChance}</p>
+          <div className="h-3 rounded-sm border" style={{ background: `linear-gradient(to right, transparent, rgb(${COLOUR.join(" ")}))` }} />
+          <div className="relative h-4">
+            {SCALE.map(({ chance, at }) => (
+              <span key={chance} className="absolute" style={{ left: `${at * 100}%`, transform: `translateX(-${at * 100}%)` }}>{format.percent(chance)}</span>
+            ))}
+          </div>
+        </div>
         <p className="text-xs text-muted-foreground">{t.receptionLimits}</p>
       </PopoverContent>
     </Popover>

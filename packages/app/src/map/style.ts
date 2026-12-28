@@ -2,8 +2,9 @@ import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
 import { FIRST, LAST, SIZE } from "@rando/coverage";
-import { MAP_TILES, PHOTO_TILES, RECEPTION_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
+import { RECEPTION_TILES } from "./reception.ts";
 
 export type Theme = "light" | "dark";
 
@@ -118,7 +119,7 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
       ...(palette === "satellite" && { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const }),
       ...(reception && {
         reception: {
-          type: "raster", tiles: [location.origin + RECEPTION_TILES], tileSize: SIZE, minzoom: FIRST, maxzoom: LAST,
+          type: "raster", tiles: [RECEPTION_TILES], tileSize: SIZE, minzoom: FIRST, maxzoom: LAST,
           attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
         } as const,
       }),

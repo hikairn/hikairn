@@ -13,7 +13,7 @@ concurrency: publish
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -25,19 +25,14 @@ jobs:
 
       - id: month
         run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
-      # Drawn once a month, then taken as it is by every other publication of that month.
-      - id: reception
+      # OpenCelliD only lets its file be downloaded twice a day, so every publication of a month shares the same antennas.
+      - id: antennas
         uses: actions/cache@v4
         with:
-          path: apps/web/public/reception
-          key: reception-${{ steps.month.outputs.month }}
-      - if: steps.reception.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
-        with:
-          path: node_modules/.cache/coverage/relief
-          key: relief
-      - if: steps.reception.outputs.cache-hit != 'true'
-        run: npm run reception
+          path: apps/web/public/antennas
+          key: antennas-${{ steps.month.outputs.month }}
+      - if: steps.antennas.outputs.cache-hit != 'true'
+        run: npm run antennas
         env:
           OPENCELLID_KEY: ${{ secrets.OPENCELLID_KEY }}
 

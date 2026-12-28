@@ -1,0 +1,31 @@
+import { EARTH_RADIUS } from "@rando/engine";
+
+/** Signal under which a call does not hold, in dBm. */
+const HOLDS = -110;
+/** Real signals spread around the one worked out here, as rocks, woods and buildings are not known: their standard deviation, in decibels. */
+const SPREAD = 8;
+/** Chances to find a network, each with how many deviations that takes, by a normal law. */
+const CHANCES = [[0.5, 0], [0.7, 0.52], [0.9, 1.28]] as const;
+/** Signals between which the chance goes from the first to the last. */
+export const [WORST, BEST] = [HOLDS, HOLDS + SPREAD * CHANCES[2][1]];
+/** The same chances, each with its place between these two signals, from 0 to 1. */
+export const SCALE = CHANCES.map(([chance, deviations]) => ({ chance, at: deviations / CHANCES[2][1] }));
+
+/** Wave of the network that carries furthest, 4G at 800 MHz, in metres. */
+export const WAVE = 0.375;
+/** Power that an antenna sends towards the horizon, in the part of the signal that phones measure, in dBm. */
+const SENT = 31;
+/** Loss after a kilometre of flat open country, then each time that the distance is ten times longer, in decibels: Hata's formula, for the heights below. */
+const [FIRST_LOSS, MORE_LOSS] = [99.5, 36.4];
+/** Heights of a usual mast and of a phone over the ground, in metres. */
+export const MAST = 20;
+export const HAND = 1.5;
+/** How far from their given place antennas usually are, in metres. What they give is spread as much, so it has no sharp edge. */
+export const UNSURE = 250;
+/** Waves bend down a little in the air, as if the Earth were a third larger. */
+export const BENT_RADIUS = (4 / 3) * EARTH_RADIUS;
+
+/** Signal on flat open ground at one metre, then what each logarithm of the distance takes away. */
+export const [AT_ONE_METRE, FADING] = [SENT - FIRST_LOSS + 3 * MORE_LOSS, MORE_LOSS / Math.LN10];
+/** Distance after which no chance counts, even on flat open ground, in metres. */
+export const REACH = Math.exp((AT_ONE_METRE - WORST) / FADING);

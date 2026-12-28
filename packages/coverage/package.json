@@ -9,11 +9,9 @@
   "dependencies": {
     "@rando/engine": "^0.0.0",
     "csv-parse": "^7.0.3",
-    "p-limit": "^7.3.3",
-    "p-retry": "^9.0.0",
-    "sharp": "^0.35.6"
+    "twgl.js": "^7.0.6"
   },
   "exports": {
-    ".": "./src/pictures.ts"
+    ".": "./src/index.ts"
   }
 }

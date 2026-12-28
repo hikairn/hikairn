@@ -27,7 +27,7 @@ const en = {
   fromAbove: "View from above, without tilt",
   tilted: "View in relief",
   reception: "Phone reception",
-  receptionLevels: ([high, fair, low]: string[]) => [`Very likely, over ${high}%`, `Likely, over ${fair}%`, `Uncertain, over ${low}%`, "No known antenna in reach"],
+  receptionChance: "Chance to find a network",
   receptionLimits: "An estimate, from the antennas that phones have reported to OpenCelliD and the relief that hides them. Some antennas are missing. All networks count together, as for a call to 112: yours may cover less. Never count on it for your safety.",
   sunlight: "Time, date and sunlight",
   time: "Time",
