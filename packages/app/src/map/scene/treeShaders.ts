@@ -66,18 +66,28 @@ float tallIn(ivec2 cell) {
   return cover.g;
 }
 
-/** The tree of a cell counted from the origin, for some height of the ground. */
-Tree treeAt(ivec2 cell, float height) {
+/** What the trees around a place have in common. */
+struct Wood {
+  /** Side of a cell, in metres. */
+  float room;
+  /** Share of conifers, from -0.5 for none to 0.5 for all. */
+  float conifers;
+};
+
+/** Conifers higher up, round trees below, and both in between. The limit comes down away from the tropics. */
+Wood woodAt(vec2 place, float height) {
+  return Wood(metresAt(place) / CELLS, (height - 2100.0 + 28.0 * abs(degrees(atan(sinh(stretchedLatitude(place)))))) / 700.0);
+}
+
+/** The tree of a cell counted from the origin. */
+Tree treeAt(ivec2 cell, Wood wood) {
   vec4 chance = random(u_originCell + cell);
-  vec2 place = placeIn(cell, chance);
-  // Conifers higher up, round trees below, and both in between. The limit comes down away from the tropics.
-  float conifers = (height - 2100.0 + 28.0 * abs(degrees(atan(sinh(stretchedLatitude(place)))))) / 700.0 + chance.z;
   float other = fract(chance.z * 16.0);
-  int kind = conifers > 0.5 ? (other < 0.7 ? 0 : 1) : (other < 0.5 ? 2 : 3);
-  Tree tree = Tree(place, tallIn(cell) * (0.9 + 0.2 * chance.w), 0.8 + 0.45 * fract(chance.w * 16.0), kind, chance);
+  int kind = wood.conifers + chance.z > 0.5 ? (other < 0.7 ? 0 : 1) : (other < 0.5 ? 2 : 3);
+  Tree tree = Tree(placeIn(cell, chance), tallIn(cell) * (0.9 + 0.2 * chance.w), 0.8 + 0.45 * fract(chance.w * 16.0), kind, chance);
   // Small trees grow closer together than the cells, so one stands for a few.
   const float ROOM = 0.42;
-  tree.wide *= clamp(ROOM * metresAt(place) / CELLS / crownOf(tree), 1.0, 1.7);
+  tree.wide *= clamp(ROOM * wood.room / crownOf(tree), 1.0, 1.7);
   return tree;
 }
 
@@ -104,7 +114,7 @@ vec3 treeTint(Tree tree) { return 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.1,
 float treesOver(vec2 place, float height, int level) {
   float metres = metresAt(place);
   if (pixelMetres(place, level) > 0.6 * metres / CELLS) return coverIn(place, level).g;
-  Tree tree = treeAt(ivec2(floor(place * CELLS + u_inCell)), height);
+  Tree tree = treeAt(ivec2(floor(place * CELLS + u_inCell)), woodAt(place, height));
   return tree.tall < LEAST ? 0.0 : crownHeight(tree, length(place - tree.place) * metres / crownOf(tree));
 }`;
 
@@ -148,7 +158,7 @@ void main() {
   if (depth >= 1.0) return;
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
   float distance = length(seen.path);
-  Tree tree = treeAt(ivec2(floor(seen.place * CELLS + u_inCell)), seen.height);
+  Tree tree = treeAt(ivec2(floor(seen.place * CELLS + u_inCell)), woodAt(seen.place, seen.height));
   if (tree.tall < LEAST) return;
   float under = 1.0 - smoothstep(0.6, 1.4, length(seen.place - tree.place) * metresAt(seen.place) / crownOf(tree));
   under *= shownAt(distance);
@@ -233,7 +243,7 @@ void main() {
   float metres = metresAt(place);
   if (length((place - u_eye.xy) * metres) > ${float(FAR)}) return;
   float height = groundHeight(place, 0);
-  Tree tree = treeAt(cell, height);
+  Tree tree = treeAt(cell, woodAt(place, height));
   vec3 path = vec3((u_eye.xy - place) * metres, u_eye.z - height - 0.5 * tree.tall);
   float distance = length(path);
   vec4 foot = screenOf(place, height);

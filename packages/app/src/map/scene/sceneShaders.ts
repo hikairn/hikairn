@@ -163,12 +163,12 @@ void main() {
     Standing over = Standing(leaf, max(leaf.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
     if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + ground.cover.g * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
-    vec2 received = receivedByFacets(seen, ground.normal, distance, over, sun);
+    vec2 received = receivedByFacets(seen, ground, distance, over, sun);
     ground = under(ground, over);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = coloursOnSlope(seen, over.leaf.a, distance);
+    vec3 own = coloursOnSlope(seen, ground, over.leaf.a, distance);
     if (u_photos) own = mix(own, waterIn(own), water);
     own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
     water -= frozen;

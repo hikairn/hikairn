@@ -95,6 +95,10 @@ Photos already hold the light they were taken in. The map finds where the sun wa
 
 The ground, its light, the trees and the trails share one relief. Finer relief comes in little by little, everywhere at the same time, so nothing floats and nothing opens.
 
+The camera follows one rule: the ground is solid. When the camera would come too close, the ground pushes it straight up, and it never turns it nor changes the zoom.
+
+A photo of water often shows clouds, ice or the glint of the sun. What sends back much light in every colour says nothing of the water, so the water then takes its usual colour, and the scene adds its own reflections.
+
 What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
 
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.
@@ -305,7 +309,7 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **Hills on the sea.** The relief has errors near some coasts, such as a hill on the water by the island of Riou, off Marseille. The sea should be flat everywhere, whatever the measures say.
 - **Clouds in the photos.** Some photos of Esri hold clouds, such as by the Danube near Donaustauf. Nothing under them can be shown.
 - **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
-- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
+- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. How steep a face must be before this starts is a chosen limit. Measuring the streaks in the photo itself was tried twice to do without it, and left more of them. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
 - **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 

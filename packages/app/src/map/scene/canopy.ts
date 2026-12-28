@@ -32,16 +32,24 @@ vec3 woodAround(Seen seen, vec3 normal, float metres) {
 }
 
 /** What a line of sight meets in a wood: the side it turns and, in w, how far up the tree it is. The dark ground is 0. */
-vec4 crownMet(vec2 place, float height, float highest, vec3 ray, float rise, float metres, out vec3 tint) {
+vec4 crownMet(vec2 place, Wood wood, float highest, vec3 ray, float rise, float metres, out vec3 tint) {
   const int STEPS = 14;
   tint = vec3(1.0);
   // No step is longer than half of the room of a tree, or the line would jump over some of them.
-  float down = min(highest / float(STEPS), 0.5 * metres / CELLS * rise);
+  float down = min(highest / float(STEPS), 0.5 * wood.room * rise);
+  ivec2 cell;
+  Tree tree;
+  float crown;
   for (int i = 0; i < STEPS; i++) {
     float over = highest - (float(i) + 0.5) * down;
     vec2 there = place - ray.xy * over / rise / metres;
-    Tree tree = treeAt(ivec2(floor(there * CELLS + u_inCell)), height);
-    vec2 aside = (there - tree.place) * metres / crownOf(tree);
+    ivec2 entered = ivec2(floor(there * CELLS + u_inCell));
+    if (i == 0 || entered != cell) {
+      cell = entered;
+      tree = treeAt(cell, wood);
+      crown = crownOf(tree);
+    }
+    vec2 aside = (there - tree.place) * metres / crown;
     float away = length(aside);
     if (over > crownHeight(tree, away)) continue;
     tint = treeTint(tree);
@@ -73,6 +81,7 @@ Canopy canopyAt(Seen seen, Ground ground, float distance, float hidden) {
   vec3 known;
   if (seenApart > 0.0 && findCover(seen.place, 0, treeLevels(), known)) {
     const int LINES = 3;
+    Wood wood = woodAt(seen.place, seen.height);
     vec2 across = normalize(vec2(ray.y, -ray.x) + 1e-5);
     vec4 met = vec4(0.0);
     vec2 light = vec2(0.0);
@@ -80,7 +89,7 @@ Canopy canopyAt(Seen seen, Ground ground, float distance, float hidden) {
     for (int i = 0; i < LINES; i++) {
       vec2 aside = across * (float(i) - 1.0) / 3.0 + normalize(ray.xy + 1e-5) * (float((i * 2) % LINES) - 1.0) / 3.0 / rise;
       vec3 own;
-      vec4 crown = crownMet(seen.place + aside * pixel / metres, seen.height, 1.2 * ground.cover.g, ray, rise, metres, own);
+      vec4 crown = crownMet(seen.place + aside * pixel / metres, wood, 1.2 * ground.cover.g, ray, rise, metres, own);
       met += crown / float(LINES);
       tints += own / float(LINES);
       light += mix(vec2(0.25, 0.4), vec2(0.9), smoothstep(0.15, 0.75, crown.w)) / float(LINES);

@@ -3,15 +3,16 @@
  * The steeper the ground, the less a photo knows of it, so only the mean colour along the cliff stays. Its shape comes from the relief.
  */
 export const stretchShader = `
-vec3 coloursOnSlope(Seen seen, float leaves, float distance) {
+vec3 coloursOnSlope(Seen seen, Ground ground, float leaves, float distance) {
   vec3 own = coloursAt(v_place, 0.0);
+  if (!u_photos) return own;
   // Slope of the whole cliff, and not of each of its rocks.
   const float ROCKS = 8.0;
-  vec3 normal = groundAt(seen.place, max(levelFrom(distance), log2(ROCKS / pixelMetres(seen.place, 0)))).normal;
+  vec3 normal = slopeAt(ground, seen.place, max(levelFrom(distance), log2(ROCKS / pixelMetres(seen.place, 0)))).normal;
   // From this many times its length, a streak shows. At twice that, a photo only knows the colour of the cliff.
   const float SEEN = 1.35;
   float longer = mix(1.0 / max(normal.z, 0.12), 1.0, leaves);
-  if (!u_photos || longer < SEEN) return own;
+  if (longer < SEEN) return own;
   const int POINTS = 8;
   const float WIDEST = 30.0;
   float pixel = distance * u_pixelAngle;

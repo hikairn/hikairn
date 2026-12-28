@@ -19,16 +19,24 @@ struct Ground {
   float leaves;
 };
 
-/** The ground at a place. The part after the comma blends a level with the next. */
+/** Gives some ground the slope and the light of a place. The part after the comma blends a level with the next. */
+Ground slopeAt(Ground ground, vec2 place, float level) {
+  float wanted = clamp(level, 0.0, float(LEVELS - 1));
+  int first = int(wanted);
+  vec4 light = mix(lightIn(place, first), lightIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
+  // Lakes are flat, whatever the measures say.
+  vec2 tilt = tiltOf(light) * (1.0 - smoothstep(0.3, 0.7, ground.cover.r));
+  ground.normal = vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01)));
+  ground.light = light.rg;
+  return ground;
+}
+
+/** The ground at a place. */
 Ground groundAt(vec2 place, float level) {
   float wanted = clamp(level, 0.0, float(LEVELS - 1));
   int first = int(wanted);
-  int second = min(first + 1, LEVELS - 1);
-  vec4 light = mix(lightIn(place, first), lightIn(place, second), fract(wanted));
-  vec3 cover = mix(coverIn(place, first), coverIn(place, second), fract(wanted));
-  // Lakes are flat, whatever the measures say.
-  vec2 tilt = tiltOf(light) * (1.0 - smoothstep(0.3, 0.7, cover.r));
-  return Ground(vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01))), light.rg, aroundAt(place, first), cover, 0.0);
+  vec3 cover = mix(coverIn(place, first), coverIn(place, min(first + 1, LEVELS - 1)), fract(wanted));
+  return slopeAt(Ground(vec3(0.0), vec2(0.0), aroundAt(place, first), cover, 0.0), place, level);
 }
 
 /**

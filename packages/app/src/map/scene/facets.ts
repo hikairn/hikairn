@@ -22,8 +22,8 @@ Ground under(Ground ground, Standing over) {
   return ground;
 }
 
-/** Mean of what the slopes in a pixel receive, each counting for the surface that it turns to the eye. */
-vec2 receivedByFacets(Seen seen, vec3 normal, float distance, Standing over, vec3 sun) {
+/** Mean of what the slopes in a pixel receive, each counting for the surface that it turns to the eye. All have the same surroundings. */
+vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, vec3 sun) {
   const int FACETS = 6;
   /** Levels between the usual one, of two pixels, and the one whose slopes are finer than a pixel. */
   const float FINER = 1.5;
@@ -35,7 +35,7 @@ vec2 receivedByFacets(Seen seen, vec3 normal, float distance, Standing over, vec
   float size = distance * u_pixelAngle / metresAt(seen.place);
   vec3 side = normalize(vec3(ray.y, -ray.x, 1e-6));
   vec3 top = cross(side, ray);
-  vec2 along = (top - ray * dot(top, normal) / min(dot(ray, normal), -0.12)).xy * size;
+  vec2 along = (top - ray * dot(top, ground.normal) / min(dot(ray, ground.normal), -0.12)).xy * size;
 
   // Leaves in front of the sun shine with the light that crosses them.
   float through = 0.35 * pow(max(dot(ray, sun), 0.0), 4.0);
@@ -43,7 +43,7 @@ vec2 receivedByFacets(Seen seen, vec3 normal, float distance, Standing over, vec
   float shown = 0.0;
   for (int i = 0; i < count; i++) {
     vec2 place = seen.place + along * ((float(i) + 0.5) / float(count) - 0.5) + side.xy * size * (count == 1 ? 0.0 : i % 2 == 0 ? -0.25 : 0.25);
-    Ground facet = under(groundAt(place, level), over);
+    Ground facet = under(slopeAt(ground, place, level), over);
     float surface = max(-dot(facet.normal, ray), 0.05) / max(facet.normal.z, 0.1);
     vec2 received = receivedBy(facet, sun);
     received.x += facet.light.r * facet.leaves * through;
