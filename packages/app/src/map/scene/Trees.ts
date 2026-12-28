@@ -29,6 +29,9 @@ uniform vec3 u_eye;
 uniform vec3 u_sunSide;
 uniform float u_woodBrightness;
 out vec3 v_colour;
+
+/** Brightness of the palest trees. */
+const float LEAVES = 0.68;
 ${groundShader}
 ${coverShader}
 ${projectShader}
@@ -77,7 +80,8 @@ void main() {
   // Leaves hide the light from those below, and the side of the sun is brighter.
   float facing = dot(side, u_sunSide.xy) * (conifer ? 0.8 : sqrt(max(1.0 - t, 0.0)));
   float light = mix(0.5, 1.2, t) * (1.0 + 0.4 * facing) * (0.88 + 0.24 * chance.y);
-  v_colour = own * light;
+  // Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map.
+  v_colour = pow(own, vec3(max(log(LEAVES) / log(brightness), 1.0))) * light;
 }`;
 
 const colourShader = `#version 300 es
@@ -141,11 +145,11 @@ export class Trees {
       const ahead = Math.min(away, wide * 0.8) / away;
       const first = [x, y].map((place, axis) => Math.round((origin[axis] + place * (1 - ahead)) * cells) - across / 2);
       const near = wide * uniforms.u_metres;
-      const last = GRIDS[0].across / GRIDS[0].cells / 2 * uniforms.u_metres;
+      const last = (GRIDS[0].across / GRIDS[0].cells / 2) * uniforms.u_metres;
       twgl.setUniforms(this.program, {
-        ...ground, ...uniforms, u_colours: colours, u_eye: eye, u_sunSide: ground.u_sunSide,
+        ...ground, ...uniforms, u_colours: colours, u_eye: eye,
         u_first: first, u_start: first.map((place, axis) => place * cell - origin[axis]), u_cell: cell, u_across: across, u_size: size,
-        u_range: i ? [last * 0.75, last * 1.0, FAR * 0.7, FAR] : [-1, 0, near * 0.85, near * 1.15],
+        u_range: i ? [last * 0.75, last, FAR * 0.7, FAR] : [-1, 0, near * 0.85, near * 1.15],
       });
       const { vertices } = this.meshes[i];
       gl.bindVertexArray(vertices.vertexArrayObject!);

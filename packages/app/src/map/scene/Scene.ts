@@ -1,6 +1,7 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { airShader } from "./air.ts";
+import { cloudShader, cloudUniforms, createClouds } from "./clouds.ts";
 import { fadeShader, fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { lightShader } from "./light.ts";
@@ -27,6 +28,7 @@ out vec4 colour;
 ${lightShader}
 ${viewShader}
 ${airShader}
+${cloudShader}
 
 /** Colours of the map before any light. Longer exposed, dark ones get lighter while white stays white. */
 vec3 coloursAt(vec2 screen) {
@@ -54,6 +56,7 @@ void main() {
   if (onGround) {
     float level = levelFrom(length(seen.path));
     Ground ground = groundAt(seen.place, level);
+    ground.light.r *= sunUnderClouds(seen.place, seen.height, sun, length(seen.path) * u_pixelAngle);
     vec3 own = coloursAt(v_place);
     // Old light tints the glaciers of the photos green and blue.
     float grey = dot(own, vec3(0.21, 0.72, 0.07));
@@ -62,7 +65,7 @@ void main() {
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     if (water > 0.0) lit = mix(lit, waterSeen(lit, seen, ground, level, sun, ambient), water);
     air = airBefore(seen, sun, ambient);
-  } else air = airBeyond(seen, sun, ambient);
+  } else air = throughClouds(airBeyond(seen, sun, ambient), u_eyeFlat.xy, seen.eyeHeight, normalize(seen.path), sun, ambient);
   lit = lit * air.clear + air.light * u_airLight;
   colour = vec4(fadeIn(pow(film(lit), vec3(1.0 / 2.2)), seen), 1.0);
 }`;
@@ -86,6 +89,7 @@ export class Scene implements CustomLayerInterface {
   private program!: twgl.ProgramInfo;
   private screen!: twgl.ProgramInfo;
   private vertices!: WebGLVertexArrayObject;
+  private clouds!: WebGLTexture;
   /** The frame being drawn, then the one before. */
   private frames: Frame[] = [];
   private size = "";
@@ -108,6 +112,7 @@ export class Scene implements CustomLayerInterface {
     this.screen = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, screenShader]);
     this.vertices = gl.createVertexArray();
     this.trees = new Trees(gl, this.ground);
+    this.clouds = createClouds(gl);
     map.on("styledata", this.forgetDepth);
     map.on("move", this.noteChange);
     map.on("data", this.noteChange);
@@ -124,6 +129,7 @@ export class Scene implements CustomLayerInterface {
     this.trees.delete();
     for (const { program } of [this.program, this.screen]) gl.deleteProgram(program);
     gl.deleteVertexArray(this.vertices);
+    gl.deleteTexture(this.clouds);
   }
 
   private free(gl: WebGL2RenderingContext) {
@@ -165,7 +171,7 @@ export class Scene implements CustomLayerInterface {
     for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND]) gl.disable(test);
     gl.depthMask(false);
     twgl.setUniforms(this.program, {
-      ...this.ground.uniforms(view.origin), ...view.uniforms, ...waterUniforms(view.origin),
+      ...this.ground.uniforms(view.origin), ...view.uniforms, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds),
       ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
       u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange,
     });

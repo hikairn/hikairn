@@ -75,7 +75,7 @@ vec3 waterSeen(vec3 depths, Seen seen, Ground ground, float level, vec3 sun, vec
   vec3 mirrored = reflect(ray, normal);
   mirrored.z = max(mirrored.z, 0.02);
   mirrored = normalize(mirrored);
-  Air air = skyAlong(max(seen.height, 0.0), mirrored, 5, sun, ambient);
+  Air air = throughClouds(skyAlong(max(seen.height, 0.0), mirrored, 5, sun, ambient), seen.place, max(seen.height, 0.0), mirrored, sun, ambient);
   vec3 sky = air.light * u_airLight;
   vec4 slopes = u_round < 0.5 ? slopesAlong(seen.place, seen.height, mirrored, metres, level, sun) : vec4(0.0);
 
