@@ -101,6 +101,8 @@ A photo of water often shows clouds, ice or the glint of the sun. What sends bac
 
 The map times its own pictures while it moves. When a device is too slow to keep the movement smooth, it draws fewer pixels until it is, down to one for each point of the screen. No list of devices has to be kept.
 
+The sea is at altitude 0 wherever the map says that there is sea. The measures of its surface have errors as high as hills, which showed near some coasts.
+
 What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
 
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.
@@ -309,7 +311,6 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
 - **Shadows in the photos.** Most of the light that a photo holds is now taken out. The relief and the photo do not match to the metre, so a thin line can remain at the edge of a shadow, and what a photo shows as black has no colour to give back.
-- **Hills on the sea.** The relief has errors near some coasts, such as a hill on the water by the island of Riou, off Marseille. The sea should be flat everywhere, whatever the measures say.
 - **Clouds in the photos.** Some photos of Esri hold clouds, such as by the Danube near Donaustauf. Nothing under them can be shown.
 - **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
 - **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. How steep a face must be before this starts is a chosen limit. Measuring the streaks in the photo itself was tried twice to do without it, and left more of them. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
