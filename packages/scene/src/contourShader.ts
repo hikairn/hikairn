@@ -18,17 +18,16 @@ float lineAt(float height, float change, float every, float width) {
   float apart = every / change;
   float away = abs(fract(height / every + 0.5) - 0.5) * apart;
   width *= min(apart / (APART * u_pixelRatio), 1.0) * u_pixelRatio;
-  // A line thinner than a pixel only covers a part of it.
-  return clamp(0.5 * width + 0.5 - away, 0.0, min(width, 1.0));
+  // Its edges fade over a pixel on each side, and one thinner than that is paler, or it would look like stairs.
+  float reach = 0.5 * width + 1.0;
+  return min(width / reach, 1.0) * (1.0 - smoothstep(0.0, reach, away));
 }
 
 float contourAt(Seen seen) {
   if (u_contours.x == 0.0) return 0.0;
   float distance = length(seen.path);
-  // From the relief itself: seen from high above, the depth of the screen is too coarse, and lines would break into dots.
-  float height = groundHeight(seen.place, int(max(levelFrom(distance), 0.0)));
-  float change = max(length(vec2(dFdx(height), dFdy(height))), 1e-4);
+  float change = max(length(vec2(dFdx(seen.height), dFdy(seen.height))), 1e-4);
   // The distance of the centre of the view, over that of this place, then half as wide on ground seen from its side as from above.
   float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * seen.path.z / distance);
-  return max(0.3 * lineAt(height, change, u_contours.x, 0.6 * width), 0.6 * lineAt(height, change, u_contours.y, width));
+  return max(0.3 * lineAt(seen.height, change, u_contours.x, 0.6 * width), 0.6 * lineAt(seen.height, change, u_contours.y, width));
 }`;

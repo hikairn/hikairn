@@ -62,10 +62,13 @@ vec4 screenOf(vec2 place, float height) { return screenOf(place, height, Project
 /** Finds what each pixel of the screen shows. */
 export const viewShader = `
 ${projectShader}
+/** From the screen to the way from the eye, as single precision is too coarse for places seen from the centre of the Earth. */
 uniform mat4 u_fromFlat;
 uniform mat4 u_fromRound;
 uniform vec3 u_eyeFlat;
 uniform vec3 u_eyeRound;
+/** Height of the eye over the globe, in metres. */
+uniform float u_roundHeight;
 /** Angle of a pixel of the screen. */
 uniform float u_pixelAngle;
 
@@ -82,15 +85,17 @@ vec2 placeOnGlobe(vec3 point) {
 
 Seen lookAt(vec3 screen) {
   vec4 point = u_fromFlat * vec4(screen, 1.0);
-  vec3 flatPoint = point.xyz / point.w;
-  Seen seen = Seen(flatPoint.xy, flatPoint.z * u_metres, (flatPoint - u_eyeFlat) * u_metres);
+  vec3 way = point.xyz / point.w;
+  Seen seen = Seen(u_eyeFlat.xy + way.xy, (u_eyeFlat.z + way.z) * u_metres, way * u_metres);
   if (u_round == 0.0) return seen;
   point = u_fromRound * vec4(screen, 1.0);
-  vec3 roundPoint = point.xyz / point.w;
-  vec2 place = placeOnGlobe(roundPoint);
-  return Seen(
-    mix(seen.place, place, u_round), mix(seen.height, (length(roundPoint) - 1.0) * EARTH_RADIUS, u_round),
-    mix(seen.path, (roundPoint - u_eyeRound) * axesAt(place) * EARTH_RADIUS, u_round));
+  way = point.xyz / point.w;
+  vec2 place = placeOnGlobe(u_eyeRound + way);
+  // How much further from the centre of the Earth than the eye, without taking a large number from another.
+  float eye = 1.0 + u_roundHeight / EARTH_RADIUS;
+  float more = 2.0 * dot(way, u_eyeRound) + dot(way, way);
+  float height = u_roundHeight + more / (sqrt(eye * eye + more) + eye) * EARTH_RADIUS;
+  return Seen(mix(seen.place, place, u_round), mix(seen.height, height, u_round), mix(seen.path, way * axesAt(place) * EARTH_RADIUS, u_round));
 }`;
 
 const { m4, v3 } = twgl;
@@ -98,6 +103,8 @@ const { m4, v3 } = twgl;
 const invert = (matrix: number[]) => m4.inverse(matrix, Array(16)) as number[];
 /** The camera is where every line of sight meets. */
 const eyeOf = (inverse: number[]) => [8, 9, 10].map((i) => inverse[i] / inverse[11]);
+/** From the screen to the way from the eye. */
+const fromEye = (inverse: number[]) => m4.multiply(m4.translation(eyeOf(inverse).map((value) => -value), Array(16)), inverse, Array(16)) as number[];
 
 /** East, south and up at a place, seen from the centre of the Earth. */
 function axesAt([x, y]: number[]) {
@@ -184,7 +191,7 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
   return {
     origin,
     uniforms: {
-      u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: flatEye, u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
+      u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromEye(fromFlat), u_fromRound: fromEye(fromRound), u_roundHeight: (Math.hypot(...eyeOf(fromRound)) - 1) * EARTH_RADIUS, u_eyeFlat: flatEye, u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
       u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [fromFlat[11] / unit, fromFlat[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
       u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
