@@ -136,6 +136,8 @@ export class Scene implements CustomLayerInterface {
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
     const { exposure, changing } = this.exposure.follow(this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
     this.ground.camera = { ...air, u_exposed: exposure, u_realistic: this.realistic };
+    gl.bindTexture(gl.TEXTURE_2D, drawn.colours);
+    gl.generateMipmap(gl.TEXTURE_2D);
     gl.viewport(0, 0, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     drawSquare(gl, this.program, {

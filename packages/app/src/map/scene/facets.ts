@@ -17,7 +17,6 @@ struct Standing {
 Ground under(Ground ground, Standing over) {
   ground.light.r = mix(ground.light.r, over.reached, over.top);
   ground.light *= over.contact;
-  ground.sentBack *= over.contact.y;
   ground.normal = normalize(ground.normal * (1.0 - over.leaf.a) + over.leaf.rgb * 2.0 - over.leaf.a);
   ground.leaves = over.leaf.a;
   return ground;

@@ -54,18 +54,21 @@ export interface Frame {
   lit: Picture;
 }
 
+/** Sizes of what the map draws, each a mean of the one before. */
+const MEANS = 6;
+
 function createPicture(gl: WebGL2RenderingContext, width: number, height: number, format: number, shaped = false): Picture {
   const framebuffer = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-  const attach = (inside: number, attachment: number, filter: number) => {
-    const texture = createTexture(gl, inside, [width, height], filter);
+  const attach = (inside: number, attachment: number, filter: number, levels = 1) => {
+    const texture = createTexture(gl, inside, [width, height], filter, levels);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, attachment, gl.TEXTURE_2D, texture, 0);
     return texture;
   };
   if (shaped) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   return {
     framebuffer,
-    colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR),
+    colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR, shaped ? MEANS : 1),
     ...(shaped && { shapes: attach(gl.RGBA8, gl.COLOR_ATTACHMENT1, gl.NEAREST) }),
     depths: attach(gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT, gl.NEAREST),
   };

@@ -1,22 +1,39 @@
-/** Size of the pattern of waves compared to the world. It repeats, so that it stays precise anywhere. */
-const PATTERN = 2 ** 13;
-/** Turn and size of each layer of the pattern. They share no multiple, so the layers never repeat together. */
-const TURNS = [0, 1, 2, 3, 4].map((i) => [i * 0.73 + 0.4, 1 + i * 0.139]);
-/** A turn, as the two columns of a matrix. */
-const turned = ([angle, size]: number[]) => [Math.cos(angle) * size, Math.sin(angle) * size, -Math.sin(angle) * size, Math.cos(angle) * size];
+/** Ripples on ripples: cells of each layer across the world, about 25 m to 1.5 m wide, then of the gusts, 55 km to 3 km wide. */
+const RIPPLES = [20, 21, 22, 23, 24].map((power) => 2 ** power);
+const GUSTS = [9, 11, 13].map((power) => 2 ** power);
+/** Turn and size of each layer. They share no multiple, so no line shows. */
+const LAYERS = [...RIPPLES, ...GUSTS].map((cells, i) => ({ angle: (i % RIPPLES.length) * 0.73 + 0.4, cells: cells * (1 + (i % RIPPLES.length) * 0.139) }));
+/** Such a layer, as the two columns of a matrix. */
+const turned = ({ angle, cells }: (typeof LAYERS)[number]) => [Math.cos(angle) * cells, Math.sin(angle) * cells, -Math.sin(angle) * cells, Math.cos(angle) * cells];
 
 /** Lakes and seas: ripples that reflect the sky, the slopes around and the sun. */
 export const waterShader = `
-/** Where the origin is in each layer of the pattern. */
-uniform vec2 u_pattern[${TURNS.length}];
-const mat2 TURNS[${TURNS.length}] = mat2[](${TURNS.map((turn) => `mat2(${turned(turn).map((value) => value.toFixed(6)).join(", ")})`).join(", ")});
+/** From a place to the cells of each layer. Every cell of the world has its own number, so that nothing repeats. */
+const mat2 LAYERS[${LAYERS.length}] = mat2[](${LAYERS.map((layer) => `mat2(${turned(layer).map((value) => value.toFixed(2)).join(", ")})`).join(", ")});
+/** Cell of each layer that holds the origin, and where the origin is in it. */
+uniform ivec2 u_layerCell[${LAYERS.length}];
+uniform vec2 u_inLayer[${LAYERS.length}];
 uniform float u_time;
 
 /** Share of each layer in the slopes of the water, from ripples of 25 m to those of 1.5 m. Short ones are the steepest. */
 const float SHARES[5] = float[](0.04, 0.08, 0.18, 0.3, 0.4);
 
-vec2 randomSlope(ivec2 cell, int cells) {
-  float angle = float(mixedFrom(cell & (cells - 1)) >> 8) * (6.2831853 / 16777216.0);
+/** Cell of a layer at a place, and where the place is between its corners. */
+ivec2 cellOf(int layer, vec2 place, out vec2 part) {
+  vec2 position = LAYERS[layer] * place + u_inLayer[layer];
+  vec2 corner = floor(position);
+  part = position - corner;
+  part *= part * (3.0 - 2.0 * part);
+  return u_layerCell[layer] + ivec2(corner);
+}
+
+/** Width of the cells of a layer. */
+float widthOf(int layer, float metres) { return metres / length(LAYERS[layer][0]); }
+
+float randomGust(ivec2 cell) { return float(mixedFrom(cell) >> 8) / 16777216.0; }
+
+vec2 randomSlope(ivec2 cell) {
+  float angle = float(mixedFrom(cell) >> 8) * (6.2831853 / 16777216.0);
   // Each ripple swings at its own pace.
   return vec2(cos(angle + u_time), sin(angle + u_time));
 }
@@ -26,23 +43,25 @@ vec2 randomSlope(ivec2 cell, int cells) {
  * of Cox and Munk, 1954, for a breeze that comes and goes.
  */
 vec3 ripples(vec2 place, float metres, float footprint) {
-  float gusts = 0.0;
-  for (int layer = 0; layer < 2; layer++) gusts += 0.5 * textureLod(u_clouds, (TURNS[layer] * place * float(${PATTERN}) + u_pattern[layer]) * 0.25, 2.0).r;
+  vec2 part;
+  float gusts = 0.5;
+  for (int layer = ${RIPPLES.length}; layer < ${LAYERS.length}; layer++) {
+    // From afar, a pixel shows the mean of many gusts.
+    float seen = smoothstep(2.0, 8.0, widthOf(layer, metres) / footprint);
+    if (seen == 0.0) continue;
+    ivec2 cell = cellOf(layer, place, part);
+    vec2 rows = mix(vec2(randomGust(cell), randomGust(cell + ivec2(0, 1))), vec2(randomGust(cell + ivec2(1, 0)), randomGust(cell + 1)), part.x);
+    gusts += 0.4 * (mix(rows.x, rows.y, part.y) - 0.5) * seen;
+  }
   float spread = mix(0.0006, 0.009, smoothstep(0.35, 0.65, gusts));
   vec3 slope = vec3(0.0, 0.0, spread * 0.4);
-  for (int octave = 7; octave < 12; octave++) {
-    int layer = octave - 7;
-    int cells = 1 << octave;
-    vec2 position = (TURNS[layer] * place * float(${PATTERN}) + u_pattern[layer]) * float(cells);
-    float size = metres / float(${PATTERN}) / float(cells);
-    float seen = smoothstep(3.0, 10.0, size / footprint);
+  for (int layer = 0; layer < ${RIPPLES.length}; layer++) {
+    float seen = smoothstep(3.0, 10.0, widthOf(layer, metres) / footprint);
     slope.z += 0.6 * SHARES[layer] * spread * (1.0 - seen);
     if (seen == 0.0) continue;
-    ivec2 cell = ivec2(floor(position));
-    vec2 part = position - vec2(cell);
-    part *= part * (3.0 - 2.0 * part);
-    vec2 top = mix(randomSlope(cell, cells), randomSlope(cell + ivec2(1, 0), cells), part.x);
-    vec2 bottom = mix(randomSlope(cell + ivec2(0, 1), cells), randomSlope(cell + 1, cells), part.x);
+    ivec2 cell = cellOf(layer, place, part);
+    vec2 top = mix(randomSlope(cell), randomSlope(cell + ivec2(1, 0)), part.x);
+    vec2 bottom = mix(randomSlope(cell + ivec2(0, 1)), randomSlope(cell + 1), part.x);
     slope.xy += mix(top, bottom, part.y) * sqrt(2.5 * SHARES[layer] * spread) * seen;
   }
   return slope;
@@ -87,7 +106,7 @@ vec4 slopesAlong(vec2 place, float height, vec3 ray, float blur, float metres, f
   vec2 screen = point.xy / point.w * 0.5 + 0.5;
   // What the map shows there, or the usual colour of a slope when it is out of view.
   float inView = point.w > 0.0 ? smoothstep(0.0, 0.08, min(min(screen.x, screen.y), min(1.0 - screen.x, 1.0 - screen.y))) : 0.0;
-  vec3 own = mix(vec3(0.09, 0.1, 0.07), coloursAt(clamp(screen, 0.0, 1.0), 0.0), inView);
+  vec3 own = mix(vec3(0.09, 0.1, 0.07), coloursAt(clamp(screen, 0.0, 1.0), 0.0, 0.0), inView);
   return vec4(own * lightOn(groundAt(there, float(coarse) + 1.0), top, sun), share);
 }
 
@@ -133,12 +152,11 @@ vec3 waterSeen(vec3 depths, Seen seen, Ground ground, float level, vec3 sun) {
   return depths * (1.0 - reflected) + mix(sky, slopes.rgb, slopes.a) * reflected + sparkle;
 }`;
 
-/** Where the pattern is, computed in double precision. */
-export const waterUniforms = (origin: readonly number[]) => ({
-  u_pattern: TURNS.flatMap((turn) => {
-    const [a, b, c, d] = turned(turn).map((value) => Number(value.toFixed(6)) * PATTERN);
-    // The gusts are four times as wide, so the count of patterns is kept up to four.
-    return [a * origin[0] + c * origin[1], b * origin[0] + d * origin[1]].map((place) => place % 4);
-  }),
-  u_time: performance.now() / 700,
-});
+/** Where the layers are, computed in double precision. */
+export function waterUniforms(origin: readonly number[]) {
+  const places = LAYERS.flatMap((layer) => {
+    const [a, b, c, d] = turned(layer).map((value) => Number(value.toFixed(2)));
+    return [a * origin[0] + c * origin[1], b * origin[0] + d * origin[1]];
+  });
+  return { u_layerCell: places.map(Math.floor), u_inLayer: places.map((place) => place - Math.floor(place)), u_time: performance.now() / 700 };
+}

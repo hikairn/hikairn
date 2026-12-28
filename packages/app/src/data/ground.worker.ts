@@ -9,8 +9,8 @@ const api = {
     const heights = await loadHeights(z, x, y);
     return heights && transfer(heights, [heights.buffer]);
   },
-  async cover(z: number, x: number, y: number) {
-    const cover = await loadCover(z, x, y);
+  async cover(z: number, x: number, y: number, withTrees: boolean) {
+    const cover = await loadCover(z, x, y, withTrees);
     return transfer(cover, [cover.buffer]);
   },
   async picture(url: string) {

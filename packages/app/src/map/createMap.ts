@@ -7,6 +7,8 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
+import { CONTOURS } from "./contours.ts";
+import { keepDetail } from "./detail.ts";
 import { stayAbove } from "./scene/camera.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
@@ -16,10 +18,8 @@ setMaxParallelImageRequests(64);
 
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });
-/** Address of the contour lines, worked out from the relief. */
-export const contourTiles = contours.contourProtocolUrl({
-  thresholds: { 11: [200, 1000], 12: [100, 500], 13: [50, 250], 14: [20, 100], 15: [10, 50] },
-});
+/** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
+export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
@@ -34,9 +34,6 @@ const CREDITS = [
 const SHARPEST = 2;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
-
-/** Zooms on screen up to the horizon when only the distance counts, and how many more tiles that may take. */
-const EVEN_DETAIL = [6.5, 10] as const;
 
 interface Gestures {
   _terrainGesture: { inFlight: boolean };
@@ -88,9 +85,7 @@ export function createMap({ container, style, layers, button }: Settings) {
       if (!order.includes(layer.id)) map.addLayer(layer, next);
       else if (order[order.indexOf(next) - 1] !== layer.id) map.moveLayer(layer.id, next);
     }
-    // The engine drops the detail of slanted ground, where mountains show their faces. Only the distance should count.
-    const photos = map.getSource("photos");
-    if (photos && !photos.calculateTileZoom) map.setSourceTileLodParams(...EVEN_DETAIL, "photos");
+    keepDetail(map);
   });
   const thinLines = () => map.setGlobalStateProperty("thickness", thicknessAt(map.getPitch()));
   map.once("style.load", thinLines);

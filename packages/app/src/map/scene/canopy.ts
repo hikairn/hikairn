@@ -70,7 +70,8 @@ Canopy canopyAt(Seen seen, Ground ground, float distance, float hidden) {
   // Height over the slope gained by each metre back towards the eye. On a slope seen from its edge, trees hide one another.
   float rise = -dot(ray, ground.normal) / max(ground.normal.z, 0.3);
   float seenApart = (1.0 - smoothstep(0.8, 3.5, pixel)) * smoothstep(0.05, 0.25, rise);
-  if (seenApart > 0.0) {
+  vec3 known;
+  if (seenApart > 0.0 && findCover(seen.place, 0, treeLevels(), known)) {
     const int LINES = 3;
     vec2 across = normalize(vec2(ray.y, -ray.x) + 1e-5);
     vec4 met = vec4(0.0);

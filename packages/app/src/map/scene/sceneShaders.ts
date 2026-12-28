@@ -1,6 +1,7 @@
 import { skyAndAirShader } from "./airShaders.ts";
 import { canopyShader } from "./canopy.ts";
 import { cloudShader } from "./clouds.ts";
+import { contourShader } from "./contourShader.ts";
 import { contactLightShader } from "./contact.ts";
 import { brightnessShader } from "./exposure.ts";
 import { facetsShader } from "./facets.ts";
@@ -46,13 +47,18 @@ ${viewShader}
 ${skyAndAirShader}
 ${cloudShader}
 
+/** Usual colour of ice. */
+uniform vec3 u_ice;
+
 /**
- * Takes out of a photo the shade it already holds, or there would be two. No ground is bluer than grey: that blue comes from the sky.
- * Hardly any sends back less than 2 % of the light: what looks darker was in the shade.
+ * Takes out of a photo the light and the tint it already holds. No ground is bluer than grey: that blue comes from the sky.
+ * Leaves take in blue as much as red, so what sends back almost as much blue as green has no leaves, and is not green either.
+ * Hardly any ground sends back less than 2 % of the light: what looks darker was in the shade.
  */
 vec3 withoutItsLight(vec3 own) {
   const float DARKEST = 0.02;
   own.rg = max(own.rg, own.b);
+  own.g = mix(own.g, min(own.g, own.r), smoothstep(0.45, 0.7, own.b / max(own.g, 0.001)));
   float grey = dot(own, vec3(0.21, 0.72, 0.07));
   return own + (sqrt(grey * grey + DARKEST * DARKEST) - grey) * vec3(1.0, 1.0, 0.88);
 }
@@ -64,8 +70,9 @@ vec3 reflectedBy(vec3 drawn, float water) {
   return own * u_tone / (1.0 + (u_tone - 1.0) * own);
 }
 
-vec3 coloursAt(vec2 screen, float water) {
-  vec4 drawn = textureLod(u_colours, screen, 0.0);
+/** Colours of the map around a point of the screen, as a mean over 2 ^ level pixels. */
+vec3 coloursAt(vec2 screen, float level, float water) {
+  vec4 drawn = textureLod(u_colours, screen, level);
   return reflectedBy(drawn.rgb / max(drawn.a, 0.01), water);
 }
 ${waterShader}
@@ -77,6 +84,7 @@ ${facetsShader}
 ${treePlaceShader}
 ${canopyShader}
 ${stretchShader}
+${contourShader}
 
 ${toneShader}
 
@@ -119,9 +127,10 @@ void main() {
   float depth = depthAt(v_place, covered);
   vec3 lit = vec3(0.0);
   float brightness = 0.0;
+  Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
+  float contour = contourAt(seen.height);
   if (depth < 1.0) {
     vec3 point = vec3(v_place, min(depth / u_depthRange, 1.0));
-    Seen seen = lookAt(point * 2.0 - 1.0);
     vec3 sun = sunAt(seen.place);
     float distance = length(seen.path);
     float level = levelFrom(distance);
@@ -137,12 +146,14 @@ void main() {
     if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + ground.cover.g * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec2 received = receivedByFacets(seen, ground.normal, distance, over, sun);
-    // Leaves hide the slope they stand on.
-    vec3 slope = mix(ground.normal, vec3(0.0, 0.0, 1.0), over.leaf.a);
     ground = under(ground, over);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
-    vec3 own = coloursOnSlope(seen, slope, distance, water);
+    // The sea never thaws close to the poles, where maps stop.
+    float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
+    vec3 own = mix(coloursOnSlope(seen, over.leaf.a, distance, water), reflectedBy(u_ice, 1.0), frozen);
+    water -= frozen;
     if (canopy.share > 0.0) own = mix(own, reflectedBy(canopy.own, 0.0), canopy.share);
+    own = mix(own, reflectedBy(u_contour, 1.0), contour * (1.0 - water) * (1.0 - over.top));
     // Old light tints the glaciers of the photos green and blue.
     float grey = dot(own, vec3(0.21, 0.72, 0.07));
     own = mix(own, grey * vec3(0.97, 1.0, 1.04), 0.8 * ground.cover.b);

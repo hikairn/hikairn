@@ -34,8 +34,8 @@ const relief: SourceSpecification = {
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 
-/** Usual colours of the ground and of woods in the photos. The first one shows until they are there. */
-export const PHOTO_COLOURS = { ground: "#58594d", wood: "#2b3524" };
+/** Usual colours of the ground, of woods and of ice in the photos. The first one shows until they are there. */
+export const PHOTO_COLOURS = { ground: "#58594d", wood: "#2b3524", ice: "#eef1f3" };
 
 export const MAX_PITCH = 78;
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
@@ -91,14 +91,6 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
         {
           ...base, id: "waterway", type: "line", "source-layer": "waterway",
           paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
-        },
-        {
-          id: "contours", type: "line", source: "contours", "source-layer": "contours",
-          paint: {
-            "line-color": colours.contour,
-            "line-opacity": ["match", ["get", "level"], 1, 0.6, 0.3],
-            "line-width": thin(["match", ["get", "level"], 1, 1, 0.6]),
-          },
         },
         {
           ...base, id: "building", type: "fill", "source-layer": "building", minzoom: 14,

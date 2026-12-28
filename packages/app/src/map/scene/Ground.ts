@@ -5,24 +5,31 @@ import { toRgb } from "../../colours.ts";
 import { COVER_SIZE } from "../../data/cover.ts";
 import { RETRY } from "../../data/fetch.ts";
 import { groundData } from "../../data/ground.ts";
-import { MORNING, type Sun, sunAt } from "../../data/sun.ts";
+import { type Sun, sunAt, USUAL_ALTITUDE, usualSun } from "../../data/sun.ts";
+import { contoursAt } from "../contours.ts";
 import { PHOTO_COLOURS, palettes } from "../style.ts";
 import { Air, brightness } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
-import { CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
+import { AROUND, CEILING_SIZE, INNER, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
 import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
 import { compiled } from "./programs.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
+import { Surface } from "./Surface.ts";
 import { treeUniforms } from "./treeShaders.ts";
 
-const FINEST = 14;
-/** Where the finest window is, from the ground under the camera to the centre of the view. */
-const AHEAD = 0.7;
+/** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
+const FINEST = 17;
+/** From here, a pixel of the cover is as large as a tree. */
+const COVER_FINEST = 14;
+/** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
+const AHEAD = 1;
 /** Height of what is not known. */
 const NOTHING = -99_999;
-/** Pieces of ground whose shadows, then whose view of the sky, are worked out in a frame. */
-const SHADOWS = 8;
-const SKIES = 3;
+/** Pieces of ground whose view of the sky, then shadows, then light from all around, are worked out in a frame. */
+const IN_A_FRAME = { sky: 3, shadow: 8, around: 8 };
+type Work = keyof typeof IN_A_FRAME;
+/** Time that finer relief takes to replace the one before, in milliseconds. */
+const COMING_IN = 500;
 /** Pieces of relief sent to the graphics card in a frame. */
 const ARRIVALS = 4;
 
@@ -36,14 +43,16 @@ interface Look {
   tone: number;
   /** How long a usual view is exposed. */
   exposed: number;
-  /** Usual colours of the ground and of woods. */
+  /** Usual colours of the ground, of woods and of ice, and that of contour lines. */
   ground: string;
   wood: string;
+  ice: string;
+  contour: string;
 }
 export const LOOKS = {
-  light: { photos: false, tone: 0.3, exposed: 1, ground: palettes.light.ground, wood: palettes.light.wood },
-  dark: { photos: false, tone: 1.3, exposed: 1.45, ground: palettes.dark.ground, wood: palettes.dark.wood },
-  photos: { photos: true, tone: 0.5, exposed: 2.2, ...PHOTO_COLOURS },
+  light: { photos: false, tone: 0.3, exposed: 1, ground: palettes.light.ground, wood: palettes.light.wood, ice: palettes.light.ice, contour: palettes.light.contour },
+  dark: { photos: false, tone: 1.3, exposed: 1.45, ground: palettes.dark.ground, wood: palettes.dark.wood, ice: palettes.dark.ice, contour: palettes.dark.contour },
+  photos: { photos: true, tone: 0.5, exposed: 2.2, ...PHOTO_COLOURS, contour: palettes.dark.contour },
 } satisfies Record<string, Look>;
 
 /** Share of the light that the usual ground sends back. */
@@ -63,13 +72,17 @@ interface Piece {
   zoom: number;
   x: number;
   y: number;
-  /** Whether its relief is there, then its water, woods and glaciers. */
+  /** Whether its relief was answered, even by nothing. */
+  asked: boolean;
   known: boolean;
-  covered: boolean;
+  /** 1 once its water and glaciers are there, 2 with its trees. */
+  covered: number;
   /** How much of the relief around was known when its light was worked out, and for which time. */
   sky: number;
   shadow: number;
-  moment?: number | null;
+  around: number;
+  shadowMoment?: number | null;
+  aroundMoment?: number | null;
 }
 
 const modulo = (value: number, by: number) => ((value % by) + by) % by;
@@ -105,6 +118,11 @@ export class Ground {
   changed = 0;
   private finest = 0;
   private origins: [x: number, y: number][] = [];
+  /** Share of the relief that is there at each corner of the tiles inside each level. */
+  private corners: number[] = [];
+  /** When each of them got its relief. */
+  private since = new Map<string, number>();
+  private surface!: Surface;
   air!: Air;
   /** What the scene has just worked out for its view, for the trails drawn on it: the air, and how the camera renders light. */
   camera: object = {};
@@ -128,10 +146,10 @@ export class Ground {
     this.gl = gl;
     this.ready = false;
     gl.getExtension("EXT_color_buffer_float");
-    const stack = (format: number, filter: number, size = SIZE) => {
+    const stack = (format: number, filter: number, size = SIZE, layers = LEVELS) => {
       const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, size, size, LEVELS);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, size, size, layers);
       for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
       return texture;
@@ -139,13 +157,14 @@ export class Ground {
     this.heights = stack(gl.R32F, gl.NEAREST);
     this.lights = stack(gl.RGBA8, gl.LINEAR);
     this.covers = stack(gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
-    this.ceilings = stack(gl.RGBA16F, gl.LINEAR, SPAN * CEILING_SIZE);
+    this.ceilings = stack(gl.RGBA16F, gl.LINEAR, SPAN * CEILING_SIZE, LEVELS * AROUND);
     this.air = new Air(gl);
+    this.surface = new Surface(map, gl);
     this.target = gl.createFramebuffer();
     this.shadow = createSquareProgram(gl, shadowShader);
     this.sky = createSquareProgram(gl, opennessShader);
     this.shaded = createSquareProgram(gl, ceilingsShader);
-    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, known: false, covered: false, sky: 0, shadow: 0 }));
+    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0 }));
   }
 
   /** To call before drawing: follows the camera and lights what has just come into view. */
@@ -156,31 +175,72 @@ export class Ground {
     // From far away, the camera is above what it looks at.
     const close = this.closeness();
     const camera = cameraGround(map, fov).map((from, i) => centre[i] + (from - centre[i]) * close);
-    this.finest = Math.min(FINEST, Math.floor(map.getZoom()));
+    this.finest = Math.min(FINEST, Math.ceil(map.getZoom()));
+    const ahead = centre.map((to, i) => (to - camera[i]) * 2 ** this.finest);
+    const kept = Math.min(1, AHEAD / Math.max(...ahead.map(Math.abs), AHEAD));
     this.origins = [];
     for (let level = LEVELS - 1; level >= 0; level--) {
       const zoom = this.finest - level;
-      // The wider a level, the further ahead it is needed.
-      const [west, north] = camera.map((from, i) => Math.round((from + (centre[i] - from) * AHEAD * 2 ** level) * 2 ** zoom - SPAN / 2));
+      const [west, north] = camera.map((from, i) => Math.round(from * 2 ** zoom + ahead[i] * kept - SPAN / 2));
       this.origins[level] = [west, north];
       for (let i = 0; i < SPAN * SPAN; i++) this.hold(gl, zoom, west + (i % SPAN), north + Math.floor(i / SPAN));
     }
     this.receive(gl);
+    this.followCorners(performance.now());
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
-    if (!this.ready && compiled(gl)) {
-      this.air.start(MORNING.altitude);
+    if (!this.ready && this.pieces.every(({ asked, zoom }) => asked || zoom > Math.max(this.finest - LEVELS + 1, 0)) && compiled(gl)) {
+      this.air.start(USUAL_ALTITUDE);
       this.ready = true;
     }
-    if (!this.ready) map.triggerRepaint();
-    else if (this.stale) this.light(gl);
+    if (!this.ready) return map.triggerRepaint();
+    if (this.stale) this.light(gl);
+    this.surface.draw({ state: String([this.finest, this.origins, this.corners]), finest: this.finest, knows: this.knows, uniforms: (origin) => this.uniforms(origin) });
   }
+
+  private pieceAt(zoom: number, x: number, y: number): Piece | undefined {
+    const piece = this.pieces[indexOf(zoom, x, y)];
+    return piece.key === keyOf(zoom, x, y) ? piece : undefined;
+  }
+
+  private followCorners(now: number) {
+    const before = this.since;
+    this.since = new Map();
+    this.corners = this.origins.flatMap(([west, north], level) => {
+      const zoom = this.finest - level;
+      // Nothing is missing beyond the edge of the maps.
+      const known = (x: number, y: number) => y < 0 || y >= 2 ** zoom || this.pieceAt(zoom, x, y)?.known;
+      return Array.from({ length: INNER * INNER }, (_, i) => {
+        const [x, y] = [west + 1 + (i % INNER), north + 1 + Math.floor(i / INNER)];
+        if (!known(x, y) || !known(x - 1, y) || !known(x, y - 1) || !known(x - 1, y - 1)) return 0;
+        const key = keyOf(zoom, x, y);
+        // There is nothing to start from before the first picture, nor under the coarsest level.
+        const at = before.get(key) ?? (this.ready && level < LEVELS - 1 ? now : -Infinity);
+        this.since.set(key, at);
+        const part = Math.min(1, (now - at) / COMING_IN);
+        return Math.max(part * part * (3 - 2 * part), 0.001);
+      });
+    });
+    if (this.corners.every((share) => share === 0 || share === 1)) return;
+    this.changed = now;
+    this.map.triggerRepaint();
+  }
+
+  /** Whether a level holds the relief of a whole square of the world, up to all its sides. */
+  private knows = ([x, y]: readonly [number, number], size: number) => this.origins.some(([west, north], level) => {
+    const scale = 2 ** (this.finest - level);
+    const [left, right] = [Math.floor(x * scale) - west, Math.ceil((x + size) * scale) - west];
+    const [top, bottom] = [Math.floor(y * scale) - north, Math.ceil((y + size) * scale) - north];
+    if (left < 1 || top < 1 || right >= SPAN || bottom >= SPAN) return false;
+    for (let row = top; row <= bottom; row++) for (let column = left; column <= right; column++) if (!this.corners[(level * INNER + row - 1) * INNER + column - 1]) return false;
+    return true;
+  });
 
   /** Gives a tile its place, and asks for its relief if it is not there. */
   private hold(gl: WebGL2RenderingContext, zoom: number, x: number, y: number) {
     const index = indexOf(zoom, x, y);
     const key = keyOf(zoom, x, y);
     if (this.pieces[index].key === key) return;
-    const piece: Piece = { key, zoom, x, y, known: false, covered: false, sky: 0, shadow: 0 };
+    const piece: Piece = { key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0 };
     this.pieces[index] = piece;
     this.stale = true;
     gl.enable(gl.SCISSOR_TEST);
@@ -188,23 +248,32 @@ export class Ground {
     for (const [texture, size, value] of [[this.heights, TILE_SIZE, NOTHING], [this.lights, TILE_SIZE, 0], [this.covers, COVER_SIZE, 0], [this.ceilings, CEILING_SIZE, 0]] as const) {
       this.aim(gl, piece, texture, size);
       gl.scissor(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
-      gl.clearBufferfv(gl.COLOR, 0, [value, value, value, 0]);
+      for (let i = 0; i < this.layersOf(texture); i++) gl.clearBufferfv(gl.COLOR, i, [value, value, value, 0]);
     }
     gl.disable(gl.SCISSOR_TEST);
-    if (zoom < 0 || y < 0 || y >= 2 ** zoom) return;
-    const arrive = (content: Float32Array | Uint8Array | null) => {
-      if (!content) return;
-      this.arrivals.push({ piece, content });
-      this.map.triggerRepaint();
-    };
+    if (zoom < 0 || y < 0 || y >= 2 ** zoom) {
+      piece.asked = true;
+      return;
+    }
     const column = modulo(x, 2 ** zoom);
-    const ask = (request: () => Promise<Float32Array | Uint8Array | null>) => {
-      request().then(arrive).catch(() => setTimeout(() => {
-        if (this.pieces[index] === piece) ask(request);
-      }, RETRY));
+    const ask = async (request: () => Promise<Float32Array | Uint8Array | null>) => {
+      while (this.pieces[index] === piece) {
+        const content = await request().catch(() => undefined);
+        piece.asked = true;
+        this.map.triggerRepaint();
+        if (content) this.arrivals.push({ piece, content });
+        if (content !== undefined) return;
+        await new Promise((resolve) => setTimeout(resolve, RETRY));
+      }
     };
-    ask(() => groundData.heights(zoom, column, y));
-    ask(() => groundData.cover(zoom, column, y));
+    const askAll = async () => {
+      await ask(() => groundData.heights(zoom, column, y));
+      if (zoom > COVER_FINEST) return;
+      await ask(() => groundData.cover(zoom, column, y, false));
+      // Trees stand on the relief, so they come after it.
+      await ask(() => groundData.cover(zoom, column, y, true));
+    };
+    askAll();
   }
 
   private receive(gl: WebGL2RenderingContext) {
@@ -221,7 +290,7 @@ export class Ground {
       } else {
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.covers);
         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * COVER_SIZE, row * COVER_SIZE, layer, COVER_SIZE, COVER_SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, content);
-        piece.covered = true;
+        piece.covered++;
       }
     }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
@@ -230,14 +299,18 @@ export class Ground {
     if (this.arrivals.length) this.map.triggerRepaint();
   }
 
+  private layersOf = (texture: WebGLTexture) => (texture === this.ceilings ? AROUND : 1);
+
   /** Draws the next pixels into the place of a piece. */
   private aim(gl: WebGL2RenderingContext, { zoom, x, y }: Piece, texture = this.lights, size = TILE_SIZE) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, texture, 0, modulo(zoom, LEVELS));
+    const layers = this.layersOf(texture);
+    for (let i = 0; i < AROUND; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, i < layers ? texture : null, 0, modulo(zoom, LEVELS) + i * LEVELS);
+    gl.drawBuffers(Array.from({ length: layers }, (_, i) => gl.COLOR_ATTACHMENT0 + i));
     gl.viewport(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
   }
 
-  /** Pieces known around one, at its own level and at the coarser ones, where its light looks further. */
+  /** What is known around a piece, at its own level and at the coarser ones, where its light looks further. Only trees that are close count. */
   private around({ zoom, x, y }: Piece) {
     let count = 0;
     for (let level = zoom; level > this.finest - LEVELS && level >= 0; level--) {
@@ -245,39 +318,50 @@ export class Ground {
       for (let i = 0; i < 9; i++) {
         const place = [level, column - 1 + (i % 3), row - 1 + Math.floor(i / 3)] as const;
         const piece = this.pieces[indexOf(...place)];
-        if (piece.key === keyOf(...place)) count += Number(piece.known) + Number(piece.covered);
+        if (piece.key === keyOf(...place)) count += Number(piece.known) + Number(piece.covered > 1 && level === Math.min(zoom, COVER_FINEST));
       }
     }
     return count;
   }
 
-  /** Works out a few pieces at each frame, the finest first. A piece only starts again when more is known around it. */
+  /**
+   * Works out a few pieces at each frame: first those without any light, then those with more relief known around them than before,
+   * the finest before the others. What slopes send to each other comes last, as it reads their light.
+   */
   private light(gl: WebGL2RenderingContext) {
-    const shown = this.pieces.filter(({ known, zoom }) => known && zoom <= this.finest && zoom > this.finest - LEVELS).sort((a, b) => b.zoom - a.zoom);
-    const skies = shown.filter((piece) => piece.sky < this.around(piece));
-    const shadows = shown.filter((piece) => piece.moment !== this.moment || piece.shadow < this.around(piece));
-    this.stale = skies.length > SKIES || shadows.length > SHADOWS;
-    if (!skies.length && !shadows.length) return;
+    const shown = this.pieces
+      .filter(({ known, zoom }) => known && zoom <= this.finest && zoom > this.finest - LEVELS)
+      .map((piece) => ({ piece, count: this.around(piece) }))
+      .sort((a, b) => b.piece.zoom - a.piece.zoom);
+    const waiting = (work: Work) => shown
+      .filter(({ piece, count }) => piece[work] < count || (work !== "sky" && piece[`${work}Moment`] !== this.moment))
+      .sort((a, b) => Number(a.piece[work] > 0) - Number(b.piece[work] > 0));
+    const [skies, shadows, arounds] = [waiting("sky"), waiting("shadow"), waiting("around")];
+    this.stale = skies.length > 0 || shadows.length > 0 || arounds.length > 0;
+    if (!this.stale) return;
     this.changed = performance.now();
 
-    const draw = (program: ProgramInfo, pieces: Piece[], texture = this.lights, tileSize = TILE_SIZE) => {
-      for (const piece of pieces) {
+    // Light is worked out once for the relief to come, and not again at each step of its way in.
+    const settled = this.corners.map(Math.ceil);
+    const draw = (program: ProgramInfo, pieces: { piece: Piece }[], texture = this.lights, tileSize = TILE_SIZE) => {
+      for (const { piece } of pieces) {
         this.aim(gl, piece, texture, tileSize);
         const size = 1 / 2 ** piece.zoom;
         // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
-        drawSquare(gl, program, { ...this.uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
+        drawSquare(gl, program, { ...this.uniforms([piece.x * size, piece.y * size]), u_known: settled, u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
       }
     };
     gl.colorMask(false, true, true, true);
-    const seen = skies.slice(0, SKIES);
-    draw(this.sky, seen);
-    for (const piece of seen) piece.sky = this.around(piece);
+    draw(this.sky, skies.slice(0, IN_A_FRAME.sky));
+    for (const { piece, count } of skies.slice(0, IN_A_FRAME.sky)) piece.sky = count;
     gl.colorMask(true, false, false, false);
-    const shaded = shadows.slice(0, SHADOWS);
-    draw(this.shadow, shaded);
-    for (const piece of shaded) Object.assign(piece, { shadow: this.around(piece), moment: this.moment });
+    draw(this.shadow, shadows.slice(0, IN_A_FRAME.shadow));
+    for (const { piece, count } of shadows.slice(0, IN_A_FRAME.shadow)) Object.assign(piece, { shadow: count, shadowMoment: this.moment });
     gl.colorMask(true, true, true, true);
-    draw(this.shaded, shaded, this.ceilings, CEILING_SIZE);
+    if (skies.length <= IN_A_FRAME.sky && shadows.length <= IN_A_FRAME.shadow) {
+      draw(this.shaded, arounds.slice(0, IN_A_FRAME.around), this.ceilings, CEILING_SIZE);
+      for (const { piece, count } of arounds.slice(0, IN_A_FRAME.around)) Object.assign(piece, { around: count, aroundMoment: this.moment });
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (this.stale) this.map.triggerRepaint();
   }
@@ -289,7 +373,8 @@ export class Ground {
   closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
 
   private sunAt(place: readonly [number, number]): Sun {
-    return this.moment === null ? MORNING : sunAt(this.moment, fromTile([modulo(place[0], 1), place[1]], 0));
+    const lonLat = fromTile([modulo(place[0], 1), place[1]], 0);
+    return this.moment === null ? usualSun(lonLat[1]) : sunAt(this.moment, lonLat);
   }
 
   /** What the shaders need to read the ground around a place of the world. */
@@ -300,7 +385,7 @@ export class Ground {
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],
-      u_heights: this.heights, u_level: this.finest - this.map.getZoom() + 1, u_lights: this.lights, u_covers: this.covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
+      u_heights: this.heights, u_known: this.corners, u_level: this.finest - this.map.getZoom() + 1, u_lights: this.lights, u_covers: this.covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.finest,
       u_windows: this.origins.flatMap(([west, north], level) => {
         const scale = 2 ** (this.finest - level);
@@ -309,7 +394,8 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: this.ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood), u_ice: toRgb(this.look.ice),
+      u_contour: toRgb(this.look.contour), u_contours: (!this.look.photos && contoursAt(this.map.getZoom())) || [0, 0],
     };
   }
 }

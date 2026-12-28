@@ -50,8 +50,8 @@ float cloudsAt(vec2 place, vec2 along, vec2 across) {
 
 /** Adds the clouds that a ray meets on its way to space. */
 vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
-  // The map is also seen from above the clouds, which then hide nothing.
-  float below = 1.0 - smoothstep(5500.0, 8000.0, height);
+  // The map is also seen from above the clouds. They then hide nothing, not even in the mirror of the sea.
+  float below = 1.0 - smoothstep(5500.0, 8000.0, max(height, u_eyeHeight));
   if (below == 0.0 || ray.z <= 0.0) return light;
   float above = CLOUDS - height;
   float distance = 2.0 * above / (ray.z + sqrt(ray.z * ray.z + 2.0 * above / EARTH_RADIUS));
