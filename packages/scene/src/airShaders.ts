@@ -253,6 +253,7 @@ void main() {
 
 /** Where the eye is, and what the tables of a view cover. */
 const eyeShader = `
+${lineShader}
 /** Turns a place of the screen, from -1 to 1, into a direction: east, south and up under the eye. */
 uniform mat3 u_rays;
 uniform vec2 u_eyePlace;
@@ -274,13 +275,20 @@ vec2 airEnds(float height, float rise) {
   float inside = closest * closest - height * (2.0 * EARTH_RADIUS + height);
   float entry = closest - sqrt(max(inside + TOP * (2.0 * EARTH_RADIUS + TOP), 0.0));
   return vec2(entry, max(closest - sqrt(max(inside, 0.0)), entry + 1.0));
+}
+
+/** The air between the eye and the ground, up to a distance. */
+Air airUpTo(float to, vec3 ray, vec3 sun, int steps) {
+  float height = max(u_eyeHeight, 0.0);
+  // The colours of a map are those seen from straight above, so only the rest of the way counts.
+  float rise = ((EARTH_RADIUS + height) * ray.z + to) / (EARTH_RADIUS + heightAlong(height, ray.z, to));
+  return airAlong(height, ray.z, airEnds(height, ray.z).x, to, steps, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
 }`;
 
 /** The sky by direction, seen from the eye in the lower half and from the ground in the upper one. */
 export const skyShader = `${target}
 ${placeShader}
 ${airShader}
-${lineShader}
 ${eyeShader}
 ${sunShader}
 float sunInAir(float away, float height) { return 1.0; }
@@ -308,7 +316,6 @@ export const boxShader = `${target}
 ${groundShader}
 ${aroundShader}
 ${airShader}
-${lineShader}
 ${eyeShader}
 ${sunShader}
 uniform float u_level;
@@ -329,16 +336,9 @@ void main() {
   bool light = pixel.y < ${SIDE};
   int slice = pixel.x / ${SIDE};
   ray = normalize(u_rays * vec3(screen * 2.0 - 1.0, 1.0));
-  float height = max(u_eyeHeight, 0.0);
-  // From space, the cells beyond the edge of the Earth take its air, as those inside are blended with them.
-  if (height > TOP) ray = vec3(normalize(ray.xy) * sqrt(1.0 - pow(min(ray.z, horizonAt(height)), 2.0)), min(ray.z, horizonAt(height)));
-  vec2 ends = airEnds(height, ray.z);
+  vec2 ends = airEnds(max(u_eyeHeight, 0.0), ray.z);
   float part = float(slice + 1) / ${float(SLICES)};
-  float to = mix(ends.x, ends.y, part * part);
-  vec3 sun = sunAt(u_eyePlace);
-  // The colours of a map are those seen from straight above, so only the rest of the way counts.
-  float rise = ((EARTH_RADIUS + height) * ray.z + to) / (EARTH_RADIUS + heightAlong(height, ray.z, to));
-  Air air = airAlong(height, ray.z, ends.x, to, 6 + slice / 2, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
+  Air air = airUpTo(mix(ends.x, ends.y, part * part), ray, sunAt(u_eyePlace), 6 + slice / 2);
   colour = vec4(light ? air.light : air.clear, 1.0);
 }`;
 
@@ -349,6 +349,7 @@ uniform sampler2D u_sky;
 uniform sampler2D u_air;
 /** Light of the sky and of the haze, 1 being that of the day. */
 uniform float u_airShown;
+float sunInAir(float away, float height) { return 1.0; }
 
 /** Light of the sky in a direction, from the eye or from the ground. */
 vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
@@ -368,6 +369,11 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
 vec3 throughAir(vec3 light, vec2 screen, float distance) {
   vec3 ray = normalize(u_rays * vec3(screen * 2.0 - 1.0, 1.0));
   vec2 ends = airEnds(max(u_eyeHeight, 0.0), ray.z);
+  // From space, the air changes too fast at the edge of the Earth for the cells.
+  if (u_eyeHeight > TOP) {
+    Air air = airUpTo(clamp(distance, ends.x, ends.y), ray, sunAt(u_eyePlace), 16);
+    return light * air.clear + air.light * u_sunOutside * u_exposure * PI * u_airShown;
+  }
   float cell = sqrt(clamp((distance - ends.x) / (ends.y - ends.x), 0.0, 1.0)) * ${float(SLICES)} - 1.0;
   float first = floor(cell);
   vec2 place = (screen * ${float(SIDE - 1)} + 0.5) / ${float(SIDE)};

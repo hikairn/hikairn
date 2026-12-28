@@ -23,13 +23,9 @@ float lineAt(float height, float change, float every, float width) {
   return min(width / reach, 1.0) * (1.0 - smoothstep(0.0, reach, away));
 }
 
-float contourAt(Seen seen) {
+float contourAt(Seen seen, float height) {
   if (u_contours.x == 0.0) return 0.0;
   float distance = length(seen.path);
-  // Little by little from a level to the next, like the slopes.
-  float level = min(levelFrom(distance), float(LEVELS - 1));
-  int first = int(level);
-  float height = mix(groundHeight(seen.place, first), groundHeight(seen.place, min(first + 1, LEVELS - 1)), fract(level));
   float change = max(length(vec2(dFdx(height), dFdy(height))), 1e-4);
   // The distance of the centre of the view, over that of this place, then half as wide on ground seen from its side as from above.
   float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * seen.path.z / distance);

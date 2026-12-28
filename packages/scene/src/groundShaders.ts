@@ -38,6 +38,9 @@ uniform int u_finest;
 /** From 0 for a view of the Earth to 1 for a view of a place. */
 uniform float u_local;
 
+/** Whether the relief was measured at a place. Beyond, up to the poles, the ground is flat and open. */
+bool measuredAt(vec2 place) { return abs(u_origin + place.y - 0.5) < 0.5 - ${EDGE}; }
+
 int layerOf(int level) { return (u_finest + LEVELS - level) % LEVELS; }
 vec2 pixelOf(vec2 place, int level) {
   float scale = u_pixels * exp2(-float(level));
@@ -102,6 +105,13 @@ float groundHeight(vec2 place, int from) {
   float height;
   findHeight(place, from, height);
   return height;
+}
+
+/** The part after the comma blends a level with the next. */
+float heightAt(vec2 place, float level) {
+  float wanted = min(level, float(LEVELS - 1));
+  int first = int(wanted);
+  return mix(groundHeight(place, first), groundHeight(place, min(first + 1, LEVELS - 1)), fract(wanted));
 }`;
 
 export const waterTableShader = `
@@ -120,7 +130,7 @@ float waterIn(vec2 place, int from) {
 export const workedOutShader = `
 /** Share of the sun and of the sky, then slope of the ground. */
 vec4 lightIn(vec2 place, int from) {
-  for (int level = from; level < LEVELS; level++) {
+  for (int level = from; level < LEVELS && measuredAt(place); level++) {
     if (!within(pixelOf(place, level))) continue;
     vec4 light = textureLod(u_lights, onLevel(place, level), 0.0);
     if (light.g > 0.015) return light;
@@ -154,7 +164,7 @@ struct Around {
 
 /** From the finest level that knows it. */
 Around aroundAt(vec2 place, int from) {
-  for (int level = from; level < LEVELS; level++) {
+  for (int level = from; level < LEVELS && measuredAt(place); level++) {
     if (!within(pixelOf(place, level))) continue;
     vec3 at = onLevel(place, level);
     if (textureLod(u_around, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0).g < 0.99) continue;

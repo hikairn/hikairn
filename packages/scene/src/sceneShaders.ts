@@ -71,14 +71,16 @@ void main() {
   vec3 lit = vec3(0.0);
   float brightness = 0.0;
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
-  float contour = contourAt(seen);
-  float beyond = depth < 1.0 ? beyondHorizon(length(seen.path), seen.height) : 0.0;
+  float distance = length(seen.path);
+  float level = levelFrom(distance);
+  // As measured: the triangles that the map draws change with the zoom, and stop short of the poles.
+  float height = heightAt(seen.place, level);
+  float contour = contourAt(seen, height);
+  float beyond = depth < 1.0 ? beyondHorizon(distance, height) : 0.0;
   // Asked for once, as each place that asks makes the shader longer to prepare.
   vec3 behind = depth == 1.0 || beyond > 0.0 ? skyBehind() : vec3(0.0);
   if (depth < 1.0) {
     vec3 sun = sunAt(seen.place);
-    float distance = length(seen.path);
-    float level = levelFrom(distance);
     Ground ground = groundAt(seen.place, level);
     vec4 side = textureLod(u_shapes, v_place, 0.0);
     // Whatever covers the ground is under the building.
@@ -90,7 +92,7 @@ void main() {
     vec4 painted = textureLod(u_colours, v_place, 0.0);
     vec3 own = reflectedBy(painted.rgb + u_bare * (1.0 - painted.a));
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));
-    lit = own * lightOf(received, seen.height, sun);
+    lit = own * lightOf(received, height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);
     lit = throughAir(lit, v_place, distance);
     brightness = written(lit);
