@@ -46,7 +46,7 @@ void main() {
 }`;
 
 /** Looks towards the sun for the height that something needs to see it. */
-export const shadedShader = `${tileShader}
+export const ceilingsShader = `${tileShader}
 ${sunShader}
 out vec4 ceiling;
 
@@ -69,7 +69,7 @@ void main() {
 }`;
 
 /** Looks around each point of the ground for how much of the sky the slopes leave visible, and keeps its own slope. */
-export const skyShader = `${tileShader}
+export const opennessShader = `${tileShader}
 out vec4 light;
 
 void main() {

@@ -1,5 +1,5 @@
-import * as twgl from "twgl.js";
-import { square } from "./square.ts";
+import { randomShader } from "./random.ts";
+import { createSquareProgram, drawSquare } from "./square.ts";
 
 /** Size of the pattern of clouds compared to the world. It repeats, so that it stays precise anywhere. */
 const PATTERN = 2 ** 8;
@@ -11,11 +11,9 @@ precision highp float;
 precision highp int;
 in vec2 v_place;
 out vec4 colour;
+${randomShader}
 
-float random(ivec2 cell, int cells) {
-  uvec2 seed = uvec2(cell & (cells - 1)) * uvec2(1597334677u, 3812015801u);
-  return float(((seed.x ^ seed.y) * 1597334677u) >> 8) / 16777216.0;
-}
+float random(ivec2 cell, int cells) { return float(mixedFrom(cell & (cells - 1)) >> 8) / 16777216.0; }
 
 float noise(vec2 place, int cells) {
   vec2 position = place * float(cells);
@@ -78,8 +76,7 @@ float sunUnderClouds(vec2 place, float height, vec3 sun, float footprint) {
 }`;
 
 export function createClouds(gl: WebGL2RenderingContext) {
-  const context = gl as unknown as WebGLRenderingContext;
-  const { program } = twgl.createProgramInfo(context, [square, patternShader]);
+  const program = createSquareProgram(gl, patternShader);
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texStorage2D(gl.TEXTURE_2D, Math.log2(PIXELS) + 1, gl.R8, PIXELS, PIXELS);
@@ -87,23 +84,19 @@ export function createClouds(gl: WebGL2RenderingContext) {
   // Clouds near the horizon are seen from the side.
   const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  const [target, vertices] = [gl.createFramebuffer(), gl.createVertexArray()];
+  const target = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, target);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
   gl.viewport(0, 0, PIXELS, PIXELS);
-  for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST]) gl.disable(test);
   gl.colorMask(true, true, true, true);
-  gl.useProgram(program);
-  gl.bindVertexArray(vertices);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  drawSquare(gl, program, {});
+  gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.generateMipmap(gl.TEXTURE_2D);
-  gl.bindVertexArray(null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.deleteFramebuffer(target);
-  gl.deleteVertexArray(vertices);
-  gl.deleteProgram(program);
+  gl.deleteProgram(program.program);
   return texture;
 }
 

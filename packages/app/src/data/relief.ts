@@ -1,14 +1,11 @@
 import { decodeTerrarium, Relief, WORLD_ZOOM } from "@rando/engine";
-import { readPicture } from "./picture.ts";
+import { loadPicture } from "./picture.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Heights in metres, row by row, or `null` where the relief is not that fine. */
 export async function loadHeights(z: number, x: number, y: number) {
-  const response = await fetch(tileUrl(RELIEF_TILES, z, x, y));
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Relief answered ${response.status}`);
-  const { data } = await readPicture(response);
-  return decodeTerrarium(data, 4);
+  const picture = await loadPicture(tileUrl(RELIEF_TILES, z, x, y));
+  return picture && decodeTerrarium(picture.data, 4);
 }
 
 /** Finest relief available, needed to judge exposure. */

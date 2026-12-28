@@ -49,18 +49,24 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How a picture is made
 
-MapLibre draws the ground, as photos or as a map. `map/scene/Scene.ts` then lights the result for each pixel of the screen, with the same rules for both:
+`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/HikeMap.tsx` ties it to the interface. `map/scene/Scene.ts` then lights the result for each pixel of the screen, with the same rules for both.
+
+In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics card, and the file of the same name what runs it:
 
 | File | Role |
 |---|---|
-| `Ground.ts`, `groundShaders.ts` | Relief around the camera, with its shadows and its view of the sky, worked out once per place |
-| `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
-| `light.ts`, `shadeShaders.ts` | Light of the sun and of the sky, and what mountains and trees hide of it |
-| `air.ts` | The sky and the air in between, one model from space to the ground |
-| `contact.ts` | Shadows where things touch, worked out on the screen |
+| `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
+| `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, worked out once per place |
+| `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
+| `light.ts` | Light that a place gets from the sun and from the sky |
+| `contact.ts` | Shadows where things touch, worked out on the screen |
 | `water.ts`, `clouds.ts` | Lakes and seas, thin clouds |
-| `fade.ts`, `pictures.ts` | Changes that come in little by little, and the pictures kept for that |
+| `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
+| `fade.ts`, `sharpen.ts` | Changes that come in little by little, and the detail of the final picture |
+| `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
+
+In `data`, a file named `....worker.ts` runs in the background, and the file of the same name starts it.
 
 Trails come last, on the same relief and in the same light.
 

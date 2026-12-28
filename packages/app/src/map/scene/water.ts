@@ -7,9 +7,7 @@ uniform vec2 u_pattern;
 uniform float u_time;
 
 vec2 randomSlope(ivec2 cell, int cells) {
-  uvec2 seed = uvec2(cell & (cells - 1)) * uvec2(1597334677u, 3812015801u);
-  uint mixed = (seed.x ^ seed.y) * 1597334677u;
-  float angle = float(mixed >> 8) * (6.2831853 / 16777216.0);
+  float angle = float(mixedFrom(cell & (cells - 1)) >> 8) * (6.2831853 / 16777216.0);
   // Each ripple swings at its own pace.
   return vec2(cos(angle + u_time), sin(angle + u_time));
 }

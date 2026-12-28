@@ -1,4 +1,4 @@
-import { airShader } from "./air.ts";
+import { airShader } from "./airShaders.ts";
 import { sunShader } from "./groundShaders.ts";
 
 /** Reads the ground at a place, with the light it gets. */

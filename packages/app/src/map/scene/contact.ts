@@ -1,6 +1,7 @@
-import * as twgl from "twgl.js";
+import type { ProgramInfo } from "twgl.js";
 import { createTable, deleteTable, fillTable, type Table } from "./pictures.ts";
-import { square } from "./square.ts";
+import { pixelNoiseShader } from "./random.ts";
+import { createSquareProgram } from "./square.ts";
 import type { View } from "./view.ts";
 
 /** The light is looked for on half the pixels of the screen, in each direction. */
@@ -28,6 +29,7 @@ in vec2 v_place;
 out vec4 light;
 uniform mat3 u_toScreen;
 uniform vec3 u_sun;
+${pixelNoiseShader}
 
 const int SIDES = 12;
 const int STEPS = 12;
@@ -46,7 +48,7 @@ void main() {
   vec3 normal = normalize(cross(dot(left, left) < dot(right, right) ? left : right, dot(low, low) < dot(high, high) ? low : high));
   if (dot(normal, point) > 0.0) normal = -normal;
 
-  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float noise = pixelNoise();
   float reach = 6.0 + 0.012 * ahead;
   float wide = min(reach / ahead / length(u_rays[1]) * 0.5, 0.2);
   vec2 shape = vec2(length(u_rays[1]) / length(u_rays[0]), 1.0);
@@ -114,17 +116,22 @@ vec2 contactAt(vec2 screen, float ahead) {
 
 export class Contact {
   private gl: WebGL2RenderingContext;
-  private tables: Table[];
-  private contact: twgl.ProgramInfo;
-  private smooth: twgl.ProgramInfo;
+  private tables: Table[] = [];
+  private contact: ProgramInfo;
+  private smooth: ProgramInfo;
 
-  constructor(gl: WebGL2RenderingContext, width: number, height: number) {
+  constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.tables = [0, 1].map(() => createTable(gl, [Math.ceil(width / COARSER), Math.ceil(height / COARSER)]));
-    const context = gl as unknown as WebGLRenderingContext;
-    this.contact = twgl.createProgramInfo(context, [square, contactShader]);
-    this.smooth = twgl.createProgramInfo(context, [square, smoothShader]);
+    this.contact = createSquareProgram(gl, contactShader);
+    this.smooth = createSquareProgram(gl, smoothShader);
   }
+
+  resize(width: number, height: number) {
+    this.free();
+    this.tables = [0, 1].map(() => createTable(this.gl, [Math.ceil(width / COARSER), Math.ceil(height / COARSER)]));
+  }
+
+  private free = () => this.tables.splice(0).forEach((table) => deleteTable(this.gl, table));
 
   /** Looks at the depths of a view, and gives what shaders need to read the result. */
   look({ uniforms }: View, depths: WebGLTexture, depthRange: number, sun: number[]) {
@@ -136,7 +143,7 @@ export class Contact {
   last = () => ({ u_contact: this.tables[1].texture });
 
   delete() {
-    this.tables.forEach((table) => deleteTable(this.gl, table));
+    this.free();
     for (const { program } of [this.contact, this.smooth]) this.gl.deleteProgram(program);
   }
 }

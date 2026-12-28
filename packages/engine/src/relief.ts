@@ -1,7 +1,7 @@
 import type { LonLat } from "./track.ts";
 
 export const TILE_SIZE = 512;
-const EARTH_CIRCUMFERENCE = 40_075_017;
+export const EARTH_CIRCUMFERENCE = 40_075_017;
 
 /** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
 const FINE = 14;

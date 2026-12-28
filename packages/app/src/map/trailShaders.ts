@@ -23,7 +23,7 @@ uniform vec2 u_limits;
 uniform bool u_edge;
 uniform float u_minor;
 uniform float u_shown;
-uniform float u_centreHeight;
+uniform float u_groundHeight;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
 uniform vec3 u_ramp[7];
@@ -45,7 +45,7 @@ ${projectShader}
 bool project(vec2 point, out vec4 screen) {
   vec2 place = u_tile.xy + point * u_tile.z;
   // The level only needs a rough distance, which hardly depends on the height.
-  float distance = screenOf(place, u_centreHeight).w / u_eyeReach * u_reach * u_metres;
+  float distance = screenOf(place, u_groundHeight).w / u_eyeReach * u_reach * u_metres;
   float height;
   bool known = findHeight(place, int(levelFrom(max(distance, 1.0))), height);
   screen = screenOf(place, height);

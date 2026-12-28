@@ -1,6 +1,16 @@
 import type * as twgl from "twgl.js";
 import { drawSquare } from "./square.ts";
 
+function createTexture(gl: WebGL2RenderingContext, format: number, [width, height]: readonly [number, number], filter: number) {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, format, width, height);
+  for (const setting of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, setting, filter);
+  for (const setting of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, setting, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return texture;
+}
+
 /** Values worked out by a shader for others to read, finer than colours. */
 export interface Table {
   framebuffer: WebGLFramebuffer;
@@ -9,12 +19,7 @@ export interface Table {
 }
 
 export function createTable(gl: WebGL2RenderingContext, size: Table["size"]): Table {
-  const [framebuffer, texture] = [gl.createFramebuffer(), gl.createTexture()];
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, ...size);
-  for (const setting of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, setting, gl.LINEAR);
-  for (const setting of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, setting, gl.CLAMP_TO_EDGE);
-  gl.bindTexture(gl.TEXTURE_2D, null);
+  const [framebuffer, texture] = [gl.createFramebuffer(), createTexture(gl, gl.RGBA16F, size, gl.LINEAR)];
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
   return { framebuffer, texture, size };
@@ -52,11 +57,7 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
   const framebuffer = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   const attach = (inside: number, attachment: number, filter: number) => {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, inside, width, height);
-    for (const setting of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, setting, filter);
-    for (const setting of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, setting, gl.CLAMP_TO_EDGE);
+    const texture = createTexture(gl, inside, [width, height], filter);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, attachment, gl.TEXTURE_2D, texture, 0);
     return texture;
   };

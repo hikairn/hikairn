@@ -1,12 +1,15 @@
+import { EARTH_CIRCUMFERENCE } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { centreGround, reachOf, worldMetres, worldSize } from "./camera.ts";
 
+const EARTH_RADIUS = 6_371_008.8;
+
 /** Places are given as on a flat map, from an origin close to the view, the world being 1 wide. */
 export const placeShader = `
 const float PI = 3.14159265;
-const float EARTH_RADIUS = 6371008.8;
-const float EARTH_CIRCUMFERENCE = 40075017.0;
+const float EARTH_RADIUS = ${EARTH_RADIUS};
+const float EARTH_CIRCUMFERENCE = ${EARTH_CIRCUMFERENCE.toFixed(1)};
 /** Latitude of the origin on a flat map, from 0 in the north to 1 in the south. */
 uniform float u_origin;
 
@@ -73,7 +76,6 @@ struct Seen {
   float height;
   /** Way from the eye in metres: east, south and up as felt at the place. */
   vec3 path;
-  float eyeHeight;
 };
 
 vec2 placeOnGlobe(vec3 point) {
@@ -83,18 +85,17 @@ vec2 placeOnGlobe(vec3 point) {
 Seen lookAt(vec3 screen) {
   vec4 point = u_fromFlat * vec4(screen, 1.0);
   vec3 flatPoint = point.xyz / point.w;
-  Seen seen = Seen(flatPoint.xy, flatPoint.z * u_metres, (flatPoint - u_eyeFlat) * u_metres, u_eyeFlat.z * u_metres);
+  Seen seen = Seen(flatPoint.xy, flatPoint.z * u_metres, (flatPoint - u_eyeFlat) * u_metres);
   if (u_round == 0.0) return seen;
   point = u_fromRound * vec4(screen, 1.0);
   vec3 roundPoint = point.xyz / point.w;
   vec2 place = placeOnGlobe(roundPoint);
   return Seen(
     mix(seen.place, place, u_round), mix(seen.height, (length(roundPoint) - 1.0) * EARTH_RADIUS, u_round),
-    mix(seen.path, (roundPoint - u_eyeRound) * axesAt(place) * EARTH_RADIUS, u_round), mix(seen.eyeHeight, (length(u_eyeRound) - 1.0) * EARTH_RADIUS, u_round));
+    mix(seen.path, (roundPoint - u_eyeRound) * axesAt(place) * EARTH_RADIUS, u_round));
 }`;
 
 const { m4, v3 } = twgl;
-const EARTH_RADIUS = 6_371_008.8;
 /** Inverts in double precision, as single precision makes the ground shake. */
 const invert = (matrix: number[]) => m4.inverse(matrix, Array(16)) as number[];
 /** The camera is where every line of sight meets. */
@@ -157,7 +158,7 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
   return {
     origin,
     uniforms: {
-      u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: eyeOf(fromFlat), u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
+      u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: flatEye, u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
       u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [fromFlat[11] / unit, fromFlat[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
       u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(),

@@ -65,7 +65,7 @@ export class TrailLayer implements CustomLayerInterface {
   private wanted = new Set<string>();
   private queue = pLimit(8);
   private look: { colour: ColourMode; limits: Limits } = { colour: "grade", limits: { grade: 6, exposure: 4 } };
-  private track: (Place & { shape: Shape }) | null = null;
+  private track: Place | null = null;
 
   constructor(ground: Ground) {
     this.ground = ground;
@@ -124,7 +124,7 @@ export class TrailLayer implements CustomLayerInterface {
     twgl.setUniforms(this.program, {
       ...this.ground.uniforms(origin), ...uniforms,
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
-      u_eyeReach: reachOf(this.map, fov), u_centreHeight: this.map.getCenterElevation(),
+      u_eyeReach: reachOf(this.map, fov),
       u_pull: ((-2 * farZ * nearZ) / (farZ - nearZ)) * (1 / (1 - PULL) - 1),
       u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.

@@ -1,5 +1,5 @@
 import { addProtocol } from "maplibre-gl";
-import { once } from "../data/fetch.ts";
+import { find, once } from "../data/fetch.ts";
 import { PHOTO_TILES, tileUrl } from "../data/sources.ts";
 
 const PHOTO = 256;
@@ -22,10 +22,8 @@ export const PHOTOS_ZOOM = FINEST - 1;
 const light = (zoom: number) => [4 * (zoom - 5), 5 * (zoom - 5), 23 + 2 * (zoom - 5)].map((value) => Math.max(0, value));
 
 async function load(z: number, x: number, y: number, signal?: AbortSignal) {
-  const response = await fetch(tileUrl(PHOTO_TILES, z, x, y), { signal });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Photos answered ${response.status}`);
-  return createImageBitmap(await response.blob());
+  const response = await find(tileUrl(PHOTO_TILES, z, x, y), { signal });
+  return response && createImageBitmap(await response.blob());
 }
 
 const quarters = <T>(read: (column: number, row: number, i: number) => T) => [0, 1, 2, 3].map((i) => read(i % 2, i >> 1, i));

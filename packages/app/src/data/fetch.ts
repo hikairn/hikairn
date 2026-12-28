@@ -1,6 +1,14 @@
-export async function getJson<T>(url: string, options?: RequestInit): Promise<T> {
+/** Answer of a server, or `null` when it has nothing there. The error only names the server, as an address may hold a key. */
+export async function find(url: string, options?: RequestInit) {
   const response = await fetch(url, options);
-  if (!response.ok) throw new Error(`${response.status} from ${url}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${response.status} from ${new URL(url).host}`);
+  return response;
+}
+
+export async function getJson<T>(url: string): Promise<T> {
+  const response = await find(url);
+  if (!response) throw new Error(`Nothing at ${url}`);
   return response.json();
 }
 

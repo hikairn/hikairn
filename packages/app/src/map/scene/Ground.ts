@@ -1,18 +1,18 @@
 import { fromTile, TILE_SIZE } from "@rando/engine";
 import type { Map as MapLibre } from "maplibre-gl";
-import * as twgl from "twgl.js";
+import type { ProgramInfo } from "twgl.js";
 import { toRgb } from "../../colours.ts";
 import { COVER_SIZE } from "../../data/cover.ts";
 import { RETRY } from "../../data/fetch.ts";
+import { groundData } from "../../data/ground.ts";
 import { MORNING, type Sun, sunAt } from "../../data/sun.ts";
 import { palettes } from "../style.ts";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { shadedShader, shadowShader, skyShader } from "./shadeShaders.ts";
-import { drawSquare, square } from "./square.ts";
+import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
+import { createSquareProgram, drawSquare } from "./square.ts";
 import { treeUniforms } from "./treeShaders.ts";
-import { worker } from "./worker.ts";
 
 const FINEST = 14;
 /** Where the finest window is, from the ground under the camera to the centre of the view. */
@@ -77,9 +77,9 @@ export class Ground {
   private covers!: WebGLTexture;
   private target!: WebGLFramebuffer;
   private ceilings!: WebGLTexture;
-  private shadow!: twgl.ProgramInfo;
-  private sky!: twgl.ProgramInfo;
-  private shaded!: twgl.ProgramInfo;
+  private shadow!: ProgramInfo;
+  private sky!: ProgramInfo;
+  private shaded!: ProgramInfo;
   private pieces: Piece[] = [];
   private arrivals: { piece: Piece; content: Float32Array | Uint8Array }[] = [];
   /** Whether some light may have to be worked out. */
@@ -106,7 +106,6 @@ export class Ground {
     this.map = map;
     this.gl = gl;
     gl.getExtension("EXT_color_buffer_float");
-    const context = gl as unknown as WebGLRenderingContext;
     const stack = (format: number, filter: number, size = SIZE) => {
       const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
@@ -121,9 +120,9 @@ export class Ground {
     this.ceilings = stack(gl.RG16F, gl.LINEAR, SPAN * CEILING_SIZE);
     this.air = new Air(gl, MORNING.altitude);
     this.target = gl.createFramebuffer();
-    this.shadow = twgl.createProgramInfo(context, [square, shadowShader]);
-    this.sky = twgl.createProgramInfo(context, [square, skyShader]);
-    this.shaded = twgl.createProgramInfo(context, [square, shadedShader]);
+    this.shadow = createSquareProgram(gl, shadowShader);
+    this.sky = createSquareProgram(gl, opennessShader);
+    this.shaded = createSquareProgram(gl, ceilingsShader);
     this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, known: false, covered: false, sky: 0, shadow: 0 }));
   }
 
@@ -176,8 +175,8 @@ export class Ground {
         if (this.pieces[index] === piece) ask(request);
       }, RETRY));
     };
-    ask(() => worker.heights(zoom, column, y));
-    ask(() => worker.cover(zoom, column, y));
+    ask(() => groundData.heights(zoom, column, y));
+    ask(() => groundData.cover(zoom, column, y));
   }
 
   private receive(gl: WebGL2RenderingContext) {
@@ -233,7 +232,7 @@ export class Ground {
     if (!skies.length && !shadows.length) return;
     this.changed = performance.now();
 
-    const draw = (program: twgl.ProgramInfo, pieces: Piece[], texture = this.lights, tileSize = TILE_SIZE) => {
+    const draw = (program: ProgramInfo, pieces: Piece[], texture = this.lights, tileSize = TILE_SIZE) => {
       for (const piece of pieces) {
         this.aim(gl, piece, texture, tileSize);
         const size = 1 / 2 ** piece.zoom;
