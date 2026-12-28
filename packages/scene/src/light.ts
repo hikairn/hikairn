@@ -13,8 +13,8 @@ struct Ground {
   /** Share of the sun, then of the sky, that gets there. */
   vec2 light;
   Around around;
-  /** Water, height of the trees and glaciers. */
-  vec3 cover;
+  /** Water and height of the trees. */
+  vec2 cover;
   /** 1 for the leaves of a tree. */
   float leaves;
 };
@@ -32,7 +32,7 @@ Ground slopeAt(Ground ground, vec2 place, float level) {
 }
 
 /** What covers the ground at a place. */
-vec3 coverAt(vec2 place, float level) {
+vec2 coverAt(vec2 place, float level) {
   float wanted = clamp(level, 0.0, float(LEVELS - 1));
   int first = int(wanted);
   return mix(coverIn(place, first), coverIn(place, min(first + 1, LEVELS - 1)), fract(wanted));

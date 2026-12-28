@@ -104,26 +104,26 @@ float groundHeight(vec2 place, int from) {
   return height;
 }`;
 
-/** Water, height of the trees in metres and glaciers at a place. */
+/** Water and height of the trees in metres at a place. */
 export const coverShader = `
 /** Share of the ground that trees of some height hide. */
 float woodOf(float tall) { return smoothstep(1.0, 4.0, tall); }
 
 /** Whether the cover is known at a place, from a level to the one before another. */
-bool findCover(vec2 place, int from, int to, out vec3 cover) {
+bool findCover(vec2 place, int from, int to, out vec2 cover) {
   for (int level = from; level < to; level++) {
     if (!within(pixelOf(place, level))) continue;
     vec4 found = textureLod(u_covers, onLevel(place, level), 0.0);
     if (found.a < 0.99) continue;
-    cover = found.rgb * vec3(1.0, ${(255 / HEIGHT_STEPS).toFixed(2)}, 1.0);
+    cover = found.rg * vec2(1.0, ${(255 / HEIGHT_STEPS).toFixed(2)});
     return true;
   }
-  cover = vec3(0.0);
+  cover = vec2(0.0);
   return false;
 }
 
-vec3 coverIn(vec2 place, int from) {
-  vec3 cover;
+vec2 coverIn(vec2 place, int from) {
+  vec2 cover;
   findCover(place, from, LEVELS, cover);
   return cover;
 }`;

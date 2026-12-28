@@ -3,7 +3,7 @@ import { randomShader } from "./random.ts";
 import shapes from "./trees.json";
 import { projectShader } from "./view.ts";
 
-/** Distance in metres up to which trees are drawn one by one. Further, `canopy.ts` finds them for each pixel. */
+/** Distance in metres up to which trees are drawn one by one. Further, `canopy.ts` shows whole woods. */
 export const FAR = 2800;
 /** Trees stand in the cells of a grid fixed to the world, one in each cell where some are known, as high as measured. */
 export const CELLS = 2 ** 22;
@@ -52,7 +52,7 @@ int treeLevels() { return clamp(int(round(log2(4.0 * u_pixels / CELLS))), 0, LEV
 
 /** Height of the tree of a cell counted from the origin, in metres. */
 float tallIn(ivec2 cell) {
-  vec3 cover;
+  vec2 cover;
   findCover((vec2(cell) + 0.5 - u_inCell) / CELLS, 0, treeLevels(), cover);
   return cover.g;
 }
@@ -106,7 +106,7 @@ ${randomShader}
 ${treePlaceShader}`;
 
 export const shownShader = `
-/** Share of the trees that is drawn at a distance in metres. What canopy.ts finds takes the place of the others. */
+/** Share of the trees that is drawn at a distance in metres. A wood takes the place of the others. */
 float shownAt(float distance) { return 1.0 - smoothstep(0.4, 1.0, distance / ${float(FAR)}); }
 
 /** Share of the light that gets to the ground under the crown of its tree. */

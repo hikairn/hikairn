@@ -57,8 +57,8 @@ export class Lighting {
         relief += Number(piece.known);
         reliefComing ||= !piece.asked;
         if (level === Math.min(zoom, COVER_FINEST) && piece.known) {
-          trees += Number(piece.covered > 1);
-          treesComing ||= piece.covered < 2;
+          trees += Number(piece.covered);
+          treesComing ||= !piece.covered;
         }
       }
     }

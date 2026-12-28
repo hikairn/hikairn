@@ -11,6 +11,8 @@ type Form = Variant["projectionShaderVariant"];
 interface Used {
   program: Program;
   variant: Variant;
+  /** Its own way to draw, while what it draws is noted. */
+  draw: Program["draw"];
   drawing?: Drawing;
   twin?: { compiled: WebGLProgram; variant: Variant };
 }
@@ -56,11 +58,11 @@ export function prepareProjections(map: MapLibre) {
     const program = own(variant);
     if (!seen.has(program)) {
       seen.add(program);
-      const used: Used = { program, variant };
+      const used: Used = { program, variant, draw: program.draw };
       waiting.push(used);
       program.draw = (...drawing) => {
         used.drawing = drawing;
-        Object.getPrototypeOf(program).draw.apply(program, drawing);
+        used.draw.apply(program, drawing);
       };
     }
     return program;
@@ -106,12 +108,12 @@ export function prepareProjections(map: MapLibre) {
     if (!waiting.length) return forgetRareKinds(map);
     const ready = waiting.find(({ twin, drawing }) => twin && drawing?.[10].buffer && drawing[11].buffer && isCompiled(gl, twin.compiled));
     if (ready) {
-      const { program, drawing, twin } = ready;
+      const { drawing, twin } = ready;
       const made = own(twin!.variant);
       // When the map already changed its projection by itself, both are in use, and none is left to prepare.
-      waiting = waiting.filter((used) => used !== ready && used.program !== made);
-      delete (program as Partial<Program>).draw;
-      delete (made as Partial<Program>).draw;
+      const done = waiting.filter((used) => used === ready || used.program === made);
+      for (const used of done) used.program.draw = used.draw;
+      waiting = waiting.filter((used) => !done.includes(used));
       seen.add(made);
       repeat(made, drawing!);
       gl.deleteProgram(twin!.compiled);

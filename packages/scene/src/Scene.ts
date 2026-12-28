@@ -99,7 +99,7 @@ export class Scene implements CustomLayerInterface {
     const screen: Target = { framebuffer: null, size: [width, height] };
     const now = performance.now();
     // From the picture before, which is still there.
-    const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.ground.closeness(), now);
+    const exposure = this.exposure.follow(lit.colours, this.ground.exposed(), this.ground.closeness(), now);
     const view = viewOf(this.map, input);
     const ground = this.ground.uniforms(view.origin);
     gl.colorMask(true, true, true, true);

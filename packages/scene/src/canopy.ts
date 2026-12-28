@@ -1,84 +1,28 @@
-/**
- * Woods too far for each tree to be drawn. They are the same trees at the same places, which each pixel looks for along its own line
- * of sight.
- */
+/** Woods too far for each tree to be drawn: a rough surface, as high as their trees were measured. */
 export const canopyShader = `
 struct Canopy {
   /** Share of the pixel that it takes. */
   float share;
   vec3 normal;
-  vec3 own;
   /** Share of the sun and of the sky that gets between the trees. */
   vec2 light;
 };
 
-/** What a line of sight meets in a wood: the side it turns and, in w, how far up the tree it is. The dark ground is 0. */
-vec4 crownMet(vec2 place, Wood wood, float highest, vec3 ray, float rise, float metres, out vec3 tint) {
-  const int STEPS = 14;
-  tint = vec3(1.0);
-  // No step is longer than half of the room of a tree, or the line would jump over some of them.
-  float down = min(highest / float(STEPS), 0.5 * wood.room * rise);
-  ivec2 cell;
-  Tree tree;
-  float crown;
-  for (int i = 0; i < STEPS; i++) {
-    float over = highest - (float(i) + 0.5) * down;
-    vec2 there = place - ray.xy * over / rise / metres;
-    ivec2 entered = ivec2(floor(there * CELLS + u_inCell));
-    if (i == 0 || entered != cell) {
-      cell = entered;
-      tree = treeAt(cell, wood);
-      crown = crownOf(tree);
-    }
-    vec2 aside = (there - tree.place) * metres / crown;
-    float away = length(aside);
-    if (over > crownHeight(tree, away)) continue;
-    tint = treeTint(tree);
-    // The side of a cone, or of a ball.
-    vec3 side = tree.kind < 2 ? vec3(aside / max(away, 0.01), 0.55) : vec3(aside, sqrt(max(1.0 - away * away, 0.0)) + 0.1);
-    return vec4(normalize(side), over / tree.tall);
-  }
-  // Close to level, the line is still among the tops when it stops.
-  return vec4(0.0, 0.0, 1.0, 1.0 - float(STEPS) * down / highest);
-}
+/** Finest level of the cover, whose pixels are twice as large as those of the relief. */
+float coverLevel() { return max(log2(u_pixels) - 23.0, 0.0); }
 
 /** Share of a wood that trees do not already hide, with what it shows. */
-Canopy canopyAt(Seen seen, Ground ground, float distance, float hidden) {
-  Canopy canopy = Canopy(0.0, ground.normal, vec3(0.0), vec2(1.0));
-  float pixel = distance * u_pixelAngle;
-  // Once a pixel holds many trees, it shows the mean that the map already has.
-  canopy.share = (1.0 - hidden) * woodOf(ground.cover.g) * (1.0 - shownAt(distance)) * (1.0 - smoothstep(8.0, 20.0, pixel));
+Canopy canopyAt(vec2 place, Ground ground, float level, float shown) {
+  Canopy canopy = Canopy((1.0 - shown) * woodOf(ground.cover.g), ground.normal, vec2(1.0));
   if (canopy.share == 0.0) return canopy;
-  float metres = metresAt(seen.place);
-
-  // Mean of a wood: its tops in the light, and the dark between them.
-  const vec2 MEAN = vec2(0.6, 0.65);
-  vec3 tint = vec3(1.0);
-  canopy.light = MEAN;
-  vec3 ray = seen.path / distance;
-  // Height over the slope gained by each metre back towards the eye. On a slope seen from its edge, trees hide one another.
-  float rise = -dot(ray, ground.normal) / max(ground.normal.z, 0.3);
-  float seenApart = (1.0 - smoothstep(0.8, 3.5, pixel)) * smoothstep(0.05, 0.25, rise);
-  vec3 known;
-  if (seenApart > 0.0 && findCover(seen.place, 0, treeLevels(), known)) {
-    const int LINES = 3;
-    Wood wood = woodAt(seen.place, seen.height);
-    vec2 across = normalize(vec2(ray.y, -ray.x) + 1e-5);
-    vec4 met = vec4(0.0);
-    vec2 light = vec2(0.0);
-    vec3 tints = vec3(0.0);
-    for (int i = 0; i < LINES; i++) {
-      vec2 aside = across * (float(i) - 1.0) / 3.0 + normalize(ray.xy + 1e-5) * (float((i * 2) % LINES) - 1.0) / 3.0 / rise;
-      vec3 own;
-      vec4 crown = crownMet(seen.place + aside * pixel / metres, wood, 1.2 * ground.cover.g, ray, rise, metres, own);
-      met += crown / float(LINES);
-      tints += own / float(LINES);
-      light += mix(vec2(0.25, 0.4), vec2(0.9), smoothstep(0.15, 0.75, crown.w)) / float(LINES);
-    }
-    canopy.normal = normalize(mix(ground.normal, met.xyz, seenApart));
-    canopy.light = mix(MEAN, light, seenApart);
-    tint = mix(tint, tints, seenApart);
-  }
-  canopy.own = u_leaves * tint;
+  level = clamp(max(level, coverLevel()), 0.0, float(LEVELS - 1));
+  float metres = 2.0 * pixelMetres(place, 0) * exp2(level);
+  vec2 aside = vec2(metres / metresAt(place), 0.0);
+  float west = coverAt(place - aside.xy, level).g, east = coverAt(place + aside.xy, level).g;
+  float north = coverAt(place - aside.yx, level).g, south = coverAt(place + aside.yx, level).g;
+  canopy.normal = normalize(ground.normal - vec3(east - west, south - north, 0.0) / (2.0 * metres));
+  // What stands lower than its surroundings gets less light.
+  float over = ground.cover.g - 0.25 * (west + east + north + south);
+  canopy.light = mix(vec2(0.45, 0.5), vec2(1.0), smoothstep(-0.35, 0.25, over / max(ground.cover.g, 4.0)));
   return canopy;
 }`;

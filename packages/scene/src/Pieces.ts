@@ -2,7 +2,7 @@ import { TILE_SIZE } from "@rando/engine";
 import pLimit from "p-limit";
 import { AROUND, CEILING_SIZE, LEVELS, SPAN } from "./groundShaders.ts";
 import type { Work } from "./Lighting.ts";
-import { COVER_SIZE, type GroundSource, RETRY } from "./source.ts";
+import { COVER_SIZE, type GroundSource, RETRY, SOIL_ZOOM } from "./source.ts";
 
 /** From here, a pixel of the cover is as large as a tree. */
 export const COVER_FINEST = 14;
@@ -39,13 +39,13 @@ export interface Piece {
   /** Whether its relief was answered, even by nothing. */
   asked: boolean;
   known: boolean;
-  /** 1 once its water and glaciers are there, 2 with its trees. */
-  covered: number;
+  /** Whether its water and its trees are there. */
+  covered: boolean;
   /** For each kind of light, how much of the ground around was known when it was worked out, and for which time. */
   lit: Partial<Record<Work, { count: number; moment: number | null }>>;
 }
 
-const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false, covered: 0, lit: {} });
+const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false, covered: false, lit: {} });
 
 /** The remainder, never below 0. */
 export const modulo = (value: number, by: number) => ((value % by) + by) % by;
@@ -58,11 +58,12 @@ const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * 
 export class Pieces {
   readonly heights: Stack;
   readonly lights: Stack;
+  readonly soils: Stack;
   readonly covers: Stack;
   readonly ceilings: Stack;
   /** None holds a place until it is asked to. */
   readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => createPiece(NaN, 0, 0));
-  private arrivals: { piece: Piece; content: Float32Array | Uint8Array }[] = [];
+  private arrivals: { piece: Piece; stack: Stack; content: Float32Array | Uint8Array }[] = [];
   /** Whether something was answered since the last frame, even by nothing. */
   private answered = false;
   private queue = pLimit(ASKED);
@@ -77,6 +78,7 @@ export class Pieces {
     this.repaint = repaint;
     this.heights = createStack(gl, gl.R32F, gl.NEAREST, TILE_SIZE);
     this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, TILE_SIZE);
+    this.soils = createStack(gl, gl.RGBA8, gl.LINEAR, COVER_SIZE);
     this.covers = createStack(gl, gl.RGBA8, gl.LINEAR, COVER_SIZE);
     this.ceilings = createStack(gl, gl.RGBA16F, gl.LINEAR, CEILING_SIZE, AROUND);
     this.target = gl.createFramebuffer();
@@ -102,23 +104,21 @@ export class Pieces {
     const { zoom, y } = piece;
     const x = modulo(piece.x, 2 ** zoom);
     const held = () => this.at(zoom, piece.x, y) === piece;
-    const inTurn = <T>(request: () => Promise<T>) => this.queue(() => (held() ? request() : null));
-    const answer = async (request: () => Promise<Float32Array | Uint8Array | null>) => {
+    const answer = async (stack: Stack, request: () => Promise<Float32Array | Uint8Array | null>) => {
       while (held()) {
-        const content = await request().catch(() => undefined);
-        piece.asked = true;
+        const content = await this.queue(() => (held() ? request() : null)).catch(() => undefined);
+        piece.asked ||= stack === this.heights;
         this.answered = true;
         this.repaint();
-        if (content) this.arrivals.push({ piece, content });
+        if (content) this.arrivals.push({ piece, stack, content });
         if (content !== undefined) return;
         await new Promise((resolve) => setTimeout(resolve, RETRY));
       }
     };
-    await answer(() => inTurn(() => this.source.heights(zoom, x, y)));
-    if (zoom > COVER_FINEST) return;
-    await answer(() => inTurn(() => this.source.cover(zoom, x, y, false)));
+    if (zoom <= SOIL_ZOOM) answer(this.soils, () => this.source.soil(zoom, x, y));
+    await answer(this.heights, () => this.source.heights(zoom, x, y));
     // Trees stand on the relief, so they come after it.
-    await answer(() => this.source.cover(zoom, x, y, true));
+    if (zoom <= COVER_FINEST) await answer(this.covers, () => this.source.cover(zoom, x, y));
   }
 
   /** Takes away what the piece before left in its place. */
@@ -126,7 +126,7 @@ export class Pieces {
     const { gl } = this;
     gl.enable(gl.SCISSOR_TEST);
     gl.colorMask(true, true, true, true);
-    for (const stack of [this.heights, this.lights, this.covers, this.ceilings]) {
+    for (const stack of [this.heights, this.lights, this.soils, this.covers, this.ceilings]) {
       const value = stack === this.heights ? NOTHING : 0;
       this.aim(piece, stack);
       gl.scissor(modulo(piece.x, SPAN) * stack.size, modulo(piece.y, SPAN) * stack.size, stack.size, stack.size);
@@ -136,8 +136,9 @@ export class Pieces {
   }
 
   /** Puts pixels in the place of a piece. */
-  private send({ texture, size }: Stack, { zoom, x, y }: Piece, format: number, type: number, content: Float32Array | Uint8Array) {
+  private send({ texture, size }: Stack, { zoom, x, y }: Piece, content: Float32Array | Uint8Array) {
     const { gl } = this;
+    const [format, type] = content instanceof Float32Array ? [gl.RED, gl.FLOAT] : [gl.RGBA, gl.UNSIGNED_BYTE];
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
@@ -147,18 +148,14 @@ export class Pieces {
 
   /** Puts a few of the answers in their place. Says whether there was any. */
   receive() {
-    const { gl, answered } = this;
+    const { answered } = this;
     this.answered = false;
     this.arrivals = this.arrivals.filter(({ piece }) => this.at(piece.zoom, piece.x, piece.y) === piece);
     if (!this.arrivals.length) return answered;
-    for (const { piece, content } of this.arrivals.splice(0, ARRIVALS)) {
-      if (content instanceof Float32Array) {
-        this.send(this.heights, piece, gl.RED, gl.FLOAT, content);
-        piece.known = true;
-      } else {
-        this.send(this.covers, piece, gl.RGBA, gl.UNSIGNED_BYTE, content);
-        piece.covered++;
-      }
+    for (const { piece, stack, content } of this.arrivals.splice(0, ARRIVALS)) {
+      this.send(stack, piece, content);
+      piece.known ||= stack === this.heights;
+      piece.covered ||= stack === this.covers;
     }
     if (this.arrivals.length) this.repaint();
     return true;

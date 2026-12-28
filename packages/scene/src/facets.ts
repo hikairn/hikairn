@@ -26,7 +26,7 @@ Ground under(Ground ground, Standing over) {
 
 /** Mean of what the slopes in a pixel receive, each counting for the surface that it turns to the eye. All have the same surroundings. */
 vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, vec3 sun) {
-  const int FACETS = 6;
+  const int FACETS = 3;
   /** Levels between the usual one, of two pixels, and the one whose slopes are finer than a pixel. */
   const float FINER = 1.5;
   // One slope is enough under a tree or a roof.
@@ -44,7 +44,7 @@ vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, v
   vec2 sum = vec2(0.0);
   float shown = 0.0;
   for (int i = 0; i < count; i++) {
-    vec2 place = seen.place + along * ((float(i) + 0.5) / float(count) - 0.5) + side.xy * size * (count == 1 ? 0.0 : i % 2 == 0 ? -0.25 : 0.25);
+    vec2 place = seen.place + along * ((float(i) + 0.5) / float(count) - 0.5) + side.xy * size * (count == 1 ? 0.0 : 0.25 * float(i - 1));
     Ground facet = ground;
     if (count > 1) facet = slopeAt(ground, place, level);
     facet = under(facet, over);

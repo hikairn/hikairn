@@ -66,17 +66,9 @@ vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
   vec2 crossed = THINNING * (exp(-height / THINNING) - exp(-CLOUDS / THINNING)) * distance / above;
   vec3 clear = exp(-MOLECULES * crossed.x - HAZE_LOST * crossed.y);
   float glow = 0.35 + 0.8 * pow(max(dot(ray, sun), 0.0), 12.0);
-  return mix(light, sunLight(CLOUDS, sun) * glow + skyLight(CLOUDS, sun) * 0.6, amount * clear * u_airShown);
+  return mix(light, sunLight(CLOUDS, sun) * glow + skyLight(CLOUDS, sun) * 0.6, amount * clear);
 }
-
-/** Share of the sun that gets through the clouds to a place. */
-float sunUnderClouds(vec2 place, float height, vec3 sun, float footprint) {
-  if (u_local == 0.0) return 1.0;
-  vec2 there = place + sun.xy / max(sun.z, 0.15) * (CLOUDS - height) / metresAt(place);
-  // The sun is wide, which blurs the shadows of what is this high.
-  float blur = max(footprint, 700.0);
-  return 1.0 - 0.3 * u_local * cloudsAt(there, vec2(blur, 0.0), vec2(0.0, blur));
-}`;
+`;
 
 export const createCloudProgram = (gl: WebGL2RenderingContext) => createSquareProgram(gl, patternShader);
 

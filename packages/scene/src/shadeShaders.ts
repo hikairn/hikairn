@@ -56,8 +56,22 @@ layout(location = 0) out vec4 ceiling;
 layout(location = 1) out vec4 fromSky;
 layout(location = 2) out vec4 fromGround;
 
-/** Share of the light that rock and grass, water, woods and glaciers send back. */
-float sentBackBy(vec3 cover) { return mix(mix(0.2, 0.05, max(cover.r, woodOf(cover.g))), 0.55, cover.b); }
+uniform mediump sampler2DArray u_soils;
+
+/** Share of the light that the ground of a place sends back, with its water and its woods. */
+float sentBackBy(vec2 place, int from) {
+  const float DARK = 0.05;
+  vec2 cover = coverIn(place, from);
+  float soil = 0.2;
+  for (int level = from; level < LEVELS; level++) {
+    if (!within(pixelOf(place, level))) continue;
+    vec4 found = textureLod(u_soils, onLevel(place, level), 0.0);
+    if (found.a < 0.99) continue;
+    soil = dot(pow(found.rgb, vec3(2.2)), vec3(0.21, 0.72, 0.07));
+    break;
+  }
+  return mix(soil, DARK, max(cover.r, woodOf(cover.g)));
+}
 
 /** Side that the ground turns, and share of the light of the sun that it gets. */
 vec4 sideAndLight(vec2 place, vec3 sun, int level) {
@@ -86,7 +100,7 @@ void lookAround(vec2 place, vec3 sun) {
   float finest = pixelMetres(place, u_ownLevel);
   float raise = raised(finest);
   vec4 own = sideAndLight(place, sun, u_ownLevel + 2);
-  float feet = sentBackBy(coverIn(place, u_ownLevel));
+  float feet = sentBackBy(place, u_ownLevel);
   fromSky = vec4(0.0);
   fromGround = vec4(0.0);
   float paleness = 0.0;
@@ -107,7 +121,7 @@ void lookAround(vec2 place, vec3 sun) {
       float rise = atan((top - height) * raise, away);
       away *= 1.8;
       if (rise <= seen) continue;
-      light = sentBackBy(coverIn(there, level)) * between(direction, seen, rise);
+      light = sentBackBy(there, level) * between(direction, seen, rise);
       fromGround += sideAndLight(there, sun, level).w * light;
       fromSky += OPEN * light;
       seen = rise;

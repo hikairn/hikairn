@@ -61,7 +61,7 @@ const float SUN_ANGLE = 0.00465;
 vec3 sunSeen(vec3 ray, vec3 sun, float height) {
   // From space, a pixel can be larger than the sun.
   float inside = 1.0 - smoothstep(SUN_ANGLE, SUN_ANGLE + 1.5 * u_pixelAngle, length(ray - sun));
-  return sunThrough(height, ray.z) * inside * 20.0 * u_airShown;
+  return sunThrough(height, ray.z) * inside * 20.0;
 }
 
 /** What is behind everything, in a direction of the screen. */
@@ -78,16 +78,14 @@ float beyondHorizon(float distance, float height) {
 }
 
 void main() {
-  /** Share of the pixel that the ground takes. */
-  float covered = textureLod(u_colours, v_place, 0.0).a;
-  float depth = depthAt(v_place, covered);
+  float depth = textureLod(u_depths, v_place, 0.0).r;
   vec3 lit = vec3(0.0);
   float brightness = 0.0;
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
   float contour = contourAt(seen);
   float beyond = depth < 1.0 ? beyondHorizon(length(seen.path), seen.height) : 0.0;
   // Asked for once, as each place that asks makes the shader longer to prepare.
-  vec3 behind = covered < 0.99 || depth == 1.0 || beyond > 0.0 ? skyBehind() : vec3(0.0);
+  vec3 behind = depth == 1.0 || beyond > 0.0 ? skyBehind() : vec3(0.0);
   if (depth < 1.0) {
     vec3 sun = sunAt(seen.place);
     float distance = length(seen.path);
@@ -98,26 +96,27 @@ void main() {
     if (built) {
       side.a = 1.0;
       // Whatever covers the ground is under the building.
-      ground.cover = vec3(0.0);
+      ground.cover = vec2(0.0);
     }
     float standing = u_standing ? shownAt(distance) : 0.0;
     vec2 contact = standing > 0.0 ? mix(vec2(1.0), contactAt(v_place, dot(seen.path, u_rays[2])), standing) : vec2(1.0);
     // Of what is in the sky of a wood, only the mountains around hide the sun from its top, and from all but the lowest leaves.
-    Canopy canopy = canopyAt(seen, ground, distance, side.a);
+    Canopy canopy = canopyAt(seen.place, ground, level, max(side.a, standing));
     side = mix(side, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
     contact *= mix(vec2(1.0), canopy.light, canopy.share);
     if (standing > 0.0 && side.a == 0.0) contact *= mix(1.0, underCrown(seen.place, seen.height), standing);
     Standing over = Standing(side, built ? 0.0 : side.a, max(side.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
     if (over.top > 0.0) over.reached = sunOver(seen.place, ground.cover.g, int(clamp(level, 0.0, float(LEVELS - 1))));
-    over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec2 received = receivedByFacets(seen, ground, distance, over, sun);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = reflectedBy(coloursAt(v_place));
+    // What the map paints is laid on the ground, and covers its share of it.
+    vec4 painted = textureLod(u_colours, v_place, 0.0);
+    vec3 bare = mix(groundColour(seen.place, level, ground.normal), u_leaves, canopy.share);
+    vec3 own = reflectedBy(painted.rgb + bare * (1.0 - painted.a));
     own = mix(own, reflectedBy(u_ice), frozen);
     water -= frozen;
-    if (canopy.share > 0.0) own = mix(own, reflectedBy(canopy.own), canopy.share);
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - over.top));
     lit = own * lightOf(received, seen.height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);
@@ -125,7 +124,7 @@ void main() {
     brightness = written(lit);
     lit = coloursOf(mix(lit, behind, beyond));
   }
-  if (depth == 1.0 || covered < 0.99) lit = mix(coloursOf(behind), lit, depth == 1.0 ? 0.0 : covered);
+  if (depth == 1.0) lit = coloursOf(behind);
   colour = vec4(lit, brightness);
 }`;
 

@@ -1,6 +1,5 @@
 import { BUILDINGS_ZOOM, type GroundSource } from "@rando/scene/source";
 import { wrap } from "comlink";
-import { once } from "./fetch.ts";
 import type { GroundApi } from "./ground.worker.ts";
 import type { TreesApi } from "./trees.worker.ts";
 
@@ -15,16 +14,11 @@ function readerOf(z: number, x: number, y: number) {
 }
 
 const trees = wrap<TreesApi>(new Worker(new URL("./trees.worker.ts", import.meta.url), { type: "module" }));
-/** Heights of the trees of the last tiles, 64 kB each. */
-const treesOf = once((z: number, x: number, y: number) => trees.heights(z, x, y), 256);
 
 /** All that the scene asks about the world, read in the background. */
 export const groundSource: GroundSource = {
   heights: (z, x, y) => readerOf(z, x, y).heights(z, x, y),
-  async cover(z, x, y, withTrees) {
-    // Asked for at once, as they take the longest to come.
-    const heights = treesOf(z, x, y);
-    return readerOf(z, x, y).cover(z, x, y, withTrees ? await heights : undefined);
-  },
+  soil: (z, x, y) => readerOf(z, x, y).soil(z, x, y),
+  cover: async (z, x, y) => readerOf(z, x, y).cover(z, x, y, await trees.heights(z, x, y)),
   buildings: (x, y) => readerOf(BUILDINGS_ZOOM, x, y).buildings(x, y),
 };

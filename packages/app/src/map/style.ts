@@ -6,17 +6,13 @@ import type { Locale } from "../i18n.ts";
 
 export type Theme = "light" | "dark";
 
-export const palettes = {
-  light: {
-    ground: "#f3f1ea", wood: "#bfd0ae", leaves: "#7a8e6f", grass: "#dfe7cd", rock: "#e3e0da", ice: "#f1f7fb", water: "#8dbdd6", town: "#e4ded4",
-    building: "#d3cbbf", road: "#ffffff", roadEdge: "#b9b2a5", path: "#6f675a", contour: "#a5835a", ink: "#2c333c",
-    halo: "#fbfaf5", waterInk: "#2f6d8c",
-  },
-  dark: {
-    ground: "#232422", wood: "#26302a", leaves: "#263025", grass: "#292e28", rock: "#2e2e2c", ice: "#454b4d", water: "#2f4a55", town: "#31312f",
-    building: "#464643", road: "#5d5d59", roadEdge: "#1a1b19", path: "#9b9b95", contour: "#857559", ink: "#ecece8",
-    halo: "#1a1b19", waterInk: "#9cc3cf",
-  },
+/** What is painted on the ground, in the colours that it would have in full light. The ground itself comes from the scene. */
+export const colours = { water: "#28505c", building: "#aaa196", road: "#cdc8bd", roadEdge: "#6e695f", contour: "#33291c" };
+
+/** Names, and what surrounds them. */
+const inks = {
+  light: { ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78" },
+  dark: { ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2" },
 };
 
 const FONT = ["Noto Sans Regular"];
@@ -45,14 +41,10 @@ export interface StyleOptions {
 }
 
 export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
-  const colours = palettes[theme];
+  const { ink, halo, waterInk } = inks[theme];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
-  const label = { "text-color": colours.ink, "text-halo-color": colours.halo, "text-halo-width": 1.4 };
-  const landcover = (id: string, classes: string[], colour: string): LayerSpecification => ({
-    ...base, id, type: "fill", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", classes]],
-    paint: { "fill-color": colour, "fill-antialias": false },
-  });
+  const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
   const road = (id: string, classes: string[], minzoom: number, ...width: number[]): LayerSpecification[] => {
     const filter: FilterSpecification = ["in", ["get", "class"], ["literal", classes]];
     const layout = { "line-cap": "round", "line-join": "round" } as const;
@@ -80,15 +72,6 @@ export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
-      { id: "ground", type: "background", paint: { "background-color": colours.ground } },
-      landcover("wood", ["wood"], colours.wood),
-      landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
-      landcover("rock", ["rock", "sand"], colours.rock),
-      landcover("ice", ["ice"], colours.ice),
-      {
-        ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
-        paint: { "fill-color": colours.town },
-      },
       { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
       {
         ...base, id: "waterway", type: "line", "source-layer": "waterway",
@@ -99,13 +82,13 @@ export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions
       ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 7, 0.6, 16, 11),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
-        paint: { "line-color": colours.ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
+        paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
       },
       // Every label comes after the ground, which would otherwise be painted once more for each interruption.
       {
         ...base, id: "lake-name", type: "symbol", "source-layer": "water_name",
         layout: { "text-field": name, "text-font": ITALIC, "text-size": 12, "text-max-width": 7 },
-        paint: { ...label, "text-color": colours.waterInk },
+        paint: { ...label, "text-color": waterInk },
       },
       {
         id: "contour-heights", type: "symbol", source: "contours", "source-layer": "contours", minzoom: 13,
@@ -115,7 +98,7 @@ export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions
           // Written on the ground, they cannot be read once the map is tilted. They are not even worked out then.
           visibility: ["step", ["global-state", "thickness"], "none", 0.95, "visible"],
         },
-        paint: { "text-color": colours.contour, "text-halo-color": colours.halo, "text-halo-width": 1.2 },
+        paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.2 },
       },
       {
         ...base, id: "peak", type: "symbol", "source-layer": "mountain_peak", minzoom: 10,

@@ -4,7 +4,7 @@ import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
-import { airOver, brightnessOf, type Look, toRgb } from "./look.ts";
+import { type Look, toRgb } from "./look.ts";
 import { modulo, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
@@ -146,8 +146,8 @@ export class Ground {
     return known ? state : null;
   };
 
-  /** Usual brightness of the ground, and how long it is exposed. */
-  usual = () => ({ brightness: brightnessOf(this.look), exposed: this.look.exposed });
+  /** How long a usual view is exposed. */
+  exposed = () => this.look.exposed;
 
   /** From 0 for a view of the Earth to 1 for a view of a place. */
   closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
@@ -160,14 +160,14 @@ export class Ground {
   /** What the shaders need to read the ground around a place of the world. */
   uniforms([x, y]: readonly [number, number]) {
     const { pieces, look } = this;
-    const [heights, lights, covers, ceilings] = [pieces!.heights, pieces!.lights, pieces!.covers, pieces!.ceilings].map(({ texture }) => texture);
+    const [heights, lights, soils, covers, ceilings] = [pieces!.heights, pieces!.lights, pieces!.soils, pieces!.covers, pieces!.ceilings].map(({ texture }) => texture);
     const sun = this.sunAt([x, y]);
     const [east, south, up] = directionOf(sun);
     const latitude = Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],
-      u_heights: heights, u_known: this.corners, u_level: this.finest - this.map.getZoom() + 1, u_lights: lights, u_covers: covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
+      u_heights: heights, u_known: this.corners, u_level: this.finest - this.map.getZoom() + 1, u_lights: lights, u_soils: soils, u_covers: covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.finest,
       u_windows: this.origins.flatMap(([west, north], level) => {
         const scale = 2 ** (this.finest - level);
@@ -177,7 +177,7 @@ export class Ground {
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
       u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), 
-      u_tone: look.tone, u_airShown: airOver(look), u_ground: toRgb(look.ground), u_leaves: toRgb(look.leaves), u_ice: toRgb(look.ice), u_wall: toRgb(look.wall),
+      u_rock: toRgb(look.rock), u_leaves: toRgb(look.leaves), u_ice: toRgb(look.ice), u_wall: toRgb(look.wall),
       u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }

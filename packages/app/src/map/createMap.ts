@@ -11,6 +11,7 @@ import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
+import { makeReliefOpaque } from "./opaque.ts";
 import { prepareProjections } from "./projections.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
@@ -30,6 +31,7 @@ const CREDITS = [
   '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
   '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
   '<a href="https://source.coop/tge-labs/meta-chm-v2">Meta, WRI</a>',
+  '<a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</a>',
 ];
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;
@@ -53,6 +55,7 @@ export function createMap({ container, style, layers, button }: Settings) {
   });
   dragEvenly(map);
   stayAbove(map);
+  makeReliefOpaque(map);
   prepareProjections(map);
   chooseTiles(map);
   showNamesAtOnce(map);
