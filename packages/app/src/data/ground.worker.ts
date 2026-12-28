@@ -8,8 +8,8 @@ const api = {
     const heights = await loadGround(z, x, y);
     return heights && transfer(heights, [heights.buffer]);
   },
-  async cover(z: number, x: number, y: number, withTrees: boolean) {
-    const cover = await loadCover(z, x, y, withTrees);
+  async cover(z: number, x: number, y: number, trees?: Uint8Array | null) {
+    const cover = await loadCover(z, x, y, trees);
     return transfer(cover, [cover.buffer]);
   },
   async buildings(x: number, y: number) {

@@ -198,7 +198,7 @@ Around aroundAt(vec2 place, int from) {
 
 /** Light that the photo already holds at a place, where it sends some light to the eye. Open flat ground has 1. */
 float heldAt(vec2 place, int from, float sent) {
-  // Each level hides the coarser ones as much as it has come in.
+  // Each level hides the coarser ones where it is there.
   vec2 line = vec2(0.0);
   float left = 1.0;
   for (int level = from; level < LEVELS && left > 0.01; level++) {

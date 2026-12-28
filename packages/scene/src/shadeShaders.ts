@@ -182,8 +182,6 @@ uniform highp sampler2DArray u_photo;
 /** Direction of the sun in the photo, and how sure it is. */
 uniform vec3 u_photoSun;
 uniform float u_trust;
-/** How much it has come in, from 0 to 1. */
-uniform float u_share;
 out vec4 held;
 
 void main() {
@@ -216,5 +214,5 @@ void main() {
   mean /= max(count, 0.001);
   products = products / max(count, 0.001) - mean.x * mean;
   float follows = clamp(products.y / (products.x + NOISE), 0.0, 1.0);
-  held = u_share * step(0.001, count) * vec4(u_trust * vec2(follows, mean.y - follows * mean.x), 0.0, 1.0);
+  held = step(0.001, count) * vec4(u_trust * vec2(follows, mean.y - follows * mean.x), 0.0, 1.0);
 }`;

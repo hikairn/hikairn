@@ -31,17 +31,67 @@ export function decodeTerrarium(pixels: ArrayLike<number>, channels: number): Fl
   return elevations;
 }
 
-interface Position {
-  zoom: number;
-  x: number;
-  y: number;
-  data: Float32Array;
+/** Heights around some points, read without waiting. Positions are counted in tiles of the finest zoom. */
+export class Heights {
+  /** Tiles of each zoom, finest first, by their column and row. */
+  private levels: { zoom: number; scale: number; tiles: Map<number, Float32Array>; column: number; row: number; tile?: Float32Array }[];
+
+  constructor(levels: { zoom: number; tiles: Map<number, Float32Array> }[]) {
+    this.levels = levels.map((level) => ({ ...level, scale: 2 ** (level.zoom - levels[0].zoom), column: NaN, row: NaN }));
+  }
+
+  /** Whether the relief is fine enough here to judge exposure. */
+  isFine(point: LonLat) {
+    const [x, y] = this.locate(point);
+    return this.levels.find((level) => this.tileAt(level, Math.floor(x * level.scale), Math.floor(y * level.scale)))?.zoom === FINE;
+  }
+
+  /** Elevation in metres, interpolated between pixels. Tiles of open sea do not exist, so nothing means sea level. */
+  elevation = (point: LonLat) => this.read(...this.locate(point));
+
+  /** Reads elevations some metres east and north of a point, close enough for the ground to be flat on a map. */
+  around(point: LonLat) {
+    const [x, y] = this.locate(point);
+    const tiles = 2 ** this.levels[0].zoom / (EARTH_CIRCUMFERENCE * Math.cos((point[1] * Math.PI) / 180));
+    return (east: number, north: number) => this.read(x + east * tiles, y - north * tiles);
+  }
+
+  private locate = (point: LonLat) => toTile(point, this.levels[0].zoom);
+
+  /** Elevations are mostly read in the same tile as the one before. */
+  private tileAt(level: Heights["levels"][number], column: number, row: number) {
+    if (column !== level.column || row !== level.row) Object.assign(level, { column, row, tile: level.tiles.get(keyOf(level.zoom, column, row)) });
+    return level.tile;
+  }
+
+  private read(x: number, y: number): number {
+    for (const level of this.levels) {
+      const [column, row] = [Math.floor(x * level.scale), Math.floor(y * level.scale)];
+      const tile = this.tileAt(level, column, row);
+      if (!tile) continue;
+      const px = (x * level.scale - column) * TILE_SIZE - 0.5;
+      const py = (y * level.scale - row) * TILE_SIZE - 0.5;
+      const [left, top] = [Math.floor(px), Math.floor(py)];
+      /** Past a missing neighbour, the edge is repeated. */
+      const pixel = (across: number, down: number) => {
+        const [aside, below] = [Math.floor(across / TILE_SIZE), Math.floor(down / TILE_SIZE)];
+        const beside = aside || below ? level.tiles.get(keyOf(level.zoom, column + aside, row + below)) : tile;
+        if (beside) return beside[(down - below * TILE_SIZE) * TILE_SIZE + across - aside * TILE_SIZE];
+        const inside = (place: number) => Math.min(Math.max(place, 0), TILE_SIZE - 1);
+        return tile[inside(down) * TILE_SIZE + inside(across)];
+      };
+      const upper = pixel(left, top) + (pixel(left + 1, top) - pixel(left, top)) * (px - left);
+      const lower = pixel(left, top + 1) + (pixel(left + 1, top + 1) - pixel(left, top + 1)) * (px - left);
+      return upper + (lower - upper) * (py - top);
+    }
+    return 0;
+  }
 }
 
-/** Elevation lookups that become synchronous once the tiles around a line are loaded. */
+const keyOf = (zoom: number, column: number, row: number) => column * 2 ** zoom + row;
+
+/** Loads the relief around a line. It keeps nothing: remembering the last tiles is up to the loader. */
 export class Relief {
-  private requests = new Map<string, Promise<void>>();
-  private tiles = new Map<string, Float32Array>();
   private load: TileLoader;
   /** Zooms to read, finest first. */
   private zooms: number[];
@@ -52,72 +102,26 @@ export class Relief {
   }
 
   /** Loads the finest tiles within `margin` metres of the points. */
-  async prepare(points: Iterable<LonLat>, margin = 0) {
-    const wanted = new Map<string, [x: number, y: number]>();
+  async near(points: Iterable<LonLat>, margin = 0) {
+    const [finest] = this.zooms;
+    const levels = this.zooms.map((zoom) => ({ zoom, tiles: new Map<number, Float32Array>() }));
+    const wanted = new Map<number, [x: number, y: number]>();
     for (const [lon, lat] of points) {
       const dLat = (margin / EARTH_CIRCUMFERENCE) * 360;
       const dLon = dLat / Math.cos((lat * Math.PI) / 180);
-      const [west, north] = toTile([lon - dLon, lat + dLat], this.zooms[0]);
-      const [east, south] = toTile([lon + dLon, lat - dLat], this.zooms[0]);
+      const [west, north] = toTile([lon - dLon, lat + dLat], finest);
+      const [east, south] = toTile([lon + dLon, lat - dLat], finest);
       for (let x = Math.floor(west); x <= east; x++) {
-        for (let y = Math.floor(north); y <= south; y++) wanted.set(`${x}/${y}`, [x, y]);
+        for (let y = Math.floor(north); y <= south; y++) wanted.set(keyOf(finest, x, y), [x, y]);
       }
     }
-    await Promise.all([...wanted.values()].map(([x, y]) => this.fetchFinest(x, y)));
-  }
-
-  private async fetchFinest(x: number, y: number) {
-    for (const zoom of this.zooms) {
-      const shift = this.zooms[0] - zoom;
-      const [tileX, tileY] = [x >> shift, y >> shift];
-      const key = `${zoom}/${tileX}/${tileY}`;
-      let request = this.requests.get(key);
-      if (!request) {
-        request = this.load(zoom, tileX, tileY).then((tile) => {
-          if (tile) this.tiles.set(key, tile);
-        });
-        request.catch(() => this.requests.delete(key));
-        this.requests.set(key, request);
+    await Promise.all([...wanted.values()].map(async ([x, y]) => {
+      for (const { zoom, tiles } of levels) {
+        const [column, row] = [x >> (finest - zoom), y >> (finest - zoom)];
+        const tile = await this.load(zoom, column, row);
+        if (tile) return void tiles.set(keyOf(zoom, column, row), tile);
       }
-      await request;
-      if (this.tiles.has(key)) return;
-    }
-  }
-
-  /** Whether the relief is fine enough here to judge exposure. */
-  isFine(point: LonLat): boolean {
-    return this.find(point)?.zoom === FINE;
-  }
-
-  /** Elevation in metres, interpolated between pixels. Tiles of open sea do not exist, so nothing means sea level. */
-  elevation(point: LonLat): number {
-    const position = this.find(point);
-    if (!position) return 0;
-    const px = position.x * TILE_SIZE - 0.5;
-    const py = position.y * TILE_SIZE - 0.5;
-    const left = Math.floor(px);
-    const top = Math.floor(py);
-    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-    const row = (y: number) => mix(this.pixel(position, left, y), this.pixel(position, left + 1, y), px - left);
-    return mix(row(top), row(top + 1), py - top);
-  }
-
-  private find(point: LonLat): Position | undefined {
-    for (const zoom of this.zooms) {
-      const [x, y] = toTile(point, zoom);
-      const data = this.tiles.get(`${zoom}/${Math.floor(x)}/${Math.floor(y)}`);
-      if (data) return { zoom, x, y, data };
-    }
-  }
-
-  /** Reads a pixel by its position in the whole zoom level. Past a missing neighbour, the edge is repeated. */
-  private pixel({ zoom, x: tileX, y: tileY, data }: Position, x: number, y: number): number {
-    const column = Math.floor(x / TILE_SIZE);
-    const row = Math.floor(y / TILE_SIZE);
-    const inside = column === Math.floor(tileX) && row === Math.floor(tileY);
-    const tile = inside ? data : this.tiles.get(`${zoom}/${column}/${row}`);
-    if (tile) return tile[(y - row * TILE_SIZE) * TILE_SIZE + x - column * TILE_SIZE];
-    const clamp = (value: number, start: number) => Math.min(Math.max(value - start * TILE_SIZE, 0), TILE_SIZE - 1);
-    return data[clamp(y, Math.floor(tileY)) * TILE_SIZE + clamp(x, Math.floor(tileX))];
+    }));
+    return new Heights(levels);
   }
 }

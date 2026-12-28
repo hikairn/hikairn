@@ -10,6 +10,7 @@
   "dependencies": {
     "@rando/engine": "^0.0.0",
     "maplibre-gl": "^6.23.1",
+    "p-limit": "^7.3.3",
     "suncalc": "^2.1.4",
     "twgl.js": "^7.0.6"
   }

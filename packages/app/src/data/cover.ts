@@ -3,7 +3,6 @@ import { COVER_SIZE, HEIGHT_STEPS } from "@rando/scene/source";
 import { once } from "./fetch.ts";
 import { openMap, type Paint } from "./paint.ts";
 import { loadHeights } from "./relief.ts";
-import { loadTrees } from "./trees.ts";
 
 /** Average height of the trees that nobody measured, in metres. */
 const USUAL_TREE = 15;
@@ -33,15 +32,18 @@ export async function loadGround(z: number, x: number, y: number) {
   return heights && heights.map(sea ? (height, i) => height * (1 - sea[i * 4] / 255) : (height) => height);
 }
 
-/** Pixels of a tile that hold water in red, the height of trees in green and glaciers in blue. Trees take longer to come, so they can be left out. */
-export async function loadCover(z: number, x: number, y: number, withTrees: boolean) {
+/**
+ * Pixels of a tile that hold water in red, the height of trees in green and glaciers in blue. The heights of trees are `null` where
+ * nobody measured them, and left out as long as they are on their way.
+ */
+export async function loadCover(z: number, x: number, y: number, trees?: Uint8Array | null) {
   const paint = await openMap(z, x, y);
   const pixels = paint(COVERS, COVER_SIZE) ?? bare();
-  if (!withTrees) {
+  if (trees === undefined) {
     for (let i = 1; i < pixels.length; i += 4) pixels[i] = 0;
     return pixels;
   }
-  const [trees, relief] = await Promise.all([loadTrees(z, x, y, COVER_SIZE), heightsOf(z, x, y)]);
+  const relief = await heightsOf(z, x, y);
   const treeless = paint(TREELESS, COVER_SIZE);
   const step = TILE_SIZE / COVER_SIZE;
   for (let row = 0; row < COVER_SIZE; row++) {

@@ -1,4 +1,5 @@
 import { TILE_SIZE } from "@rando/engine";
+import pLimit from "p-limit";
 import { AROUND, CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
 import { COVER_SIZE, type GroundSource, RETRY, SHOWN_SIZE, type ShownPhoto } from "./source.ts";
 
@@ -12,6 +13,8 @@ const FINER_PHOTOS = 5;
 const NOTHING = -99_999;
 /** Pieces of relief sent to the graphics card in a frame. */
 const ARRIVALS = 4;
+/** Answers waited for at once. The rest is asked for later, and only if it is still in view: a long flight crosses many places. */
+const ASKED = 32;
 
 /** A picture for each level. */
 function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size = SIZE, layers = LEVELS) {
@@ -41,11 +44,9 @@ export interface Piece {
   shadowMoment?: number | null;
   aroundMoment?: number | null;
   held: number;
-  /** When its light held by the photo started to come in. */
-  heldSince?: number;
-  heldShare: number;
-  /** The photo that the map shows there, and whether there may be a better one than that. */
+  /** The photo that the map shows there, how many came before it, and whether there may be a better one. */
   photo?: ShownPhoto;
+  photos: number;
   photoWanted: boolean;
   photoAsked?: boolean;
 }
@@ -64,7 +65,7 @@ function showsBetter({ zoom, x, y, photo }: Piece, z: number, column: number, ro
 }
 
 const emptyPiece = (key: string, zoom: number, x: number, y: number): Piece =>
-  ({ key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, heldShare: 0, photoWanted: zoom >= PHOTOS_FROM });
+  ({ key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, photos: 0, photoWanted: zoom >= PHOTOS_FROM });
 
 /**
  * What is known of the ground around the camera, kept on the graphics card. Each piece belongs to a fixed place of the world, and stays
@@ -79,6 +80,9 @@ export class Pieces {
   photos?: WebGLTexture;
   readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => emptyPiece("", 0, 0, 0));
   private arrivals: { piece: Piece; content: Float32Array | Uint8Array | ShownPhoto }[] = [];
+  /** Whether something was answered since the last frame, even by nothing. */
+  private answered = false;
+  private queue = pLimit(ASKED);
   private target: WebGLFramebuffer;
   private gl: WebGL2RenderingContext;
   private source: GroundSource;
@@ -126,10 +130,13 @@ export class Pieces {
       return true;
     }
     const column = modulo(x, 2 ** zoom);
+    const held = () => this.all[index] === piece;
+    const inTurn = <T>(request: () => Promise<T>) => this.queue(() => (held() ? request() : null));
     const ask = async (request: () => Promise<Float32Array | Uint8Array | null>) => {
-      while (this.all[index] === piece) {
+      while (held()) {
         const content = await request().catch(() => undefined);
         piece.asked = true;
+        this.answered = true;
         this.repaint();
         if (content) this.arrivals.push({ piece, content });
         if (content !== undefined) return;
@@ -137,9 +144,9 @@ export class Pieces {
       }
     };
     const askAll = async () => {
-      await ask(() => this.source.heights(zoom, column, y));
+      await ask(() => inTurn(() => this.source.heights(zoom, column, y)));
       if (zoom > COVER_FINEST) return;
-      await ask(() => this.source.cover(zoom, column, y, false));
+      await ask(() => inTurn(() => this.source.cover(zoom, column, y, false)));
       // Trees stand on the relief, so they come after it.
       await ask(() => this.source.cover(zoom, column, y, true));
     };
@@ -169,11 +176,12 @@ export class Pieces {
       const photo = await this.source.photo(zoom, modulo(x, 2 ** zoom), y);
       if (!photo) return;
       this.arrivals.push({ piece, content: photo });
-      this.repaint();
     } catch {
       setTimeout(() => (piece.photoWanted = true), RETRY);
     } finally {
       piece.photoAsked = false;
+      this.answered = true;
+      this.repaint();
     }
   }
 
@@ -190,9 +198,10 @@ export class Pieces {
 
   /** Puts a few of the answers in their place. Says whether there was any. */
   receive() {
-    const { gl } = this;
+    const { gl, answered } = this;
+    this.answered = false;
     this.arrivals = this.arrivals.filter(({ piece }) => this.at(piece.zoom, piece.x, piece.y) === piece);
-    if (!this.arrivals.length) return false;
+    if (!this.arrivals.length) return answered;
     for (const { piece, content } of this.arrivals.splice(0, ARRIVALS)) {
       if (content instanceof Float32Array) {
         this.send(this.heights, piece, TILE_SIZE, gl.RED, gl.FLOAT, content);
@@ -205,11 +214,7 @@ export class Pieces {
         this.send(this.photos!, piece, SHOWN_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, content.picture);
         content.picture.close();
         piece.photo = content;
-        // It is also seen from the edges of those beside it.
-        for (let i = 0; i < 9; i++) {
-          const beside = this.at(piece.zoom, piece.x - 1 + (i % 3), piece.y - 1 + Math.floor(i / 3));
-          if (beside) beside.held = 0;
-        }
+        piece.photos++;
       }
     }
     if (this.arrivals.length) this.repaint();

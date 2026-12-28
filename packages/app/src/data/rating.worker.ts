@@ -1,5 +1,4 @@
 import { analyse, type LonLat, type Mapped, summarise, TrailIndex } from "@rando/engine";
-import CheapRuler from "cheap-ruler";
 import { expose, transfer } from "comlink";
 import { loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
@@ -32,11 +31,9 @@ const api = {
   },
 
   async measure(point: LonLat) {
-    await relief.prepare([point], SPAN);
-    const ruler = new CheapRuler(point[1], "meters");
-    const read = (east: number, north: number) => relief.elevation(ruler.offset(point, east, north));
+    const read = (await relief.near([point], SPAN)).around(point);
     const rise = Math.hypot(read(SPAN, 0) - read(-SPAN, 0), read(0, SPAN) - read(0, -SPAN));
-    return { altitude: relief.elevation(point), slope: (Math.atan(rise / (2 * SPAN)) * 180) / Math.PI };
+    return { altitude: read(0, 0), slope: (Math.atan(rise / (2 * SPAN)) * 180) / Math.PI };
   },
 };
 

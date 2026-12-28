@@ -1,4 +1,5 @@
 import { decodeTerrarium, Relief, WORLD_ZOOM } from "@rando/engine";
+import { once } from "./fetch.ts";
 import { loadPicture } from "./picture.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
@@ -8,8 +9,10 @@ export async function loadHeights(z: number, x: number, y: number, options?: Req
   return picture && decodeTerrarium(picture.data, 4);
 }
 
+/** Tiles remembered, 1 MB each: enough for the trails of a few places at once. */
+const KEPT = 96;
 /** Nothing that is worked out from the relief should keep the picture of the ground waiting. */
-const loadLater = (z: number, x: number, y: number) => loadHeights(z, x, y, { priority: "low" });
+const loadLater = once((z: number, x: number, y: number) => loadHeights(z, x, y, { priority: "low" }), KEPT);
 
 /** Finest relief available, needed to judge exposure. */
 export const relief = new Relief(loadLater);

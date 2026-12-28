@@ -76,11 +76,11 @@ export async function analyse(
 ): Promise<{ track: Track; origin: number[] }> {
   const ruler = new CheapRuler(line[0][1], "meters");
   const { points, origin } = densify(line, ruler);
-  await relief.prepare(points, EXPOSURE_MARGIN);
+  const heights = await relief.near(points, EXPOSURE_MARGIN);
 
   const distances = [0];
   for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + ruler.distance(points[i - 1], points[i]));
-  const elevations = smooth(points.map((point) => relief.elevation(point)), distances);
+  const elevations = smooth(points.map(heights.elevation), distances);
 
   const slopes = slopesOf(elevations, distances);
 
@@ -99,8 +99,8 @@ export async function analyse(
     const [from, to] = [points[i], points[i + 1]];
     const middle: LonLat = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
     const { kind, grade, visibility, equipped }: Mapped = describe(segment, middle) ?? { kind: "path" };
-    const fine = relief.isFine(middle);
-    const exposure = exposureAround(relief, ruler, middle, ruler.bearing(from, to));
+    const fine = heights.isFine(middle);
+    const exposure = exposureAround(heights, middle, ruler.bearing(from, to));
     // A coarse relief can prove a drop, but never that there is none.
     const known = (level: number) => (fine || level ? level : UNKNOWN);
     const estimate = estimateGrade(slopes[i], exposure.mapped);

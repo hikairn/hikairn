@@ -1,5 +1,4 @@
-import type CheapRuler from "cheap-ruler";
-import type { Relief } from "./relief.ts";
+import type { Heights } from "./relief.ts";
 import type { LonLat } from "./track.ts";
 
 /** Starting values, to be calibrated against real hikes. Lengths are in metres. */
@@ -18,22 +17,24 @@ export const exposureRules = {
 /** Furthest distance from the trail at which elevations are read, in metres. */
 export const EXPOSURE_MARGIN = 150;
 
+/** Elevation some metres east and north of a point. */
+type Read = (east: number, north: number) => number;
+
 /** Height lost along the steepest descent before the ground is gentle enough to stop. */
-export function fallHeight(relief: Relief, ruler: CheapRuler, start: LonLat): number {
+function fallHeight(read: Read, x: number, y: number): number {
   const { levels, slidingSlope, reach, step } = exposureRules;
   const steep = Math.tan((slidingSlope * Math.PI) / 180) * step;
-  const read = (from: LonLat, east: number, north: number) => relief.elevation(ruler.offset(from, east, north));
-  let here = start;
-  let elevation = relief.elevation(here);
+  let elevation = read(x, y);
   let crossed = 0;
   let fall = 0;
   while (fall < levels.at(-1)!) {
-    const east = read(here, step, 0) - read(here, -step, 0);
-    const north = read(here, 0, step) - read(here, 0, -step);
+    const east = read(x + step, y) - read(x - step, y);
+    const north = read(x, y + step) - read(x, y - step);
     const norm = Math.hypot(east, north);
     if (!norm) break;
-    here = ruler.offset(here, (-east / norm) * step, (-north / norm) * step);
-    const next = relief.elevation(here);
+    x -= (east / norm) * step;
+    y -= (north / norm) * step;
+    const next = read(x, y);
     const drop = elevation - next;
     if (drop >= steep) fall += drop;
     else if (fall || (crossed += step) > reach) break;
@@ -51,18 +52,18 @@ export interface Exposure {
 }
 
 /** Exposure on both sides of a point, for someone walking along `bearing` (degrees). */
-export function exposureAround(relief: Relief, ruler: CheapRuler, point: LonLat, bearing: number): Exposure {
+export function exposureAround(heights: Heights, point: LonLat, bearing: number): Exposure {
   const { trackError, step } = exposureRules;
   const angle = (bearing * Math.PI) / 180;
-  const aside = (from: LonLat, metres: number): LonLat =>
-    ruler.offset(from, Math.cos(angle) * metres, -Math.sin(angle) * metres);
+  const read = heights.around(point);
 
-  const sideLevel = (centre: LonLat, side: 1 | -1) => {
-    const start = aside(centre, side * step);
-    return relief.elevation(start) > relief.elevation(centre) ? 0 : toLevel(fallHeight(relief, ruler, start));
+  /** For someone some metres to the right of the point. */
+  const sideLevel = (shift: number, side: 1 | -1) => {
+    const [x, y] = [Math.cos(angle), -Math.sin(angle)].map((way) => way * (shift + side * step));
+    return read(x, y) > read(Math.cos(angle) * shift, -Math.sin(angle) * shift) ? 0 : toLevel(fallHeight(read, x, y));
   };
-  const positions = [0, -trackError, trackError].map((shift) => aside(point, shift));
-  const left = positions.map((centre) => sideLevel(centre, -1));
-  const right = positions.map((centre) => sideLevel(centre, 1));
+  const shifts = [0, -trackError, trackError];
+  const left = shifts.map((shift) => sideLevel(shift, -1));
+  const right = shifts.map((shift) => sideLevel(shift, 1));
   return { left: Math.max(...left), right: Math.max(...right), mapped: Math.max(left[0], right[0]) };
 }

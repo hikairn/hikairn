@@ -9,9 +9,9 @@ import { directionOf } from "./sun.ts";
 
 /** Pieces of ground whose view of the sky, then shadows, then light from all around, then light held by the photo, are worked out in a frame. */
 const IN_A_FRAME = { sky: 3, shadow: 8, around: 8, held: 12 };
-type Work = Exclude<keyof typeof IN_A_FRAME, "held">;
-/** Time that the light held by a photo takes to go away, in milliseconds. */
-const COMING_IN = 500;
+type Work = keyof typeof IN_A_FRAME;
+/** How much is known around a piece for each kind of light, and whether more relief or photos are on their way. */
+type Known = Record<Work, number> & { reliefComing: boolean; photosComing: boolean };
 
 interface Task {
   /** Zoom of the finest level. */
@@ -43,34 +43,51 @@ export class Lighting {
     this.held = createSquareProgram(gl, heldShader);
   }
 
-  /** What is known around a piece, at its own level and at the coarser ones, where its light looks further. Only trees that are close count. */
-  private around({ zoom, x, y }: Piece, finest: number) {
-    let count = 0;
+  /**
+   * What is known around a piece, at its own level and at the coarser ones, where its light looks further. Only trees that are close count,
+   * once they are all there.
+   */
+  private around({ zoom, x, y }: Piece, finest: number): Known {
+    let [relief, trees, photos] = [0, 0, 0];
+    let [reliefComing, treesComing, photosComing] = [false, false, false];
     for (let level = zoom; level > finest - LEVELS && level >= 0; level--) {
       const [column, row] = [x, y].map((place) => Math.floor(place / 2 ** (zoom - level)));
       for (let i = 0; i < 9; i++) {
         const piece = this.pieces.at(level, column - 1 + (i % 3), row - 1 + Math.floor(i / 3));
-        if (piece) count += Number(piece.known) + Number(piece.covered > 1 && level === Math.min(zoom, COVER_FINEST));
+        if (!piece) continue;
+        relief += Number(piece.known);
+        reliefComing ||= !piece.asked;
+        if (level === Math.min(zoom, COVER_FINEST) && piece.known) {
+          trees += Number(piece.covered > 1);
+          treesComing ||= piece.covered < 2;
+        }
+        if (level === zoom) {
+          photos += piece.photos;
+          photosComing ||= piece.photoWanted || !!piece.photoAsked;
+        }
       }
     }
-    return count;
+    const ground = relief + (treesComing ? 0 : trees);
+    return { sky: relief, shadow: ground, around: ground, held: ground + photos, reliefComing, photosComing };
   }
 
   /**
-   * Works out a few pieces at each frame: first those without any light, then those with more relief known around them than before,
-   * the finest before the others. What slopes send to each other comes last, as it reads their light. Says whether there was anything to do.
+   * Works out a few pieces at each frame, the finest before the others: first those without any light, with what is known so far, then once
+   * more when all that is around them is there. What slopes send to each other comes last, as it reads their light. Says whether there was
+   * anything to do.
    */
   work({ finest, moment, known: settled, withPhotos, uniforms }: Task) {
     const { gl, pieces } = this;
     const shown = pieces.all
       .filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS)
-      .map((piece) => ({ piece, count: this.around(piece, finest) }))
+      .map((piece) => ({ piece, around: this.around(piece, finest) }))
       .sort((a, b) => b.piece.zoom - a.piece.zoom);
-    const waiting = (work: Work) => shown
-      .filter(({ piece, count }) => piece[work] < count || (work !== "sky" && piece[`${work}Moment`] !== moment))
+    const waiting = (work: Work, hasChanged = (_: Piece) => false) => shown
+      .filter(({ piece, around }) => hasChanged(piece) || (piece[work] < around[work] && !(piece[work] && (around.reliefComing || (work === "held" && around.photosComing)))))
+      .map(({ piece, around }) => ({ piece, count: around[work] }))
       .sort((a, b) => Number(a.piece[work] > 0) - Number(b.piece[work] > 0));
-    const [skies, shadows, arounds] = [waiting("sky"), waiting("shadow"), waiting("around")];
-    const holding = shown.filter(({ piece, count }) => withPhotos && piece.photo && (piece.held < count || piece.heldShare < 1));
+    const [skies, shadows, arounds] = [waiting("sky"), waiting("shadow", (piece) => piece.shadowMoment !== moment), waiting("around", (piece) => piece.aroundMoment !== moment)];
+    const holding = withPhotos ? waiting("held").filter(({ piece }) => piece.photo) : [];
     if (![skies, shadows, arounds, holding].some(({ length }) => length)) return false;
 
     const draw = (program: ProgramInfo, lit: { piece: Piece }[], texture = pieces.lights, tileSize = TILE_SIZE, kinds = [0], more = (_: Piece) => ({})) => {
@@ -94,14 +111,12 @@ export class Lighting {
     }
     if (skies.length <= IN_A_FRAME.sky && pieces.photos) {
       const next = holding.slice(0, IN_A_FRAME.held);
-      const now = performance.now();
-      for (const { piece } of next) piece.heldShare = Math.min(1, (now - (piece.heldSince ??= now)) / COMING_IN);
       const sunOf = ({ photo }: Piece) => directionOf(photo!.sun);
       // The same shadows, for the sun of the photo.
       gl.colorMask(false, false, false, true);
-      draw(this.shadow, next.filter(({ piece, count }) => piece.held < count), pieces.photos, SHOWN_SIZE, [0], (piece) => ({ u_usualSun: sunOf(piece) }));
+      draw(this.shadow, next, pieces.photos, SHOWN_SIZE, [0], (piece) => ({ u_usualSun: sunOf(piece) }));
       gl.colorMask(true, true, true, true);
-      draw(this.held, next, pieces.ceilings, CEILING_SIZE, [3], (piece) => ({ u_photo: pieces.photos, u_photoSun: sunOf(piece), u_trust: piece.photo!.sun.trust, u_share: piece.heldShare }));
+      draw(this.held, next, pieces.ceilings, CEILING_SIZE, [3], (piece) => ({ u_photo: pieces.photos, u_photoSun: sunOf(piece), u_trust: piece.photo!.sun.trust }));
       for (const { piece, count } of next) piece.held = count;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

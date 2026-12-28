@@ -63,7 +63,7 @@ vec2 randomSlope(ivec2 cell) {
 
 /**
  * Slope of the ripples, and in z the spread of the slopes too small to be seen, squared. The whole follows the measures
- * of Cox and Munk, 1954, for a breeze that comes and goes.
+ * of Cox and Munk, 1954, for a breeze of 1 to 5 m/s that comes and goes. Water is never smoother, or the sun would turn it all white.
  */
 vec3 ripples(vec2 place, float metres, float footprint) {
   vec2 part;
@@ -76,7 +76,8 @@ vec3 ripples(vec2 place, float metres, float footprint) {
     vec2 rows = mix(vec2(randomGust(cell), randomGust(cell + ivec2(0, 1))), vec2(randomGust(cell + ivec2(1, 0)), randomGust(cell + 1)), part.x);
     gusts += 0.4 * (mix(rows.x, rows.y, part.y) - 0.5) * seen;
   }
-  float spread = mix(0.0006, 0.009, smoothstep(0.35, 0.65, gusts));
+  float wind = mix(1.0, 5.0, smoothstep(0.35, 0.65, gusts));
+  float spread = 0.0015 + 0.00256 * wind;
   vec3 slope = vec3(0.0, 0.0, spread * 0.4);
   for (int layer = 0; layer < ${RIPPLES.length}; layer++) {
     float seen = smoothstep(3.0, 10.0, widthOf(layer, metres) / footprint);

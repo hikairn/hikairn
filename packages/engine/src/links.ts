@@ -70,15 +70,16 @@ export function linkTrails(trails: LonLat[][], roads: LonLat[][]): LonLat[][] {
     return [start, reached];
   }));
 
-  return [...walks].flatMap(([start, reached]) => [...ends].filter((end) => {
-    const length = reached.get(end)?.length;
-    if (end <= start || !length) return false;
+  return [...walks].flatMap(([start, reached]) => {
+    const others = [...reached].filter(([node]) => node !== start && ends.has(node))
+      .map(([end, { length }]) => ({ end, length })).sort((a, b) => a.length - b.length);
     // No need to join two trails when a third one is closer to both.
-    return ![...ends].some((other) =>
-      (reached.get(other)?.length ?? Infinity) < length && (walks.get(end)!.get(other)?.length ?? Infinity) < length && other !== start && other !== end);
-  }).map((end) => {
-    const path = [end];
-    while (path.at(-1) !== start) path.push(reached.get(path.at(-1)!)!.before);
-    return path.map((node) => points[node]);
-  }));
+    const joined = others.filter(({ end, length }, i) => end > start && length
+      && !others.slice(0, i).some((other) => other.length < length && (walks.get(end)!.get(other.end)?.length ?? Infinity) < length));
+    return joined.map(({ end }) => {
+      const path = [end];
+      while (path.at(-1) !== start) path.push(reached.get(path.at(-1)!)!.before);
+      return path.map((node) => points[node]);
+    });
+  });
 }

@@ -13,6 +13,9 @@ const ZOOM = 14;
 /** Roads one can walk on to get from a trail to another. */
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];
 
+/** Tiles whose trails are remembered. */
+const KEPT = 256;
+
 /** Lines this close are the same way in both sets of tiles, in metres. */
 const SAME_WAY = 10;
 
@@ -58,7 +61,7 @@ const readWays = once(async (x: number, y: number): Promise<Way[]> => {
     return !trails.some((trail) => ruler.distance(ruler.pointOnLine(trail.line, middle).point, middle) < SAME_WAY);
   });
   return [...trails.filter(walkable), ...tracks, ...ofClass(ROADS)];
-});
+}, KEPT);
 
 /** Stretches of road in a tile that lead from a trail to another. */
 async function readLinks(x: number, y: number): Promise<LonLat[][]> {
@@ -78,7 +81,7 @@ const rateTile = once(async (x: number, y: number): Promise<(Trail & Pick<Way, "
     const { track } = await analyse(line, relief, () => mapped);
     return { id, name: tags.name, kind: mapped.kind, minor, ...track };
   }));
-});
+}, KEPT);
 
 const UNRATED = { exposure: -1, slope: -1 };
 const ROAD = { grade: -1, ...UNRATED, road: true, minor: true };
