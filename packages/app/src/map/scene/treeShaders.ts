@@ -74,7 +74,7 @@ float treesOver(vec2 place, float height, int level) {
 }`;
 
 /** Share of the trees that shows at a distance in metres. The shade under them leaves with them. */
-const shownShader = `
+export const shownShader = `
 float shownAt(float distance) { return 1.0 - smoothstep(0.4, 1.0, distance / ${float(FAR)}); }`;
 
 /** Where the grid is, computed in double precision. */
@@ -91,7 +91,6 @@ in vec2 v_place;
 uniform sampler2D u_colours;
 uniform highp sampler2D u_depths;
 uniform float u_depthRange;
-uniform float u_standing;
 layout(location = 0) out vec4 colour;
 layout(location = 1) out vec4 shape;
 ${treeShader}
@@ -109,7 +108,7 @@ void main() {
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
   float distance = length(seen.path);
   float wood = coverIn(seen.place, int(min(levelFrom(distance), float(LEVELS - 1)))).g * leafy(colour.rgb);
-  colour.rgb *= pow(1.0 - TAKEN * u_standing * wood * shownAt(distance), 1.0 / 2.2);
+  colour.rgb *= pow(1.0 - TAKEN * wood * shownAt(distance), 1.0 / 2.2);
 }`;
 
 /** Distance in metres at which three trees out of four have left. The last ones get wider and take their room. */
@@ -232,8 +231,6 @@ flat in vec3 v_right;
 flat in vec3 v_top;
 flat in vec3 v_towards;
 in vec2 v_depth;
-/** How much of the trees shows. */
-uniform float u_standing;
 uniform float u_depthRange;
 layout(location = 0) out vec4 colour;
 layout(location = 1) out vec4 shape;
@@ -251,7 +248,7 @@ void main() {
   float smaller = max(log2(length(right) * ${float(CELL_PIXELS)}), 0.0);
   float amount = smoothstep(0.25, 0.6, tree.a * (1.0 + 0.25 * smaller));
   if (amount < 0.1) discard;
-  amount *= u_standing * v_shown;
+  amount *= v_shown;
   vec2 tilt = tree.rg * 2.0 - 1.0;
   float front = sqrt(max(1.0 - dot(tilt, tilt), 0.0));
   vec3 normal = v_right * tilt.x + v_top * tilt.y + v_towards * front;

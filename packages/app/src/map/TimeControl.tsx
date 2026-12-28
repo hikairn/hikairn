@@ -1,4 +1,5 @@
 import { Clock } from "lucide-react";
+import { useRef, useState } from "react";
 import { centreOf, clockAt } from "../data/sun.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
@@ -15,12 +16,24 @@ export function TimeControl() {
   const { t } = useI18n();
   const { moment, bounds } = useStore();
   const clock = moment !== null && bounds ? clockAt(moment, centreOf(bounds)) : null;
+  /** Opening shows the light of now. It only stays once a time is chosen. */
+  const chosen = useRef(false);
+  const [opened, setOpened] = useState(false);
   const setMoment = (value: number | null) => useStore.setState({ moment: value });
+  const choose = (value: number | null) => {
+    chosen.current = value !== null;
+    setMoment(value);
+  };
+  const toggle = (open: boolean) => {
+    setOpened(open);
+    if (!chosen.current) setMoment(open ? Date.now() : null);
+  };
   return (
-    <Popover onOpenChange={(open) => { if (open && moment === null) setMoment(Date.now()); }}>
+    <Popover open={opened} onOpenChange={toggle}>
       <PopoverTrigger asChild>
-        <button type="button" className="grid! place-items-center aria-pressed:bg-primary! aria-pressed:text-primary-foreground" aria-pressed={moment !== null} aria-label={t.sunlight} title={t.sunlight}>
+        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-primary! data-[state=open]:text-primary-foreground" aria-label={t.sunlight} title={t.sunlight}>
           <Clock className="size-5" />
+          {moment !== null && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
         </button>
       </PopoverTrigger>
       {clock && (
@@ -34,10 +47,10 @@ export function TimeControl() {
           </div>
           <Slider
             aria-label={t.time} aria-valuetext={written(clock.minutes)} min={0} max={LAST_MINUTE} step={5} value={[clock.minutes]}
-            onValueChange={([minutes]) => setMoment(clock.toTime(clock.day, minutes))}
+            onValueChange={([minutes]) => choose(clock.toTime(clock.day, minutes))}
           />
-          <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) setMoment(clock.toTime(target.value, clock.minutes)); }} />
-          <Button variant="outline" onClick={() => setMoment(null)}>{t.usualLight}</Button>
+          <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) choose(clock.toTime(target.value, clock.minutes)); }} />
+          <Button variant="outline" onClick={() => { choose(null); setOpened(false); }}>{t.usualLight}</Button>
         </PopoverContent>
       )}
     </Popover>

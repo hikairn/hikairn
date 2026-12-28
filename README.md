@@ -18,11 +18,10 @@ npm run check    # types
 npm run build    # static site in apps/web/dist
 ```
 
-To open the built site on the other devices of a [Tailscale](https://tailscale.com) network, and nowhere else:
+To open the site on the other devices of a [Tailscale](https://tailscale.com) network, and nowhere else, while `npm run dev` runs. It then follows every change by itself:
 
 ```sh
-npm run preview -w @rando/web -- --port 4322
-tailscale serve --bg --http=80 http://localhost:4322
+tailscale serve --bg --http=80 http://localhost:4321
 ```
 
 Photos need a key of [ArcGIS Location Platform](https://location.arcgis.com), limited to basemaps. Put it in `apps/web/.env` as `PUBLIC_ESRI_KEY=`. It ends up in the page, so limit it to the addresses of the site.
@@ -59,20 +58,22 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, worked out once per place |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
-| `light.ts` | Light that a place gets from the sun and from the sky |
+| `light.ts`, `facets.ts` | Light that a place gets from the sun and from the sky, then the mean of all the slopes that a pixel holds |
 | `contact.ts` | Shadows where trees touch the ground and each other, worked out on the screen |
-| `exposure.ts` | Exposes the picture like a camera, by the light of what it shows |
+| `exposure.ts`, `tone.ts`, `lens.ts` | The camera: how long it exposes, how it renders bright colours, how its lens spreads light |
 | `water.ts`, `clouds.ts` | Lakes and seas, thin clouds |
 | `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
-| `fade.ts`, `sharpen.ts` | Changes that come in little by little, and the detail of the final picture |
+| `fade.ts`, `edges.ts`, `sharpen.ts` | Changes that come in little by little, smooth outlines, and the detail of the final picture |
 | `programs.ts` | Compiles all the shaders at the same time in the background, so that the page never stops |
 | `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
 
 In `data`, a file named `....worker.ts` runs in the background, and the file of the same name starts it.
 
-Trails come last, on the same relief and in the same light.
+Trails come last, on the same relief, in the same light and the same air. They take only a part of the shade and of the haze, so that their colours can still be told apart.
 
-The "Realistic" switch turns off trees, haze, contact shadows, clouds, reflections and the exposure that follows the scene. The rest is the same scene, not a second one.
+The Earth is a globe up to zoom 11 and flat from zoom 12, because the graphics card places points to about 50 cm on a whole globe, too coarse for trees and trails. In between, what the curve would hide fades into the sky.
+
+The "Realistic" switch turns off trees, the slopes finer than a pixel, haze, contact shadows, clouds, reflections and the exposure that follows the scene. The rest is the same scene, not a second one.
 
 The look of the map and of the photos differs by four values only, in `LOOKS` of `Ground.ts`. The strength of the air and the exposure follow from them.
 

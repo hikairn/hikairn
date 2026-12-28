@@ -41,15 +41,22 @@ Ground groundAt(vec2 place, float level) {
   return Ground(vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01))), light.rg, cover, 0.0);
 }
 
-/** Light received by the ground, 1 being open flat ground in the usual light. */
-vec3 lightOn(Ground ground, float height, vec3 sun) {
+/** Share of the light of the sun, of the sky and of the slopes in front that the ground receives. */
+vec3 receivedBy(Ground ground, vec3 sun) {
+  // Leaves let some light through, so their dark side starts further.
+  float facing = max(dot(ground.normal, sun) + 0.4 * ground.leaves, 0.0) / (1.0 + 0.4 * ground.leaves);
   // The sky and the slopes in front are brighter on the side of the sun, which gives a shape to what is in the shade.
   vec3 brightest = normalize(vec3(sun.xy, 1.0));
   float open = ground.light.g * (1.0 + dot(ground.normal, brightest)) / (1.0 + brightest.z);
+  return vec3(ground.light.r * facing, open, 1.0 - ground.light.g);
+}
+
+/** Light of these shares, 1 being open flat ground in the usual light. */
+vec3 lightOf(vec3 received, float height, vec3 sun) {
   vec3 direct = sunLight(height, sun);
   vec3 sky = skyLight(height, sun);
   vec3 onFlat = direct * max(sun.z, 0.0) + sky;
-  // Leaves let some light through, so their dark side starts further.
-  float facing = max(dot(ground.normal, sun) + 0.4 * ground.leaves, 0.0) / (1.0 + 0.4 * ground.leaves);
-  return direct * ground.light.r * facing + sky * open + BOUNCED * onFlat * (1.0 - ground.light.g);
-}`;
+  return direct * received.x + sky * received.y + BOUNCED * onFlat * received.z;
+}
+
+vec3 lightOn(Ground ground, float height, vec3 sun) { return lightOf(receivedBy(ground, sun), height, sun); }`;

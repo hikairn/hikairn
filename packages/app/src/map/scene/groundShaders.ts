@@ -20,6 +20,8 @@ uniform mediump sampler2DArray u_covers;
 uniform vec4 u_windows[LEVELS];
 uniform float u_pixels;
 uniform int u_finest;
+/** From 0 for a view of the Earth to 1 for a view of a place. */
+uniform float u_local;
 
 int layerOf(int level) { return (u_finest + LEVELS - level) % LEVELS; }
 vec2 pixelOf(vec2 place, int level) { return place * u_pixels * exp2(-float(level)) + u_windows[level].xy; }

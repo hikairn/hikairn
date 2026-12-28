@@ -1,5 +1,7 @@
+import { skyAndAirShader } from "./scene/airShaders.ts";
 import { coverShader, groundShader } from "./scene/groundShaders.ts";
 import { lightShader } from "./scene/light.ts";
+import { toneShader } from "./scene/tone.ts";
 import { projectShader } from "./scene/view.ts";
 
 /** Draws each segment as a ribbon of constant width on the screen, laid on the relief exactly as the map shows it. */
@@ -17,13 +19,14 @@ in float a_levels;
 uniform vec3 u_tile;
 uniform vec2 u_viewport;
 uniform float u_width;
-uniform float u_pull;
+/** Part of the depth in the matrix that does not grow with distance. */
+uniform float u_depth;
 uniform int u_shift;
 uniform vec2 u_limits;
 uniform bool u_edge;
 uniform float u_minor;
 uniform float u_shown;
-uniform float u_groundHeight;
+uniform bool u_realistic;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
 uniform vec3 u_ramp[7];
@@ -32,7 +35,10 @@ out vec2 v_place;
 out float v_distance;
 out vec3 v_across;
 out vec3 v_along;
+/** Light on the trail, then light and share left of it once through the air. */
 out vec3 v_light;
+out vec3 v_added;
+out vec3 v_clear;
 flat out vec4 v_colour;
 flat out float v_dashed;
 
@@ -40,6 +46,23 @@ ${groundShader}
 ${coverShader}
 ${lightShader}
 ${projectShader}
+${skyAndAirShader}
+
+/** Shares of the shade and of the haze that trails take. With all of it, their colours could not be told apart. */
+const float SHADE = 0.6;
+const float VEIL = 0.4;
+
+/**
+ * Share of the way to the eye by which a trail comes forward, so that the ground under it does not hide it. Its height is known within
+ * a pixel of the relief, and the lower a slope is seen, the more ground such an error hides. Behind a ridge, a trail stays hidden.
+ */
+float forward(vec2 place, float height, float distance, vec3 normal) {
+  vec3 ray = normalize(vec3((place - u_eyePlace) * metresAt(place), height - u_eyeHeight));
+  float facing = -dot(ray, normal);
+  float error = pixelMetres(place, 0) * exp2(floor(levelFrom(distance)));
+  float hidden = error * normal.z / max(facing, 0.05) * smoothstep(-0.05, 0.02, facing);
+  return clamp(hidden / distance, 0.01, 0.3);
+}
 
 /** Whether the ground is known under a point, and where it is on the screen. */
 bool project(vec2 point, out vec4 screen) {
@@ -104,8 +127,6 @@ void main() {
   float beyond = shared ? 0.0 : reached;
   vec2 offset = normal * side * reached + along * (atEnd ? beyond : -beyond);
   position.xy += offset * 2.0 / u_viewport * position.w;
-  position.z += u_pull;
-  gl_Position = position;
 
   float share = atEnd ? stop : start;
   v_place = mix(a_from.xy, a_to.xy, share);
@@ -113,7 +134,20 @@ void main() {
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
   vec2 place = u_tile.xy + v_place * u_tile.z;
-  v_light = pow(lightOn(groundAt(place, 1.0), groundHeight(place, 1), sunAt(place)), vec3(1.0 / 2.2));
+  Ground ground = groundAt(place, 1.0);
+  float height = groundHeight(place, 1);
+  float distance = away * u_reach * u_metres;
+  v_light = mix(vec3(1.0), lightOn(ground, height, sunAt(place)), SHADE);
+  gl_Position = position;
+  gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, height, distance, ground.normal)) - 1.0);
+  v_added = vec3(0.0);
+  v_clear = vec3(1.0);
+  if (u_realistic) {
+    vec2 screen = clamp(position.xy / position.w * 0.5 + 0.5, 0.0, 1.0);
+    v_added = throughAir(vec3(0.0), screen, distance);
+    v_clear = mix(vec3(1.0), throughAir(vec3(1.0), screen, distance) - v_added, VEIL);
+    v_added *= VEIL;
+  }
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;
@@ -134,6 +168,8 @@ in float v_distance;
 in vec3 v_across;
 in vec3 v_along;
 in vec3 v_light;
+in vec3 v_added;
+in vec3 v_clear;
 flat in vec4 v_colour;
 flat in float v_dashed;
 
@@ -141,6 +177,7 @@ uniform vec4 u_clip;
 uniform float u_dash;
 
 out vec4 colour;
+${toneShader}
 
 void main() {
   if (any(lessThan(v_place, u_clip.xy)) || any(greaterThan(v_place, u_clip.zw))) discard;
@@ -156,6 +193,6 @@ void main() {
     // Dashes too small to be seen blend into a lighter line.
     opacity *= mix(mix(0.25, 1.0, dash), 0.7, smoothstep(0.2, 0.5, blur));
   }
-  // In the same light as the ground, though less, to stay readable.
-  colour = vec4(v_colour.rgb * mix(vec3(1.0), v_light, 0.5), 1.0) * opacity;
+  // In the light, the air and the camera of the ground.
+  colour = vec4(coloursOf(pow(v_colour.rgb, vec3(2.2)) * v_light * v_clear + v_added), 1.0) * opacity;
 }`;

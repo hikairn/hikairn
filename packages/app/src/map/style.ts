@@ -111,8 +111,8 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
     // A colour of the map must not linger under the photos.
     transition: { duration: 0 },
     state: { thickness: { default: thicknessAt(pitch) } },
-    // A globe from afar. It only flattens once the horizon is too close to look curved.
-    projection: { type: ["interpolate", ["linear"], ["zoom"], 9, "vertical-perspective", 10, "mercator"] },
+    // A globe, which flattens between zooms 11 and 12: any closer, its positions are not precise enough for graphics cards.
+    projection: { type: "globe" },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
     // Always on: switching the relief with the tilt makes the camera jump.

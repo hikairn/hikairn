@@ -47,11 +47,13 @@ function brightnessOf({ gain, ground }: Look) {
   return (own * gain) / (1 + (gain - 1) * own);
 }
 
-/**
- * Light of the air and of the sky. Haze is seen by its contrast with the ground, so it follows its brightness, or it would hide the photos
- * and leave the drawn map alone. The eye gets used to half of the difference.
- */
-const airOver = (look: Look) => Math.sqrt(brightnessOf(look) / brightnessOf(LOOKS.photos));
+/** How much more light the ground of a map sends back than photos do. The eye gets used to half of the difference. */
+const askedBy = (look: Look) => Math.sqrt(brightnessOf(look) / brightnessOf(LOOKS.photos));
+
+/** Light of the air and of the sky beside that of the ground of the photos, chosen beside real pictures of the same places. */
+const AIR = 1.7;
+/** Haze is seen by its contrast with the ground, so it follows most of its brightness, or it would hide a dark map and leave a pale one alone. */
+const airOver = (look: Look) => AIR * askedBy(look) ** 0.75;
 
 interface Piece {
   key: string;
@@ -101,6 +103,8 @@ export class Ground {
   private finest = 0;
   private origins: [x: number, y: number][] = [];
   air!: Air;
+  /** What the scene has just worked out for its view, for the trails drawn on it: the air, and how the camera renders light. */
+  camera: object = {};
   /** Whether there is light yet. Until then, nothing can be drawn. */
   ready = false;
   /** Time chosen for the light, or nothing for the usual morning. */
@@ -146,9 +150,9 @@ export class Ground {
     const { map, gl } = this;
     if (!gl) return;
     const centre = centreGround(map);
-    // On the globe, the camera is above what it looks at.
-    const flat = this.flatness();
-    const camera = cameraGround(map, fov).map((from, i) => centre[i] + (from - centre[i]) * flat);
+    // From far away, the camera is above what it looks at.
+    const close = this.closeness();
+    const camera = cameraGround(map, fov).map((from, i) => centre[i] + (from - centre[i]) * close);
     this.finest = Math.min(FINEST, Math.floor(map.getZoom()));
     this.origins = [];
     for (let level = LEVELS - 1; level >= 0; level--) {
@@ -276,10 +280,10 @@ export class Ground {
   }
 
   /** Light that the map asks for, 1 being what photos do. */
-  asked = () => airOver(this.look);
+  asked = () => askedBy(this.look);
 
-  /** From 0 on the globe to 1 on the flat map. */
-  flatness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
+  /** From 0 for a view of the Earth to 1 for a view of a place. */
+  closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
 
   private sunAt(place: readonly [number, number]): Sun {
     return this.moment === null ? MORNING : sunAt(this.moment, fromTile([modulo(place[0], 1), place[1]], 0));
@@ -302,7 +306,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: this.ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.flatness(), u_gain: this.look.gain, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_gain: this.look.gain, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood),
     };
   }
 }

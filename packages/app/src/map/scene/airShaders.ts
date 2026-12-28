@@ -23,10 +23,10 @@ const float = (value: number) => value.toFixed(1);
  * Sky and Atmosphere Rendering Technique", 2020. Its tables hold for any place, any hour and any height, so they are computed once.
  */
 export const airShader = `
-/** Light scattered per metre at sea level, for red, green and blue. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little: over the whole height of the air, they stop 7 % of the light, as on a fine day in the mountains. */
+/** Light scattered per metre at sea level, for red, green and blue. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little: over the whole height of the air, they stop 8 % of the light, as on a fine day over the valleys. */
 const vec3 MOLECULES = vec3(5.8e-6, 13.6e-6, 33.1e-6);
-const float HAZE = 5.4e-5;
-const float HAZE_LOST = 5.8e-5;
+const float HAZE = 7e-5;
+const float HAZE_LOST = 7.5e-5;
 /** Ozone absorbs orange the most, hence the blue hour. */
 const vec3 OZONE = vec3(3.06e-6, 1.69e-6, 0.0);
 /** Heights over which molecules, then haze, get rarer. Summits stand above most of the haze, hence their deep blue sky. */
@@ -311,17 +311,16 @@ ${airShader}
 ${lineShader}
 ${eyeShader}
 ${sunShader}
-uniform float u_round;
 uniform float u_level;
 uniform float u_metres;
 uniform float u_reach;
 vec3 ray;
 
 float sunInAir(float away, float height) {
-  if (u_round == 1.0) return 1.0;
+  if (u_local == 0.0) return 1.0;
   float level = max(u_level + log2(max(away, 1.0) / u_metres / u_reach), 0.0);
   float shaded = height - ceilingAt(u_eyePlace + ray.xy * away / u_metres, int(level));
-  return mix(smoothstep(-150.0, 150.0, shaded), 1.0, u_round);
+  return mix(1.0, smoothstep(-150.0, 150.0, shaded), u_local);
 }
 
 void main() {

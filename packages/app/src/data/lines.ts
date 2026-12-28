@@ -1,4 +1,4 @@
-import { type LonLat, toTile } from "@rando/engine";
+import { type LonLat, TILE_SIZE, toTile } from "@rando/engine";
 
 /** Numbers stored for each point: position in the tile, distance along the line in metres, line, and levels of the segment that follows. */
 export const POINT_SIZE = 5;
@@ -29,16 +29,28 @@ const pack = ({ grade, exposure, slope, estimated, coarse, road, minor }: Levels
 
 export const hasExposure = (packed: number) => (packed >> 3) % 8 > 0;
 
-/** Lays lines out for the graphics card, relative to a tile. Both ends have a spare point, as each segment looks at its neighbours. */
+/** Longest segment, in tiles. It is three pixels of the relief: a longer one would cut straight through the bumps on its way. */
+const LONGEST = 3 / TILE_SIZE;
+
+/**
+ * Lays lines out for the graphics card, relative to a tile, in segments short enough to follow the relief.
+ * Both ends have a spare point, as each segment looks at its neighbours.
+ */
 export function layOut(lines: Line[], zoom: number, x: number, y: number): Float32Array<ArrayBuffer> {
-  const count = lines.reduce((sum, { points }) => sum + points.length, 2);
-  const data = new Float32Array(count * POINT_SIZE);
-  data[3] = data[(count - 1) * POINT_SIZE + 3] = -1;
-  let at = POINT_SIZE;
-  lines.forEach(({ points, distances, levels }, line) => points.forEach(([lon, lat], i) => {
-    const [px, py] = toTile([lon, lat], zoom);
-    data.set([px - x, py - y, distances?.[i] ?? 0, line, i < points.length - 1 ? pack(levels(i)) : 0], at);
-    at += POINT_SIZE;
-  }));
-  return data;
+  const spare = [0, 0, 0, -1, 0];
+  const values = [...spare];
+  lines.forEach(({ points, distances, levels }, line) => {
+    const places = points.map(([lon, lat]) => toTile([lon, lat], zoom));
+    places.forEach(([px, py], i) => {
+      const [nextX, nextY] = places[i + 1] ?? [px, py];
+      const pieces = Math.max(1, Math.ceil(Math.hypot(nextX - px, nextY - py) / LONGEST));
+      const [distance, next] = [distances?.[i] ?? 0, distances?.[i + 1] ?? distances?.[i] ?? 0];
+      const packed = i < places.length - 1 ? pack(levels(i)) : 0;
+      for (let piece = 0; piece < pieces; piece++) {
+        const share = piece / pieces;
+        values.push(px + (nextX - px) * share - x, py + (nextY - py) * share - y, distance + (next - distance) * share, line, packed);
+      }
+    });
+  });
+  return new Float32Array([...values, ...spare]);
 }

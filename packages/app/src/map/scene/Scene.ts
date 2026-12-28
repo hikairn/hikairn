@@ -5,6 +5,7 @@ import { Contact } from "./contact.ts";
 import { Exposure } from "./exposure.ts";
 import { fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
+import { Lens } from "./lens.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
@@ -26,6 +27,7 @@ export class Scene implements CustomLayerInterface {
   private clouds?: WebGLTexture;
   private contact!: Contact;
   private exposure!: Exposure;
+  private lens!: Lens;
   /** The frame being drawn, then the one before. */
   private frames: Frame[] = [];
   private size = "";
@@ -59,6 +61,7 @@ export class Scene implements CustomLayerInterface {
     this.trees = new Trees(gl);
     this.contact = new Contact(gl);
     this.exposure = new Exposure(gl);
+    this.lens = new Lens(gl);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
     this.frames = [];
@@ -105,6 +108,7 @@ export class Scene implements CustomLayerInterface {
       this.free(gl);
       this.frames = [0, 1].map(() => createFrame(gl, width, height));
       this.contact.resize(width, height);
+      this.lens.resize(width, height);
       this.size = `${width}/${height}`;
     }
     const [{ drawn, lit }, past] = this.frames;
@@ -119,27 +123,30 @@ export class Scene implements CustomLayerInterface {
     gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
     gl.colorMask(true, true, true, true);
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
-    const standing = this.realistic ? this.trees.standing(view, this.refresh) : 0;
+    const standing = this.realistic && this.trees.standing(view, this.refresh);
     if (standing) {
       // They stay out of the depth of the map, as only the ground may hide a trail.
       copy(drawn.framebuffer, lit.framebuffer);
       gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
-      this.trees.draw(view, ground, lit, this.depthRange, standing);
+      this.trees.draw(view, ground, lit, this.depthRange);
     }
     const now = performance.now();
 
     const air = this.ground.air.look(view, ground, this.realistic);
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
-    const { exposure, changing } = this.exposure.follow(this.ground.asked(), this.realistic ? this.ground.flatness() : 0, now);
+    const { exposure, changing } = this.exposure.follow(this.ground.asked(), this.realistic ? this.ground.closeness() : 0, now);
+    this.ground.camera = { ...air, u_exposed: exposure, u_realistic: this.realistic };
     gl.viewport(0, 0, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     drawSquare(gl, this.program, {
-      ...ground, ...view.uniforms, ...air, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds), ...contact,
+      ...ground, ...view.uniforms, ...this.ground.camera, ...waterUniforms(view.origin), ...cloudUniforms(view.origin, this.clouds), ...contact,
       ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
-      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_realistic: this.realistic, u_standing: standing, u_exposed: exposure, u_depthRange: this.depthRange,
+      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_standing: standing, u_depthRange: this.depthRange,
     });
+    const spread = this.lens.look(lit.colours, this.realistic);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    drawSquare(gl, this.screen, { u_lit: lit.colours });
+    gl.viewport(0, 0, width, height);
+    drawSquare(gl, this.screen, { u_lit: lit.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_ahead: view.uniforms.u_ahead, ...spread });
     if (this.realistic) this.exposure.measure(lit.colours, now);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);

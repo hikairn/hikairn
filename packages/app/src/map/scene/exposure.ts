@@ -3,7 +3,7 @@ import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 
 /** Brightness that photos are exposed for, chosen beside real pictures of the same places. */
-const USUAL = 0.24;
+const USUAL = 0.27;
 /** Share of the difference with the usual brightness that is made up for. All of it would make snow as dark as a wood. */
 const ADAPTATION = 0.5;
 /** Weakest and strongest exposures. Shade is hardly made up for, or it would look like daylight. */

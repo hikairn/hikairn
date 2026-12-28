@@ -19,8 +19,6 @@ const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
 const FLOATS = 4;
-/** Trails are moved this much towards the eye, so that the relief right under them does not hide them. */
-const PULL = 0.02;
 
 const COLOURS = [unknownColour, ...ramp].flatMap(toRgb);
 
@@ -122,10 +120,10 @@ export class TrailLayer implements CustomLayerInterface {
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
     twgl.setUniforms(this.program, {
-      ...this.ground.uniforms(origin), ...uniforms,
+      ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera,
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_eyeReach: reachOf(this.map, fov),
-      u_pull: ((-2 * farZ * nearZ) / (farZ - nearZ)) * (1 / (1 - PULL) - 1),
+      u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
       u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),

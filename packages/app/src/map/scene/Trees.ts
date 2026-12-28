@@ -11,10 +11,6 @@ const PLOT = 32;
 /** Metres above and below the centre of the view between which the ground may be. */
 const RELIEF = 1500;
 
-/** How much the view looks down, from 0 at the horizon to 1 at its feet, once every tree stands and when none does. */
-const TILTED = 0.77;
-const FROM_ABOVE = 0.94;
-
 /** Woods in relief close to the eye. They are drawn on the map before it is lit, and get the same light as the ground. */
 export class Trees {
   private gl: WebGL2RenderingContext;
@@ -49,22 +45,18 @@ export class Trees {
     ready();
   }
 
-  /**
-   * How much of them shows. From above, crowns are all alike and a wood is an even surface, which the map itself shows best.
-   * They rise as the view tilts, all together.
-   */
-  standing({ uniforms: { u_reach, u_metres, u_round, u_rays } }: View, ready: () => void) {
-    const close = u_round === 0 && u_reach * u_metres < FAR;
+  /** Whether some are close enough to be seen. In a tilted view, the ground at the bottom of the screen is much closer than the centre. */
+  standing({ uniforms: { u_reach, u_metres, u_round } }: View, ready: () => void) {
+    const close = u_round === 0 && u_reach * u_metres < 2.5 * FAR;
     if (close) this.load(ready).catch(() => (this.wanted = false));
-    const flat = Math.min(1, Math.max(0, (-u_rays[8] - TILTED) / (FROM_ABOVE - TILTED)));
-    return close && this.picture ? 1 - flat * flat * (3 - 2 * flat) : 0;
+    return close && this.picture !== null;
   }
 
   /** Draws over a picture, from a copy of its colours and depths. */
-  draw({ origin, uniforms }: View, ground: object, { colours, depths }: Picture, depthRange: number, standing: number) {
+  draw({ origin, uniforms }: View, ground: object, { colours, depths }: Picture, depthRange: number) {
     const { gl } = this;
     const [x, y, z] = uniforms.u_eyeFlat;
-    const seen = { ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_standing: standing };
+    const seen = { ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange };
     drawSquare(gl, this.shade, seen);
     gl.useProgram(this.program.program);
     gl.bindVertexArray(this.vertices);

@@ -85,13 +85,15 @@ The goal is to come close to what an engine like Unreal Engine shows, in a brows
 
 Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
+What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
+
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. It is as visible on the map as on the photos, because it follows how bright the ground of each is.
 
-The exposure is the one thing that follows the view, as in a camera: snow and pale rock lower it, while woods and shade hardly raise it, so that shade stays shade. It makes up for half of the difference, in about a second, so that nothing flashes. It never changes the colours of trails.
+The exposure is the one thing that follows the view, as in a camera: snow and pale rock lower it, while woods and shade hardly raise it, so that shade stays shade. It makes up for half of the difference, in about a second, so that nothing flashes. Trails follow it, as they follow part of the shade and of the haze, but their colours must always be told apart.
 
 Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
 
-Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed. Seen from straight above, they give way to the map or to the photo, and far away they fade together with their shade.
+Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed. They stand whatever the side they are seen from, also from straight above, and far away they fade together with their shade.
 
 ## 4. Difficulty and exposure, the heart of the product
 
@@ -289,6 +291,8 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
 - **Shadows in the photos.** A photo keeps the shadows of the hour it was taken, so at another time some slopes hold two shadows. The light shown by default is therefore close to that hour. Removing them cleanly for the whole world has no known answer yet.
+- **Hills on the sea.** The relief has errors near some coasts, such as a hill on the water by the island of Riou, off Marseille. The sea should be flat everywhere, whatever the measures say.
+- **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
 - **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
 - **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
