@@ -32,7 +32,6 @@ export class Scene implements CustomLayerInterface {
   private exposure!: Exposure;
   private lens!: Lens;
   private frame?: Frame;
-  private size = "";
   /** When the map last changed. */
   private changed = 0;
   private realistic = true;
@@ -70,7 +69,6 @@ export class Scene implements CustomLayerInterface {
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
     this.frame = undefined;
-    this.size = "";
     this.map.getCanvas().style.opacity = "0";
   }
 
@@ -102,13 +100,13 @@ export class Scene implements CustomLayerInterface {
     this.map.getCanvas().style.opacity = "";
     this.depthRange ||= gl.getParameter(gl.DEPTH_RANGE)[1];
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
-    if (this.size !== `${width}/${height}`) {
+    const size = this.frame?.drawn.size;
+    if (size?.[0] !== width || size[1] !== height) {
       if (this.frame) deleteFrame(gl, this.frame);
       this.frame = createFrame(gl, width, height);
       this.contact.resize(width, height);
       this.mirror.resize(width, height);
       this.lens.resize(width, height);
-      this.size = `${width}/${height}`;
     }
     const { drawn, lit } = this.frame!;
     const screen: Target = { framebuffer: null, size: [width, height] };
@@ -144,8 +142,6 @@ export class Scene implements CustomLayerInterface {
     const air = this.ground.air.look(view, ground, this.realistic);
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
     this.ground.camera = { ...air, ...exposure, u_realistic: this.realistic };
-    gl.bindTexture(gl.TEXTURE_2D, drawn.colours);
-    gl.generateMipmap(gl.TEXTURE_2D);
     const uniforms = {
       ...ground, ...view.uniforms, ...this.ground.camera, ...cloudUniforms(view.origin, this.clouds),
       u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange,

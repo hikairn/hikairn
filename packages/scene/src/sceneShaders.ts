@@ -121,7 +121,7 @@ void main() {
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = coloursAt(v_place, 0.0);
+    vec3 own = coloursAt(v_place);
     if (u_photos) own = mix(own, waterIn(own), water);
     own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
     water -= frozen;

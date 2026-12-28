@@ -27,19 +27,24 @@ export function aimAt(gl: WebGL2RenderingContext, { framebuffer, size }: Target)
 /** Values worked out by a shader for others to read, finer than colours. */
 export interface Table extends Target {
   texture: WebGLTexture;
+  /** How many sizes it has, each a mean of the one before. */
+  levels: number;
 }
 
-/** Exact values keep all their digits, but cannot be blended with their neighbours. */
-export function createTable(gl: WebGL2RenderingContext, size: Table["size"], levels = 1, exact = false): Table {
-  const [framebuffer, texture] = [gl.createFramebuffer(), exact ? createTexture(gl, gl.RGBA32F, size, gl.NEAREST, levels) : createTexture(gl, gl.RGBA16F, size, gl.LINEAR, levels)];
+export function createTable(gl: WebGL2RenderingContext, size: Table["size"], { format = gl.RGBA16F as number, filter = gl.LINEAR as number, levels = 1 } = {}): Table {
+  const [framebuffer, texture] = [gl.createFramebuffer(), createTexture(gl, format, size, filter, levels)];
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  return { framebuffer, texture, size };
+  return { framebuffer, texture, size, levels };
 }
 
 export function fillTable(gl: WebGL2RenderingContext, table: Table, program: twgl.ProgramInfo, uniforms: object) {
   aimAt(gl, table);
   drawSquare(gl, program, uniforms);
+  if (table.levels === 1) return;
+  gl.bindTexture(gl.TEXTURE_2D, table.texture);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.bindTexture(gl.TEXTURE_2D, null);
 }
 
 export function deleteTable(gl: WebGL2RenderingContext, { framebuffer, texture }: Table) {
@@ -63,14 +68,11 @@ export interface Frame {
   lit: Picture;
 }
 
-/** Sizes of what the map draws, each a mean of the one before. */
-const MEANS = 6;
-
 function createPicture(gl: WebGL2RenderingContext, width: number, height: number, format: number, shaped = false): Picture {
   const framebuffer = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-  const attach = (inside: number, attachment: number, filter: number, levels = 1) => {
-    const texture = createTexture(gl, inside, [width, height], filter, levels);
+  const attach = (inside: number, attachment: number, filter: number) => {
+    const texture = createTexture(gl, inside, [width, height], filter);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, attachment, gl.TEXTURE_2D, texture, 0);
     return texture;
   };
@@ -78,7 +80,7 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
   return {
     framebuffer,
     size: [width, height],
-    colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR, shaped ? MEANS : 1),
+    colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR),
     ...(shaped && { shapes: attach(gl.RGBA8, gl.COLOR_ATTACHMENT1, gl.NEAREST) }),
     depths: attach(gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT, gl.NEAREST),
   };

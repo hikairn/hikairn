@@ -61,19 +61,13 @@ export class Lens {
 
   resize(width: number, height: number) {
     if (this.table) deleteTable(this.gl, this.table);
-    this.table = createTable(this.gl, [Math.ceil(width / COARSER), Math.ceil(height / COARSER)], LEVELS);
+    this.table = createTable(this.gl, [Math.ceil(width / COARSER), Math.ceil(height / COARSER)], { levels: LEVELS });
   }
 
   /** Spreads the light of a finished picture, and gives what shaders need to add it. */
   look(lit: WebGLTexture, realistic: boolean) {
-    const { gl } = this;
     const table = this.table!;
-    if (realistic) {
-      fillTable(gl, table, this.smaller, { u_lit: lit });
-      gl.bindTexture(gl.TEXTURE_2D, table.texture);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-    }
+    if (realistic) fillTable(this.gl, table, this.smaller, { u_lit: lit });
     return { u_spread: table.texture, u_spreading: realistic ? SPREADING : 0 };
   }
 }

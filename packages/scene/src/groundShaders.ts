@@ -12,7 +12,8 @@ export const INNER = SPAN - 1;
 /** Side of the pictures of the heights under which mountains hide the sun, for each tile. */
 export const CEILING_SIZE = 128;
 /**
- * Pictures of each level that say what is around a place: these heights, then the light of the sky, then that of the ground in view.
+ * Pictures of each level that say what is around a place: these heights with how deep the ground is in their
+ * shade, then the light of the sky, then that of the ground in view.
  * The last one is the light that a photo holds, as a line: how much its logarithm follows that of the photo, then where it starts.
  */
 export const AROUND = 4;
@@ -157,23 +158,21 @@ uniform highp sampler2DArray u_ceilings;
 /** Added to the light of a photo before its logarithm. */
 const float DARKEST_SEEN = 0.01;
 
-/** Finest level that knows what is around a place, or none. */
-int levelAround(vec2 place, int from, out float ceiling) {
+/** Finest level that knows what is around a place, or none, with what it says there. */
+int levelAround(vec2 place, int from, out vec4 found) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec2 found = textureLod(u_ceilings, onLevel(place, level), 0.0).rg;
-    if (found.g < 0.99) continue;
-    ceiling = found.r;
-    return level;
+    found = textureLod(u_ceilings, onLevel(place, level), 0.0);
+    if (found.g > 0.99) return level;
   }
-  ceiling = -10000.0;
+  found = vec4(-10000.0, 0.0, 0.0, 0.0);
   return -1;
 }
 
 float ceilingAt(vec2 place, int from) {
-  float ceiling;
-  levelAround(place, from, ceiling);
-  return ceiling;
+  vec4 found;
+  levelAround(place, from, found);
+  return found.r;
 }
 
 /**
@@ -181,14 +180,11 @@ float ceilingAt(vec2 place, int from) {
  * the ground on the screen is finer. The edge of a shadow is as soft as what a pixel of the relief can tell.
  */
 float sunOver(vec2 place, float tall, int from) {
-  for (int level = from; level < LEVELS; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec4 found = textureLod(u_ceilings, onLevel(place, level), 0.0);
-    if (found.g < 0.99) continue;
-    float soft = max(4.0, 0.5 * pixelMetres(place, level));
-    return 1.0 - smoothstep(0.0, 2.0 * soft, found.b - tall);
-  }
-  return 1.0;
+  vec4 found;
+  int level = levelAround(place, from, found);
+  if (level < 0) return 1.0;
+  float soft = max(4.0, 0.5 * pixelMetres(place, level));
+  return 1.0 - smoothstep(0.0, 2.0 * soft, found.b - tall);
 }
 
 /**
@@ -201,8 +197,8 @@ struct Around {
 };
 
 Around aroundAt(vec2 place, int from) {
-  float ceiling;
-  int level = levelAround(place, from, ceiling);
+  vec4 found;
+  int level = levelAround(place, from, found);
   if (level < 0) return Around(vec4(0.0, 0.0, 1.0, 2.0), vec4(0.0));
   vec3 at = onLevel(place, level);
   return Around(textureLod(u_ceilings, at + vec3(0.0, 0.0, LEVELS), 0.0), textureLod(u_ceilings, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0));

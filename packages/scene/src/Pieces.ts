@@ -48,7 +48,7 @@ export interface Piece {
   photo?: Omit<ShownPhoto, "pixels">;
   photos: number;
   photoWanted: boolean;
-  photoAsked?: boolean;
+  photoAsked: boolean;
 }
 
 /** The remainder, never below 0. */
@@ -65,7 +65,7 @@ function showsBetter({ zoom, x, y, photo }: Piece, z: number, column: number, ro
 }
 
 const emptyPiece = (key: string, zoom: number, x: number, y: number): Piece =>
-  ({ key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, photos: 0, photoWanted: zoom >= PHOTOS_FROM });
+  ({ key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, photos: 0, photoWanted: zoom >= PHOTOS_FROM, photoAsked: false });
 
 /**
  * What is known of the ground around the camera, kept on the graphics card. Each piece belongs to a fixed place of the world, and stays

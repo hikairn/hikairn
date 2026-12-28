@@ -4,14 +4,23 @@ import { CEILING_SIZE, LEVELS } from "./groundShaders.ts";
 import { COVER_FINEST, type Piece, type Pieces } from "./Pieces.ts";
 import { ceilingsShader, heldShader, opennessShader, shadowShader } from "./shadeShaders.ts";
 import { SHOWN_SIZE } from "./source.ts";
-import { createSquareProgram, drawSquare } from "./square.ts";
+import { createSquareProgram, drawSquare, type Mask } from "./square.ts";
 import { directionOf } from "./sun.ts";
 
 /** Shadows, view of the sky, light from all around, and light held by the photo, with the time that each takes compared to the others. */
 const COSTS = { shadow: 2, sky: 3, around: 1, held: 1 };
 type Work = keyof typeof COSTS;
-/** How much is known around a piece for each kind of light, and whether more relief or photos are on their way. */
-type Known = Record<Work, number> & { reliefComing: boolean; photosComing: boolean };
+/** For each kind of light, how much of what it needs is known around a piece, and whether more is on its way. */
+type Known = Record<Work, { count: number; coming: boolean }>;
+
+/** Where a piece is drawn, then what its shader reads besides the ground. */
+interface Drawing {
+  texture?: WebGLTexture;
+  tileSize?: number;
+  kinds?: number[];
+  mask?: Mask;
+  [uniform: `u_${string}`]: unknown;
+}
 
 interface Task {
   /** Zoom of the finest level. */
@@ -48,7 +57,7 @@ export class Lighting {
    * What is known around a piece, at its own level and at the coarser ones, where its light looks further. Only trees that are close count,
    * once they are all there.
    */
-  private around({ zoom, x, y }: Piece, finest: number): Known {
+  private around({ zoom, x, y, photo }: Piece, finest: number): Known {
     let [relief, trees, photos] = [0, 0, 0];
     let [reliefComing, treesComing, photosComing] = [false, false, false];
     for (let level = zoom; level > finest - LEVELS && level >= 0; level--) {
@@ -64,12 +73,13 @@ export class Lighting {
         }
         if (level === zoom) {
           photos += piece.photos;
-          photosComing ||= piece.photoWanted || !!piece.photoAsked;
+          photosComing ||= piece.photoWanted || piece.photoAsked;
         }
       }
     }
     const ground = relief + (treesComing ? 0 : trees);
-    return { sky: relief, shadow: ground, around: ground, held: ground + photos, reliefComing, photosComing };
+    const lit = { count: ground, coming: reliefComing };
+    return { sky: { count: relief, coming: reliefComing }, shadow: lit, around: lit, held: { count: photo ? ground + photos : 0, coming: reliefComing || photosComing } };
   }
 
   /**
@@ -97,46 +107,38 @@ export class Lighting {
       .map((piece) => ({ piece, around: this.around(piece, finest) }))
       .sort((a, b) => b.piece.zoom - a.piece.zoom);
     const waiting = (work: Work, hasChanged = (_: Piece) => false) => shown
-      .filter(({ piece }) => work !== "held" || (withPhotos && piece.photo))
-      .filter(({ piece, around }) => hasChanged(piece) || (piece[work] < around[work] && !(piece[work] && (around.reliefComing || (work === "held" && around.photosComing)))))
-      .map(({ piece, around }) => ({ work, piece, count: around[work] }));
+      .map(({ piece, around }) => ({ work, piece, ...around[work] }))
+      .filter(({ piece, count, coming }) => hasChanged(piece) || (piece[work] < count && !(piece[work] && coming)));
     const isNew = ({ work, piece }: { work: Work; piece: Piece }) => piece[work] === 0;
     // A piece shows once its view of the sky is known, so its shadows come first.
     const direct = [...waiting("shadow", (piece) => piece.shadowMoment !== moment), ...waiting("sky")];
-    const queue = [...direct.filter(isNew), ...direct.filter((one) => !isNew(one)), ...waiting("around", (piece) => piece.aroundMoment !== moment), ...waiting("held")];
+    const queue = [...direct.filter(isNew), ...direct.filter((one) => !isNew(one)), ...waiting("around", (piece) => piece.aroundMoment !== moment), ...(withPhotos ? waiting("held") : [])];
     if (!queue.length) {
       this.share = 0;
       return false;
     }
 
-    const draw = (program: ProgramInfo, piece: Piece, texture = pieces.lights, tileSize = TILE_SIZE, kinds = [0], more = {}) => {
+    const draw = (program: ProgramInfo, piece: Piece, { texture = pieces.lights, tileSize = TILE_SIZE, kinds = [0], mask, ...more }: Drawing) => {
       pieces.aim(piece, texture, tileSize, kinds);
       const size = 1 / 2 ** piece.zoom;
       // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
-      drawSquare(gl, program, { ...uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: finest - piece.zoom, ...more });
+      drawSquare(gl, program, { ...uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: finest - piece.zoom, ...more }, mask);
     };
     const light: Record<Work, (piece: Piece) => void> = {
       shadow: (piece) => {
-        gl.colorMask(true, false, false, false);
-        draw(this.shadow, piece);
+        draw(this.shadow, piece, { mask: [true, false, false, false] });
         piece.shadowMoment = moment;
       },
-      sky: (piece) => {
-        gl.colorMask(false, true, true, true);
-        draw(this.sky, piece);
-      },
+      sky: (piece) => draw(this.sky, piece, { mask: [false, true, true, true] }),
       around: (piece) => {
-        gl.colorMask(true, true, true, true);
-        draw(this.shaded, piece, pieces.ceilings, CEILING_SIZE, [0, 1, 2]);
+        draw(this.shaded, piece, { texture: pieces.ceilings, tileSize: CEILING_SIZE, kinds: [0, 1, 2] });
         piece.aroundMoment = moment;
       },
       held: (piece) => {
         const { sun } = piece.photo!;
         // The same shadows, for the sun of the photo.
-        gl.colorMask(false, false, false, true);
-        draw(this.shadow, piece, pieces.photos, SHOWN_SIZE, [0], { u_usualSun: directionOf(sun) });
-        gl.colorMask(true, true, true, true);
-        draw(this.held, piece, pieces.ceilings, CEILING_SIZE, [3], { u_photo: pieces.photos, u_photoSun: directionOf(sun), u_trust: sun.trust });
+        draw(this.shadow, piece, { texture: pieces.photos, tileSize: SHOWN_SIZE, mask: [false, false, false, true], u_usualSun: directionOf(sun) });
+        draw(this.held, piece, { texture: pieces.ceilings, tileSize: CEILING_SIZE, kinds: [3], u_photo: pieces.photos, u_photoSun: directionOf(sun), u_trust: sun.trust });
       },
     };
     let left = this.follow();
@@ -147,7 +149,6 @@ export class Lighting {
       if (left <= 0) break;
     }
     this.done.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!);
-    gl.colorMask(true, true, true, true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return true;
   }

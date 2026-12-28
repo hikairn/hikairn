@@ -27,16 +27,9 @@ mat3 axesAt(vec2 place) {
 
 /** Finds where places are on the screen, on the globe as on the flat map and in between. */
 export const projectShader = `
-struct Projection {
-  mat4 toFlat;
-  mat4 toRound;
-  /** From 0 on the flat map to 1 on the globe. */
-  float round;
-  float metres;
-  float origin;
-};
 uniform mat4 u_toFlat;
 uniform mat4 u_toRound;
+/** From 0 on the flat map to 1 on the globe. */
 uniform float u_round;
 uniform float u_metres;
 /** Distance from the eye to the centre of the view, the world being 1 wide. */
@@ -45,19 +38,14 @@ uniform float u_reach;
 uniform float u_level;
 
 /** The map itself blends both projections this way. */
-vec4 screenOf(vec2 place, float height, Projection projection) {
-  vec4 screen = projection.toFlat * vec4(place, height / projection.metres, 1.0);
-  if (projection.round == 0.0) return screen;
-  float longitude = place.x * 2.0 * PI;
-  float latitude = (0.5 - projection.origin - place.y) * 2.0 * PI;
-  vec3 point = vec3(vec2(sin(longitude), cos(longitude)) / cosh(latitude), tanh(latitude)).xzy;
-  return mix(screen, projection.toRound * vec4(point * (1.0 + height / EARTH_RADIUS), 1.0), projection.round);
+vec4 screenOf(vec2 place, float height) {
+  vec4 screen = u_toFlat * vec4(place, height / u_metres, 1.0);
+  if (u_round == 0.0) return screen;
+  return mix(screen, u_toRound * vec4(axesAt(place)[2] * (1.0 + height / EARTH_RADIUS), 1.0), u_round);
 }
 
 /** Level of the relief that suits a distance in metres. Its pixels are about two on the screen. */
-float levelFrom(float distance) { return max(u_level + log2(distance / u_metres / u_reach), 0.0); }
-
-vec4 screenOf(vec2 place, float height) { return screenOf(place, height, Projection(u_toFlat, u_toRound, u_round, u_metres, u_origin)); }`;
+float levelFrom(float distance) { return max(u_level + log2(distance / u_metres / u_reach), 0.0); }`;
 
 /** Finds what each pixel of the screen shows. */
 export const viewShader = `
@@ -99,12 +87,16 @@ Seen lookAt(vec3 screen) {
 }`;
 
 const { m4, v3 } = twgl;
-/** Inverts in double precision, as single precision makes the ground shake. */
-const invert = (matrix: number[]) => m4.inverse(matrix, Array(16)) as number[];
-/** The camera is where every line of sight meets. */
-const eyeOf = (inverse: number[]) => [8, 9, 10].map((i) => inverse[i] / inverse[11]);
-/** From the screen to the way from the eye. */
-const fromEye = (inverse: number[]) => m4.multiply(m4.translation(eyeOf(inverse).map((value) => -value), Array(16)), inverse, Array(16)) as number[];
+/**
+ * What a matrix to the screen tells of the eye: where it is, as every line of sight meets there, the way back from the screen, and the same
+ * from the eye. All in double precision, as single precision makes the ground shake.
+ */
+function eyeOf(toScreen: number[]) {
+  const back = m4.inverse(toScreen, Array(16)) as number[];
+  const at = [8, 9, 10].map((i) => back[i] / back[11]);
+  return { at, back, fromEye: m4.multiply(m4.translation(at.map((value) => -value), Array(16)), back, Array(16)) as number[] };
+}
+type Eye = ReturnType<typeof eyeOf>;
 
 /** East, south and up at a place, seen from the centre of the Earth. */
 function axesAt([x, y]: number[]) {
@@ -115,9 +107,9 @@ function axesAt([x, y]: number[]) {
 }
 
 /** Directions of the middle of the screen, then what a step to its right and to its top adds. */
-function raysFrom(inverse: number[], eye: number[], axes?: number[][]) {
+function raysFrom({ at, back }: Eye, axes?: number[][]) {
   const [middle, right, top] = [[0, 0, 1], [1, 0, 1], [0, 1, 1]].map((point) => {
-    const way = (m4.transformPoint(inverse, point, Array(3)) as number[]).map((value, i) => value - eye[i]);
+    const way = (m4.transformPoint(back, point, Array(3)) as number[]).map((value, i) => value - at[i]);
     return axes ? axes.map((axis) => v3.dot(axis, way)) : way;
   });
   const size = Math.hypot(...middle);
@@ -125,15 +117,14 @@ function raysFrom(inverse: number[], eye: number[], axes?: number[][]) {
 }
 
 /** The eye as the air sees it. The map blends its globe and its flat form, but there is only one eye and one sky. */
-function eyeOver(origin: number[], fromFlat: number[], fromRound: number[], round: number, metres: number) {
-  const flat = eyeOf(fromFlat);
-  const seen = { place: flat.slice(0, 2), height: flat[2] * metres, rays: raysFrom(fromFlat, flat) };
-  if (!round) return seen;
-  const eye = eyeOf(fromRound);
-  const away = Math.hypot(...eye);
-  const place = [Math.atan2(eye[0], eye[2]) / (2 * Math.PI), 0.5 - origin[1] - Math.atanh(eye[1] / away) / (2 * Math.PI)];
-  const rays = raysFrom(fromRound, eye, axesAt([place[0], place[1] + origin[1]]));
-  const blend = (from: number, to: number) => from + (to - from) * round;
+function eyeOver(origin: number[], flat: Eye, round: Eye, share: number, metres: number) {
+  const seen = { place: flat.at.slice(0, 2), height: flat.at[2] * metres, rays: raysFrom(flat) };
+  if (!share) return seen;
+  const [x, y, z] = round.at;
+  const away = Math.hypot(x, y, z);
+  const place = [Math.atan2(x, z) / (2 * Math.PI), 0.5 - origin[1] - Math.atanh(y / away) / (2 * Math.PI)];
+  const rays = raysFrom(round, axesAt([place[0], place[1] + origin[1]]));
+  const blend = (from: number, to: number) => from + (to - from) * share;
   return { place: seen.place.map((value, i) => blend(value, place[i])), height: blend(seen.height, (away - 1) * EARTH_RADIUS), rays: seen.rays.map((value, i) => blend(value, rays[i])) };
 }
 
@@ -178,21 +169,20 @@ export function squaresInView({ origin, uniforms: { u_toFlat: matrix, u_eyeFlat:
 export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix, fallbackMatrix, projectionTransition } }: CustomRenderMethodInput) {
   const origin = centreGround(map);
   const toFlat = m4.multiply(Array.from(fallbackMatrix), m4.translation([origin[0], origin[1], 0], Array(16)), Array(16)) as number[];
-  const fromFlat = invert(toFlat);
+  const flat = eyeOf(toFlat);
   const longitude = (origin[0] - 0.5) * 2 * Math.PI;
   const toRound = m4.multiply(Array.from(mainMatrix), m4.rotationY(longitude, Array(16)), Array(16)) as number[];
-  const fromRound = projectionTransition ? invert(toRound) : fromFlat;
+  const round = projectionTransition ? eyeOf(toRound) : flat;
   const metres = worldMetres(map.getCenter().lat);
-  const eye = eyeOver(origin, fromFlat, fromRound, projectionTransition, metres);
+  const eye = eyeOver(origin, flat, round, projectionTransition, metres);
   // Metres ahead of the eye for one unit of depth in the matrix.
-  const flatEye = eyeOf(fromFlat);
-  const middle = m4.transformPoint(fromFlat, [0, 0, 0], Array(3)) as number[];
-  const unit = Math.hypot(...middle.map((value, i) => value - flatEye[i])) * fromFlat[15] * metres;
+  const unit = Math.hypot(...(m4.transformPoint(flat.fromEye, [0, 0, 0], Array(3)) as number[])) * flat.back[15] * metres;
   return {
     origin,
     uniforms: {
-      u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromEye(fromFlat), u_fromRound: fromEye(fromRound), u_roundHeight: (Math.hypot(...eyeOf(fromRound)) - 1) * EARTH_RADIUS, u_eyeFlat: flatEye, u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
-      u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [fromFlat[11] / unit, fromFlat[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
+      u_toFlat: toFlat, u_toRound: toRound, u_round: projectionTransition,
+      u_fromFlat: flat.fromEye, u_eyeFlat: flat.at, u_fromRound: round.fromEye, u_eyeRound: round.at, u_roundHeight: (Math.hypot(...round.at) - 1) * EARTH_RADIUS,
+      u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [flat.back[11] / unit, flat.back[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
       u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
     },

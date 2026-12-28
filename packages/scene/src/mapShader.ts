@@ -46,9 +46,9 @@ float heldIn(vec3 own, vec2 place, float level) {
   return mix(1.0, mix(heldAt(place, first, sent), heldAt(place, first + 1, sent), fract(level)), u_local);
 }
 
-/** Colours of the map around a point of the screen, in linear light, as a mean over 2 ^ level pixels. */
-vec3 coloursAt(vec2 screen, float level) {
-  vec4 drawn = textureLod(u_colours, screen, level);
+/** Colours of the map at a point of the screen, in linear light. */
+vec3 coloursAt(vec2 screen) {
+  vec4 drawn = textureLod(u_colours, screen, 0.0);
   return pow(drawn.rgb / max(drawn.a, 0.01), vec3(2.2));
 }
 

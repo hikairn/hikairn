@@ -71,19 +71,14 @@ export class Exposure {
     this.gl = gl;
     this.look = createSquareProgram(gl, pointsShader);
     this.adapt = createSquareProgram(gl, followShader);
-    this.points = createTable(gl, POINTS, SMALLEST + 1);
-    this.tables = [0, 1].map(() => createTable(gl, [1, 1], 1, true));
+    this.points = createTable(gl, POINTS, { levels: SMALLEST + 1 });
+    this.tables = [0, 1].map(() => createTable(gl, [1, 1], { format: gl.RGBA32F, filter: gl.NEAREST }));
   }
 
   /** Exposes the next picture from the one before it. `share` is how much it follows the scene. */
   follow(lit: WebGLTexture, { brightness, exposed }: { brightness: number; exposed: number }, share: number, now: number) {
     const { gl, points } = this;
-    if (share) {
-      fillTable(gl, points, this.look, { u_lit: lit });
-      gl.bindTexture(gl.TEXTURE_2D, points.texture);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-    }
+    if (share) fillTable(gl, points, this.look, { u_lit: lit });
     const [next, before] = this.tables.reverse();
     fillTable(gl, next, this.adapt, {
       u_points: points.texture, u_before: before.texture, u_brightness: brightness, u_usual: exposed, u_share: share, u_kept: Math.exp((this.at - now) / PACE),

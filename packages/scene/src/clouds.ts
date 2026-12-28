@@ -91,7 +91,6 @@ export function drawClouds(gl: WebGL2RenderingContext, program: ProgramInfo) {
   const target = gl.createFramebuffer();
   aimAt(gl, { framebuffer: target, size: [PIXELS, PIXELS] });
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  gl.colorMask(true, true, true, true);
   drawSquare(gl, program, {});
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.generateMipmap(gl.TEXTURE_2D);
