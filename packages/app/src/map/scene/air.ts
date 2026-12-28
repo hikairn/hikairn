@@ -30,10 +30,10 @@ const float = (value: number) => value.toFixed(1);
  * Sky and Atmosphere Rendering Technique", 2020. Its tables hold for any place, any hour and any height, so they are computed once.
  */
 export const airShader = `
-/** Light scattered per metre at sea level, summed over the spectrum for the red, green and blue of a screen. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little. */
+/** Light scattered per metre at sea level, summed over the spectrum for the red, green and blue of a screen. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little: over the whole height of the air, they stop 5 % of the light, as on a clear day in the mountains. */
 const vec3 MOLECULES = vec3(7.1e-6, 13.8e-6, 33.1e-6);
-const float HAZE = 3.996e-6;
-const float HAZE_LOST = 4.44e-6;
+const float HAZE = 3.9e-5;
+const float HAZE_LOST = 4.2e-5;
 /** Ozone absorbs orange the most, hence the blue hour. */
 const vec3 OZONE = vec3(3.06e-6, 1.69e-6, 0.0);
 /** Heights over which molecules, then haze, get rarer. */

@@ -4,8 +4,11 @@ import { getPosition, getTimes } from "suncalc";
 
 const MINUTE = 60_000;
 
-/** Light shown until a time is chosen: a summer morning. It comes from above on the screen, or slopes would look hollow. */
-export const MORNING: Sun = { azimuth: 70, altitude: 35 };
+/**
+ * Light shown until a time is chosen: the Alps on a June morning. Photos are taken around that hour, so their own shade agrees with ours.
+ * Any later, the sun would come from the bottom of the screen and slopes would look hollow.
+ */
+export const MORNING: Sun = { azimuth: 105, altitude: 48 };
 
 /** Position of the sun in degrees, the azimuth being clockwise from north. */
 export interface Sun {

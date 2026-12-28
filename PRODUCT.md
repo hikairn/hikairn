@@ -74,12 +74,13 @@ The goal is to come close to what an engine like Unreal Engine shows, in a brows
 | LOOK-4 | Cast the real shadows of the mountains for a chosen date and time | Done |
 | LOOK-5 | Have a default light that gives volume: sun, soft shadows, darker hollows | Done |
 | LOOK-6 | Give the depth of real air, tied to true distance and stable when the view moves | Done |
-| LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief and woods in relief, but coarse photos stay soft |
+| LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief, trees and contact shadows, but coarse photos and cliffs stay soft |
 | LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels, but two flights can still differ |
 | LOOK-9 | Draw trails that belong to the ground instead of lying on it | Done |
 | LOOK-10 | Make water alive: reflected sky, glint of the sun | Done |
 | LOOK-11 | Show the clouds of the day without hiding what one is looking for | Partly: thin clouds of fair weather, always the same, not those of the day |
 | LOOK-12 | Show the seasons | Dropped, no suitable source |
+| LOOK-13 | Let one turn off the costly effects, next to the choice of background, without a second look to maintain | Done |
 
 Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
@@ -282,7 +283,8 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 
 - **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit takes about 1,800 of them, so they last for about 1,100 such visits a month. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
-- **Shadows in the photos.** A photo keeps the shadows of the hour it was taken, so at another time some slopes hold two shadows. Removing them cleanly for the whole world has no known answer yet.
+- **Shadows in the photos.** A photo keeps the shadows of the hour it was taken, so at another time some slopes hold two shadows. The light shown by default is therefore close to that hour. Removing them cleanly for the whole world has no known answer yet.
+- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
 - **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 

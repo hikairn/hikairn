@@ -44,16 +44,25 @@ ${projectShader}
 
 /** Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map. */
 const float PALEST = 0.68;
+/** Leaves send back more green than red or blue. What a photo shows beyond that is the ground between the trees. */
+const vec2 LEAST_GREEN = vec2(0.86, 0.78);
 
-/** Colour of the ground around a place of the screen, so that a tree keeps the shade the photo gives to its wood. */
+/** Colour of a wood around a place of the screen. Any closer, a photo shows the light and dark sides of the trees it was taken of. */
 vec3 coloursAround(vec4 foot, float metres) {
   vec2 screen = foot.xy / foot.w * 0.5 + 0.5;
-  vec2 around = clamp(abs(vec2(5.0, 2.5) / foot.w * vec2(u_toFlat[0][0], u_toFlat[1][1]) / metres), vec2(0.0005), vec2(0.01));
+  vec2 around = clamp(abs(vec2(20.0, 10.0) / foot.w * vec2(u_toFlat[0][0], u_toFlat[1][1]) / metres), vec2(0.001), vec2(0.04));
   vec3 sum = vec3(0.0);
-  for (int i = 0; i < 4; i++) sum += textureLod(u_colours, screen + around * vec2(i % 2 * 2 - 1, i / 2 * 2 - 1), 0.0).rgb;
+  float count = 0.0;
+  for (int i = 0; i < 12; i++) {
+    float turn = float(i) * 2.4;
+    vec3 own = textureLod(u_colours, screen + around * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(turn), sin(turn)), 0.0).rgb;
+    float share = 0.01 + leafy(own);
+    sum += share * own;
+    count += share;
+  }
   // When a ridge hides the foot of a tree, what the screen shows there is not its ground.
   float shown = textureLod(u_depths, screen, 0.0).r / u_depthRange;
-  return mix(0.25 * sum, u_wood, smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w)));
+  return mix(sum / count, u_wood, smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w)));
 }
 
 void main() {
@@ -77,6 +86,7 @@ void main() {
 
   vec3 own = coloursAround(foot, metres);
   if (leafy(own) < 0.5) return;
+  own.rb = min(own.rb, LEAST_GREEN * own.g);
   v_colour = pow(own, vec3(max(log(PALEST) / log(brightnessOf(own)), 1.0)));
   // No two trees have the same green.
   v_colour *= 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.16, 0.05, -0.1) * (tree.chance.x - 0.5);

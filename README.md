@@ -18,6 +18,13 @@ npm run check    # types
 npm run build    # static site in apps/web/dist
 ```
 
+To open the built site on the other devices of a [Tailscale](https://tailscale.com) network, and nowhere else:
+
+```sh
+npm run preview -w @rando/web -- --port 4322
+tailscale serve --bg --http=80 http://localhost:4322
+```
+
 Photos need a key of [ArcGIS Location Platform](https://location.arcgis.com), limited to basemaps. Put it in `apps/web/.env` as `PUBLIC_ESRI_KEY=`. It ends up in the page, so limit it to the addresses of the site.
 
 ## Layout
@@ -27,6 +34,7 @@ Photos need a key of [ArcGIS Location Platform](https://location.arcgis.com), li
 | `packages/engine` | Technique, exposure, summaries, routing, GPX. Knows nothing of the map or the screen. |
 | `packages/app` | The whole interface, in React. `map` draws, `map/scene` lights it, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
+| `tools/trees` | Draws the pictures of the trees, only needed to change them. Has its own packages. |
 
 A phone app will reuse `packages/app` in a thin Expo shell.
 
@@ -47,11 +55,18 @@ MapLibre draws the ground, as photos or as a map. `map/scene/Scene.ts` then ligh
 |---|---|
 | `Ground.ts`, `groundShaders.ts` | Relief around the camera, with its shadows and its view of the sky, worked out once per place |
 | `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
-| `light.ts`, `air.ts` | Light of the sun and of the sky, and the air in between |
-| `water.ts`, `clouds.ts`, `Trees.ts` | Lakes and seas, thin clouds, woods close to the eye |
+| `light.ts`, `shadeShaders.ts` | Light of the sun and of the sky, and what mountains and trees hide of it |
+| `air.ts` | The sky and the air in between, one model from space to the ground |
+| `contact.ts` | Shadows where things touch, worked out on the screen |
+| `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
+| `water.ts`, `clouds.ts` | Lakes and seas, thin clouds |
 | `fade.ts`, `pictures.ts` | Changes that come in little by little, and the pictures kept for that |
 
 Trails come last, on the same relief and in the same light.
+
+The "Realistic" button turns off trees, contact shadows, clouds and reflections. The rest is the same scene, not a second one.
+
+The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf), and bright colours are held back as in [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping). The trees come from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
 
 ## Sources
 
