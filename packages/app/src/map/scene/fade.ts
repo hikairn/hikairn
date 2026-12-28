@@ -23,10 +23,12 @@ uniform float u_originBefore;
 /** Share of the frame before that stays. */
 uniform float u_kept;
 
-vec3 fadeIn(vec3 now, Seen seen) {
+vec3 fadeIn(vec3 now, vec3 onScreen, Seen seen) {
   if (u_kept == 0.0) return now;
+  // Only the difference between the two cameras counts, so that a still view stays exactly still.
+  vec4 here = screenOf(seen.place, seen.height);
   vec4 screen = screenOf(seen.place + u_moved, seen.height, Projection(u_toFlatBefore, u_toRoundBefore, u_roundBefore, u_metresBefore, u_originBefore));
-  vec3 before = screen.xyz / screen.w * 0.5 + 0.5;
+  vec3 before = onScreen + (screen.xyz / screen.w - here.xyz / here.w) * 0.5;
   if (screen.w <= 0.0 || any(lessThan(before.xy, vec2(0.0))) || any(greaterThan(before.xy, vec2(1.0)))) return now;
   // What was hidden behind a ridge has no past.
   float depth = min(textureLod(u_depthsBefore, before.xy, 0.0).r / u_depthRange, 1.0);

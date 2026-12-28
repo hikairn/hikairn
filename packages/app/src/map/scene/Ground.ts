@@ -1,17 +1,18 @@
 import { fromTile, TILE_SIZE } from "@rando/engine";
-import { wrap } from "comlink";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { toRgb } from "../../colours.ts";
 import { COVER_SIZE } from "../../data/cover.ts";
 import { RETRY } from "../../data/fetch.ts";
-import type { GroundApi } from "../../data/ground.ts";
-import { exposureAt, MORNING, type Sun, sunAt, sunOutside } from "../../data/sun.ts";
+import { MORNING, type Sun, sunAt } from "../../data/sun.ts";
 import { palettes } from "../style.ts";
+import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
-import { LEVELS, shadowShader, SIZE, skyShader, SPAN } from "./groundShaders.ts";
-import { createLightTable } from "./light.ts";
-import { square } from "./square.ts";
+import { CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
+import { shadedShader, shadowShader, skyShader } from "./shadeShaders.ts";
+import { drawSquare, square } from "./square.ts";
+import { treeUniforms } from "./treeShaders.ts";
+import { worker } from "./worker.ts";
 
 const FINEST = 14;
 /** Where the finest window is, from the ground under the camera to the centre of the view. */
@@ -37,7 +38,7 @@ interface Look {
 export const LOOKS = {
   light: { relief: 0.85, gain: 1, air: 1, wood: palettes.light.wood },
   dark: { relief: 0.85, gain: 1.3, air: 0.04, wood: palettes.dark.wood },
-  photos: { relief: 0.5, gain: 1.3, air: 1, wood: "#2b3524" },
+  photos: { relief: 0.8, gain: 1.9, air: 1, wood: "#2b3524" },
 } satisfies Record<string, Look>;
 
 interface Piece {
@@ -45,14 +46,15 @@ interface Piece {
   zoom: number;
   x: number;
   y: number;
+  /** Whether its relief is there, then its water, woods and glaciers. */
   known: boolean;
+  covered: boolean;
   /** How much of the relief around was known when its light was worked out, and for which time. */
   sky: number;
   shadow: number;
   moment?: number | null;
 }
 
-const worker = wrap<GroundApi>(new Worker(new URL("../../data/ground.ts", import.meta.url), { type: "module" }));
 const modulo = (value: number, by: number) => ((value % by) + by) % by;
 const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
 const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
@@ -74,9 +76,10 @@ export class Ground {
   private lights!: WebGLTexture;
   private covers!: WebGLTexture;
   private target!: WebGLFramebuffer;
-  private vertices!: WebGLVertexArrayObject;
+  private ceilings!: WebGLTexture;
   private shadow!: twgl.ProgramInfo;
   private sky!: twgl.ProgramInfo;
+  private shaded!: twgl.ProgramInfo;
   private pieces: Piece[] = [];
   private arrivals: { piece: Piece; content: Float32Array | Uint8Array }[] = [];
   /** Whether some light may have to be worked out. */
@@ -85,7 +88,7 @@ export class Ground {
   changed = 0;
   private finest = 0;
   private origins: [x: number, y: number][] = [];
-  private table!: WebGLTexture;
+  air!: Air;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
   private look = LOOKS.light;
@@ -115,12 +118,13 @@ export class Ground {
     this.heights = stack(gl.R32F, gl.NEAREST);
     this.lights = stack(gl.RGBA8, gl.LINEAR);
     this.covers = stack(gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
-    this.table = createLightTable(gl);
+    this.ceilings = stack(gl.RG16F, gl.LINEAR, SPAN * CEILING_SIZE);
+    this.air = new Air(gl, MORNING.altitude);
     this.target = gl.createFramebuffer();
-    this.vertices = gl.createVertexArray();
     this.shadow = twgl.createProgramInfo(context, [square, shadowShader]);
     this.sky = twgl.createProgramInfo(context, [square, skyShader]);
-    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, known: false, sky: 0, shadow: 0 }));
+    this.shaded = twgl.createProgramInfo(context, [square, shadedShader]);
+    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, known: false, covered: false, sky: 0, shadow: 0 }));
   }
 
   /** To call before drawing: follows the camera and lights what has just come into view. */
@@ -149,12 +153,12 @@ export class Ground {
     const index = indexOf(zoom, x, y);
     const key = keyOf(zoom, x, y);
     if (this.pieces[index].key === key) return;
-    const piece: Piece = { key, zoom, x, y, known: false, sky: 0, shadow: 0 };
+    const piece: Piece = { key, zoom, x, y, known: false, covered: false, sky: 0, shadow: 0 };
     this.pieces[index] = piece;
     this.stale = true;
     gl.enable(gl.SCISSOR_TEST);
     gl.colorMask(true, true, true, true);
-    for (const [texture, size, value] of [[this.heights, TILE_SIZE, NOTHING], [this.lights, TILE_SIZE, 0], [this.covers, COVER_SIZE, 0]] as const) {
+    for (const [texture, size, value] of [[this.heights, TILE_SIZE, NOTHING], [this.lights, TILE_SIZE, 0], [this.covers, COVER_SIZE, 0], [this.ceilings, CEILING_SIZE, 0]] as const) {
       this.aim(gl, piece, texture, size);
       gl.scissor(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
       gl.clearBufferfv(gl.COLOR, 0, [value, value, value, 0]);
@@ -190,6 +194,7 @@ export class Ground {
       } else {
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.covers);
         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * COVER_SIZE, row * COVER_SIZE, layer, COVER_SIZE, COVER_SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, content);
+        piece.covered = true;
       }
     }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
@@ -213,7 +218,7 @@ export class Ground {
       for (let i = 0; i < 9; i++) {
         const place = [level, column - 1 + (i % 3), row - 1 + Math.floor(i / 3)] as const;
         const piece = this.pieces[indexOf(...place)];
-        if (piece.known && piece.key === keyOf(...place)) count++;
+        if (piece.key === keyOf(...place)) count += Number(piece.known) + Number(piece.covered);
       }
     }
     return count;
@@ -228,17 +233,12 @@ export class Ground {
     if (!skies.length && !shadows.length) return;
     this.changed = performance.now();
 
-    gl.bindVertexArray(this.vertices);
-    for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST]) gl.disable(test);
-    const draw = (program: twgl.ProgramInfo, pieces: Piece[]) => {
-      if (!pieces.length) return;
-      gl.useProgram(program.program);
+    const draw = (program: twgl.ProgramInfo, pieces: Piece[], texture = this.lights, tileSize = TILE_SIZE) => {
       for (const piece of pieces) {
-        this.aim(gl, piece);
+        this.aim(gl, piece, texture, tileSize);
         const size = 1 / 2 ** piece.zoom;
         // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
-        twgl.setUniforms(program, { ...this.uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        drawSquare(gl, program, { ...this.uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
       }
     };
     gl.colorMask(false, true, true, true);
@@ -250,7 +250,7 @@ export class Ground {
     draw(this.shadow, shaded);
     for (const piece of shaded) Object.assign(piece, { shadow: this.around(piece), moment: this.moment });
     gl.colorMask(true, true, true, true);
-    gl.bindVertexArray(null);
+    draw(this.shaded, shaded, this.ceilings, CEILING_SIZE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (this.stale) this.map.triggerRepaint();
   }
@@ -277,9 +277,9 @@ export class Ground {
         return [(x * scale - west) * TILE_SIZE, (y * scale - north) * TILE_SIZE, modulo(west, SPAN) * TILE_SIZE, modulo(north, SPAN) * TILE_SIZE];
       }),
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
-      u_lightTable: this.table, u_sunOutside: sunOutside,
+      ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: this.ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airLight: this.look.air, u_wood: toRgb(this.look.wood),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airShown: this.look.air, u_wood: toRgb(this.look.wood),
     };
   }
 }

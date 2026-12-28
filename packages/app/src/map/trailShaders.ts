@@ -1,3 +1,4 @@
+import { coverShader, groundShader } from "./scene/groundShaders.ts";
 import { lightShader } from "./scene/light.ts";
 import { projectShader } from "./scene/view.ts";
 
@@ -35,6 +36,8 @@ out vec3 v_light;
 flat out vec4 v_colour;
 flat out float v_dashed;
 
+${groundShader}
+${coverShader}
 ${lightShader}
 ${projectShader}
 
@@ -110,7 +113,7 @@ void main() {
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
   vec2 place = u_tile.xy + v_place * u_tile.z;
-  v_light = pow(lightOn(groundAt(place, 1.0), sunAt(place)), vec3(1.0 / 2.2));
+  v_light = pow(lightOn(groundAt(place, 1.0), groundHeight(place, 1), sunAt(place)), vec3(1.0 / 2.2));
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;

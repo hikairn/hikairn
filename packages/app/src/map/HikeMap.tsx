@@ -83,7 +83,7 @@ export function HikeMap() {
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
-  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment } = useStore();
+  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, realistic } = useStore();
   const satellite = basemap === "satellite";
 
   const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
@@ -145,6 +145,7 @@ export function HikeMap() {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
   }, [map, theme, basemap, locale]);
   useEffect(() => ground.set(moment, LOOKS[satellite ? "photos" : theme]), [ground, moment, satellite, theme]);
+  useEffect(() => scene.setRealistic(realistic), [scene, realistic]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
 

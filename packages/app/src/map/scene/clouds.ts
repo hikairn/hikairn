@@ -50,10 +50,10 @@ float cloudsAt(vec2 place, vec2 along, vec2 across) {
 }
 
 /** Adds the clouds that a ray meets on its way to space. */
-Air throughClouds(Air air, vec2 place, float height, vec3 ray, vec3 sun, vec3 ambient) {
+vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
   // The map is also seen from above the clouds, which then hide nothing.
   float below = 1.0 - smoothstep(5500.0, 8000.0, height);
-  if (below == 0.0 || ray.z <= 0.0) return air;
+  if (below == 0.0 || ray.z <= 0.0) return light;
   float above = CLOUDS - height;
   float distance = 2.0 * above / (ray.z + sqrt(ray.z * ray.z + 2.0 * above / EARTH_RADIUS));
   float rise = ray.z + distance / EARTH_RADIUS;
@@ -63,10 +63,9 @@ Air throughClouds(Air air, vec2 place, float height, vec3 ray, vec3 sun, vec3 am
 
   // Distant clouds fade into the air in front of them.
   vec2 crossed = THINNING * (exp(-height / THINNING) - exp(-CLOUDS / THINNING)) * distance / above;
-  vec3 clear = exp(-MOLECULES * crossed.x - HAZE * crossed.y);
+  vec3 clear = exp(-MOLECULES * crossed.x - HAZE_LOST * crossed.y);
   float glow = 0.35 + 0.8 * pow(max(dot(ray, sun), 0.0), 12.0);
-  vec3 light = (u_sunOutside * sunThrough(CLOUDS, sun.z) * glow + ambient / u_exposure * 0.6) * pow(u_exposure, 0.55);
-  return Air(mix(air.light, light, amount * clear), air.clear * (1.0 - amount));
+  return mix(light, sunLight(CLOUDS, sun) * glow + skyLight(CLOUDS, sun) * 0.6, amount * clear * u_airShown);
 }
 
 /** Share of the sun that gets through the clouds to a place. */

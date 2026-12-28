@@ -93,11 +93,51 @@ Seen lookAt(vec3 screen) {
     mix(seen.path, (roundPoint - u_eyeRound) * axesAt(place) * EARTH_RADIUS, u_round), mix(seen.eyeHeight, (length(u_eyeRound) - 1.0) * EARTH_RADIUS, u_round));
 }`;
 
-const { m4 } = twgl;
+const { m4, v3 } = twgl;
+const EARTH_RADIUS = 6_371_008.8;
 /** Inverts in double precision, as single precision makes the ground shake. */
 const invert = (matrix: number[]) => m4.inverse(matrix, Array(16)) as number[];
 /** The camera is where every line of sight meets. */
 const eyeOf = (inverse: number[]) => [8, 9, 10].map((i) => inverse[i] / inverse[11]);
+
+/** East, south and up at a place, seen from the centre of the Earth. */
+function axesAt([x, y]: number[]) {
+  const [longitude, latitude] = [x * 2 * Math.PI, Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI))];
+  const east = [Math.cos(longitude), 0, -Math.sin(longitude)];
+  const up = [Math.sin(longitude) * Math.cos(latitude), Math.sin(latitude), Math.cos(longitude) * Math.cos(latitude)];
+  return [east, v3.cross(east, up, Array(3)) as number[], up];
+}
+
+/** Directions of the middle of the screen, then what a step to its right and to its top adds. */
+function raysFrom(inverse: number[], eye: number[], axes?: number[][]) {
+  const [middle, right, top] = [[0, 0, 1], [1, 0, 1], [0, 1, 1]].map((point) => {
+    const way = (m4.transformPoint(inverse, point, Array(3)) as number[]).map((value, i) => value - eye[i]);
+    return axes ? axes.map((axis) => v3.dot(axis, way)) : way;
+  });
+  const size = Math.hypot(...middle);
+  return [right.map((value, i) => value - middle[i]), top.map((value, i) => value - middle[i]), middle].flat().map((value) => value / size);
+}
+
+/** The eye as the air sees it. The map blends its globe and its flat form, but there is only one eye and one sky. */
+function eyeOver(origin: number[], fromFlat: number[], fromRound: number[], round: number, metres: number) {
+  const flat = eyeOf(fromFlat);
+  const seen = { place: flat.slice(0, 2), height: flat[2] * metres, rays: raysFrom(fromFlat, flat) };
+  if (!round) return seen;
+  const eye = eyeOf(fromRound);
+  const away = Math.hypot(...eye);
+  const place = [Math.atan2(eye[0], eye[2]) / (2 * Math.PI), 0.5 - origin[1] - Math.atanh(eye[1] / away) / (2 * Math.PI)];
+  const rays = raysFrom(fromRound, eye, axesAt([place[0], place[1] + origin[1]]));
+  const blend = (from: number, to: number) => from + (to - from) * round;
+  return { place: seen.place.map((value, i) => blend(value, place[i])), height: blend(seen.height, (away - 1) * EARTH_RADIUS), rays: seen.rays.map((value, i) => blend(value, rays[i])) };
+}
+
+/** Inverse of three axes, given one after the other. */
+function inverse3(axes: number[]) {
+  const [a, b, c] = [0, 3, 6].map((i) => axes.slice(i, i + 3));
+  const across = [v3.cross(b, c, Array(3)), v3.cross(c, a, Array(3)), v3.cross(a, b, Array(3))] as number[][];
+  const size = v3.dot(a, across[0]);
+  return [0, 1, 2].flatMap((i) => across.map((axis) => axis[i] / size));
+}
 
 export type View = ReturnType<typeof viewOf>;
 
@@ -108,11 +148,18 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
   const longitude = (origin[0] - 0.5) * 2 * Math.PI;
   const toRound = m4.multiply(Array.from(mainMatrix), m4.rotationY(longitude, Array(16)), Array(16)) as number[];
   const fromRound = projectionTransition ? invert(toRound) : fromFlat;
+  const metres = worldMetres(map);
+  const eye = eyeOver(origin, fromFlat, fromRound, projectionTransition, metres);
+  // Metres ahead of the eye for one unit of depth in the matrix.
+  const flatEye = eyeOf(fromFlat);
+  const middle = m4.transformPoint(fromFlat, [0, 0, 0], Array(3)) as number[];
+  const unit = Math.hypot(...middle.map((value, i) => value - flatEye[i])) * fromFlat[15] * metres;
   return {
     origin,
     uniforms: {
       u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: eyeOf(fromFlat), u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
-      u_metres: worldMetres(map), u_reach: reachOf(map, fov) / worldSize(map),
+      u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [fromFlat[11] / unit, fromFlat[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
+      u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(),
     },
   };

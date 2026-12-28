@@ -4,7 +4,7 @@
  */
 export const sharpenShader = `
 /** From 0 to 1. */
-const float SHARPNESS = 0.4;
+const float SHARPNESS = 0.0;
 
 vec3 sharpAt(sampler2D picture, ivec2 pixel) {
   ivec2 last = textureSize(picture, 0) - 1;

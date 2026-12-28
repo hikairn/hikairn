@@ -1,8 +1,9 @@
-import { Map, Satellite } from "lucide-react";
+import { Map, Satellite, TreePine } from "lucide-react";
 import { type ColourMode, inkOn, ramp, unknownColour } from "../colours.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { Picker } from "../ui/picker.tsx";
+import { Toggle } from "../ui/toggle.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 
 const SLOPES = ["<15%", "15-30%", "30-45%", ">45%"];
@@ -28,7 +29,7 @@ function Legend({ colour }: { colour: ColourMode }) {
 /** Everything that changes how the map looks, in one place. */
 export function MapOptions() {
   const { t } = useI18n();
-  const { basemap, colour } = useStore();
+  const { basemap, realistic, colour } = useStore();
   return (
     <div className="floating flex w-fit flex-wrap items-center gap-2 p-2">
       <ToggleGroup
@@ -38,6 +39,9 @@ export function MapOptions() {
         <ToggleGroupItem value="map" title={t.map}><Map /><span className="max-sm:sr-only">{t.map}</span></ToggleGroupItem>
         <ToggleGroupItem value="satellite" title={t.satellite}><Satellite /><span className="max-sm:sr-only">{t.satellite}</span></ToggleGroupItem>
       </ToggleGroup>
+      <Toggle variant="outline" className="px-3" title={t.realisticMeaning} pressed={realistic} onPressedChange={(value) => useStore.setState({ realistic: value })}>
+        <TreePine /><span className="max-sm:sr-only">{t.realistic}</span>
+      </Toggle>
       <Picker
         className="w-32" label={t.colourBy} value={colour} onChange={(value: ColourMode) => useStore.setState({ colour: value })}
         options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}

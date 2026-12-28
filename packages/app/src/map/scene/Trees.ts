@@ -1,179 +1,238 @@
 import * as twgl from "twgl.js";
 import type { Ground } from "./Ground.ts";
-import { groundShader } from "./groundShaders.ts";
-import { coverShader } from "./light.ts";
 import type { Picture } from "./pictures.ts";
+import shapes from "./trees.json";
+import { CELLS, FAR, treeShader } from "./treeShaders.ts";
 import { projectShader, type View } from "./view.ts";
+import { worker } from "./worker.ts";
 
-/** Trees stand on two grids fixed to the world: every tree close to the eye, then larger ones for a few. */
-const GRIDS = [
-  { cells: 2 ** 22, across: 180, sides: 6, rings: [0, 0.12, 0.3, 0.55, 1], size: 1 },
-  { cells: 2 ** 21, across: 300, sides: 4, rings: [0, 0.2, 1], size: 1.55 },
-];
-/** Beyond this distance in metres, trees are a few pixels high and the photo is enough. */
-const FAR = 3000;
+/** Woods are drawn by squares of this many cells, so that only those in view cost anything. */
+const PLOT = 32;
+/** Distance in metres at which three trees out of four have left. The last ones get wider and take their room. */
+const THINNING = 1200;
+/** Metres above and below the centre of the view between which the ground may be. */
+const RELIEF = 1500;
+/** The picture shows each kind from these sides and angles over the horizontal, as set in `tools/trees`. */
+const TURNS = 8;
+const RISES = [5, 88];
+const ROWS = 4;
+const CELL_PIXELS = 128;
 
-const treeShader = `#version 300 es
+const float = (value: number) => value.toFixed(3);
+
+const placeShader = `#version 300 es
 precision highp float;
 precision highp int;
-/** Turn around the trunk, height from 0 to 1. */
-in vec2 a_point;
 uniform sampler2D u_colours;
 uniform highp sampler2D u_depths;
 uniform float u_depthRange;
+/** Cell of the first tree, counted from the origin, then steps between trees and between rows. The last ones are the closest. */
 uniform ivec2 u_first;
-uniform vec2 u_start;
-uniform float u_cell;
+uniform ivec2 u_along;
+uniform ivec2 u_down;
 uniform int u_across;
-uniform float u_size;
-/** Distances between which the trees of this grid grow, then shrink. */
-uniform vec4 u_range;
 uniform vec3 u_eye;
-uniform vec3 u_sunSide;
-/** Usual colour of woods. */
-uniform vec3 u_wood;
-out vec3 v_colour;
-
-/** Brightness of the palest trees. */
-const float LEAVES = 0.68;
-${groundShader}
-${coverShader}
+out vec2 v_corner;
+/** Column and row in the picture, then share of the next column. */
+flat out vec3 v_picture;
+flat out vec3 v_colour;
+flat out vec3 v_right;
+flat out vec3 v_top;
+flat out vec3 v_towards;
+${treeShader}
 ${projectShader}
 
-float brightnessOf(vec3 colour) { return dot(colour, vec3(0.3, 0.59, 0.11)); }
+/** Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map. */
+const float PALEST = 0.68;
 
-vec4 random(ivec2 cell) {
-  uvec2 seed = uvec2(cell) * uvec2(1597334677u, 3812015801u);
-  uint mixed = (seed.x ^ seed.y) * 1597334677u;
-  return vec4((uvec4(mixed) * uvec4(1u, 48271u, 69621u, 39373u)) >> 16) / 65536.0;
+/** Colour of the ground around a place of the screen, so that a tree keeps the shade the photo gives to its wood. */
+vec3 coloursAround(vec4 foot, float metres) {
+  vec2 screen = foot.xy / foot.w * 0.5 + 0.5;
+  vec2 around = clamp(abs(vec2(5.0, 2.5) / foot.w * vec2(u_toFlat[0][0], u_toFlat[1][1]) / metres), vec2(0.0005), vec2(0.01));
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 4; i++) sum += textureLod(u_colours, screen + around * vec2(i % 2 * 2 - 1, i / 2 * 2 - 1), 0.0).rgb;
+  // When a ridge hides the foot of a tree, what the screen shows there is not its ground.
+  float shown = textureLod(u_depths, screen, 0.0).r / u_depthRange;
+  return mix(0.25 * sum, u_wood, smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w)));
 }
 
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  ivec2 local = ivec2(gl_InstanceID % u_across, gl_InstanceID / u_across);
-  vec4 chance = random(u_first + local);
-  vec2 place = u_start + (vec2(local) + 0.15 + 0.7 * chance.xy) * u_cell;
+  ivec2 cell = u_first + u_along * (gl_InstanceID % u_across) + u_down * (gl_InstanceID / u_across);
+  vec2 place = placeIn(cell, random(u_originCell + cell));
   float metres = metresAt(place);
-  if (coverIn(place, 0).g < 0.5) return;
+  if (length((place - u_eye.xy) * metres) > ${float(FAR)} || coverIn(place, 0).g < 0.5) return;
   float height = groundHeight(place, 0);
-  float distance = length(vec3((place - u_eye.xy) * metres, height - u_eye.z));
-  float grown = smoothstep(u_range.x, u_range.y, distance) * (1.0 - smoothstep(u_range.z, u_range.w, distance));
-  if (grown < 0.05) return;
-
+  Tree tree = treeAt(cell, height);
+  vec3 path = vec3((u_eye.xy - place) * metres, u_eye.z - height - 0.5 * tree.tall);
+  float distance = length(path);
   vec4 foot = screenOf(place, height);
-  vec2 screen = foot.xy / foot.w * 0.5 + 0.5;
-  if (foot.w <= 0.0 || screen.x < -0.05 || screen.x > 1.05 || screen.y < -0.3 || screen.y > 1.05) return;
-  // The colour of the ground around, so that a tree keeps the shade the photo gives to its wood.
-  vec2 around = vec2(5.0, 2.5) / foot.w * vec2(u_toFlat[0][0], u_toFlat[1][1]) / metres;
-  around = clamp(abs(around), vec2(0.0005), vec2(0.01));
-  vec3 own = 0.25 * (textureLod(u_colours, screen + around, 0.0).rgb + textureLod(u_colours, screen - around, 0.0).rgb
-    + textureLod(u_colours, screen + around * vec2(1.0, -1.0), 0.0).rgb + textureLod(u_colours, screen - around * vec2(1.0, -1.0), 0.0).rgb);
-  // When a ridge hides the foot of a tree, what the screen shows there is not its ground.
-  float shown = textureLod(u_depths, screen, 0.0).r / u_depthRange;
-  float hidden = smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w));
-  own = mix(own, u_wood, hidden);
-  // Clearings, tracks and rocks inside a wood have no tree.
-  float brightness = brightnessOf(own);
-  if (own.g < own.r * 0.97 || brightness > min(2.0 * brightnessOf(u_wood), 0.9)) return;
+  if (foot.w <= 0.0 || abs(foot.x) > 1.1 * foot.w || foot.y < -1.6 * foot.w || foot.y > 1.1 * foot.w) return;
 
-  // Conifers higher up, round trees below, and both in between. The limit comes down away from the tropics.
-  float conifers = clamp((height - 2100.0 + 28.0 * abs(degrees(atan(sinh(stretchedLatitude(place)))))) / 700.0 + chance.z, 0.0, 1.0);
-  bool conifer = conifers > 0.5;
-  float tall = (conifer ? 17.0 : 13.0) * (0.65 + 0.6 * chance.w) * u_size * grown;
-  float t = a_point.y;
-  float wide = conifer ? 0.2 * (1.0 - t) * step(0.01, t) + 0.015 : 0.36 * sqrt(max(1.0 - pow(2.0 * t - 1.05, 2.0), 0.0));
-  float angle = a_point.x + chance.x * 6.28;
-  vec2 side = vec2(cos(angle), sin(angle));
-  place += side * wide * tall / metres;
-  gl_Position = screenOf(place, height + t * tall);
+  // One tree in four stays further away, and takes the room of the others.
+  float thinned = smoothstep(0.7, 1.0, distance / ${float(THINNING)});
+  bool stays = ((cell + u_originCell) & 1) == ivec2(0);
+  float size = 1.0 - (stays ? smoothstep(0.7, 1.0, distance / ${float(FAR)}) : thinned);
+  if (size < 0.05) return;
 
-  // Leaves hide the light from those below, and the side of the sun is brighter.
-  float facing = dot(side, u_sunSide.xy) * (conifer ? 0.8 : sqrt(max(1.0 - t, 0.0)));
-  float light = mix(0.5, 1.2, t) * (1.0 + 0.4 * facing) * (0.88 + 0.24 * chance.y);
-  // Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map.
-  v_colour = pow(own, vec3(max(log(LEAVES) / log(brightness), 1.0))) * light;
+  vec3 own = coloursAround(foot, metres);
+  if (leafy(own) < 0.5) return;
+  v_colour = pow(own, vec3(max(log(PALEST) / log(brightnessOf(own)), 1.0)));
+  // No two trees have the same green.
+  v_colour *= 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.16, 0.05, -0.1) * (tree.chance.x - 0.5);
+
+  // The picture faces the eye.
+  v_towards = path / distance;
+  vec2 way = normalize(v_towards.xy + vec2(0.0, 0.0001));
+  v_right = vec3(way.y, -way.x, 0.0);
+  float rise = clamp(v_towards.z, -1.0, 1.0);
+  v_top = vec3(-way * rise, sqrt(1.0 - rise * rise));
+  v_corner = vec2(gl_VertexID % 2, gl_VertexID / 2);
+  float side = tree.tall / TALL[tree.kind] * size;
+  vec2 corner = (v_corner - 0.5) * side * vec2(stays ? 1.0 + 0.6 * thinned : 1.0, 1.0);
+  vec3 offset = v_right * corner.x + v_top * corner.y;
+  gl_Position = screenOf(place + offset.xy / metres, height + 0.48 * tree.tall * size + offset.z);
+
+  // Trees do not all switch to another picture at once.
+  float turn = (atan(way.x, -way.y) / (2.0 * PI) + tree.chance.y + 1.0) * ${float(TURNS)};
+  float row = (degrees(asin(rise)) - ${float(RISES[0])}) / ${float((RISES[1] - RISES[0]) / (ROWS - 1))} + 0.5 * (tree.chance.x - 0.5);
+  v_picture = vec3(floor(turn), float(tree.kind * ${ROWS}) + floor(clamp(row, 0.0, ${float(ROWS - 1)}) + 0.5), fract(turn));
 }`;
 
-const colourShader = `#version 300 es
-precision mediump float;
-in vec3 v_colour;
-out vec4 colour;
-void main() { colour = vec4(v_colour, 1.0); }`;
+const leafShader = `#version 300 es
+precision highp float;
+uniform sampler2D u_trees;
+in vec2 v_corner;
+flat in vec3 v_picture;
+flat in vec3 v_colour;
+flat in vec3 v_right;
+flat in vec3 v_top;
+flat in vec3 v_towards;
+layout(location = 0) out vec4 colour;
+layout(location = 1) out vec4 shape;
 
-/** Triangles around a trunk, from ring to ring. */
-function treeMesh(sides: number, rings: number[]) {
-  const points: number[] = [];
-  for (let ring = 1; ring < rings.length; ring++) {
-    const [low, high] = [rings[ring - 1], rings[ring]];
-    for (let side = 0; side < sides; side++) {
-      const [left, right] = [side, side + 1].map((turn) => (turn * 2 * Math.PI) / sides);
-      points.push(left, low, right, low, right, high);
-      // The top is a single point.
-      if (ring < rings.length - 1) points.push(left, low, right, high, left, high);
-    }
-  }
-  return points;
-}
+const vec2 SHEET = vec2(${float(TURNS)}, ${float(shapes.length * ROWS)});
 
-/** Woods in relief close to the eye. They are drawn on the map before it is lit, so they get the same light as the ground. */
+void main() {
+  vec2 inside = vec2(v_corner.x, 1.0 - v_corner.y);
+  vec2 right = dFdx(inside);
+  vec2 down = dFdy(inside);
+  vec4 first = textureGrad(u_trees, (vec2(mod(v_picture.x, SHEET.x), v_picture.y) + inside) / SHEET, right / SHEET, down / SHEET);
+  vec4 second = textureGrad(u_trees, (vec2(mod(v_picture.x + 1.0, SHEET.x), v_picture.y) + inside) / SHEET, right / SHEET, down / SHEET);
+  vec4 tree = mix(first, second, smoothstep(0.35, 0.65, v_picture.z));
+  // Smaller versions of the picture blur the leaves with the gaps between them.
+  float smaller = max(log2(length(right) * ${float(CELL_PIXELS)}), 0.0);
+  float amount = smoothstep(0.25, 0.6, tree.a * (1.0 + 0.25 * smaller));
+  if (amount < 0.1) discard;
+  vec2 tilt = tree.rg * 2.0 - 1.0;
+  vec3 normal = v_right * tilt.x + v_top * tilt.y + v_towards * sqrt(max(1.0 - dot(tilt, tilt), 0.0));
+  // The colour of a wood is the average of its trees, kept at 100 out of 255 in the picture.
+  colour = vec4(min(v_colour * pow(tree.b * 2.55, 0.4545), 1.0), amount);
+  shape = vec4(normal * 0.5 + 0.5, amount);
+}`;
+
+/** Woods in relief close to the eye. They are drawn on the map before it is lit, and get the same light as the ground. */
 export class Trees {
-  private program: twgl.ProgramInfo;
-  private meshes: { buffers: twgl.BufferInfo; vertices: twgl.VertexArrayInfo }[];
   private gl: WebGL2RenderingContext;
   private ground: Ground;
+  private program: twgl.ProgramInfo;
+  private vertices: WebGLVertexArrayObject;
+  private picture: WebGLTexture | null = null;
+  private wanted = false;
 
   constructor(gl: WebGL2RenderingContext, ground: Ground) {
     this.gl = gl;
     this.ground = ground;
-    const context = gl as unknown as WebGLRenderingContext;
-    this.program = twgl.createProgramInfo(context, [treeShader, colourShader]);
-    this.meshes = GRIDS.map(({ sides, rings }) => {
-      const buffers = twgl.createBufferInfoFromArrays(context, { a_point: { numComponents: 2, data: treeMesh(sides, rings) } });
-      return { buffers, vertices: twgl.createVertexArrayInfo(context, this.program, buffers) };
-    });
+    this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [placeShader, leafShader]);
+    this.vertices = gl.createVertexArray();
   }
 
-  /** Whether the eye is close enough to the ground to see any. */
-  visible = ({ uniforms: { u_reach, u_metres, u_round } }: View) => u_round === 0 && u_reach * u_metres < FAR;
+  /** Asks for the picture the first time that a tree could be seen, then calls back. */
+  private async load(ready: () => void) {
+    if (this.wanted) return;
+    this.wanted = true;
+    const { width, height, data } = await worker.picture(new URL("./trees.webp", import.meta.url).href);
+    const { gl } = this;
+    this.picture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.picture);
+    for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer));
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    // Any smaller, and trees would mix with their neighbours in the picture.
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 4);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    ready();
+  }
+
+  /** Whether there is any to draw. */
+  visible({ uniforms: { u_reach, u_metres, u_round } }: View, ready: () => void) {
+    const close = u_round === 0 && u_reach * u_metres < FAR;
+    if (close) this.load(ready).catch(() => (this.wanted = false));
+    return close && !!this.picture;
+  }
 
   /** Draws over a picture, from a copy of its colours and depths. */
   draw({ origin, uniforms }: View, { colours, depths }: Picture, depthRange: number) {
     const { gl } = this;
     const [x, y, z] = uniforms.u_eyeFlat;
-    const eye = [x, y, z * uniforms.u_metres];
     const ground = this.ground.uniforms(origin);
     gl.useProgram(this.program.program);
+    gl.bindVertexArray(this.vertices);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
-    gl.disable(gl.BLEND);
     gl.disable(gl.CULL_FACE);
-    const away = Math.hypot(x, y) || 1;
-    GRIDS.forEach(({ cells, across, size }, i) => {
-      const cell = 1 / cells;
-      const wide = (across * cell) / 2;
-      // The grid lies ahead of the eye, towards the centre of the view.
-      const ahead = Math.min(away, wide * 0.8) / away;
-      const first = [x, y].map((place, axis) => Math.round((origin[axis] + place * (1 - ahead)) * cells) - across / 2);
-      const near = wide * uniforms.u_metres;
-      const last = (GRIDS[0].across / GRIDS[0].cells / 2) * uniforms.u_metres;
-      twgl.setUniforms(this.program, {
-        ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_eye: eye,
-        u_first: first, u_start: first.map((place, axis) => place * cell - origin[axis]), u_cell: cell, u_across: across, u_size: size,
-        u_range: i ? [last * 0.75, last, FAR * 0.7, FAR] : [-1, 0, near * 0.85, near * 1.15],
-      });
-      const { vertices } = this.meshes[i];
-      gl.bindVertexArray(vertices.vertexArrayObject!);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, vertices.numElements, across * across);
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    twgl.setUniforms(this.program, {
+      ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres],
     });
+    // From the furthest to the closest, so that the edges of leaves blend with what is behind.
+    for (const { first, away, middle } of this.plots(origin, uniforms)) {
+      const step = away > THINNING ? 2 : 1;
+      const across = PLOT / step;
+      const towards = middle.map((place) => (place < 0 ? step : -step));
+      const start = first.map((from, axis) => (towards[axis] > 0 ? from : from + PLOT - step));
+      const [column, row] = [[towards[0], 0], [0, towards[1]]];
+      const sideways = Math.abs(middle[0]) > Math.abs(middle[1]);
+      twgl.setUniforms(this.program, { u_first: start, u_along: sideways ? row : column, u_down: sideways ? column : row, u_across: across });
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, across * across);
+    }
+    gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   }
 
-  delete() {
-    for (const { buffers, vertices } of this.meshes) {
-      this.gl.deleteBuffer(buffers.attribs!.a_point.buffer);
-      this.gl.deleteVertexArray(vertices.vertexArrayObject!);
+  /** Squares of cells that the view may show, the furthest first. Their middle is counted from the eye. */
+  private plots(origin: readonly number[], { u_toFlat: matrix, u_eyeFlat: [x, y], u_metres: metres, u_groundHeight: height }: View["uniforms"]) {
+    // Sides of what the screen shows, as planes: a place is inside when the result is positive.
+    const sides = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
+      const plane = [0, 4, 8, 12].map((i) => matrix[i + 3] + sign * matrix[i + axis]);
+      const size = Math.hypot(...plane.slice(0, 3));
+      return plane.map((value) => value / size);
+    });
+    const size = PLOT / CELLS;
+    const radius = (size * Math.SQRT1_2 + 30 / metres);
+    const [column, row] = [x, y].map((place, axis) => Math.floor((origin[axis] + place) / size));
+    const reach = Math.ceil(FAR / metres / size);
+    const plots: { first: number[]; middle: number[]; away: number }[] = [];
+    for (let i = -reach; i <= reach; i++) {
+      for (let j = -reach; j <= reach; j++) {
+        const corner = [column + i, row + j];
+        const [east, south] = corner.map((place, axis) => (place + 0.5) * size - origin[axis]);
+        const middle = [east - x, south - y];
+        const away = Math.max(Math.hypot(...middle) - radius, 0) * metres;
+        const hidden = away > FAR || sides.some(([a, b, c, d]) => [-RELIEF, RELIEF].every((rise) => a * east + b * south + (c * (height + rise)) / metres + d < -radius));
+        if (!hidden) plots.push({ first: corner.map((place, axis) => place * PLOT - Math.floor(origin[axis] * CELLS)), middle, away });
+      }
     }
+    return plots.sort((a, b) => b.away - a.away);
+  }
+
+  delete() {
+    this.gl.deleteTexture(this.picture);
+    this.gl.deleteVertexArray(this.vertices);
     this.gl.deleteProgram(this.program.program);
   }
 }

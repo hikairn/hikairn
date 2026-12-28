@@ -1,3 +1,5 @@
+import * as twgl from "twgl.js";
+
 /** Covers the whole target with one square. */
 export const square = `#version 300 es
 out vec2 v_place;
@@ -6,3 +8,20 @@ void main() {
   v_place = corner;
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
+
+const empty = new WeakMap<WebGL2RenderingContext, WebGLVertexArrayObject>();
+
+/** Fills the current target with a shader, without any test. */
+export function drawSquare(gl: WebGL2RenderingContext, program: twgl.ProgramInfo, uniforms: object) {
+  gl.useProgram(program.program);
+  // The corners read nothing, and the one of the map must stay as it is.
+  const vertices = empty.get(gl) ?? gl.createVertexArray();
+  empty.set(gl, vertices);
+  gl.bindVertexArray(vertices);
+  for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST]) gl.disable(test);
+  gl.depthMask(false);
+  twgl.setUniforms(program, uniforms as Record<string, unknown>);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.depthMask(true);
+  gl.bindVertexArray(null);
+}

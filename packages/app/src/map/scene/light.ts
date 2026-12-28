@@ -1,38 +1,14 @@
-import * as twgl from "twgl.js";
-import { LIGHT_ALTITUDES, lightTable } from "../../data/sun.ts";
-import { groundShader, sunShader } from "./groundShaders.ts";
-
-/** Water, woods and glaciers at a place. */
-export const coverShader = `
-vec3 onLevel(vec2 place, int level) { return vec3((pixelOf(place, level) + u_windows[level].zw) / float(SIZE), layerOf(level)); }
-
-vec3 coverIn(vec2 place, int from) {
-  for (int level = from; level < LEVELS; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec4 cover = textureLod(u_covers, onLevel(place, level), 0.0);
-    if (cover.a > 0.99) return cover.rgb;
-  }
-  return vec3(0.0);
-}`;
+import { airShader } from "./air.ts";
+import { sunShader } from "./groundShaders.ts";
 
 /** Reads the ground at a place, with the light it gets. */
 export const lightShader = `
-${groundShader}
-${coverShader}
+${airShader}
 ${sunShader}
-uniform sampler2D u_lightTable;
-uniform float u_exposure;
-uniform vec3 u_sunOutside;
 uniform float u_relief;
 
-const vec3 MOONLIGHT = vec3(0.02, 0.026, 0.04);
-
-/** Rows: light of the sun on a slope that faces it, light from everywhere else. */
-vec3 lightOf(vec3 sun, float row) {
-  float altitude = degrees(asin(clamp(sun.z, -1.0, 1.0)));
-  vec3 light = textureLod(u_lightTable, vec2((altitude - float(${LIGHT_ALTITUDES[0]})) / float(${LIGHT_ALTITUDES[1] - LIGHT_ALTITUDES[0]}), (row + 0.5) / 2.0), 0.0).rgb;
-  return light * u_exposure + (row > 0.0 ? MOONLIGHT : vec3(0.0));
-}
+/** Share of the light that slopes send back to those they hide the sky from. */
+const float BOUNCED = 0.25;
 
 struct Ground {
   vec3 normal;
@@ -40,6 +16,8 @@ struct Ground {
   vec2 light;
   /** Water, woods and glaciers. */
   vec3 cover;
+  /** 1 for the leaves of a tree. */
+  float leaves;
 };
 
 /** Share of the sun and of the sky, then slope of the ground, all worked out beforehand. */
@@ -61,25 +39,20 @@ Ground groundAt(vec2 place, float level) {
   vec3 cover = mix(coverIn(place, first), coverIn(place, second), fract(wanted));
   // Lakes are flat, whatever the measures say.
   vec2 tilt = (light.ba * 255.0 - 128.0) / 127.0 * (1.0 - smoothstep(0.3, 0.7, cover.r));
-  return Ground(vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01))), light.rg, cover);
+  return Ground(vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.01))), light.rg, cover, 0.0);
 }
 
 /** Light received by the ground, 1 being open flat ground in the usual light. */
-vec3 lightOn(Ground ground, vec3 sun) {
+vec3 lightOn(Ground ground, float height, vec3 sun) {
   // The sky and the slopes in front are brighter on the side of the sun, which gives a shape to what is in the shade.
   vec3 brightest = normalize(vec3(sun.xy, 1.0));
   float open = ground.light.g * (1.0 + dot(ground.normal, brightest)) / (1.0 + brightest.z);
-  vec3 direct = lightOf(sun, 0.0);
-  vec3 around = lightOf(sun, 1.0);
+  vec3 direct = sunLight(height, sun);
+  vec3 sky = skyLight(height, sun);
   // Slopes only change the light of flat ground, which gives the colour of the hour.
-  vec3 onFlat = direct * max(sun.z, 0.0) + around;
-  vec3 received = direct * ground.light.r * max(dot(ground.normal, sun), 0.0) + around * open;
-  return onFlat * pow(received / onFlat, vec3(u_relief));
+  vec3 onFlat = direct * max(sun.z, 0.0) + sky;
+  // Leaves let some light through, so their dark side starts further.
+  float facing = max(dot(ground.normal, sun) + 0.4 * ground.leaves, 0.0) / (1.0 + 0.4 * ground.leaves);
+  vec3 received = direct * ground.light.r * facing + sky * open + BOUNCED * onFlat * (1.0 - ground.light.g);
+  return onFlat * pow(received / onFlat, vec3(mix(u_relief, 1.0, ground.leaves)));
 }`;
-
-export function createLightTable(gl: WebGL2RenderingContext) {
-  const { width, data } = lightTable();
-  return twgl.createTexture(gl as unknown as WebGLRenderingContext, {
-    width, height: 2, internalFormat: gl.RGBA16F, format: gl.RGBA, type: gl.FLOAT, src: data, minMag: gl.LINEAR, wrap: gl.CLAMP_TO_EDGE, auto: false,
-  });
-}

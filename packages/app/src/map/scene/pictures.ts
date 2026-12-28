@@ -1,8 +1,43 @@
+import type * as twgl from "twgl.js";
+import { drawSquare } from "./square.ts";
+
+/** Values worked out by a shader for others to read, finer than colours. */
+export interface Table {
+  framebuffer: WebGLFramebuffer;
+  texture: WebGLTexture;
+  size: readonly [width: number, height: number];
+}
+
+export function createTable(gl: WebGL2RenderingContext, size: Table["size"]): Table {
+  const [framebuffer, texture] = [gl.createFramebuffer(), gl.createTexture()];
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, ...size);
+  for (const setting of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, setting, gl.LINEAR);
+  for (const setting of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, setting, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  return { framebuffer, texture, size };
+}
+
+export function fillTable(gl: WebGL2RenderingContext, { framebuffer, size }: Table, program: twgl.ProgramInfo, uniforms: object) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.viewport(0, 0, ...size);
+  drawSquare(gl, program, uniforms);
+}
+
+export function deleteTable(gl: WebGL2RenderingContext, { framebuffer, texture }: Table) {
+  gl.deleteFramebuffer(framebuffer);
+  gl.deleteTexture(texture);
+}
+
 /** A picture that shaders can draw into, then read. */
 export interface Picture {
   framebuffer: WebGLFramebuffer;
   colours: WebGLTexture;
   depths: WebGLTexture;
+  /** Direction that each leaf faces, and how much of the pixel it fills. */
+  shapes?: WebGLTexture;
 }
 
 /** Two frames in turn: the one being drawn, and the one before. */
@@ -13,7 +48,7 @@ export interface Frame {
   lit: Picture;
 }
 
-function createPicture(gl: WebGL2RenderingContext, width: number, height: number, format: number): Picture {
+function createPicture(gl: WebGL2RenderingContext, width: number, height: number, format: number, shaped = false): Picture {
   const framebuffer = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   const attach = (inside: number, attachment: number, filter: number) => {
@@ -25,23 +60,26 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
     gl.framebufferTexture2D(gl.FRAMEBUFFER, attachment, gl.TEXTURE_2D, texture, 0);
     return texture;
   };
+  if (shaped) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   return {
     framebuffer,
     colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR),
+    ...(shaped && { shapes: attach(gl.RGBA8, gl.COLOR_ATTACHMENT1, gl.NEAREST) }),
     depths: attach(gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT, gl.NEAREST),
   };
 }
 
 export const createFrame = (gl: WebGL2RenderingContext, width: number, height: number): Frame => ({
-  drawn: createPicture(gl, width, height, gl.RGBA8),
+  drawn: createPicture(gl, width, height, gl.RGBA8, true),
   // Fine enough to fade slowly without getting stuck between two shades.
   lit: createPicture(gl, width, height, gl.RGB10_A2),
 });
 
 export function deleteFrame(gl: WebGL2RenderingContext, { drawn, lit }: Frame) {
-  for (const { framebuffer, colours, depths } of [drawn, lit]) {
+  for (const { framebuffer, colours, depths, shapes } of [drawn, lit]) {
     gl.deleteFramebuffer(framebuffer);
     gl.deleteTexture(colours);
     gl.deleteTexture(depths);
+    if (shapes) gl.deleteTexture(shapes);
   }
 }

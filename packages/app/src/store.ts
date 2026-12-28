@@ -16,6 +16,8 @@ export interface Selection {
 
 interface State {
   basemap: "map" | "satellite";
+  /** Whether trees, matter, close shadows, clouds and reflections are drawn. Slow devices do better without. */
+  realistic: boolean;
   colour: ColourMode;
   limits: Limits;
   /** Time that lights the map, or `null` for the usual shading. */
@@ -95,6 +97,7 @@ export const useStore = create<State>()(
 
       return {
         basemap: "map",
+        realistic: true,
         colour: "grade",
         limits: { grade: 3, exposure: 3 },
         moment: null,
@@ -166,6 +169,6 @@ export const useStore = create<State>()(
         close: () => set({ selection: null, preview: null, stops: [], cursor: null, notice: null }),
       };
     },
-    { name: "rando", partialize: ({ basemap, colour, limits, listOpen }) => ({ basemap, colour, limits, listOpen }) },
+    { name: "rando", partialize: ({ basemap, realistic, colour, limits, listOpen }) => ({ basemap, realistic, colour, limits, listOpen }) },
   ),
 );
