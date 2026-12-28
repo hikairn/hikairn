@@ -5,7 +5,7 @@ import { RECEPTION, receptionOn } from "../src/index.ts";
 function along(heightAt: (column: number) => number) {
   const side = 96;
   const heights = Float32Array.from({ length: side * side }, (_, i) => heightAt(i % side));
-  const levels = receptionOn({ heights, side, metres: 100 }, [[2.5, 48.5]], side);
+  const levels = receptionOn({ heights, side, metres: 100 }, [[2.5, 48.5]]);
   return (column: number) => levels[48 * side + column];
 }
 const [best, , worst] = RECEPTION.map(({ signal }) => signal);
@@ -26,6 +26,6 @@ describe("reception", () => {
   });
 
   it("finds nothing without an antenna", () => {
-    expect(Math.max(...receptionOn({ heights: new Float32Array(32 * 32), side: 32, metres: 100 }, [], 32))).toBeLessThan(worst);
+    expect(Math.max(...receptionOn({ heights: new Float32Array(32 * 32), side: 32, metres: 100 }, []))).toBeLessThan(worst);
   });
 });

@@ -1,0 +1,20 @@
+{
+  "name": "@rando/coverage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --env-file-if-exists=.env src/build.ts"
+  },
+  "dependencies": {
+    "@rando/engine": "^0.0.0",
+    "csv-parse": "^7.0.3",
+    "p-limit": "^7.3.3",
+    "p-retry": "^9.0.0",
+    "proj4": "^2.23.1",
+    "sharp": "^0.35.6"
+  },
+  "exports": {
+    ".": "./src/pictures.ts"
+  }
+}

@@ -1,7 +1,8 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { FIRST, LAST, SIZE } from "@rando/coverage";
+import { MAP_TILES, PHOTO_TILES, RECEPTION_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
 
 export type Theme = "light" | "dark";
@@ -18,7 +19,7 @@ export const palettes = {
     water: "#2c4b58", building: "#5e5c57", road: "#7d7b75", roadEdge: "#262724", contour: "#9a8867",
     ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2",
   },
-  /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed. */
+  /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed and shows until they come. */
   satellite: {
     air: 1, bare: "#7d7a68", building: "#8d867b", contour: "#f4f1ea",
     ink: "#ffffff", halo: "#1c1e1d", waterInk: "#cfe6f0",
@@ -26,11 +27,8 @@ export const palettes = {
 };
 export type Palette = keyof typeof palettes;
 
-/** Reception from the best to the weakest: red, green, blue and opacity, from 0 to 255. */
-export const receptionColours = [[36, 92, 255, 130], [36, 92, 255, 80], [36, 92, 255, 38]];
-/** Address and zoom of the pictures of the reception, which the app draws itself. One of its pixels is about 100 m wide in the Alps. */
-export const RECEPTION_TILES = "reception";
-const RECEPTION_ZOOM = 10;
+/** Opacity of the reception over the map, which must still be read under it. */
+const RECEPTION_SHOWN = 0.28;
 
 const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
@@ -98,7 +96,7 @@ export interface StyleOptions {
 }
 
 export function createStyle({ palette, reception, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
-  const { ink, halo, waterInk } = palettes[palette];
+  const { bare, ink, halo, waterInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
   const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
@@ -120,15 +118,17 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
       ...(palette === "satellite" && { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const }),
       ...(reception && {
         reception: {
-          type: "raster", tiles: [`${RECEPTION_TILES}://{z}/{x}/{y}`], tileSize: 512, minzoom: RECEPTION_ZOOM, maxzoom: RECEPTION_ZOOM,
-          attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
+          type: "raster", tiles: [location.origin + RECEPTION_TILES], tileSize: SIZE, minzoom: FIRST, maxzoom: LAST,
+          attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://data.anfr.fr">ANFR</a>, <a href="https://www.bakom.admin.ch">OFCOM</a>',
         } as const,
       }),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
+      // It leaves no hole in the ground, through which the slope behind would show.
+      { id: "bare", type: "background", paint: { "background-color": bare } },
       ...(palette === "satellite" ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const] : drawnGround(palettes[palette])),
-      ...(reception ? [{ id: "reception", type: "raster", source: "reception", paint: { "raster-fade-duration": 0 } } as const] : []),
+      ...(reception ? [{ id: "reception", type: "raster", source: "reception", paint: { "raster-fade-duration": 0, "raster-opacity": RECEPTION_SHOWN } } as const] : []),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },

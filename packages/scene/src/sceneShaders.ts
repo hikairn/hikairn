@@ -88,9 +88,7 @@ void main() {
     vec2 contact = u_standing ? contactAt(v_place, dot(seen.path, u_rays[2])) : vec2(1.0);
     vec2 received = receivedByFacets(seen, ground, distance, Standing(side, contact), sun);
     float water = smoothstep(0.35, 0.65, ground.water);
-    // What the map paints is laid on the ground, and covers its share of it.
-    vec4 painted = textureLod(u_colours, v_place, 0.0);
-    vec3 own = reflectedBy(painted.rgb + u_bare * (1.0 - painted.a));
+    vec3 own = reflectedBy(textureLod(u_colours, v_place, 0.0).rgb);
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));
     lit = own * lightOf(received, height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);

@@ -187,7 +187,7 @@ export class Ground {
       ...this.air.uniforms(),
       // The whole Earth shows both day and night, and no eye gets used to both.
       u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(),
-      u_bare: toRgb(look.bare), u_airShown: look.air, u_wall: toRgb(look.wall),
+      u_airShown: look.air, u_wall: toRgb(look.wall),
       u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }

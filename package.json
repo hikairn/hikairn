@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @rando/web",
+    "reception": "npm run build -w @rando/coverage",
     "build": "npm run build -w @rando/web",
     "check": "tsc --noEmit -p packages && npm run check -w @rando/web",
     "test": "vitest run"

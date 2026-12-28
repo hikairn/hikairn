@@ -6,15 +6,13 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { drawReception } from "../data/reception.ts";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
-import { makeReliefOpaque } from "./opaque.ts";
 import { prepareProjections } from "./projections.ts";
-import { MAX_PITCH, RECEPTION_TILES, receptionColours, thicknessAt } from "./style.ts";
+import { MAX_PITCH, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
 
 setWorkerUrl(workerUrl);
@@ -23,11 +21,6 @@ const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium
 contours.setupMaplibre({ addProtocol });
 /** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
 export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
-
-addProtocol(RECEPTION_TILES, async ({ url }, stop) => {
-  const [z, x, y] = url.split("/").slice(-3).map(Number);
-  return { data: await drawReception(z, x, y, receptionColours, stop) };
-});
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
@@ -59,7 +52,6 @@ export function createMap({ container, style, layers, buttons }: Settings) {
   });
   dragEvenly(map);
   stayAbove(map);
-  makeReliefOpaque(map);
   prepareProjections(map);
   chooseTiles(map);
   showNamesAtOnce(map);

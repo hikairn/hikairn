@@ -12,11 +12,13 @@ const [BEST, WORST] = [RECEPTION[0].signal, RECEPTION.at(-1)!.signal];
 const WAVE = 0.375;
 /** Power that an antenna sends towards the horizon, in the part of the signal that phones measure, in dBm. */
 const SENT = 31;
-/** Loss after a kilometre of open country, then each time that the distance is ten times longer, in decibels: Hata's formula, for a mast of 30 m. */
-const [FIRST_LOSS, MORE_LOSS] = [96.7, 35.2];
+/** Loss after a kilometre of open country, then each time that the distance is ten times longer, in decibels: Hata's formula, for the heights below. */
+const [FIRST_LOSS, MORE_LOSS] = [99.5, 36.4];
 /** Heights of a usual mast and of a phone over the ground, in metres. */
 const MAST = 20;
 const HAND = 1.5;
+/** Side of the squares whose weakest signal is remembered, in pixels. */
+const BLOCK = 32;
 /** Waves bend down a little in the air, as if the Earth were a third larger. */
 const BENT_RADIUS = (4 / 3) * EARTH_RADIUS;
 
@@ -38,75 +40,91 @@ export interface Grid {
   metres: number;
 }
 
-/** Squares that are looked at together, to leave out the antennas that cannot add anything. */
-const BLOCK = 32;
-
 /**
- * Signal on a square in the middle of a grid, row by row, from the antennas on this grid. Under the worst of `RECEPTION`, it is not worked out. It is not told apart over the best of `RECEPTION`.
- * A line goes from each antenna to each pixel around the square, and remembers the crest that stands highest on its way.
+ * Remembers the weakest signal of each square of a grid, to tell the antennas that would change nothing: in towns, most of them.
+ * Signals only rise, so what is remembered is never too strong, and is only read again when it would let an antenna through.
  */
-export function receptionOn({ heights, side, metres }: Grid, antennas: readonly (readonly [column: number, row: number])[], size: number): Float32Array {
-  const levels = new Float32Array(size * size).fill(WORST - 1);
-  const start = (side - size) / 2;
-  const reach = REACH / metres;
-  const blocks = Math.ceil(size / BLOCK);
-  const lowest = new Float32Array(blocks * blocks).fill(WORST - 1);
-  /** Logarithms of the numbers of steps. */
-  const logarithms = Float64Array.from({ length: side + 1 }, (_, i) => Math.log10(i));
-  const ends = Array.from({ length: size }, (_, i) => [[i, 0], [i, size - 1], [0, i], [size - 1, i]]).flat();
-
-  const mayAdd = (column: number, row: number) => lowest.some((level, i) => {
-    const [left, top] = [start + (i % blocks) * BLOCK, start + Math.floor(i / blocks) * BLOCK];
-    const away = Math.hypot(Math.max(left - column, 0, column - left - BLOCK), Math.max(top - row, 0, row - top - BLOCK));
-    return away < reach && level < Math.min(inTheOpen(Math.log10(Math.max(away * metres, 1))), BEST);
-  });
-  const lookAgain = () => {
-    lowest.fill(Infinity);
-    for (let row = 0, i = 0; row < size; row++) {
-      const line = Math.floor(row / BLOCK) * blocks;
-      for (let column = 0; column < size; column++, i++) {
-        const block = line + ((column / BLOCK) | 0);
-        if (levels[i] < lowest[block]) lowest[block] = levels[i];
+function weakestOf(levels: Float32Array, { side, metres }: Grid) {
+  const across = Math.ceil(side / BLOCK);
+  const weakest = new Float32Array(across * across).fill(-Infinity);
+  const read = (column: number, row: number) => {
+    let level = Infinity;
+    for (let y = row * BLOCK; y < Math.min((row + 1) * BLOCK, side); y++) {
+      for (let place = y * side + column * BLOCK; place < y * side + Math.min((column + 1) * BLOCK, side); place++) level = Math.min(level, levels[place]);
+    }
+    return (weakest[row * across + column] = level);
+  };
+  /** Squares that a reach covers along one axis, and pixels between a place and the nearest side of one. */
+  const range = (at: number, reach: number) => [Math.max(Math.floor((at - reach) / BLOCK), 0), Math.min(Math.floor((at + reach) / BLOCK), across - 1)];
+  const gap = (at: number, block: number) => Math.max(block * BLOCK - at, at - (block + 1) * BLOCK + 1, 0);
+  /** Whether an antenna could improve something, even with nothing in its way. */
+  return (x: number, y: number, reach: number) => {
+    const [[left, right], [top, bottom]] = [range(x, reach), range(y, reach)];
+    for (let row = top; row <= bottom; row++) {
+      for (let column = left; column <= right; column++) {
+        const open = Math.min(inTheOpen(Math.log10(Math.max(Math.hypot(gap(x, column), gap(y, row)), 1) * metres)), BEST);
+        if (open >= WORST && open > weakest[row * across + column] && open > read(column, row)) return true;
       }
     }
+    return false;
   };
+}
 
-  for (const [column, row] of antennas) {
-    if (!mayAdd(column, row)) continue;
-    const top = heights[Math.floor(row) * side + Math.floor(column)] + MAST;
-    for (const [endColumn, endRow] of ends) {
-      const across = start + endColumn + 0.5 - column;
-      const down = start + endRow + 0.5 - row;
-      const steps = Math.ceil(Math.max(Math.abs(across), Math.abs(down)));
-      const step = (Math.hypot(across, down) / steps) * metres;
-      const stepLogarithm = Math.log10(step);
-      const last = Math.min(steps, REACH / step);
+/**
+ * Signal on a grid, row by row, from the antennas on it. Under the worst of `RECEPTION`, it is not worked out. It is not told apart over the best.
+ * Lines go from each antenna to everything around, and remember the crest that stands highest on their way.
+ * The margin only serves to see what comes from outside: nothing is worked out there.
+ */
+export function receptionOn(grid: Grid, antennas: readonly (readonly [column: number, row: number])[], margin = 0): Float32Array {
+  const { heights, side, metres } = grid;
+  const levels = new Float32Array(side * side).fill(BEST);
+  for (let row = margin; row < side - margin; row++) levels.fill(WORST - 1, row * side + margin, (row + 1) * side - margin);
+  const adds = weakestOf(levels, grid);
+  const reach = Math.ceil(REACH / metres);
+  // The lines are the same around every antenna: what each of their steps needs is worked out once.
+  const lines = Array.from({ length: 2 * reach }, (_, i) => i - reach).flatMap((i) => [[i, -reach], [reach, i], [-i, reach], [-reach, -i]]);
+  const [across, down] = [new Int16Array(lines.length * reach), new Int16Array(lines.length * reach)];
+  const [away, drop, open] = [across, across, across].map(({ length }) => new Float32Array(length));
+  lines.forEach(([column, row], line) => {
+    for (let i = 0; i < reach; i++) {
+      const [at, part] = [line * reach + i, (i + 1) / reach];
+      across[at] = Math.round(column * part);
+      down[at] = Math.round(row * part);
+      away[at] = Math.hypot(column, row) * part * metres;
+      drop[at] = away[at] ** 2 / (2 * BENT_RADIUS);
+      open[at] = inTheOpen(Math.log10(away[at]));
+    }
+  });
+
+  for (const antenna of antennas) {
+    const [column, row] = antenna.map(Math.floor);
+    if (!adds(column, row, reach)) continue;
+    const top = heights[row * side + column] + MAST;
+    for (let line = 0; line < lines.length; line++) {
+      // Past the last place that could improve, a line has nothing left to say.
+      let last = (line + 1) * reach - 1;
+      for (; last >= line * reach; last--) {
+        const [x, y] = [column + across[last], row + down[last]];
+        if (x >= 0 && y >= 0 && x < side && y < side && open[last] >= WORST && open[last] > levels[y * side + x] && levels[y * side + x] < BEST) break;
+      }
       /** Slope of the line that touches the highest crest so far, and how far that one is. */
       let crest = -Infinity;
       let crestAway = 0;
-      for (let i = 1; i <= last; i++) {
-        const x = (column + (across * i) / steps) | 0;
-        const y = (row + (down * i) / steps) | 0;
-        const away = i * step;
-        const ground = heights[y * side + x] - (away * away) / (2 * BENT_RADIUS) - top;
-        const left = x - start;
-        const upper = y - start;
-        if (left >= 0 && upper >= 0 && left < size && upper < size) {
-          const at = upper * size + left;
-          const open = inTheOpen(logarithms[i] + stepLogarithm);
-          if (levels[at] < BEST && open > levels[at]) {
-            const into = crestAway ? (crest - (ground + HAND) / away) * crestAway * Math.sqrt((2 * away) / (WAVE * crestAway * (away - crestAway))) : -1;
-            const level = Math.min(open - crestLoss(into), BEST);
-            if (level > levels[at]) levels[at] = level;
-          }
+      for (let at = line * reach; at <= last; at++) {
+        const place = (row + down[at]) * side + column + across[at];
+        const far = away[at];
+        const ground = heights[place] - drop[at] - top;
+        if (levels[place] < BEST && open[at] > levels[place]) {
+          const into = crestAway ? (crest - (ground + HAND) / far) * Math.sqrt((2 * far * crestAway) / (WAVE * (far - crestAway))) : -1;
+          const level = Math.min(open[at] - crestLoss(into), BEST);
+          if (level > levels[place]) levels[place] = level;
         }
-        if (ground > crest * away) {
-          crest = ground / away;
-          crestAway = away;
+        if (ground > crest * far) {
+          crest = ground / far;
+          crestAway = far;
         }
       }
     }
-    lookAgain();
   }
   return levels;
 }
