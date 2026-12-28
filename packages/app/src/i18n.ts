@@ -163,7 +163,7 @@ const fr: Strings = {
   basemap: "Fond de carte",
   map: "Carte",
   satellite: "Satellite",
-  colourBy: "$1",
+  colourBy: "Couleur des sentiers",
   grade: "Technique",
   exposure: "Exposition",
   slope: "Pente",
