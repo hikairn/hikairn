@@ -10,6 +10,7 @@ import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
+import { showNamesAtOnce } from "./names.ts";
 import { prepareProjections } from "./projections.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
@@ -50,12 +51,13 @@ interface Settings {
 export function createMap({ container, style, layers, button }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
-    attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
+    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
   });
   dragEvenly(map);
   stayAbove(map);
   prepareProjections(map);
   chooseTiles(map);
+  showNamesAtOnce(map);
   // The scene has its own sky, and these would be drawn for nothing, over the whole screen.
   Object.assign(map.painter.drawFunctions, { sky: () => {}, atmosphere: () => {} });
   // The camera only leaves the ground when it moves, and a link may open inside a mountain that was not there yet.

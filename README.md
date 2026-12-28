@@ -49,7 +49,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How a picture is made
 
-`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance, `map/contours.ts` which contour lines show, `map/gestures.ts` how the camera moves and stays above the ground, `map/pace.ts` how many pixels the device can draw, and `map/HikeMap.tsx` ties it all to the interface. `Scene.ts` in `packages/scene` then lights the result for each pixel of the screen, with the same rules for both.
+`map/createMap.ts` prepares MapLibre, which draws the ground as photos or as a map. `map/detail.ts` sets how fine the pictures are at each distance and keeps some ready for the next movement, `map/tiles.ts` chooses the tiles to load, `map/projections.ts` prepares the programs of MapLibre before they are needed, `map/contours.ts` which contour lines show, `map/gestures.ts` how the camera moves and stays above the ground, and `map/HikeMap.tsx` ties it all to the interface. `Scene.ts` in `packages/scene` then lights the result for each pixel of the screen, with the same rules for both.
 
 In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphics card, and the file of the same name what runs it:
 
@@ -58,20 +58,20 @@ In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphic
 | `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
 | `Ground.ts`, `groundShaders.ts` | Follows the camera, and tells every shader how to read the ground around it |
 | `Pieces.ts` | Relief, cover and photos around the camera, tile by tile, as the source gives them |
-| `Lighting.ts`, `shadeShaders.ts` | What mountains and trees hide of the sun and of the sky, the light that slopes send back to each other, and the light that photos already hold, worked out once per place |
-| `Surface.ts` | Gives MapLibre the same relief as the light, trees and trails, coming in little by little |
+| `Lighting.ts`, `shadeShaders.ts` | What mountains and trees hide of the sun and of the sky, the light that slopes send back to each other, and the light that photos already hold, worked out once per place, a little in each picture as the graphics card keeps up |
+| `Surface.ts` | Gives MapLibre the same relief as the light, trees and trails |
 | `contourShader.ts` | Contour lines, drawn on the relief itself so that slopes never stretch them |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Trees close to the eye, each standing at a fixed place of the world, where and as high as measured |
 | `canopy.ts` | The same trees from further away, looked for by each pixel along its line of sight |
 | `Buildings.ts`, `buildingShaders.ts` | Buildings in relief, up to where they are too small to be seen |
-| `stretch.ts` | Colours of cliffs, which photos taken from above only hold as long streaks |
+| `slopes.ts` | Photos laid on slopes, which they only hold stretched, as they are taken from above |
 | `light.ts`, `facets.ts` | Light that a place gets from the sun and from the sky, then the mean of all the slopes that a pixel holds |
 | `contact.ts` | Shadows where trees touch the ground and each other, worked out on the screen |
 | `exposure.ts`, `tone.ts`, `lens.ts` | The camera: how long it exposes, how it renders bright colours, how its lens spreads light |
 | `water.ts`, `clouds.ts` | Lakes and seas, thin clouds |
 | `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
-| `fade.ts`, `edges.ts`, `sharpen.ts` | Changes that come in little by little, smooth outlines, and the detail of the final picture |
+| `edges.ts`, `sharpen.ts` | Smooth outlines, and the detail of the final picture |
 | `programs.ts` | Compiles all the shaders at the same time in the background, so that the page never stops |
 | `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
 

@@ -93,7 +93,7 @@ The light comes from a real place in the sky. Unless a time is chosen, the sun i
 
 Photos already hold the light they were taken in. The map finds where the sun was from the relief: the right place is the one that explains best which slopes are bright and which are dark. It then divides the photo by that light, and lights the ground again as it does on the drawn map. Where the relief explains nothing, as in a plain, the photo stays as it is. This only reads the photos that the map shows, so it uses no more of the quota than a few tiles to find the sun.
 
-The ground, its light, the trees and the trails share one relief. Finer relief comes in little by little, everywhere at the same time, so nothing floats and nothing opens.
+The ground, its light, the trees and the trails share one relief. Finer relief replaces the coarser one everywhere at the same time, without any fade, so nothing floats and nothing opens.
 
 The camera follows one rule: the ground is solid. When the camera would come too close, the ground pushes it straight up, and it never turns it nor changes the zoom.
 

@@ -1,8 +1,5 @@
-/** Ripples on ripples: cells of each layer across the world, about 25 m to 1.5 m wide, then of the gusts, 55 km to 3 km wide. */
-const RIPPLES = [20, 21, 22, 23, 24].map((power) => 2 ** power);
-const GUSTS = [9, 11, 13].map((power) => 2 ** power);
-/** Turn and size of each layer. They share no multiple, so no line shows. */
-const LAYERS = [...RIPPLES, ...GUSTS].map((cells, i) => ({ angle: (i % RIPPLES.length) * 0.73 + 0.4, cells: cells * (1 + (i % RIPPLES.length) * 0.139) }));
+/** Ripples on ripples: cells of each layer across the world, about 25 m to 1.5 m wide. Their turns and sizes share no multiple, so no line shows. */
+const LAYERS = [20, 21, 22, 23, 24].map((power, i) => ({ angle: i * 0.73 + 0.4, cells: 2 ** power * (1 + i * 0.139) }));
 /** Such a layer, as the two columns of a matrix. */
 const turned = ({ angle, cells }: (typeof LAYERS)[number]) => [Math.cos(angle) * cells, Math.sin(angle) * cells, -Math.sin(angle) * cells, Math.cos(angle) * cells];
 
@@ -39,7 +36,7 @@ uniform vec2 u_inLayer[${LAYERS.length}];
 uniform float u_time;
 
 /** Share of each layer in the slopes of the water, from ripples of 25 m to those of 1.5 m. Short ones are the steepest. */
-const float SHARES[5] = float[](0.04, 0.08, 0.18, 0.3, 0.4);
+const float SHARES[${LAYERS.length}] = float[](0.04, 0.08, 0.18, 0.3, 0.4);
 
 /** Cell of a layer at a place, and where the place is between its corners. */
 ivec2 cellOf(int layer, vec2 place, out vec2 part) {
@@ -53,8 +50,6 @@ ivec2 cellOf(int layer, vec2 place, out vec2 part) {
 /** Width of the cells of a layer. */
 float widthOf(int layer, float metres) { return metres / length(LAYERS[layer][0]); }
 
-float randomGust(ivec2 cell) { return float(mixedFrom(cell) >> 8) / 16777216.0; }
-
 vec2 randomSlope(ivec2 cell) {
   float angle = float(mixedFrom(cell) >> 8) * (6.2831853 / 16777216.0);
   // Each ripple swings at its own pace.
@@ -63,23 +58,15 @@ vec2 randomSlope(ivec2 cell) {
 
 /**
  * Slope of the ripples, and in z the spread of the slopes too small to be seen, squared. The whole follows the measures
- * of Cox and Munk, 1954, for a breeze of 1 to 5 m/s that comes and goes. Water is never smoother, or the sun would turn it all white.
+ * of Cox and Munk, 1954, for a breeze. Gusts are left out, as nobody knows where they blow, and the sun would show any pattern made up for them.
  */
 vec3 ripples(vec2 place, float metres, float footprint) {
+  /** In metres per second. */
+  const float WIND = 3.0;
+  float spread = 0.0015 + 0.00256 * WIND;
   vec2 part;
-  float gusts = 0.5;
-  for (int layer = ${RIPPLES.length}; layer < ${LAYERS.length}; layer++) {
-    // From afar, a pixel shows the mean of many gusts.
-    float seen = smoothstep(2.0, 8.0, widthOf(layer, metres) / footprint);
-    if (seen == 0.0) continue;
-    ivec2 cell = cellOf(layer, place, part);
-    vec2 rows = mix(vec2(randomGust(cell), randomGust(cell + ivec2(0, 1))), vec2(randomGust(cell + ivec2(1, 0)), randomGust(cell + 1)), part.x);
-    gusts += 0.4 * (mix(rows.x, rows.y, part.y) - 0.5) * seen;
-  }
-  float wind = mix(1.0, 5.0, smoothstep(0.35, 0.65, gusts));
-  float spread = 0.0015 + 0.00256 * wind;
   vec3 slope = vec3(0.0, 0.0, spread * 0.4);
-  for (int layer = 0; layer < ${RIPPLES.length}; layer++) {
+  for (int layer = 0; layer < ${LAYERS.length}; layer++) {
     float seen = smoothstep(3.0, 10.0, widthOf(layer, metres) / footprint);
     slope.z += 0.6 * SHARES[layer] * spread * (1.0 - seen);
     if (seen == 0.0) continue;
