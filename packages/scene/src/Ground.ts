@@ -28,8 +28,9 @@ export class Ground {
   private lighting!: Lighting;
   /** Whether some light may have to be worked out. */
   private stale = true;
-  /** When the ground last changed. */
+  /** When the ground last changed, and how many times it did, for those who keep what they read of it. */
   changed = 0;
+  version = 0;
   private finest = 0;
   private origins: [x: number, y: number][] = [];
   /** For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not. */
@@ -54,8 +55,13 @@ export class Ground {
     this.moment = moment;
     this.look = look;
     this.stale = true;
-    this.changed = performance.now();
+    this.noteChange();
     this.map?.triggerRepaint();
+  }
+
+  private noteChange() {
+    this.changed = performance.now();
+    this.version++;
   }
 
   start(map: MapLibre, gl: WebGL2RenderingContext) {
@@ -78,6 +84,7 @@ export class Ground {
     // From far away, the camera is above what it looks at.
     const close = this.closeness();
     const camera = cameraGround(map, fov).map((from, i) => centre[i] + (from - centre[i]) * close);
+    const before = `${this.finest}/${this.origins}`;
     this.finest = Math.min(FINEST, Math.ceil(map.getZoom()));
     const ahead = centre.map((to, i) => (to - camera[i]) * 2 ** this.finest);
     const kept = Math.min(1, AHEAD / Math.max(...ahead.map(Math.abs), AHEAD));
@@ -88,10 +95,10 @@ export class Ground {
       this.origins[level] = [west, north];
       for (let i = 0; i < SPAN * SPAN; i++) if (pieces.hold(zoom, west + (i % SPAN), north + Math.floor(i / SPAN))) this.stale = true;
     }
-    const now = performance.now();
+    if (before !== `${this.finest}/${this.origins}`) this.version++;
     if (pieces.receive()) {
       this.stale = true;
-      this.changed = now;
+      this.noteChange();
     }
     this.corners = this.knownCorners(pieces);
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
@@ -103,7 +110,7 @@ export class Ground {
     if (this.stale) {
       this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, uniforms: (origin) => this.uniforms(origin) });
       if (this.stale) {
-        this.changed = now;
+        this.noteChange();
         map.triggerRepaint();
       }
     }
@@ -151,6 +158,9 @@ export class Ground {
 
   /** From 0 for a view of the Earth to 1 for a view of a place. */
   closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
+
+  /** Finest level that shows something new at a distance, the centre of the view being at 1. */
+  levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
 
   private sunAt(place: readonly [number, number]): Sun {
     const lonLat = fromTile([modulo(place[0], 1), place[1]], 0);

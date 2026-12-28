@@ -16,6 +16,8 @@ const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
 const FLOATS = 4;
+/** Tiles whose ground is read again in a picture, at most. It changes at each picture while the relief comes in. */
+const READ_AGAIN = 4;
 /** Metres above and below the centre of the view between which the ground may be. */
 const RELIEF = 5000;
 
@@ -26,12 +28,14 @@ const SHIFTS: Record<ColourMode, number> = { grade: 0, exposure: 3, slope: 6 };
 
 interface Shape {
   data?: Float32Array;
-  /** The points, then what is worked out for them in each picture. */
+  /** The points, then the ground at each of them. */
   buffers: WebGLBuffer[];
   points?: twgl.VertexArrayInfo;
   segments?: twgl.VertexArrayInfo;
   /** Number of segments. */
   count: number;
+  /** Which ground was read for them, and in which picture. */
+  read?: { ground: string; at: number };
 }
 interface Tile extends Shape {
   rated: boolean;
@@ -71,6 +75,7 @@ export class TrailLayer implements CustomLayerInterface {
   private queue = pLimit(8);
   private look: { colour: ColourMode; limits: Limits } = { colour: "grade", limits: { grade: 6, exposure: 4 } };
   private track: Place | null = null;
+  private pictures = 0;
 
   constructor(ground: Ground) {
     this.ground = ground;
@@ -83,7 +88,7 @@ export class TrailLayer implements CustomLayerInterface {
     if (this.gl === gl) return;
     this.gl = gl;
     this.program = createProgram(gl, [vertexShader, fragmentShader]);
-    this.pointProgram = createProgram(gl, [pointShader, nothingShader], POINT_VALUES);
+    this.pointProgram = createProgram(gl, [pointShader, nothingShader], Object.keys(POINT_VALUES));
     this.tiles.clear();
   }
 
@@ -129,7 +134,7 @@ export class TrailLayer implements CustomLayerInterface {
     const context = gl as unknown as WebGLRenderingContext;
     const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera, u_eyeReach: reach };
 
-    this.placePoints(gl, this.track ? [...places, this.track] : places, origin, seen);
+    this.readGround(gl, this.track ? [...places, this.track] : places);
     gl.useProgram(this.program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -145,9 +150,10 @@ export class TrailLayer implements CustomLayerInterface {
       u_minor: Math.min(1, Math.max(0, zoom - RATING_ZOOM) / 1.5),
     });
 
-    const draw = ({ shape, clip }: Place) => {
+    const draw = ({ zoom, x, y, shape, clip }: Place) => {
       if (!shape.segments) return;
-      twgl.setUniforms(this.program, { u_clip: clip });
+      const size = 1 / 2 ** zoom;
+      twgl.setUniforms(this.program, { u_clip: clip, u_tile: [x * size - origin[0], y * size - origin[1], size] });
       twgl.setBuffersAndAttributes(context, this.program, shape.segments);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
@@ -170,21 +176,31 @@ export class TrailLayer implements CustomLayerInterface {
     this.forget(gl);
   }
 
-  /** Works out where points are on the screen, once for the edges and the lines on both their sides. */
-  private placePoints(gl: WebGL2RenderingContext, places: Place[], origin: readonly number[], seen: object) {
+  /** Reads the ground at the points of new tiles, then of those that were read the longest ago among those where it has changed since. */
+  private readGround(gl: WebGL2RenderingContext, places: Place[]) {
+    this.pictures++;
+    const { version } = this.ground;
+    const stale = places.map((place) => {
+      this.upload(gl, place.shape);
+      const level = this.ground.levelAt(place.away);
+      return { ...place, level, ground: `${version}/${level}` };
+    }).filter(({ shape, ground }) => shape.points && shape.read?.ground !== ground)
+      .sort((a, b) => (a.shape.read?.at ?? 0) - (b.shape.read?.at ?? 0));
+    const due = stale.filter(({ shape }, i) => !shape.read || i < READ_AGAIN);
+    if (due.length < stale.length) this.map.triggerRepaint();
+    if (!due.length) return;
     gl.useProgram(this.pointProgram.program);
-    twgl.setUniforms(this.pointProgram, seen as Record<string, unknown>);
     gl.enable(gl.RASTERIZER_DISCARD);
-    for (const { zoom, x, y, shape } of places) {
-      this.upload(gl, shape);
-      if (!shape.points) continue;
+    for (const { zoom, x, y, shape, level, ground } of due) {
       const size = 1 / 2 ** zoom;
-      twgl.setUniforms(this.pointProgram, { u_tile: [x * size - origin[0], y * size - origin[1], size] });
-      twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, this.pointProgram, shape.points);
+      // Relative to the tile itself, so that it holds wherever the camera goes.
+      twgl.setUniforms(this.pointProgram, { ...this.ground.uniforms([x * size, y * size]), u_tile: [0, 0, size], u_ownLevel: level });
+      twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, this.pointProgram, shape.points!);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, shape.buffers[1]);
       gl.beginTransformFeedback(gl.POINTS);
-      gl.drawArrays(gl.POINTS, 0, shape.points.numElements);
+      gl.drawArrays(gl.POINTS, 0, shape.points!.numElements);
       gl.endTransformFeedback();
+      shape.read = { ground, at: this.pictures };
     }
     gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
     gl.disable(gl.RASTERIZER_DISCARD);
@@ -243,31 +259,33 @@ export class TrailLayer implements CustomLayerInterface {
     this.free(gl, shape);
     const context = gl as unknown as WebGLRenderingContext;
     const points = shape.data.length / POINT_SIZE;
-    const values = POINT_VALUES.length * 4;
+    const values = POINT_VALUES.p_ground + POINT_VALUES.p_received;
     const buffers = [twgl.createBufferFromTypedArray(context, shape.data), gl.createBuffer()];
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
-    gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOATS, gl.STREAM_COPY);
+    gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOATS, gl.STATIC_COPY);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     // One instance for each segment, which reads the points around it.
     const column = (from: 0 | 1, point: number, first: number, numComponents = 4, divisor = 1) => {
       const stride = [POINT_SIZE, values][from] * FLOATS;
       return { buffer: buffers[from], numComponents, type: gl.FLOAT, stride, offset: point * stride + first * FLOATS, divisor };
     };
-    const [screen, light, added, clear] = POINT_VALUES.map((_, i) => (point: number) => column(1, point, i * 4));
+    const place = (point: number) => column(0, point, 0);
+    const ground = (point: number) => column(1, point, 0, POINT_VALUES.p_ground);
+    const received = (point: number) => column(1, point, POINT_VALUES.p_ground, POINT_VALUES.p_received);
     shape.buffers = buffers;
     shape.count = Math.max(0, points - 3);
     shape.points = twgl.createVertexArrayInfo(context, this.pointProgram, { numElements: points, attribs: { a_point: column(0, 0, 0, 4, 0) } });
     shape.segments = twgl.createVertexArrayInfo(context, this.program, {
       numElements: 4,
       attribs: {
-        a_from: column(0, 1, 0), a_to: column(0, 2, 0), a_lineBefore: column(0, 0, 3, 1), a_lineAfter: column(0, 3, 3, 1), a_levels: column(0, 1, 4, 1),
-        a_screenBefore: screen(0), a_screenFrom: screen(1), a_screenTo: screen(2), a_screenAfter: screen(3),
-        a_lightFrom: light(1), a_lightTo: light(2), a_addedFrom: added(1), a_addedTo: added(2), a_clearFrom: clear(1), a_clearTo: clear(2),
+        a_before: place(0), a_from: place(1), a_to: place(2), a_after: place(3), a_levels: column(0, 1, 4, 1),
+        a_groundBefore: ground(0), a_groundFrom: ground(1), a_groundTo: ground(2), a_groundAfter: ground(3), a_receivedFrom: received(1), a_receivedTo: received(2),
       },
     });
     // Nothing can be written to a buffer that is still bound for reading.
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     shape.data = undefined;
+    shape.read = undefined;
   }
 
   private free(gl: WebGL2RenderingContext, { buffers, points, segments }: Shape) {

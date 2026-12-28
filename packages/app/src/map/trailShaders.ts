@@ -7,10 +7,10 @@ export const EDGES_GONE = 4;
 const FADES = `vec2(5.0, ${GONE.toFixed(1)})`;
 const EDGE_FADES = `vec2(1.5, ${EDGES_GONE.toFixed(1)})`;
 
-/** What is worked out for each point of a trail, once for each picture, for the ribbons on both its sides. Each takes four numbers. */
-export const POINT_VALUES = ["p_screen", "p_light", "p_added", "p_clear"];
+/** What is known of the ground at each point of a trail, with how many numbers. It only changes with the ground. */
+export const POINT_VALUES = { p_ground: 4, p_received: 2 };
 
-/** Finds each point on the relief exactly as the map shows it, with its light and the air in front of it. */
+/** Finds the ground at each point. */
 export const pointShader = `#version 300 es
 precision highp float;
 precision highp int;
@@ -19,15 +19,75 @@ precision highp int;
 in vec4 a_point;
 
 uniform vec3 u_tile;
+uniform int u_ownLevel;
+
+/** Height, then normal. */
+out vec4 p_ground;
+/** Shares of the sun and of the sky, or -1 where the ground is not known. */
+out vec2 p_received;
+
+${groundShader}
+${coverShader}
+${lightShader}
+
+void main() {
+  vec2 place = u_tile.xy + a_point.xy * u_tile.z;
+  float height;
+  p_ground = vec4(0.0, 0.0, 0.0, 1.0);
+  p_received = vec2(-1.0);
+  if (!findHeight(place, u_ownLevel, height)) return;
+  Ground ground = groundAt(place, float(max(u_ownLevel, 1)));
+  p_ground = vec4(height, ground.normal);
+  p_received = receivedBy(ground, sunAt(place));
+}`;
+
+/** Points only fill a buffer. */
+export const nothingShader = `#version 300 es
+void main() {}`;
+
+/** Draws each segment as a ribbon of constant width on the screen. */
+export const vertexShader = `#version 300 es
+precision highp float;
+precision highp int;
+
+/** Position in the tile, distance along the line, and line. */
+in vec4 a_before;
+in vec4 a_from;
+in vec4 a_to;
+in vec4 a_after;
+in float a_levels;
+/** Heights and normals of the ground there, then what it receives. */
+in vec4 a_groundBefore;
+in vec4 a_groundFrom;
+in vec4 a_groundTo;
+in vec4 a_groundAfter;
+in vec2 a_receivedFrom;
+in vec2 a_receivedTo;
+
+uniform vec3 u_tile;
+
+uniform vec2 u_viewport;
+uniform float u_width;
+/** Part of the depth in the matrix that does not grow with distance. */
+uniform float u_depth;
+uniform int u_shift;
+uniform vec2 u_limits;
+uniform bool u_edge;
+uniform float u_minor;
+uniform float u_shown;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
+uniform vec3 u_ramp[7];
 
-out vec4 p_screen;
-/** Light on the trail, then how much it comes forward, or -1 where there is nothing to show. */
-out vec4 p_light;
-/** Light and share left of it once through the air. */
-out vec4 p_added;
-out vec4 p_clear;
+out vec2 v_place;
+out float v_distance;
+out vec3 v_across;
+out vec3 v_along;
+out vec3 v_light;
+out vec3 v_added;
+out vec3 v_clear;
+flat out vec4 v_colour;
+flat out float v_dashed;
 
 ${groundShader}
 ${coverShader}
@@ -38,6 +98,9 @@ ${skyAndAirShader}
 /** Shares of the shade and of the haze that trails take. With all of it, their colours could not be told apart. */
 const float SHADE = 0.6;
 const float VEIL = 0.4;
+
+vec2 placeOf(vec4 point) { return u_tile.xy + point.xy * u_tile.z; }
+vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
 
 /**
  * Share of the way to the eye by which a trail comes forward, so that the ground under it does not hide it. Its height is known within
@@ -52,91 +115,21 @@ float forward(vec2 place, float height, float distance, vec3 normal) {
 }
 
 void main() {
-  p_light = vec4(1.0, 1.0, 1.0, -1.0);
-  p_added = vec4(0.0);
-  p_clear = vec4(1.0);
-  vec2 place = u_tile.xy + a_point.xy * u_tile.z;
-  // The height hardly changes the distance. Reading the ground is what takes time, so it is left out for all that is too far to be seen.
-  p_screen = screenOf(place, u_groundHeight);
-  if (p_screen.w / u_eyeReach > ${FADES}.y * 1.15) return;
-  float scale = u_reach * u_metres / u_eyeReach;
-  float height;
-  if (!findHeight(place, int(levelFrom(max(p_screen.w * scale, 1.0))), height)) return;
-  p_screen = screenOf(place, height);
-  float distance = max(p_screen.w * scale, 1.0);
-  Ground ground = groundAt(place, 1.0);
-  p_light = vec4(mix(vec3(1.0), lightOn(ground, height, sunAt(place)), SHADE), forward(place, height, distance, ground.normal));
-  vec2 screen = clamp(p_screen.xy / p_screen.w * 0.5 + 0.5, 0.0, 1.0);
-  p_added.rgb = throughAir(vec3(0.0), screen, distance);
-  p_clear.rgb = mix(vec3(1.0), throughAir(vec3(1.0), screen, distance) - p_added.rgb, VEIL);
-  p_added *= VEIL;
-}`;
-
-/** Points only fill a buffer. */
-export const nothingShader = `#version 300 es
-void main() {}`;
-
-/** Draws each segment as a ribbon of constant width on the screen. */
-export const vertexShader = `#version 300 es
-precision highp float;
-precision highp int;
-
-/** Position in the tile, distance along the line, and line. */
-in vec4 a_from;
-in vec4 a_to;
-/** Lines of the points before and after. */
-in float a_lineBefore;
-in float a_lineAfter;
-in float a_levels;
-/** What was worked out for the points. */
-in vec4 a_screenBefore;
-in vec4 a_screenFrom;
-in vec4 a_screenTo;
-in vec4 a_screenAfter;
-in vec4 a_lightFrom;
-in vec4 a_lightTo;
-in vec4 a_addedFrom;
-in vec4 a_addedTo;
-in vec4 a_clearFrom;
-in vec4 a_clearTo;
-
-uniform vec2 u_viewport;
-uniform float u_width;
-/** Part of the depth in the matrix that does not grow with distance. */
-uniform float u_depth;
-uniform int u_shift;
-uniform vec2 u_limits;
-uniform bool u_edge;
-uniform float u_minor;
-uniform float u_shown;
-uniform float u_eyeReach;
-uniform vec3 u_ramp[7];
-
-out vec2 v_place;
-out float v_distance;
-out vec3 v_across;
-out vec3 v_along;
-out vec3 v_light;
-out vec3 v_added;
-out vec3 v_clear;
-flat out vec4 v_colour;
-flat out float v_dashed;
-
-vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
-
-void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   int levels = int(a_levels);
   float presence = u_shown * ((levels & 4096) != 0 ? u_minor : 1.0);
-  if (a_from.w != a_to.w || presence == 0.0 || a_lightFrom.a < 0.0 || a_lightTo.a < 0.0) return;
+  if (a_from.w != a_to.w || presence == 0.0 || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
+  vec4 from = screenOf(placeOf(a_from), a_groundFrom.x);
+  vec4 to = screenOf(placeOf(a_to), a_groundTo.x);
+  vec2 fades = u_edge ? ${EDGE_FADES} : ${FADES};
   float closest = u_eyeReach * 0.02;
-  if (max(a_screenFrom.w, a_screenTo.w) < closest) return;
+  if (max(from.w, to.w) < closest || min(from.w, to.w) > fades.y * u_eyeReach) return;
 
   // Cut what passes behind the camera.
-  float start = a_screenFrom.w < closest ? (closest - a_screenFrom.w) / (a_screenTo.w - a_screenFrom.w) : 0.0;
-  float stop = a_screenTo.w < closest ? (closest - a_screenFrom.w) / (a_screenTo.w - a_screenFrom.w) : 1.0;
-  vec4 first = mix(a_screenFrom, a_screenTo, start);
-  vec4 last = mix(a_screenFrom, a_screenTo, stop);
+  float start = from.w < closest ? (closest - from.w) / (to.w - from.w) : 0.0;
+  float stop = to.w < closest ? (closest - from.w) / (to.w - from.w) : 1.0;
+  vec4 first = mix(from, to, start);
+  vec4 last = mix(from, to, stop);
 
   bool atEnd = gl_VertexID > 1;
   float side = gl_VertexID % 2 == 0 ? -1.0 : 1.0;
@@ -147,8 +140,9 @@ void main() {
 
   // Both segments of a gentle bend share its corner, so that nothing overlaps.
   bool shared = false;
-  vec4 neighbour = atEnd ? a_screenAfter : a_screenBefore;
-  if ((atEnd ? a_lineAfter : a_lineBefore) == a_from.w && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
+  vec4 beside = atEnd ? a_after : a_before;
+  vec4 neighbour = screenOf(placeOf(beside), (atEnd ? a_groundAfter : a_groundBefore).x);
+  if (beside.w == a_from.w && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
     vec2 step = atEnd ? toScreen(neighbour) - toScreen(last) : toScreen(first) - toScreen(neighbour);
     if (length(step) > 0.001) {
       vec2 bisector = along + normalize(step);
@@ -170,21 +164,25 @@ void main() {
   position.xy += offset * 2.0 / u_viewport * position.w;
 
   float share = atEnd ? stop : start;
+  vec4 middle = atEnd ? last : first;
   v_place = mix(a_from.xy, a_to.xy, share);
   v_distance = mix(a_from.z, a_to.z, share);
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
-  vec4 light = mix(a_lightFrom, a_lightTo, share);
-  v_light = light.rgb;
-  v_added = mix(a_addedFrom, a_addedTo, share).rgb;
-  v_clear = mix(a_clearFrom, a_clearTo, share).rgb;
+  vec2 place = placeOf(mix(a_from, a_to, share));
+  vec4 ground = mix(a_groundFrom, a_groundTo, share);
+  float distance = max(away * u_reach * u_metres, 1.0);
+  v_light = mix(vec3(1.0), lightOf(mix(a_receivedFrom, a_receivedTo, share), ground.x, sunAt(place)), SHADE);
+  vec2 screen = clamp(middle.xy / middle.w * 0.5 + 0.5, 0.0, 1.0);
+  vec3 added = throughAir(vec3(0.0), screen, distance);
+  v_clear = mix(vec3(1.0), throughAir(vec3(1.0), screen, distance) - added, VEIL);
+  v_added = added * VEIL;
   gl_Position = position;
-  gl_Position.z += u_depth * (1.0 / (1.0 - light.a) - 1.0);
+  gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw))) - 1.0);
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;
   bool allowed = float(grade) <= u_limits.x && float(exposure - 1) <= u_limits.y;
-  vec2 fades = u_edge ? ${EDGE_FADES} : ${FADES};
   float opacity = presence * (1.0 - smoothstep(fades.x, fades.y, away));
   vec3 own = road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
   // The edge is a darker shade of the trail. From afar it would only blur the map.
