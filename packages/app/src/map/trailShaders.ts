@@ -1,5 +1,5 @@
 import { lightShader } from "./scene/light.ts";
-import { heightsShader } from "./Heights.ts";
+import { projectShader } from "./scene/view.ts";
 
 /** Draws each segment as a ribbon of constant width on the screen, laid on the relief exactly as the map shows it. */
 export const vertexShader = `#version 300 es
@@ -13,17 +13,22 @@ in vec4 a_to;
 in vec4 a_after;
 in float a_levels;
 
-uniform mat4 u_matrix;
 uniform vec3 u_tile;
 uniform vec2 u_viewport;
 uniform float u_width;
-uniform float u_reach;
-uniform float u_pull;
+uniform float u_depthScale;
 uniform int u_shift;
 uniform vec2 u_limits;
 uniform bool u_edge;
 uniform float u_minor;
+uniform float u_shown;
+uniform float u_centreHeight;
+/** Distance from the eye to the centre of the view, in pixels. */
+uniform float u_eyeReach;
 uniform vec3 u_ramp[7];
+
+/** Height of trees that may stand in front of a trail, in metres. */
+const float TREES = 30.0;
 
 out vec2 v_place;
 out float v_distance;
@@ -33,11 +38,14 @@ out vec3 v_light;
 flat out vec4 v_colour;
 flat out float v_dashed;
 
-${heightsShader}
 ${lightShader}
+${projectShader}
 
 vec4 project(vec2 point) {
-  return u_matrix * vec4(point, heightAt(u_tile.xy + point * u_tile.z), 1.0);
+  vec2 place = u_tile.xy + point * u_tile.z;
+  // The level only needs a rough distance, which hardly depends on the height.
+  float distance = screenOf(place, u_centreHeight).w / u_eyeReach * u_reach * u_metres;
+  return screenOf(place, groundHeight(place, int(levelFrom(max(distance, 1.0)))));
 }
 
 vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
@@ -47,7 +55,7 @@ void main() {
   if (a_from.w != a_to.w) return;
   vec4 from = project(a_from.xy);
   vec4 to = project(a_to.xy);
-  float closest = u_reach * 0.02;
+  float closest = u_eyeReach * 0.02;
   if (max(from.w, to.w) < closest) return;
 
   // Cut what passes behind the camera.
@@ -79,18 +87,20 @@ void main() {
 
   int levels = int(a_levels);
   bool road = (levels & 2048) != 0;
-  float presence = (levels & 4096) != 0 ? u_minor : 1.0;
+  float presence = u_shown * ((levels & 4096) != 0 ? u_minor : 1.0);
   if (presence == 0.0) return;
   bool unknown = !road && ((levels >> u_shift) & 7) == 0;
   vec4 position = atEnd ? last : first;
-  float away = position.w / u_reach;
+  float away = position.w / u_eyeReach;
   float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0) * mix(0.5, 1.0, presence);
   float reached = width * 0.5 + 1.0;
   // The other ends are round.
   float beyond = shared ? 0.0 : reached;
   vec2 offset = normal * side * reached + along * (atEnd ? beyond : -beyond);
   position.xy += offset * 2.0 / u_viewport * position.w;
-  position.z += u_pull;
+  // Moved towards the eye, so that neither the relief right under them nor the trees around hide them.
+  float pulled = clamp(TREES * u_eyeReach / (u_reach * u_metres) / position.w, 0.02, 0.4);
+  position.z += u_depthScale * pulled / (1.0 - pulled);
   gl_Position = position;
 
   float share = atEnd ? stop : start;

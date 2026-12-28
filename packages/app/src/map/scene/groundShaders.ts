@@ -52,16 +52,16 @@ precision highp float;
 precision highp int;
 in vec2 v_place;
 uniform vec3 u_tile;
-uniform int u_level;
+uniform int u_ownLevel;
 uniform vec3 u_sun;
 out vec4 light;
 ${groundShader}
 
 void main() {
   vec2 place = u_tile.xy + v_place * u_tile.z;
-  float height = groundHeight(place, u_level);
+  float height = groundHeight(place, u_ownLevel);
   float metres = metresAt(place);
-  float pixel = pixelMetres(place, u_level);
+  float pixel = pixelMetres(place, u_ownLevel);
   float raise = raised(pixel);
   float flatPart = max(length(u_sun.xy), 0.001);
   vec2 direction = u_sun.xy / flatPart / metres;
@@ -72,7 +72,7 @@ void main() {
     float ray = height + pixel * 0.15 + away * rise;
     if (ray > 9000.0) break;
     // The sun is not a point, so shadows get softer with distance, and coarser heights are enough.
-    int level = u_level + int(max(0.0, log2(away / pixel * 0.1)));
+    int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.1)));
     reached = min(reached, 0.5 + raise * (ray - groundHeight(place + direction * away, level)) / (away * 0.025 + pixel * 0.25));
     if (reached <= 0.0) break;
     away *= 1.14;
@@ -86,15 +86,15 @@ precision highp float;
 precision highp int;
 in vec2 v_place;
 uniform vec3 u_tile;
-uniform int u_level;
+uniform int u_ownLevel;
 out vec4 light;
 ${groundShader}
 
 void main() {
   vec2 place = u_tile.xy + v_place * u_tile.z;
-  float height = groundHeight(place, u_level);
+  float height = groundHeight(place, u_ownLevel);
   float metres = metresAt(place);
-  float pixel = pixelMetres(place, u_level);
+  float pixel = pixelMetres(place, u_ownLevel);
   float raise = raised(pixel);
   float open = 0.0;
   for (int side = 0; side < 12; side++) {
@@ -103,7 +103,7 @@ void main() {
     float steepest = 0.0;
     float away = pixel * 1.5;
     for (int i = 0; i < 12; i++) {
-      int level = u_level + int(max(0.0, log2(away / pixel * 0.25)));
+      int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.25)));
       steepest = max(steepest, (groundHeight(place + direction * away, level) - height) * raise / away);
       away *= 1.6;
     }
@@ -111,8 +111,8 @@ void main() {
   }
   vec2 side = vec2(pixel / metres, 0.0);
   vec2 slope = vec2(
-    groundHeight(place + side.xy, u_level) - groundHeight(place - side.xy, u_level),
-    groundHeight(place + side.yx, u_level) - groundHeight(place - side.yx, u_level)) * raise / (2.0 * pixel);
+    groundHeight(place + side.xy, u_ownLevel) - groundHeight(place - side.xy, u_ownLevel),
+    groundHeight(place + side.yx, u_ownLevel) - groundHeight(place - side.yx, u_ownLevel)) * raise / (2.0 * pixel);
   vec2 tilt = -slope / sqrt(1.0 + dot(slope, slope));
   // An open sky of zero means not known yet. The middle of the bytes is flat ground.
   light = vec4(0.0, max(open / 12.0, 0.02), (tilt * 127.0 + 128.0) / 255.0);

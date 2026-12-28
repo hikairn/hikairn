@@ -11,7 +11,6 @@ import { RELIEF_TILES } from "../data/sources.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { useTheme } from "../useTheme.ts";
-import { Heights } from "./Heights.ts";
 import "./map.css";
 import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
@@ -79,9 +78,8 @@ export function HikeMap() {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [{ trails, ground, scene }] = useState(() => {
-    const heights = new Heights();
     const ground = new Ground();
-    return { trails: new TrailLayer(heights, ground), ground, scene: new Scene(ground) };
+    return { trails: new TrailLayer(ground), ground, scene: new Scene(ground) };
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);

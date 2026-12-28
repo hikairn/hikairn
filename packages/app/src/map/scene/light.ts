@@ -2,9 +2,23 @@ import * as twgl from "twgl.js";
 import { LIGHT_ALTITUDES, lightTable } from "../../data/sun.ts";
 import { groundShader } from "./groundShaders.ts";
 
+/** Water, woods and glaciers at a place. */
+export const coverShader = `
+vec3 onLevel(vec2 place, int level) { return vec3((pixelOf(place, level) + u_windows[level].zw) / float(SIZE), layerOf(level)); }
+
+vec3 coverIn(vec2 place, int from) {
+  for (int level = from; level < LEVELS; level++) {
+    if (!within(pixelOf(place, level))) continue;
+    vec4 cover = textureLod(u_covers, onLevel(place, level), 0.0);
+    if (cover.a > 0.99) return cover.rgb;
+  }
+  return vec3(0.0);
+}`;
+
 /** Reads the ground at a place, with the light it gets. */
 export const lightShader = `
 ${groundShader}
+${coverShader}
 /** Where the sun is, seen from the centre of the Earth. */
 uniform vec3 u_sunward;
 /** Direction of the usual sun, the same everywhere, or nothing once a time is chosen. */
@@ -34,8 +48,6 @@ struct Ground {
   vec3 cover;
 };
 
-vec3 onLevel(vec2 place, int level) { return vec3((pixelOf(place, level) + u_windows[level].zw) / float(SIZE), layerOf(level)); }
-
 /** Share of the sun and of the sky, then slope of the ground, all worked out beforehand. */
 vec4 lightIn(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
@@ -44,15 +56,6 @@ vec4 lightIn(vec2 place, int from) {
     if (light.g > 0.015) return light;
   }
   return vec4(1.0, 1.0, 0.5, 0.5);
-}
-
-vec3 coverIn(vec2 place, int from) {
-  for (int level = from; level < LEVELS; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec4 cover = textureLod(u_covers, onLevel(place, level), 0.0);
-    if (cover.a > 0.99) return cover.rgb;
-  }
-  return vec3(0.0);
 }
 
 /** The ground at a place. The part after the comma blends a level with the next. */

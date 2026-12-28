@@ -1,6 +1,6 @@
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { centreGround, reachOf, worldMetres, worldSize } from "../Heights.ts";
+import { centreGround, reachOf, worldMetres, worldSize } from "./camera.ts";
 
 /** Places are given as on a flat map, from an origin close to the view, the world being 1 wide. */
 export const placeShader = `
@@ -24,16 +24,47 @@ mat3 axesAt(vec2 place) {
   return mat3(east, cross(east, up), up);
 }`;
 
-/** Finds what each pixel of the screen shows, on the globe as on the flat map and in between. */
+/** Finds where places are on the screen, on the globe as on the flat map and in between. */
+export const projectShader = `
+struct Projection {
+  mat4 toFlat;
+  mat4 toRound;
+  /** From 0 on the flat map to 1 on the globe. */
+  float round;
+  float metres;
+  float origin;
+};
+uniform mat4 u_toFlat;
+uniform mat4 u_toRound;
+uniform float u_round;
+uniform float u_metres;
+/** Distance from the eye to the centre of the view, the world being 1 wide. */
+uniform float u_reach;
+/** Level that suits the centre of the view. */
+uniform float u_level;
+
+/** The map itself blends both projections this way. */
+vec4 screenOf(vec2 place, float height, Projection projection) {
+  vec4 screen = projection.toFlat * vec4(place, height / projection.metres, 1.0);
+  if (projection.round == 0.0) return screen;
+  float longitude = place.x * 2.0 * PI;
+  float latitude = (0.5 - projection.origin - place.y) * 2.0 * PI;
+  vec3 point = vec3(vec2(sin(longitude), cos(longitude)) / cosh(latitude), tanh(latitude)).xzy;
+  return mix(screen, projection.toRound * vec4(point * (1.0 + height / EARTH_RADIUS), 1.0), projection.round);
+}
+
+/** Level of the relief that suits a distance in metres. Its pixels are about two on the screen. */
+float levelFrom(float distance) { return max(u_level + log2(distance / u_metres / u_reach), 0.0); }
+
+vec4 screenOf(vec2 place, float height) { return screenOf(place, height, Projection(u_toFlat, u_toRound, u_round, u_metres, u_origin)); }`;
+
+/** Finds what each pixel of the screen shows. */
 export const viewShader = `
+${projectShader}
 uniform mat4 u_fromFlat;
 uniform mat4 u_fromRound;
 uniform vec3 u_eyeFlat;
 uniform vec3 u_eyeRound;
-/** From 0 on the flat map to 1 on the globe. */
-uniform float u_round;
-uniform float u_metres;
-uniform float u_reach;
 /** Angle of a pixel of the screen. */
 uniform float u_pixelAngle;
 
@@ -57,7 +88,6 @@ Seen lookAt(vec3 screen) {
   point = u_fromRound * vec4(screen, 1.0);
   vec3 roundPoint = point.xyz / point.w;
   vec2 place = placeOnGlobe(roundPoint);
-  // The map itself blends both projections this way.
   return Seen(
     mix(seen.place, place, u_round), mix(seen.height, (length(roundPoint) - 1.0) * EARTH_RADIUS, u_round),
     mix(seen.path, (roundPoint - u_eyeRound) * axesAt(place) * EARTH_RADIUS, u_round), mix(seen.eyeHeight, (length(u_eyeRound) - 1.0) * EARTH_RADIUS, u_round));

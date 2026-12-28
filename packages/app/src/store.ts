@@ -53,7 +53,7 @@ interface State {
 }
 
 /** Zoom from which trails are drawn. */
-export const TRAIL_ZOOM = 10;
+export const TRAIL_ZOOM = 9;
 /** Zoom from which every visible trail can be rated without too many downloads. */
 export const RATING_ZOOM = 13;
 /** Furthest a touch can be from a trail, in metres. */

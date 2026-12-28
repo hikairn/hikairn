@@ -5,7 +5,7 @@ import * as twgl from "twgl.js";
 import { COVER_SIZE } from "../../data/cover.ts";
 import type { GroundApi } from "../../data/ground.ts";
 import { exposureAt, MORNING, type Sun, sunAt, sunOutside } from "../../data/sun.ts";
-import { cameraGround, centreGround } from "../Heights.ts";
+import { cameraGround, centreGround } from "./camera.ts";
 import { LEVELS, shadowShader, SIZE, skyShader, SPAN } from "./groundShaders.ts";
 import { createLightTable } from "./light.ts";
 import { square } from "./square.ts";
@@ -28,11 +28,13 @@ interface Look {
   gain: number;
   /** Light of the air and of the sky, as the dark map shows a night. */
   air: number;
+  /** Woods are darker than this, and what is lighter among them has no tree. */
+  wood: number;
 }
 export const LOOKS = {
-  light: { relief: 0.85, gain: 1, air: 1 },
-  dark: { relief: 0.85, gain: 1.3, air: 0.04 },
-  photos: { relief: 0.5, gain: 1.3, air: 1 },
+  light: { relief: 0.85, gain: 1, air: 1, wood: 0.9 },
+  dark: { relief: 0.85, gain: 1.3, air: 0.04, wood: 0.9 },
+  photos: { relief: 0.5, gain: 1.3, air: 1, wood: 0.36 },
 } satisfies Record<string, Look>;
 
 interface Piece {
@@ -228,7 +230,7 @@ export class Ground {
         const size = 1 / 2 ** piece.zoom;
         // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
         const { u_usualSun, u_sunward, ...uniforms } = this.uniforms([piece.x * size, piece.y * size]);
-        twgl.setUniforms(program, { ...uniforms, u_sun: directionOf(this.sunAt([(piece.x + 0.5) * size, (piece.y + 0.5) * size])), u_tile: [0, 0, size], u_level: this.finest - piece.zoom });
+        twgl.setUniforms(program, { ...uniforms, u_sun: directionOf(this.sunAt([(piece.x + 0.5) * size, (piece.y + 0.5) * size])), u_tile: [0, 0, size], u_ownLevel: this.finest - piece.zoom });
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     };
@@ -253,9 +255,6 @@ export class Ground {
     return this.moment === null ? MORNING : sunAt(this.moment, fromTile([modulo(place[0], 1), place[1]], 0));
   }
 
-  /** Level whose pixels are about two on the screen, at the centre of the view. */
-  levelAt = (zoom: number) => this.finest - zoom + 1;
-
   /** What the shaders need to read the ground around a place of the world. */
   uniforms([x, y]: readonly [number, number]) {
     const sun = this.sunAt([x, y]);
@@ -263,7 +262,8 @@ export class Ground {
     const latitude = Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
-      u_heights: this.heights, u_lights: this.lights, u_covers: this.covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
+      u_sunSide: [east, south, up],
+      u_heights: this.heights, u_level: this.finest - this.map.getZoom() + 1, u_lights: this.lights, u_covers: this.covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.finest,
       u_windows: this.origins.flatMap(([west, north], level) => {
         const scale = 2 ** (this.finest - level);
@@ -272,7 +272,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       u_lightTable: this.table, u_sunOutside: sunOutside,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airLight: this.look.air,
+      u_exposure: exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airLight: this.look.air, u_woodBrightness: this.look.wood,
     };
   }
 }

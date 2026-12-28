@@ -21,19 +21,9 @@ uniform float u_originBefore;
 /** Share of the frame before that stays. */
 uniform float u_kept;
 
-vec4 screenBefore(Seen seen) {
-  vec2 place = seen.place + u_moved;
-  vec4 screen = u_toFlatBefore * vec4(place, seen.height / u_metresBefore, 1.0);
-  if (u_roundBefore == 0.0) return screen;
-  float longitude = place.x * 2.0 * PI;
-  float latitude = (0.5 - u_originBefore - place.y) * 2.0 * PI;
-  vec3 point = vec3(vec2(sin(longitude), cos(longitude)) / cosh(latitude), tanh(latitude)).xzy * (1.0 + seen.height / EARTH_RADIUS);
-  return mix(screen, u_toRoundBefore * vec4(point, 1.0), u_roundBefore);
-}
-
 vec3 fadeIn(vec3 now, Seen seen) {
   if (u_kept == 0.0) return now;
-  vec4 screen = screenBefore(seen);
+  vec4 screen = screenOf(seen.place + u_moved, seen.height, Projection(u_toFlatBefore, u_toRoundBefore, u_roundBefore, u_metresBefore, u_originBefore));
   vec3 before = screen.xyz / screen.w * 0.5 + 0.5;
   if (screen.w <= 0.0 || any(lessThan(before.xy, vec2(0.0))) || any(greaterThan(before.xy, vec2(1.0)))) return now;
   // What was hidden behind a ridge has no past.

@@ -6,17 +6,18 @@ import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
-import { cameraGround, type Heights, reachOf, worldMetres, worldSize } from "./Heights.ts";
+import { reachOf, worldMetres, worldSize } from "./scene/camera.ts";
 import type { Ground } from "./scene/Ground.ts";
+import { viewOf } from "./scene/view.ts";
 import { fragmentShader, vertexShader } from "./trailShaders.ts";
 
+/** Zooms of the tiles. From further away, the first ones are used. */
+const FIRST_ZOOM = 10;
 const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
 /** Waiting time before a failed tile is asked again, in milliseconds. */
 const RETRY = 5000;
-/** Trails are moved this much towards the camera, so that the relief under them does not hide them. */
-const PULL = 0.02;
 const FLOATS = 4;
 
 type Colour = [number, number, number];
@@ -60,7 +61,6 @@ export class TrailLayer implements CustomLayerInterface {
 
   private map!: MapLibre;
   private program!: twgl.ProgramInfo;
-  private heights: Heights;
   private ground: Ground;
   private tiles = new Map<string, Tile>();
   private wanted = new Set<string>();
@@ -68,14 +68,13 @@ export class TrailLayer implements CustomLayerInterface {
   private look: { colour: ColourMode; limits: Limits } = { colour: "grade", limits: { grade: 6, exposure: 4 } };
   private track: (Place & { shape: Shape }) | null = null;
 
-  constructor(heights: Heights, ground: Ground) {
-    this.heights = heights;
+  constructor(ground: Ground) {
     this.ground = ground;
   }
 
   onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
     this.map = map;
-    this.heights.start(map, gl);
+    this.ground.start(map, gl);
     this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [vertexShader, fragmentShader]);
   }
 
@@ -110,32 +109,29 @@ export class TrailLayer implements CustomLayerInterface {
     return !rated.length || rated.some((tile) => tile!.exposed);
   }
 
-  prerender(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
-    if (this.map.getZoom() >= TRAIL_ZOOM) this.heights.update(this.map, gl, input);
-  }
-
-  render(gl: WebGL2RenderingContext, { fov, nearZ, farZ, modelViewProjectionMatrix: matrix }: CustomRenderMethodInput) {
+  render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const zoom = this.map.getZoom();
-    if (zoom < TRAIL_ZOOM || !this.heights.areas.length) return;
+    if (zoom < TRAIL_ZOOM) return;
     const places = this.places();
-    const camera = cameraGround(this.map, fov);
-    const world = worldSize(this.map);
+    const { fov, nearZ, farZ } = input;
+    const { origin, uniforms } = viewOf(this.map, input);
     const pixelRatio = this.map.getPixelRatio();
-    const metresPerPixel = worldMetres(this.map) / world;
+    const metresPerPixel = worldMetres(this.map) / worldSize(this.map);
     const context = gl as unknown as WebGLRenderingContext;
 
     gl.useProgram(this.program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
     twgl.setUniforms(this.program, {
-      ...this.heights.uniforms(camera), ...this.ground.uniforms(camera),
+      ...this.ground.uniforms(origin), ...uniforms,
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
-      u_reach: reachOf(this.map, fov),
-      u_pull: ((-2 * farZ * nearZ) / (farZ - nearZ)) * (1 / (1 - PULL) - 1),
+      u_eyeReach: reachOf(this.map, fov), u_centreHeight: this.map.getCenterElevation(),
+      u_depthScale: (-2 * farZ * nearZ) / (farZ - nearZ),
       u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),
       // They come in little by little from the zoom where they are loaded.
+      u_shown: Math.min(1, zoom - TRAIL_ZOOM),
       u_minor: Math.min(1, Math.max(0, zoom - RATING_ZOOM) / 1.5),
     });
 
@@ -143,14 +139,7 @@ export class TrailLayer implements CustomLayerInterface {
       this.upload(gl, shape);
       if (!shape.vertices) return;
       const size = 1 / 2 ** z;
-      // Relative to the tile, as positions in the whole world are too large for the graphics card.
-      const place = Array.from(matrix);
-      for (let row = 0; row < 4; row++) {
-        place[12 + row] += (matrix[row] * x + matrix[4 + row] * y) * size * world;
-        place[row] *= size * world;
-        place[4 + row] *= size * world;
-      }
-      twgl.setUniforms(this.program, { u_matrix: place, u_tile: [x * size - camera[0], y * size - camera[1], size], u_clip: clip });
+      twgl.setUniforms(this.program, { u_tile: [x * size - origin[0], y * size - origin[1], size], u_clip: clip });
       twgl.setBuffersAndAttributes(context, this.program, shape.vertices);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
@@ -161,7 +150,7 @@ export class TrailLayer implements CustomLayerInterface {
         shown.forEach(draw);
       }
     };
-    const grow = (far: number, near: number) => far + (near - far) * Math.min(1, (zoom - TRAIL_ZOOM) / 5);
+    const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
     drawAll(places, this.look.limits, grow(1.6, 5.5), grow(0.8, 3));
     if (this.track) drawAll([this.track], { grade: 6, exposure: 4 }, 9, 5.5);
 
@@ -172,9 +161,12 @@ export class TrailLayer implements CustomLayerInterface {
 
   /** Tiles in view. While one loads, the closest one that covers it stands in. */
   private places(): Place[] {
-    const ids = this.map.coveringTiles({ tileSize: 512, minzoom: TRAIL_ZOOM, maxzoom: LAST_ZOOM }).filter(({ canonical }) => canonical.z >= TRAIL_ZOOM);
-    this.wanted = new Set(ids.map(({ canonical: { z, x, y } }) => keyOf(z, x, y)));
-    return ids.flatMap(({ canonical: { z, x, y }, wrap }): Place[] => {
+    const tiles = this.map.coveringTiles({ tileSize: 512, maxzoom: LAST_ZOOM }).filter(({ canonical }) => canonical.z >= FIRST_ZOOM - 1).flatMap(({ canonical: { z, x, y }, wrap }) => {
+      const span = 2 ** Math.max(0, FIRST_ZOOM - z);
+      return Array.from({ length: span * span }, (_, i) => ({ z: Math.max(z, FIRST_ZOOM), x: x * span + (i % span), y: y * span + Math.floor(i / span), wrap }));
+    });
+    this.wanted = new Set(tiles.map(({ z, x, y }) => keyOf(z, x, y)));
+    return tiles.flatMap(({ z, x, y, wrap }): Place[] => {
       const place = (zoom: number, px: number, py: number, clip = WHOLE): Place[] => {
         const shape = this.tiles.get(keyOf(zoom, px, py));
         return shape?.data || shape?.vertices ? [{ zoom, x: px + wrap * 2 ** zoom, y: py, shape, clip }] : [];
@@ -182,7 +174,7 @@ export class TrailLayer implements CustomLayerInterface {
       const own = place(z, x, y);
       if (own.length) return own;
       this.load(z, x, y);
-      for (let up = 1; z - up >= TRAIL_ZOOM; up++) {
+      for (let up = 1; z - up >= FIRST_ZOOM; up++) {
         const span = 2 ** up;
         const [left, top] = [(x % span) / span, (y % span) / span];
         const parent = place(z - up, Math.floor(x / span), Math.floor(y / span), [left, top, left + 1 / span, top + 1 / span]);

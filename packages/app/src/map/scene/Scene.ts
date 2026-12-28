@@ -6,6 +6,7 @@ import type { Ground } from "./Ground.ts";
 import { lightShader } from "./light.ts";
 import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
 import { square } from "./square.ts";
+import { Trees } from "./Trees.ts";
 import { type View, viewOf, viewShader } from "./view.ts";
 import { waterShader, waterUniforms } from "./water.ts";
 
@@ -20,7 +21,6 @@ in vec2 v_place;
 uniform sampler2D u_colours;
 uniform highp sampler2D u_depths;
 uniform float u_depthRange;
-uniform float u_level;
 uniform float u_airLight;
 uniform float u_gain;
 out vec4 colour;
@@ -52,7 +52,7 @@ void main() {
   vec3 lit = SPACE;
   Air air;
   if (onGround) {
-    float level = max(u_level + log2(length(seen.path) / u_metres / u_reach), 0.0);
+    float level = levelFrom(length(seen.path));
     Ground ground = groundAt(seen.place, level);
     vec3 own = coloursAt(v_place);
     // Old light tints the glaciers of the photos green and blue.
@@ -93,6 +93,7 @@ export class Scene implements CustomLayerInterface {
   /** When the map last changed. */
   private changed = 0;
   private ground: Ground;
+  private trees!: Trees;
   /** Share of the depth given to the ground, which depends on the number of layers. Asking for it stops the graphics card. */
   private depthRange = 0;
 
@@ -106,6 +107,7 @@ export class Scene implements CustomLayerInterface {
     this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, sceneShader]);
     this.screen = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, screenShader]);
     this.vertices = gl.createVertexArray();
+    this.trees = new Trees(gl, this.ground);
     map.on("styledata", this.forgetDepth);
     map.on("move", this.noteChange);
     map.on("data", this.noteChange);
@@ -119,6 +121,7 @@ export class Scene implements CustomLayerInterface {
     map.off("move", this.noteChange);
     map.off("data", this.noteChange);
     this.free(gl);
+    this.trees.delete();
     for (const { program } of [this.program, this.screen]) gl.deleteProgram(program);
     gl.deleteVertexArray(this.vertices);
   }
@@ -142,11 +145,18 @@ export class Scene implements CustomLayerInterface {
       this.size = `${width}/${height}`;
     }
     const [{ drawn, lit }, past] = this.frames;
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
-    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-
     const view = viewOf(this.map, input);
+    const copy = () => {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    };
+    copy();
+    if (this.trees.visible(view)) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.trees.draw(view, drawn.colours);
+      copy();
+    }
     const now = performance.now();
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
@@ -157,7 +167,7 @@ export class Scene implements CustomLayerInterface {
     twgl.setUniforms(this.program, {
       ...this.ground.uniforms(view.origin), ...view.uniforms, ...waterUniforms(view.origin),
       ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
-      u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_level: this.ground.levelAt(this.map.getZoom()),
+      u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange,
     });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 

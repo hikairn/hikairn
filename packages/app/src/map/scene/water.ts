@@ -5,7 +5,6 @@ const PATTERN = 2 ** 13;
 export const waterShader = `
 uniform vec2 u_pattern;
 uniform float u_time;
-uniform mat4 u_toFlat;
 
 vec2 randomSlope(ivec2 cell, int cells) {
   uvec2 seed = uvec2(cell & (cells - 1)) * uvec2(1597334677u, 3812015801u);
@@ -49,7 +48,7 @@ vec4 slopesAlong(vec2 place, float height, vec3 ray, float metres, float level, 
         if (height + ray.z * middle < groundHeight(place + ray.xy * middle / metres, coarse)) away = middle; else before = middle;
       }
       there = place + ray.xy * away / metres;
-      vec4 point = u_toFlat * vec4(there, (height + ray.z * away) / u_metres, 1.0);
+      vec4 point = screenOf(there, height + ray.z * away);
       vec2 screen = point.xy / point.w * 0.5 + 0.5;
       // What the map shows there, or the usual colour of a slope when it is out of view.
       float inView = point.w > 0.0 ? smoothstep(0.0, 0.08, min(min(screen.x, screen.y), min(1.0 - screen.x, 1.0 - screen.y))) : 0.0;
