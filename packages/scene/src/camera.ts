@@ -1,4 +1,4 @@
-import { EARTH_CIRCUMFERENCE, toTile } from "@rando/engine";
+import { toTile } from "@rando/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 
 /** Width of the world, in pixels. */
@@ -32,6 +32,3 @@ export function groundUnder({ centre: [x, y], away, bearing, pitch }: Pose): [nu
 /** Point of the ground under the camera, the world being 1 wide. */
 export const cameraGround = (map: MapLibre, fov: number) =>
   groundUnder({ centre: centreGround(map), away: reachOf(map, fov) / worldSize(map.getZoom()), bearing: map.getBearing(), pitch: map.getPitch() });
-
-/** Metres on the ground for the width of the world, at a latitude. */
-export const worldMetres = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos((latitude * Math.PI) / 180);

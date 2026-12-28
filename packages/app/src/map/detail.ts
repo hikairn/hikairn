@@ -4,7 +4,7 @@ import type { CoveringTilesOptions, Map as MapLibre } from "maplibre-gl";
 const EVEN = [6.5, 10] as const;
 /** Side of a piece of relief, in pixels. Smaller pieces fit the view better, which takes less memory for the same detail. */
 const PIECE = 512;
-/** Pictures of pieces of relief kept ready for those that come into view: about as many as a fast movement takes at once. */
+/** Pictures of pieces of relief kept ready for those that come into view: about as many as a fast movement takes at once, for 110 MB. */
 const SPARE = 20;
 
 /**
@@ -44,8 +44,9 @@ export function keepDetail(map: MapLibre) {
   if (!pieces || pieces.tileSize === PIECE) return;
   const usual = pieces.update.bind(pieces);
   pieces.tileSize = PIECE;
-  Object.assign(map.painter.renderToTexture, { rttSize: PIECE * map.terrain.qualityFactor });
-  const makeSpare = keepSpares(map, PIECE * map.terrain.qualityFactor);
+  const rttSize = PIECE * map.terrain.qualityFactor;
+  Object.assign(map.painter.renderToTexture, { rttSize });
+  const makeSpare = keepSpares(map, rttSize);
 
   // MapLibre has no setting for the pieces. This is its own choice of them, with the rule of their source.
   pieces.update = (camera, world, terrain) => {

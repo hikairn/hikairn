@@ -1,3 +1,4 @@
+import { isCompiled } from "@rando/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 
 type Programs = MapLibre["painter"]["programCache"];
@@ -20,11 +21,10 @@ interface Used {
  */
 function drawRareKinds(map: MapLibre) {
   const { lng, lat } = map.getCenter();
-  const shared = { source: "rare", minzoom: 0 } as const;
   const first = map.getLayersOrder().find((id) => map.getLayer(id)?.type === "symbol");
   map.addSource("rare", { type: "geojson", data: { type: "LineString", coordinates: [[lng, lat], [lng + 0.01, lat]] } });
-  map.addLayer({ ...shared, id: "rare-line", type: "line", paint: { "line-dasharray": [5, 3], "line-opacity": 0.001 } }, first);
-  map.addLayer({ ...shared, id: "rare-icon", type: "symbol", layout: { "icon-image": "parking_11", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": 0.001 } }, first);
+  map.addLayer({ id: "rare-line", source: "rare", type: "line", paint: { "line-dasharray": [5, 3], "line-opacity": 0.001 } }, first);
+  map.addLayer({ id: "rare-icon", source: "rare", type: "symbol", layout: { "icon-image": "parking_11", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": 0.001 } }, first);
 }
 
 function forgetRareKinds(map: MapLibre) {
@@ -40,7 +40,6 @@ function forgetRareKinds(map: MapLibre) {
 export function prepareProjections(map: MapLibre) {
   const { context, programCache } = map.painter;
   const { gl } = context;
-  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const own = programCache.getProgram.bind(programCache);
   const seen = new WeakSet<Program>();
   let waiting: Used[] = [];
@@ -105,7 +104,7 @@ export function prepareProjections(map: MapLibre) {
     working = false;
     if (map.isMoving()) return;
     if (!waiting.length) return forgetRareKinds(map);
-    const ready = waiting.find(({ twin, drawing }) => twin && drawing?.[10].buffer && drawing[11].buffer && (!parallel || gl.getProgramParameter(twin.compiled, parallel.COMPLETION_STATUS_KHR)));
+    const ready = waiting.find(({ twin, drawing }) => twin && drawing?.[10].buffer && drawing[11].buffer && isCompiled(gl, twin.compiled));
     if (ready) {
       const { program, drawing, twin } = ready;
       const made = own(twin!.variant);
@@ -117,7 +116,7 @@ export function prepareProjections(map: MapLibre) {
       repeat(made, drawing!);
       gl.deleteProgram(twin!.compiled);
     }
-    if (ready || waiting.some(({ twin }) => twin && parallel && !gl.getProgramParameter(twin.compiled, parallel.COMPLETION_STATUS_KHR))) plan();
+    if (ready || waiting.some(({ twin }) => twin && !isCompiled(gl, twin.compiled))) plan();
   };
   const plan = () => {
     if (working) return;

@@ -1,4 +1,4 @@
-import { EARTH_CIRCUMFERENCE, fromTile, TILE_SIZE } from "@rando/engine";
+import { fromTile, TILE_SIZE, worldMetres } from "@rando/engine";
 import type { PhotoSun } from "@rando/scene";
 import { once } from "./fetch.ts";
 import { load } from "./photo.ts";
@@ -38,7 +38,7 @@ const compare = once(async (z: number, x: number, y: number) => {
   const light = readLight(photo);
   const scale = TILE_SIZE / SIZE;
   const heights = Float32Array.from({ length: SIZE * SIZE }, (_, i) => relief[(Math.floor(i / SIZE) * TILE_SIZE + (i % SIZE)) * scale]);
-  const metres = (EARTH_CIRCUMFERENCE * Math.cos((fromTile([x, y + 0.5], z)[1] * Math.PI) / 180)) / 2 ** z / SIZE;
+  const metres = worldMetres(fromTile([x, y + 0.5], z)[1]) / 2 ** z / SIZE;
   const slopeAt = (i: number) => [heights[i + 1] - heights[i - 1], heights[i + SIZE] - heights[i - SIZE]].map((rise) => rise / 2 / metres);
   const points: number[] = [];
   for (let row = 2; row < SIZE - 2; row += STEP) for (let column = 2; column < SIZE - 2; column += STEP) points.push(row * SIZE + column);

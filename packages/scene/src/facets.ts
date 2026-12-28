@@ -45,7 +45,9 @@ vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, v
   float shown = 0.0;
   for (int i = 0; i < count; i++) {
     vec2 place = seen.place + along * ((float(i) + 0.5) / float(count) - 0.5) + side.xy * size * (count == 1 ? 0.0 : i % 2 == 0 ? -0.25 : 0.25);
-    Ground facet = under(slopeAt(ground, place, level), over);
+    Ground facet = ground;
+    if (count > 1) facet = slopeAt(ground, place, level);
+    facet = under(facet, over);
     float surface = max(-dot(facet.normal, ray), 0.05) / max(facet.normal.z, 0.1);
     vec2 received = receivedBy(facet, sun);
     received.x += facet.light.r * facet.leaves * through;

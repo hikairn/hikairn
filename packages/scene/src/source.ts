@@ -41,6 +41,8 @@ export const RETRY = 5000;
 
 /** Side of the photos given to the scene, in pixels. */
 export const SHOWN_SIZE = 256;
+/** Photos this many levels finer than a place still tell what the map shows of it. */
+export const FINER_PHOTOS = 5;
 
 /** A photo that the map shows, for its light to be taken out. */
 export interface ShownPhoto {

@@ -1,7 +1,7 @@
-import { EARTH_CIRCUMFERENCE, EARTH_RADIUS } from "@rando/engine";
+import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, worldMetres } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { centreGround, reachOf, worldMetres, worldSize } from "./camera.ts";
+import { centreGround, reachOf, worldSize } from "./camera.ts";
 
 /** Places are given as on a flat map, from an origin close to the view, the world being 1 wide. */
 export const placeShader = `

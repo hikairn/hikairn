@@ -4,6 +4,8 @@ export const TILE_SIZE = 512;
 /** Mean radius, in metres. The map places heights with it, so anything else would sink into the ground or float over it. */
 export const EARTH_RADIUS = 6_371_008.8;
 export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
+/** Metres on the ground for the width of the world, at a latitude. */
+export const worldMetres = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos((latitude * Math.PI) / 180);
 
 /** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
 const FINE = 14;
@@ -52,7 +54,7 @@ export class Heights {
   /** Reads elevations some metres east and north of a point, close enough for the ground to be flat on a map. */
   around(point: LonLat) {
     const [x, y] = this.locate(point);
-    const tiles = 2 ** this.levels[0].zoom / (EARTH_CIRCUMFERENCE * Math.cos((point[1] * Math.PI) / 180));
+    const tiles = 2 ** this.levels[0].zoom / worldMetres(point[1]);
     return (east: number, north: number) => this.read(x + east * tiles, y - north * tiles);
   }
 

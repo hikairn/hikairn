@@ -35,8 +35,11 @@ export function createProgram(gl: WebGL2RenderingContext, sources: [vertex: stri
   };
 }
 
-/** Whether every program started so far can be used without stopping the page. */
-export function compiled(gl: WebGL2RenderingContext) {
+/** Whether a program can be used without stopping the page. */
+export function isCompiled(gl: WebGL2RenderingContext, program: WebGLProgram): boolean {
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
-  return !parallel || (started.get(gl) ?? []).every((program) => gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR));
+  return !parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR);
 }
+
+/** The same for every program started so far. */
+export const allCompiled = (gl: WebGL2RenderingContext) => (started.get(gl) ?? []).every((program) => isCompiled(gl, program));

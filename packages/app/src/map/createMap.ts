@@ -59,7 +59,7 @@ export function createMap({ container, style, layers, button }: Settings) {
   chooseTiles(map);
   showNamesAtOnce(map);
   // The scene has its own sky, and these would be drawn for nothing, over the whole screen.
-  Object.assign(map.painter.drawFunctions, { sky: () => {}, atmosphere: () => {} });
+  map.painter.drawFunctions = { ...map.painter.drawFunctions, sky: () => {}, atmosphere: () => {} };
   // The camera only leaves the ground when it moves, and a link may open inside a mountain that was not there yet.
   map.once("load", () => map.easeTo({ duration: 0 }));
 

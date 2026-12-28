@@ -6,7 +6,7 @@ import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { airOver, brightnessOf, type Look, toRgb } from "./look.ts";
 import { modulo, Pieces } from "./Pieces.ts";
-import { compiled } from "./programs.ts";
+import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
@@ -97,7 +97,7 @@ export class Ground {
     }
     this.corners = this.knownCorners(pieces);
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
-    if (!this.ready && pieces.all.every(({ asked, zoom }) => asked || zoom > Math.max(this.finest - LEVELS + 1, 0)) && compiled(gl)) {
+    if (!this.ready && pieces.all.every(({ asked, zoom }) => asked || zoom > Math.max(this.finest - LEVELS + 1, 0)) && allCompiled(gl)) {
       this.air.start(USUAL_ALTITUDE);
       this.ready = true;
     }

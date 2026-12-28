@@ -1,4 +1,4 @@
-import { distancesOf, type Limits, type Track, toTile } from "@rando/engine";
+import { distancesOf, type Limits, type Track, toTile, worldMetres } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
@@ -7,7 +7,7 @@ import { RETRY } from "../data/fetch.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
-import { createProgram, type Ground, reachOf, toRgb, viewOf, worldMetres, worldSize } from "@rando/scene";
+import { createProgram, type Ground, reachOf, toRgb, viewOf, worldSize } from "@rando/scene";
 import { EDGES_GONE, fragmentShader, GONE, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
 /** Zooms of the tiles. From further away, the first ones are used. */
@@ -183,7 +183,7 @@ export class TrailLayer implements CustomLayerInterface {
       twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, this.pointProgram, shape.points);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, shape.buffers[1]);
       gl.beginTransformFeedback(gl.POINTS);
-      gl.drawArrays(gl.POINTS, 0, shape.count + 3);
+      gl.drawArrays(gl.POINTS, 0, shape.points.numElements);
       gl.endTransformFeedback();
     }
     gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);

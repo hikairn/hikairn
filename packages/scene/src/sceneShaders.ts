@@ -117,7 +117,6 @@ void main() {
     if (over.top > 0.0) over.reached = sunOver(seen.place, ground.cover.g, int(clamp(level, 0.0, float(LEVELS - 1))));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec2 received = receivedByFacets(seen, ground, distance, over, sun);
-    ground = under(ground, over);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));

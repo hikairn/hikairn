@@ -57,10 +57,11 @@ export function exposureAround(heights: Heights, point: LonLat, bearing: number)
   const angle = (bearing * Math.PI) / 180;
   const read = heights.around(point);
 
-  /** For someone some metres to the right of the point. */
+  /** Some metres to the right of the point. */
+  const aside = (metres: number) => [Math.cos(angle) * metres, -Math.sin(angle) * metres] as const;
   const sideLevel = (shift: number, side: 1 | -1) => {
-    const [x, y] = [Math.cos(angle), -Math.sin(angle)].map((way) => way * (shift + side * step));
-    return read(x, y) > read(Math.cos(angle) * shift, -Math.sin(angle) * shift) ? 0 : toLevel(fallHeight(read, x, y));
+    const edge = aside(shift + side * step);
+    return read(...edge) > read(...aside(shift)) ? 0 : toLevel(fallHeight(read, ...edge));
   };
   const shifts = [0, -trackError, trackError];
   const left = shifts.map((shift) => sideLevel(shift, -1));

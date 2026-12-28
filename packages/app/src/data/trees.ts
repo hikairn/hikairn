@@ -1,3 +1,4 @@
+import { COVER_SIZE } from "@rando/scene/source";
 import { BaseClient, type BlockedSourceOptions, fromCustomClient, type RemoteSourceOptions } from "geotiff";
 import { find, once } from "./fetch.ts";
 import { TREE_HEIGHTS } from "./sources.ts";
@@ -54,8 +55,8 @@ const open = once(async (x: number, y: number) => {
   return new Map(all.reverse().map((picture) => [picture.getWidth(), picture]));
 });
 
-/** Height in metres of the highest tree in each pixel of a tile, 0 for none, or `null` where nobody measured them. */
-export async function loadTrees(z: number, x: number, y: number, size: number) {
+/** Height in metres of the highest tree in each pixel of a tile of `COVER_SIZE`, 0 for none, or `null` where nobody measured them. */
+export async function loadTrees(z: number, x: number, y: number) {
   if (z < FILE_ZOOM) return null;
   const across = 2 ** (z - FILE_ZOOM);
   const pictures = await open(Math.floor(x / across), Math.floor(y / across));
@@ -63,10 +64,10 @@ export async function loadTrees(z: number, x: number, y: number, size: number) {
   if (!picture) return null;
   const [left, top] = [(x % across) * READ, (y % across) * READ];
   const [heights] = (await picture.readRasters({ window: [left, top, left + READ, top + READ] })) as unknown as [Uint8Array];
-  const step = READ / size;
-  const highest = new Uint8Array(size * size);
+  const step = READ / COVER_SIZE;
+  const highest = new Uint8Array(COVER_SIZE * COVER_SIZE);
   for (let i = 0; i < heights.length; i++) {
-    const at = Math.floor(i / READ / step) * size + Math.floor((i % READ) / step);
+    const at = Math.floor(i / READ / step) * COVER_SIZE + Math.floor((i % READ) / step);
     if (heights[i] !== UNKNOWN && heights[i] > highest[at]) highest[at] = heights[i];
   }
   return highest.map(trueHeight);

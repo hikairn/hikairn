@@ -16,7 +16,7 @@ export async function load(z: number, x: number, y: number, options?: RequestIni
   return response && createImageBitmap(await response.blob());
 }
 
-const quarters = <T>(read: (column: number, row: number, i: number) => T) => [0, 1, 2, 3].map((i) => read(i % 2, i >> 1, i));
+export const quarters = <T>(read: (column: number, row: number, i: number) => T) => [0, 1, 2, 3].map((i) => read(i % 2, i >> 1, i));
 
 function canvas(size: number) {
   const context = new OffscreenCanvas(size, size).getContext("2d", { alpha: false, willReadFrequently: true })!;
@@ -26,7 +26,7 @@ function canvas(size: number) {
 
 /** Pictures on their way for a photo, so that nobody asks for them again. */
 const coming = new Map<string, Promise<ImageBitmap | null>>();
-const keyOf = (z: number, x: number, y: number) => `${z}/${x}/${y}`;
+export const keyOf = (z: number, x: number, y: number) => `${z}/${x}/${y}`;
 
 function readMeans(picture: ImageBitmap) {
   const context = canvas(CELLS * 2);

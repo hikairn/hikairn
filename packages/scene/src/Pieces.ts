@@ -1,14 +1,12 @@
 import { TILE_SIZE } from "@rando/engine";
 import pLimit from "p-limit";
 import { AROUND, CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { COVER_SIZE, type GroundSource, RETRY, SHOWN_SIZE, type ShownPhoto } from "./source.ts";
+import { COVER_SIZE, FINER_PHOTOS, type GroundSource, RETRY, SHOWN_SIZE, type ShownPhoto } from "./source.ts";
 
 /** From here, a pixel of the cover is as large as a tree. */
 export const COVER_FINEST = 14;
 /** Zoom from which the light of photos is looked for. Before it, the Earth is seen from too far for its relief to show. */
 const PHOTOS_FROM = 8;
-/** Photos this many levels finer than a piece still tell what is shown of it. */
-const FINER_PHOTOS = 5;
 /** Height of what is not known. */
 const NOTHING = -99_999;
 /** Pieces of relief sent to the graphics card in a frame. */
