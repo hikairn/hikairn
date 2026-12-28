@@ -149,7 +149,7 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
   const longitude = (origin[0] - 0.5) * 2 * Math.PI;
   const toRound = m4.multiply(Array.from(mainMatrix), m4.rotationY(longitude, Array(16)), Array(16)) as number[];
   const fromRound = projectionTransition ? invert(toRound) : fromFlat;
-  const metres = worldMetres(map);
+  const metres = worldMetres(map.getCenter().lat);
   const eye = eyeOver(origin, fromFlat, fromRound, projectionTransition, metres);
   // Metres ahead of the eye for one unit of depth in the matrix.
   const flatEye = eyeOf(fromFlat);
@@ -160,7 +160,7 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
     uniforms: {
       u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: flatEye, u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
       u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [fromFlat[11] / unit, fromFlat[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
-      u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map),
+      u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(),
     },
   };

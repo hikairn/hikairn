@@ -9,7 +9,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
-import { stayAbove } from "./scene/camera.ts";
+import { dragEvenly, stayAbove } from "./gestures.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
@@ -35,28 +35,6 @@ const SHARPEST = 2;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
-interface Gestures {
-  _terrainGesture: { inFlight: boolean };
-  _terrainGestureElevation: (...args: unknown[]) => number | undefined;
-}
-
-/**
- * MapLibre pulls the point that was grabbed. On a far ridge, a short drag then flies over whole valleys, from its first frame.
- * Without that point, and once the height of the view is held, the ground follows the hand.
- */
-function dragEvenly(map: MapLibre) {
-  const gestures = map["_handlerManager"] as unknown as Gestures;
-  const grab = gestures._terrainGestureElevation.bind(gestures);
-  gestures._terrainGestureElevation = (...args) => {
-    const { drag, zoom } = args[4] as { drag?: object; zoom?: object };
-    if (zoom || !drag) return grab(...args);
-    if (!gestures._terrainGesture.inFlight) {
-      gestures._terrainGesture.inFlight = true;
-      map["_camera"].holdElevation("gesture");
-    }
-  };
-}
-
 interface Settings {
   container: HTMLElement;
   style: StyleSpecification;
@@ -73,9 +51,9 @@ export function createMap({ container, style, layers, button }: Settings) {
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), canvasContextAttributes: { antialias: true },
   });
   dragEvenly(map);
-  map.setTransformCameraUpdate(stayAbove(map));
+  stayAbove(map);
   // The camera only leaves the ground when it moves, and a link may open inside a mountain that was not there yet.
-  map.once("load", () => map.jumpTo({ zoom: map.getZoom() }));
+  map.once("load", () => map.easeTo({ duration: 0 }));
 
   map.on("styledata", () => {
     // A new style drops the layers it does not know, or puts its own above them.

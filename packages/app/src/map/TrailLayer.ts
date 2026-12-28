@@ -113,7 +113,7 @@ export class TrailLayer implements CustomLayerInterface {
     const { fov, nearZ, farZ } = input;
     const { origin, uniforms } = viewOf(this.map, input);
     const pixelRatio = this.map.getPixelRatio();
-    const metresPerPixel = worldMetres(this.map) / worldSize(this.map);
+    const metresPerPixel = worldMetres(this.map.getCenter().lat) / worldSize(this.map.getZoom());
     const context = gl as unknown as WebGLRenderingContext;
 
     gl.useProgram(this.program.program);
