@@ -9,8 +9,11 @@ function infoOf(gl: WebGL2RenderingContext, program: WebGLProgram) {
   return twgl.createProgramInfoFromProgram(gl as unknown as WebGLRenderingContext, program);
 }
 
-/** Starts to compile shaders, all at the same time. Asking what they need would wait for them, so that is left to their first use. */
-export function createProgram(gl: WebGL2RenderingContext, sources: [vertex: string, fragment: string]): twgl.ProgramInfo {
+/**
+ * Starts to compile shaders, all at the same time. Asking what they need would wait for them, so that is left to their first use. The
+ * `written` values of the first one are kept in a buffer, one after the other, for programs that draw nothing.
+ */
+export function createProgram(gl: WebGL2RenderingContext, sources: [vertex: string, fragment: string], written: string[] = []): twgl.ProgramInfo {
   const program = gl.createProgram();
   sources.forEach((source, i) => {
     const shader = gl.createShader([gl.VERTEX_SHADER, gl.FRAGMENT_SHADER][i])!;
@@ -18,6 +21,7 @@ export function createProgram(gl: WebGL2RenderingContext, sources: [vertex: stri
     gl.compileShader(shader);
     gl.attachShader(program, shader);
   });
+  if (written.length) gl.transformFeedbackVaryings(program, written, gl.INTERLEAVED_ATTRIBS);
   gl.linkProgram(program);
   started.set(gl, [...(started.get(gl) ?? []), program]);
   let info: twgl.ProgramInfo | undefined;

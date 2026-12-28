@@ -2,7 +2,7 @@ import { Clock } from "lucide-react";
 import { useRef, useState } from "react";
 import { centreOf, clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
-import { useStore } from "../store.ts";
+import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
@@ -14,7 +14,7 @@ const written = (minutes: number) => `${String(Math.floor(minutes / 60)).padStar
 /** Chooses the date and time that light the map, on the clocks of the place in view. */
 export function TimeControl() {
   const { t } = useI18n();
-  const { moment, bounds } = useStore();
+  const { moment, bounds } = useParts("moment", "bounds");
   const clock = moment !== null && bounds ? clockAt(moment, centreOf(bounds)) : null;
   /** Opening shows the light of now. It only stays once a time is chosen. */
   const chosen = useRef(false);

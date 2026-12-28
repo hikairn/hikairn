@@ -45,7 +45,7 @@ export interface Piece {
   aroundMoment?: number | null;
   held: number;
   /** The photo that the map shows there, how many came before it, and whether there may be a better one. */
-  photo?: ShownPhoto;
+  photo?: Omit<ShownPhoto, "pixels">;
   photos: number;
   photoWanted: boolean;
   photoAsked?: boolean;
@@ -186,13 +186,12 @@ export class Pieces {
   }
 
   /** Puts pixels in the place of a piece. */
-  private send(texture: WebGLTexture, { zoom, x, y }: Piece, size: number, format: number, type: number, content: Float32Array | Uint8Array | ImageBitmap) {
+  private send(texture: WebGLTexture, { zoom, x, y }: Piece, size: number, format: number, type: number, content: Float32Array | Uint8Array) {
     const { gl } = this;
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    // The two forms of this call are typed apart.
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, modulo(x, SPAN) * size, modulo(y, SPAN) * size, modulo(zoom, LEVELS), size, size, 1, format, type, content as ImageBitmap);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, modulo(x, SPAN) * size, modulo(y, SPAN) * size, modulo(zoom, LEVELS), size, size, 1, format, type, content);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   }
 
@@ -211,9 +210,9 @@ export class Pieces {
         piece.covered++;
       } else {
         // The share of the sun that got there is worked out next.
-        this.send(this.photos!, piece, SHOWN_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, content.picture);
-        content.picture.close();
-        piece.photo = content;
+        const { pixels, ...photo } = content;
+        this.send(this.photos!, piece, SHOWN_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        piece.photo = photo;
         piece.photos++;
       }
     }

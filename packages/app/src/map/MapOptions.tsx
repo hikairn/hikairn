@@ -1,7 +1,7 @@
 import { Map, Satellite } from "lucide-react";
 import { type ColourMode, inkOn, ramp, unknownColour } from "../colours.ts";
 import { useI18n } from "../i18n.ts";
-import { useStore } from "../store.ts";
+import { useParts, useStore } from "../store.ts";
 import { Picker } from "../ui/picker.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
@@ -29,7 +29,7 @@ function Legend({ colour }: { colour: ColourMode }) {
 /** Everything that changes how the map looks, in one place. */
 export function MapOptions() {
   const { t } = useI18n();
-  const { basemap, realistic, colour } = useStore();
+  const { basemap, realistic, colour } = useParts("basemap", "realistic", "colour");
   return (
     <div className="floating flex w-fit flex-wrap items-center gap-2 p-1.5">
       <ToggleGroup

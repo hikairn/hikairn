@@ -42,10 +42,9 @@ interface Heights {
 
 /** The relief that is known, for whoever draws it. */
 export interface Relief {
-  state: string;
   finest: number;
-  /** Whether some relief is there for a whole square of the world, given by its north west corner and its width. */
-  knows: (place: readonly [number, number], size: number) => boolean;
+  /** What the heights of a square of the world come from, given by its north west corner and its zoom, or `null` as long as some are not there. */
+  stateOf: (place: readonly [number, number], zoom: number) => string | null;
   uniforms: (origin: readonly [number, number]) => object;
 }
 
@@ -79,12 +78,13 @@ export class Surface {
       const { canonical: { z, x, y }, wrap, key } = tileID;
       const size = 1 / 2 ** z;
       const place = [x * size + wrap, y * size] as const;
-      if (!relief.knows(place, size)) continue;
+      const state = relief.stateOf(place, z);
+      if (state === null) continue;
       left.delete(key);
       const heights = drawn.get(key) ?? { texture: this.createTexture(), state: "" };
       drawn.set(key, heights);
-      if (heights.state === relief.state) continue;
-      heights.state = relief.state;
+      if (heights.state === state) continue;
+      heights.state = state;
       changed = true;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, heights.texture, 0);

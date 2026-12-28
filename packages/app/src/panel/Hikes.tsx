@@ -6,7 +6,7 @@ import { rating } from "../data/rating.ts";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { useStore } from "../store.ts";
+import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
@@ -33,7 +33,7 @@ const Fact = ({ icon, children }: { icon: ReactNode; children: ReactNode }) =>
 
 function HikeRow({ hike, track, summary }: { hike: HikeName; track: Track; summary: Summary }) {
   const { format } = useI18n();
-  const { colour, openHike } = useStore();
+  const { colour, openHike } = useParts("colour", "openHike");
   const show = () => useStore.setState({ preview: track });
   const hide = () => useStore.setState({ preview: null });
   const { grade, hours, distance, ascent, descent } = summary;
@@ -58,7 +58,7 @@ function HikeRow({ hike, track, summary }: { hike: HikeName; track: Track; summa
 
 /** Marked hikes of the visible area, rated one after the other. */
 function useHikes(count: number) {
-  const { bounds, zoom } = useStore();
+  const { bounds, zoom } = useParts("bounds", "zoom");
   const [hikes, setHikes] = useState<HikeName[] | null>(null);
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());
 
@@ -91,7 +91,7 @@ function useHikes(count: number) {
 /** Marked hikes of the visible area that suit the user. Nothing is downloaded for it while it is closed. */
 export function Hikes() {
   const { t, format } = useI18n();
-  const { limits, zoom, toggleList } = useStore();
+  const { limits, zoom, toggleList } = useParts("limits", "zoom", "toggleList");
   const [order, setOrder] = useState<Order>("difficulty");
   const [count, setCount] = useState(PAGE);
   const { hikes, wanted, ratings } = useHikes(count);

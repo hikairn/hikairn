@@ -1,7 +1,9 @@
 /** How a camera renders light, for the ground as for the trails drawn on it. */
 export const toneShader = `
+uniform highp sampler2D u_exposures;
+
 /** How long the whole picture is exposed. */
-uniform float u_exposed;
+float exposed() { return texelFetch(u_exposures, ivec2(0), 0).r; }
 
 /**
  * Keeps colours true and only holds back the brightest, as Khronos PBR Neutral, https://github.com/KhronosGroup/ToneMapping.
@@ -23,7 +25,7 @@ vec3 toneOf(vec3 light) {
 vec3 coloursOf(vec3 light) {
   const float GREY = 0.18;
   const float CONTRAST = 1.1;
-  light = max(light, vec3(0.0)) * u_exposed;
+  light = max(light, vec3(0.0)) * exposed();
   light = GREY * pow(light / GREY, vec3(CONTRAST));
   float whole = max(dot(light, vec3(0.21, 0.72, 0.07)), 1e-5);
   return pow(toneOf(light * pow(whole / GREY, CONTRAST - 1.0)), vec3(1.0 / 2.2));

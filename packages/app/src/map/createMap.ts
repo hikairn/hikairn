@@ -49,7 +49,7 @@ interface Settings {
 export function createMap({ container, style, layers, button }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
-    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), canvasContextAttributes: { antialias: true },
+    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
   });
   dragEvenly(map);
   stayAbove(map);

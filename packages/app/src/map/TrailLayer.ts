@@ -8,7 +8,7 @@ import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
 import { createProgram, type Ground, reachOf, toRgb, viewOf, worldMetres, worldSize } from "@rando/scene";
-import { fragmentShader, vertexShader } from "./trailShaders.ts";
+import { EDGES_GONE, fragmentShader, GONE, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
 /** Zooms of the tiles. From further away, the first ones are used. */
 const FIRST_ZOOM = 10;
@@ -16,6 +16,8 @@ const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
 const FLOATS = 4;
+/** Metres above and below the centre of the view between which the ground may be. */
+const RELIEF = 5000;
 
 const COLOURS = [unknownColour, ...ramp].flatMap(toRgb);
 
@@ -24,8 +26,10 @@ const SHIFTS: Record<ColourMode, number> = { grade: 0, exposure: 3, slope: 6 };
 
 interface Shape {
   data?: Float32Array;
-  buffer?: WebGLBuffer;
-  vertices?: twgl.VertexArrayInfo;
+  /** The points, then what is worked out for them in each picture. */
+  buffers: WebGLBuffer[];
+  points?: twgl.VertexArrayInfo;
+  segments?: twgl.VertexArrayInfo;
   /** Number of segments. */
   count: number;
 }
@@ -40,7 +44,10 @@ interface Place {
   shape: Shape;
   /** Part of the shape to show, from its west and north to its east and south. */
   clip: [number, number, number, number];
+  /** How far it starts, the centre of the view being at 1. */
+  away: number;
 }
+type Distance = (zoom: number, x: number, y: number) => number;
 
 const WHOLE: Place["clip"] = [-Infinity, -Infinity, Infinity, Infinity];
 const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
@@ -57,6 +64,7 @@ export class TrailLayer implements CustomLayerInterface {
   private map!: MapLibre;
   private gl?: WebGL2RenderingContext;
   private program!: twgl.ProgramInfo;
+  private pointProgram!: twgl.ProgramInfo;
   private ground: Ground;
   private tiles = new Map<string, Tile>();
   private wanted = new Set<string>();
@@ -75,6 +83,7 @@ export class TrailLayer implements CustomLayerInterface {
     if (this.gl === gl) return;
     this.gl = gl;
     this.program = createProgram(gl, [vertexShader, fragmentShader]);
+    this.pointProgram = createProgram(gl, [pointShader, nothingShader], POINT_VALUES);
     this.tiles.clear();
   }
 
@@ -92,7 +101,7 @@ export class TrailLayer implements CustomLayerInterface {
         grade: levelAt(track, i, "grade", distances), exposure: levelAt(track, i, "exposure", distances), slope: levelAt(track, i, "slope", distances),
       });
       const data = layOut([{ points: track.points, distances, levels }], LAST_ZOOM, x, y);
-      this.track = { zoom: LAST_ZOOM, x, y, clip: WHOLE, shape: { data, count: 0 } };
+      this.track = { zoom: LAST_ZOOM, x, y, clip: WHOLE, away: 0, shape: { data, buffers: [], count: 0 } };
     } else this.track = null;
     this.map?.triggerRepaint();
   }
@@ -106,20 +115,27 @@ export class TrailLayer implements CustomLayerInterface {
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const zoom = this.map.getZoom();
     if (zoom < TRAIL_ZOOM || !this.ground.ready) return;
-    const places = this.places();
     const { fov, nearZ, farZ } = input;
     const { origin, uniforms } = viewOf(this.map, input);
+    const reach = reachOf(this.map, fov);
+    const places = this.places((zoom, x, y) => {
+      const size = 1 / 2 ** zoom;
+      const [east, south, up, ahead] = [3, 7, 11, 15].map((i) => uniforms.u_toFlat[i]);
+      const middle = east * ((x + 0.5) * size - origin[0]) + south * ((y + 0.5) * size - origin[1]) + (up * uniforms.u_groundHeight) / uniforms.u_metres + ahead;
+      return (middle - Math.hypot(east, south) * size * Math.SQRT1_2 - (Math.abs(up) * RELIEF) / uniforms.u_metres) / reach;
+    });
     const pixelRatio = this.map.getPixelRatio();
     const metresPerPixel = worldMetres(this.map.getCenter().lat) / worldSize(this.map.getZoom());
     const context = gl as unknown as WebGLRenderingContext;
+    const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera, u_eyeReach: reach };
 
+    this.placePoints(gl, this.track ? [...places, this.track] : places, origin, seen);
     gl.useProgram(this.program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
     twgl.setUniforms(this.program, {
-      ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera,
+      ...seen,
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
-      u_eyeReach: reachOf(this.map, fov),
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
       u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.
@@ -129,19 +145,17 @@ export class TrailLayer implements CustomLayerInterface {
       u_minor: Math.min(1, Math.max(0, zoom - RATING_ZOOM) / 1.5),
     });
 
-    const draw = ({ zoom: z, x, y, shape, clip }: Place) => {
-      this.upload(gl, shape);
-      if (!shape.vertices) return;
-      const size = 1 / 2 ** z;
-      twgl.setUniforms(this.program, { u_tile: [x * size - origin[0], y * size - origin[1], size], u_clip: clip });
-      twgl.setBuffersAndAttributes(context, this.program, shape.vertices);
+    const draw = ({ shape, clip }: Place) => {
+      if (!shape.segments) return;
+      twgl.setUniforms(this.program, { u_clip: clip });
+      twgl.setBuffersAndAttributes(context, this.program, shape.segments);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
     const drawAll = (shown: Place[], limits: Limits, edge: number, line: number) => {
       twgl.setUniforms(this.program, { u_limits: [limits.grade, limits.exposure] });
       for (const [width, isEdge] of [[edge, true], [line, false]] as const) {
         twgl.setUniforms(this.program, { u_width: width * pixelRatio, u_edge: isEdge });
-        shown.forEach(draw);
+        for (const place of shown) if (place.away < (isEdge ? EDGES_GONE : GONE)) draw(place);
       }
     };
     const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
@@ -156,17 +170,37 @@ export class TrailLayer implements CustomLayerInterface {
     this.forget(gl);
   }
 
-  /** Tiles in view. While one loads, the closest one that covers it stands in. */
-  private places(): Place[] {
+  /** Works out where points are on the screen, once for the edges and the lines on both their sides. */
+  private placePoints(gl: WebGL2RenderingContext, places: Place[], origin: readonly number[], seen: object) {
+    gl.useProgram(this.pointProgram.program);
+    twgl.setUniforms(this.pointProgram, seen as Record<string, unknown>);
+    gl.enable(gl.RASTERIZER_DISCARD);
+    for (const { zoom, x, y, shape } of places) {
+      this.upload(gl, shape);
+      if (!shape.points) continue;
+      const size = 1 / 2 ** zoom;
+      twgl.setUniforms(this.pointProgram, { u_tile: [x * size - origin[0], y * size - origin[1], size] });
+      twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, this.pointProgram, shape.points);
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, shape.buffers[1]);
+      gl.beginTransformFeedback(gl.POINTS);
+      gl.drawArrays(gl.POINTS, 0, shape.count + 3);
+      gl.endTransformFeedback();
+    }
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
+    gl.disable(gl.RASTERIZER_DISCARD);
+  }
+
+  /** Tiles in view, up to where trails are gone. While one loads, the closest one that covers it stands in. */
+  private places(distance: Distance): Place[] {
     const tiles = this.map.coveringTiles({ tileSize: 512, maxzoom: LAST_ZOOM }).filter(({ canonical }) => canonical.z >= FIRST_ZOOM - 1).flatMap(({ canonical: { z, x, y }, wrap }) => {
       const span = 2 ** Math.max(0, FIRST_ZOOM - z);
       return Array.from({ length: span * span }, (_, i) => ({ z: Math.max(z, FIRST_ZOOM), x: x * span + (i % span), y: y * span + Math.floor(i / span), wrap }));
-    });
+    }).map((tile) => ({ ...tile, away: distance(tile.z, tile.x + tile.wrap * 2 ** tile.z, tile.y) })).filter(({ away }) => away < GONE);
     this.wanted = new Set(tiles.map(({ z, x, y }) => keyOf(z, x, y)));
-    return tiles.flatMap(({ z, x, y, wrap }): Place[] => {
+    return tiles.flatMap(({ z, x, y, wrap, away }): Place[] => {
       const place = (zoom: number, px: number, py: number, clip = WHOLE): Place[] => {
         const shape = this.tiles.get(keyOf(zoom, px, py));
-        return shape?.data || shape?.vertices ? [{ zoom, x: px + wrap * 2 ** zoom, y: py, shape, clip }] : [];
+        return shape?.data || shape?.segments ? [{ zoom, x: px + wrap * 2 ** zoom, y: py, shape, clip, away }] : [];
       };
       const own = place(z, x, y);
       if (own.length) return own;
@@ -185,7 +219,7 @@ export class TrailLayer implements CustomLayerInterface {
   private load(zoom: number, x: number, y: number) {
     const key = keyOf(zoom, x, y);
     if (this.tiles.has(key)) return;
-    const tile: Tile = { count: 0, rated: false, exposed: false };
+    const tile: Tile = { buffers: [], count: 0, rated: false, exposed: false };
     this.tiles.set(key, tile);
     this.queue(async () => {
       if (!this.wanted.has(key)) return void this.tiles.delete(key);
@@ -199,7 +233,7 @@ export class TrailLayer implements CustomLayerInterface {
       await show(false);
       if (zoom >= RATING_ZOOM) await show(true);
     }).catch(() => setTimeout(() => {
-      if (!tile.data && !tile.vertices) this.tiles.delete(key);
+      if (!tile.data && !tile.segments) this.tiles.delete(key);
       this.map.triggerRepaint();
     }, RETRY));
   }
@@ -208,27 +242,43 @@ export class TrailLayer implements CustomLayerInterface {
     if (!shape.data) return;
     this.free(gl, shape);
     const context = gl as unknown as WebGLRenderingContext;
-    const buffer = twgl.createBufferFromTypedArray(context, shape.data);
-    const stride = POINT_SIZE * FLOATS;
-    const column = (point: number, first = 0, numComponents = 4) =>
-      ({ buffer, numComponents, type: gl.FLOAT, stride, offset: point * stride + first * FLOATS, divisor: 1 });
-    // One instance per segment, which reads four points in a row.
-    const attribs = { a_before: column(0), a_from: column(1), a_to: column(2), a_after: column(3), a_levels: column(1, 4, 1) };
-    shape.buffer = buffer;
-    shape.count = Math.max(0, shape.data.length / POINT_SIZE - 3);
-    shape.vertices = twgl.createVertexArrayInfo(context, this.program, { numElements: 4, attribs });
+    const points = shape.data.length / POINT_SIZE;
+    const values = POINT_VALUES.length * 4;
+    const buffers = [twgl.createBufferFromTypedArray(context, shape.data), gl.createBuffer()];
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
+    gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOATS, gl.STREAM_COPY);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    // One instance for each segment, which reads the points around it.
+    const column = (from: 0 | 1, point: number, first: number, numComponents = 4, divisor = 1) => {
+      const stride = [POINT_SIZE, values][from] * FLOATS;
+      return { buffer: buffers[from], numComponents, type: gl.FLOAT, stride, offset: point * stride + first * FLOATS, divisor };
+    };
+    const [screen, light, added, clear] = POINT_VALUES.map((_, i) => (point: number) => column(1, point, i * 4));
+    shape.buffers = buffers;
+    shape.count = Math.max(0, points - 3);
+    shape.points = twgl.createVertexArrayInfo(context, this.pointProgram, { numElements: points, attribs: { a_point: column(0, 0, 0, 4, 0) } });
+    shape.segments = twgl.createVertexArrayInfo(context, this.program, {
+      numElements: 4,
+      attribs: {
+        a_from: column(0, 1, 0), a_to: column(0, 2, 0), a_lineBefore: column(0, 0, 3, 1), a_lineAfter: column(0, 3, 3, 1), a_levels: column(0, 1, 4, 1),
+        a_screenBefore: screen(0), a_screenFrom: screen(1), a_screenTo: screen(2), a_screenAfter: screen(3),
+        a_lightFrom: light(1), a_lightTo: light(2), a_addedFrom: added(1), a_addedTo: added(2), a_clearFrom: clear(1), a_clearTo: clear(2),
+      },
+    });
+    // Nothing can be written to a buffer that is still bound for reading.
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
     shape.data = undefined;
   }
 
-  private free(gl: WebGL2RenderingContext, { buffer, vertices }: Shape) {
-    if (buffer) gl.deleteBuffer(buffer);
-    if (vertices?.vertexArrayObject) gl.deleteVertexArray(vertices.vertexArrayObject);
+  private free(gl: WebGL2RenderingContext, { buffers, points, segments }: Shape) {
+    for (const buffer of buffers) gl.deleteBuffer(buffer);
+    for (const vertices of [points, segments]) if (vertices?.vertexArrayObject) gl.deleteVertexArray(vertices.vertexArrayObject);
   }
 
   private forget(gl: WebGL2RenderingContext) {
     for (const [key, tile] of this.tiles) {
       if (this.tiles.size <= KEPT) return;
-      if (this.wanted.has(key) || (!tile.rated && !tile.vertices)) continue;
+      if (this.wanted.has(key) || (!tile.rated && !tile.segments)) continue;
       this.free(gl, tile);
       this.tiles.delete(key);
     }

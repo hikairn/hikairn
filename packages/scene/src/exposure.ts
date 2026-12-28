@@ -8,85 +8,87 @@ const ADAPTATION = 0.5;
 const RANGE = [0.45, 1.35];
 /** Time to get most of the way to another exposure, in milliseconds. */
 const PACE = 700;
-/** Time between two measures, in milliseconds. */
-const EVERY = 100;
+/** Time after which nobody sees it change any more. */
+export const ADAPTED = 3 * PACE;
+
+/** Points of the screen that are looked at, across and down. Each picture smaller is half as wide, down to a single point. */
+const POINTS = [64, 32] as const;
+const SMALLEST = Math.log2(Math.max(...POINTS));
 
 /** Keeps the brightness of the ground beside its colours, as a square root, which is close to what the eye sees. Zero is the sky, which does not count. */
 export const brightnessShader = `
 float written(vec3 light) { return clamp(0.5 * sqrt(max(dot(light, vec3(0.21, 0.72, 0.07)), 0.0)), 1.0 / 255.0, 1.0); }`;
 
-/** Average brightness of the ground on the screen, then how much ground there is. */
-const averageShader = `#version 300 es
+/** Brightness of the ground at a point of the screen, then whether there is some. */
+const pointsShader = `#version 300 es
 precision highp float;
+in vec2 v_place;
 uniform sampler2D u_lit;
-out vec4 average;
+out vec4 point;
 void main() {
-  const ivec2 POINTS = ivec2(48, 27);
-  vec2 sum = vec2(0.0);
-  for (int i = 0; i < POINTS.x * POINTS.y; i++) {
-    float written = textureLod(u_lit, (vec2(i % POINTS.x, i / POINTS.x) + 0.5) / vec2(POINTS), 0.0).a;
-    sum += vec2(written, 1.0) * step(0.5 / 255.0, written);
-  }
-  float mean = 2.0 * sum.x / max(sum.y, 1.0);
-  average = vec4(mean * mean, sum.y / float(POINTS.x * POINTS.y), 0.0, 1.0);
+  float written = textureLod(u_lit, v_place, 0.0).a;
+  point = vec4(written, 1.0, 0.0, 1.0) * step(0.5 / 255.0, written);
 }`;
 
-/** Exposes the picture like a camera: less for snow and pale rock, longer for woods and shade. It follows the scene slowly. */
+/** Goes from an exposure to the one that suits the mean of these points. */
+const followShader = `#version 300 es
+precision highp float;
+uniform sampler2D u_points;
+uniform highp sampler2D u_before;
+/** Usual brightness of the ground, and its exposure. */
+uniform float u_brightness;
+uniform float u_usual;
+/** How much the exposure follows the scene, and how much is left of the one before. */
+uniform float u_share;
+uniform float u_kept;
+out vec4 exposure;
+void main() {
+  float before = texelFetch(u_before, ivec2(0), 0).r;
+  // Nothing comes before the first picture.
+  if (before == 0.0) before = u_usual;
+  vec2 mean = texelFetch(u_points, ivec2(0), ${SMALLEST}).rg;
+  float seen = 2.0 * mean.x / max(mean.y, 0.001);
+  float suits = clamp(pow(u_brightness / max(seen * seen, 1e-6), ${ADAPTATION}), ${RANGE[0]}, ${RANGE[1]});
+  // A view of the sky alone gives nothing to follow.
+  float wanted = mean.y > 0.05 || u_share == 0.0 ? u_usual * pow(suits, u_share) : before;
+  exposure = vec4(wanted * pow(before / wanted, u_kept));
+}`;
+
+/**
+ * Exposes the picture like a camera: less for snow and pale rock, longer for woods and shade. It follows the scene slowly. All of it stays
+ * on the graphics card, as the page would stop to read a single number back.
+ */
 export class Exposure {
   private gl: WebGL2RenderingContext;
-  private program: ProgramInfo;
-  private table: Table;
-  private buffer: WebGLBuffer;
-  /** Set while the graphics card works out an average. Waiting for it would stop the page. */
-  private pending: WebGLSync | null = null;
-  private average: number | null = null;
-  private current: number | null = null;
-  private at = 0;
-  private measured = 0;
+  private look: ProgramInfo;
+  private adapt: ProgramInfo;
+  private points: Table;
+  /** The exposure, then the one before. */
+  private tables: Table[];
+  private at = -Infinity;
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.program = createSquareProgram(gl, averageShader);
-    this.table = createTable(gl, [1, 1]);
-    this.buffer = gl.createBuffer();
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer);
-    gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.look = createSquareProgram(gl, pointsShader);
+    this.adapt = createSquareProgram(gl, followShader);
+    this.points = createTable(gl, POINTS, SMALLEST + 1);
+    this.tables = [0, 1].map(() => createTable(gl, [1, 1], 1, true));
   }
 
-  /** Exposure of the next picture, and whether it is still changing. `share` is how much it follows the scene. */
-  follow({ brightness, exposed }: { brightness: number; exposed: number }, share: number, now: number) {
-    this.receive();
-    if (this.average === null) return { exposure: exposed, changing: false };
-    const wanted = exposed * Math.min(RANGE[1], Math.max(RANGE[0], (brightness / this.average) ** ADAPTATION)) ** share;
-    const kept = this.current === null ? 0 : Math.exp((this.at - now) / PACE);
-    this.current = wanted * ((this.current ?? 1) / wanted) ** kept;
+  /** Exposes the next picture from the one before it. `share` is how much it follows the scene. */
+  follow(lit: WebGLTexture, { brightness, exposed }: { brightness: number; exposed: number }, share: number, now: number) {
+    const { gl, points } = this;
+    if (share) {
+      fillTable(gl, points, this.look, { u_lit: lit });
+      gl.bindTexture(gl.TEXTURE_2D, points.texture);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    const [next, before] = this.tables.reverse();
+    fillTable(gl, next, this.adapt, {
+      u_points: points.texture, u_before: before.texture, u_brightness: brightness, u_usual: exposed, u_share: share, u_kept: Math.exp((this.at - now) / PACE),
+    });
     this.at = now;
-    return { exposure: this.current, changing: Math.abs(Math.log(this.current / wanted)) > 0.005 };
-  }
-
-  /** Looks at a finished picture. */
-  measure(lit: WebGLTexture, now: number) {
-    if (this.pending || now - this.measured < EVERY) return;
-    this.measured = now;
-    const { gl } = this;
-    fillTable(gl, this.table, this.program, { u_lit: lit });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.table.framebuffer);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    this.pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-  }
-
-  private receive() {
-    const { gl, pending } = this;
-    if (!pending || gl.getSyncParameter(pending, gl.SYNC_STATUS) !== gl.SIGNALED) return;
-    const pixel = new Float32Array(4);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer);
-    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixel);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    gl.deleteSync(pending);
-    this.pending = null;
-    if (pixel[1] > 0.05) this.average = pixel[0];
+    return { u_exposures: next.texture };
   }
 }

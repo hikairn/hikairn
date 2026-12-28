@@ -7,12 +7,12 @@ import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
 import { Result } from "./panel/Result.tsx";
 import { Search } from "./panel/Search.tsx";
-import { RATING_ZOOM, TRAIL_ZOOM, useStore } from "./store.ts";
+import { RATING_ZOOM, TRAIL_ZOOM, useParts } from "./store.ts";
 import { Button } from "./ui/button.tsx";
 
 function Toolbar() {
   const { t } = useI18n();
-  const { listOpen, selection, toggleList } = useStore();
+  const { listOpen, selection, toggleList } = useParts("listOpen", "selection", "toggleList");
   return (
     <div className="flex shrink-0 gap-2">
       <Button variant="floating" aria-pressed={listOpen && !selection} onClick={toggleList}><List />{t.hikes}</Button>
@@ -25,7 +25,9 @@ function Toolbar() {
 /** What the map is doing or waiting for. It keeps one place, whatever opens, and pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { busy, notice, colour, zoom, exposureKnown, stops, undoStop, close } = useStore();
+  const { busy, notice, colour, zoom, exposureKnown, stops, undoStop, close } = useParts(
+    "busy", "notice", "colour", "zoom", "exposureKnown", "stops", "undoStop", "close",
+  );
   const tooFar = zoom >= TRAIL_ZOOM && zoom < RATING_ZOOM;
   const tooCoarse = colour === "exposure" && zoom >= RATING_ZOOM && !exposureKnown;
   const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar ? t.zoomIn : tooCoarse ? t.exposureUnknown : null;
@@ -48,7 +50,7 @@ function Status() {
 
 /** The panel is a column on wide screens and a sheet at the bottom of phones. It only opens on demand. */
 function Panel() {
-  const { selection, listOpen } = useStore();
+  const { selection, listOpen } = useParts("selection", "listOpen");
   if (!selection && !listOpen) return null;
   return (
     <aside

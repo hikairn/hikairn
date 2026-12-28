@@ -19,8 +19,9 @@ export interface Table {
   size: readonly [width: number, height: number];
 }
 
-export function createTable(gl: WebGL2RenderingContext, size: Table["size"], levels = 1): Table {
-  const [framebuffer, texture] = [gl.createFramebuffer(), createTexture(gl, gl.RGBA16F, size, gl.LINEAR, levels)];
+/** Exact values keep all their digits, but cannot be blended with their neighbours. */
+export function createTable(gl: WebGL2RenderingContext, size: Table["size"], levels = 1, exact = false): Table {
+  const [framebuffer, texture] = [gl.createFramebuffer(), exact ? createTexture(gl, gl.RGBA32F, size, gl.NEAREST, levels) : createTexture(gl, gl.RGBA16F, size, gl.LINEAR, levels)];
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
   return { framebuffer, texture, size };

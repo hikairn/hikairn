@@ -1,5 +1,5 @@
 import { find, once } from "./fetch.ts";
-import { createPainter } from "./photoTones.ts";
+import { changeTones } from "./photoTones.ts";
 import { PHOTO_TILES, tileUrl } from "./sources.ts";
 
 const PICTURE = 256;
@@ -97,7 +97,7 @@ async function changesDownTo(zoom: number, column: number, row: number) {
  */
 const gainsOf = async (zoom: number, x: number, y: number) => (await changesDownTo(zoom, x, y)).map(Math.exp);
 
-let paint: ReturnType<typeof createPainter> | undefined;
+const photo = canvas(PHOTO_SIZE);
 
 /** The photo of a tile as the map shows it, or `null` where there is none this fine. */
 export async function drawPhoto(z: number, x: number, y: number, signal?: AbortSignal) {
@@ -110,9 +110,17 @@ export async function drawPhoto(z: number, x: number, y: number, signal?: AbortS
     if (parts.every((part) => !part)) return null;
     const coarse = parts.includes(null) ? await load(z, x, y, { signal }) : null;
     const half = PICTURE / 2;
-    const whole = await Promise.all(quarters((column, row, i) =>
-      parts[i] ?? (coarse && createImageBitmap(coarse, column * half, row * half, half, half, { resizeWidth: PICTURE, resizeHeight: PICTURE, resizeQuality: "high" }))));
-    return (paint ??= createPainter(PHOTO_SIZE))(whole, gains);
+    quarters((column, row, i) => {
+      const place = [column * PICTURE, row * PICTURE, PICTURE, PICTURE] as const;
+      const part = parts[i];
+      if (part) photo.drawImage(part, ...place);
+      else if (coarse) photo.drawImage(coarse, column * half, row * half, half, half, ...place);
+    });
+    const pixels = photo.getImageData(0, 0, PHOTO_SIZE, PHOTO_SIZE);
+    changeTones(pixels.data, gains);
+    photo.putImageData(pixels, 0, 0);
+    // It leaves an empty canvas for the next one.
+    return photo.canvas.transferToImageBitmap();
   } finally {
     for (const [i, key] of keys.entries()) if (coming.get(key) === asked[i]) coming.delete(key);
   }

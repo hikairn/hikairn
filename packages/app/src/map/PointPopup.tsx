@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { around, useStore } from "../store.ts";
+import { around, useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 
 /** What is known about a touched point, with the option to start a route from it. */
@@ -14,7 +14,7 @@ export function PointPopup({ map, point, onClose }: { map: MapLibre; point: LonL
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const [ground, setGround] = useState<{ altitude: number; slope: number } | null>(null);
-  const { index, rate, addStop } = useStore();
+  const { index, rate, addStop } = useParts("index", "rate", "addStop");
   const near = index?.nearest(point, 60);
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
 import { groundSource } from "../data/ground.ts";
-import { useStore } from "../store.ts";
+import { useParts, useStore } from "../store.ts";
 import { useTheme } from "../useTheme.ts";
 import { contourTiles, createMap } from "./createMap.ts";
 import { looks } from "./looks.ts";
@@ -33,7 +33,9 @@ export function HikeMap() {
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
-  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, realistic } = useStore();
+  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, realistic } = useParts(
+    "basemap", "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment", "realistic",
+  );
   const satellite = basemap === "satellite";
 
   const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0 });

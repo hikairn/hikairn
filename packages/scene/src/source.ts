@@ -46,9 +46,12 @@ export const SHOWN_SIZE = 256;
 export interface ShownPhoto {
   /** Zoom of the photo, which may be coarser than the place it was asked for. */
   zoom: number;
-  /** What the map shows of the place, transparent where it shows nothing yet. */
-  picture: ImageBitmap;
   sun: PhotoSun;
+  /**
+   * What the map shows of the place, `SHOWN_SIZE` pixels wide, transparent where it shows nothing yet. These are plain pixels, as a picture
+   * held by the graphics card would stop the page while it comes back.
+   */
+  pixels: Uint8Array;
 }
 
 /** Position of the sun in degrees, the azimuth being clockwise from north. */

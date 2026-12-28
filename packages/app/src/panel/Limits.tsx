@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { useStore } from "../store.ts";
+import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 /** The hardest technique and exposure the user accepts, with what each level means. */
 export function Limits() {
   const { t } = useI18n();
-  const { limits, setLimits } = useStore();
+  const { limits, setLimits } = useParts("limits", "setLimits");
   const menu = (scale: "T" | "E", names: string[], first: number) => names.map((name, i) => ({
     value: String(first + i), label: <><Level scale={scale} level={first + i} />{name}</>,
   }));

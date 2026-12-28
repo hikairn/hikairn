@@ -2,12 +2,12 @@ import { distancesOf, exposureAt, type Track, UNKNOWN } from "@rando/engine";
 import { type KeyboardEvent, type PointerEvent, useMemo } from "react";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
-import { useStore } from "../store.ts";
+import { useParts, useStore } from "../store.ts";
 
 /** Elevation profile that moves a point along the route on the map. */
 export function Profile({ track }: { track: Track }) {
   const { t, format } = useI18n();
-  const { colour, cursor } = useStore();
+  const { colour, cursor } = useParts("colour", "cursor");
   const distances = useMemo(() => distancesOf(track), [track]);
   const last = track.points.length - 1;
 

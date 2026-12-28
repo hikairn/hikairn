@@ -113,7 +113,7 @@ export class Ground {
         map.triggerRepaint();
       }
     }
-    this.surface.draw({ state: String([this.finest, this.origins, this.corners]), finest: this.finest, knows: this.knows, uniforms: (origin) => this.uniforms(origin) });
+    this.surface.draw({ finest: this.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
   }
 
   private followCorners(pieces: Pieces, now: number) {
@@ -139,15 +139,29 @@ export class Ground {
     this.map.triggerRepaint();
   }
 
-  /** Whether a level holds the relief of a whole square of the world, up to all its sides. */
-  private knows = ([x, y]: readonly [number, number], size: number) => this.origins.some(([west, north], level) => {
-    const scale = 2 ** (this.finest - level);
-    const [left, right] = [Math.floor(x * scale) - west, Math.ceil((x + size) * scale) - west];
-    const [top, bottom] = [Math.floor(y * scale) - north, Math.ceil((y + size) * scale) - north];
-    if (left < 1 || top < 1 || right >= SPAN || bottom >= SPAN) return false;
-    for (let row = top; row <= bottom; row++) for (let column = left; column <= right; column++) if (!this.corners[(level * INNER + row - 1) * INNER + column - 1]) return false;
-    return true;
-  });
+  /**
+   * What the heights of a square of the world come from: the share of each level that is read, from its own to the first that is whole, as
+   * that one hides those after it. It is `null` when no level holds the square up to all its sides.
+   */
+  private stateOf = ([x, y]: readonly [number, number], zoom: number) => {
+    const size = 1 / 2 ** zoom;
+    let [state, known] = ["", false];
+    for (let level = Math.max(this.finest - zoom, 0); level < LEVELS; level++) {
+      const scale = 2 ** (this.finest - level);
+      const [west, north] = this.origins[level];
+      const [left, right] = [Math.floor(x * scale) - west, Math.ceil((x + size) * scale) - west];
+      const [top, bottom] = [Math.floor(y * scale) - north, Math.ceil((y + size) * scale) - north];
+      if (right < 0 || bottom < 0 || left > SPAN || top > SPAN) continue;
+      const shares: number[] = [];
+      for (let row = top; row <= bottom; row++) for (let column = left; column <= right; column++) shares.push(row < 1 || column < 1 || row >= SPAN || column >= SPAN ? 0 : this.corners[(level * INNER + row - 1) * INNER + column - 1]);
+      if (shares.every((share) => share === 0)) continue;
+      // At the edge of a level, what is read also depends on where that edge is.
+      state += `${this.finest - level}:${shares.includes(0) ? `${west}/${north}:` : ""}${shares};`;
+      known ||= !shares.includes(0);
+      if (shares.every((share) => share === 1)) break;
+    }
+    return known ? state : null;
+  };
 
   /** Photos of the ground, when the map shows some. */
   get photos() {

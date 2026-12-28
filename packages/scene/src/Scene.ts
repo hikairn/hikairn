@@ -3,7 +3,7 @@ import type { ProgramInfo } from "twgl.js";
 import { Buildings } from "./Buildings.ts";
 import { cloudUniforms, createCloudProgram, drawClouds } from "./clouds.ts";
 import { Contact } from "./contact.ts";
-import { Exposure } from "./exposure.ts";
+import { ADAPTED, Exposure } from "./exposure.ts";
 import { fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
@@ -150,8 +150,8 @@ export class Scene implements CustomLayerInterface {
 
     const air = this.ground.air.look(view, ground, this.realistic);
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
-    const { exposure, changing } = this.exposure.follow(this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
-    this.ground.camera = { ...air, u_exposed: exposure, u_realistic: this.realistic };
+    const exposure = this.exposure.follow(past.lit.colours, this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
+    this.ground.camera = { ...air, ...exposure, u_realistic: this.realistic };
     gl.bindTexture(gl.TEXTURE_2D, drawn.colours);
     gl.generateMipmap(gl.TEXTURE_2D);
     const uniforms = {
@@ -170,13 +170,10 @@ export class Scene implements CustomLayerInterface {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     drawSquare(gl, this.screen, { u_lit: lit.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_ahead: view.uniforms.u_ahead, ...spread });
-    if (this.realistic) this.exposure.measure(lit.colours, now);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, width, height);
 
     this.frames.reverse();
     this.before = { view, at: now };
     // The map stops drawing once it is still, which would freeze what is coming in.
-    if (changing || now - Math.max(this.changed, this.ground.changed) < SETTLED) this.map.triggerRepaint();
+    if (now - Math.max(this.changed, this.ground.changed) < Math.max(SETTLED, this.realistic ? ADAPTED : 0)) this.map.triggerRepaint();
   }
 }

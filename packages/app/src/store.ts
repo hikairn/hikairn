@@ -1,6 +1,7 @@
 import { type Bounds, boundsOf, findRoute, type Limits, type LonLat, parseGpx, type Stop, type Track, TrailIndex } from "@rando/engine";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useShallow } from "zustand/react/shallow";
 import type { ColourMode } from "./colours.ts";
 import type { HikeName } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
@@ -172,3 +173,7 @@ export const useStore = create<State>()(
     { name: "rando", partialize: ({ basemap, realistic, colour, limits, listOpen }) => ({ basemap, realistic, colour, limits, listOpen }) },
   ),
 );
+
+/** Parts of the state. A component is drawn again when one of those it names changes, and not for the others. */
+export const useParts = <Name extends keyof State>(...names: Name[]) =>
+  useStore(useShallow((state) => Object.fromEntries(names.map((name) => [name, state[name]])) as Pick<State, Name>));
