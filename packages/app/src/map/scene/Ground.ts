@@ -25,6 +25,8 @@ const FINEST = 17;
 const COVER_FINEST = 14;
 /** Zoom from which the light of photos is looked for. Before it, the Earth is seen from too far for its relief to show. */
 const PHOTOS_FROM = 8;
+/** Photos this many levels finer than a piece still tell what is shown of it. */
+const FINER_PHOTOS = 3;
 /** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
 const AHEAD = 1;
 /** Height of what is not known. */
@@ -104,6 +106,7 @@ interface Piece {
   /** The photo that the map shows there, and whether there may be a better one than that. */
   photo?: ShownPhoto;
   photoWanted: boolean;
+  photoAsked?: boolean;
 }
 
 const modulo = (value: number, by: number) => ((value % by) + by) % by;
@@ -113,7 +116,7 @@ const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * 
 const NO_PHOTO = new Uint8Array(BRIGHTNESS_SIZE ** 2 * 2);
 /** Whether a photo that was just drawn may show a piece better than what it has. Nothing does better than its own photo. */
 function showsBetter({ zoom, x, y, photo }: Piece, z: number, column: number, row: number) {
-  if (zoom < PHOTOS_FROM || z > zoom + 1 || photo?.zoom === zoom || (z < zoom && z <= (photo?.zoom ?? -1))) return false;
+  if (zoom < PHOTOS_FROM || z > zoom + FINER_PHOTOS || photo?.zoom === zoom || (z < zoom && z <= (photo?.zoom ?? -1))) return false;
   // Both at the coarser of the two zooms.
   const at = (place: number, from: number) => Math.floor(place / 2 ** Math.max(from === z ? z - zoom : zoom - z, 0));
   return at(modulo(x, 2 ** zoom), zoom) === at(column, z) && at(y, zoom) === at(row, z);
@@ -219,7 +222,7 @@ export class Ground {
       this.origins[level] = [west, north];
       for (let i = 0; i < SPAN * SPAN; i++) this.hold(gl, zoom, west + (i % SPAN), north + Math.floor(i / SPAN));
     }
-    if (this.look.photos) for (const piece of this.pieces) if (piece.photoWanted) this.askPhoto(gl, piece);
+    if (this.look.photos) for (const piece of this.pieces) if (piece.photoWanted && !piece.photoAsked) this.askPhoto(gl, piece);
     this.receive(gl);
     this.followCorners(performance.now());
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
@@ -316,6 +319,7 @@ export class Ground {
   /** Asks for what the map shows of a piece, and for where the sun was in it. Nothing is loaded for that. */
   private async askPhoto(gl: WebGL2RenderingContext, piece: Piece) {
     piece.photoWanted = false;
+    piece.photoAsked = true;
     this.photos ??= createStack(gl, gl.RG8, gl.LINEAR, SPAN * BRIGHTNESS_SIZE);
     const { zoom, x, y } = piece;
     try {
@@ -325,6 +329,8 @@ export class Ground {
       this.map.triggerRepaint();
     } catch {
       setTimeout(() => (piece.photoWanted = true), RETRY);
+    } finally {
+      piece.photoAsked = false;
     }
   }
 

@@ -4,8 +4,9 @@ import { drawPhoto } from "./photo.ts";
 
 /** Photos whose brightness is remembered. Each takes 64 kB. */
 const REMEMBERED = 300;
-/** Levels above a place where a photo of it is still worth looking for. */
+/** Levels above and below a place where a photo of it is still worth looking for. */
 const COARSER = 4;
+const FINER = 3;
 
 const stops = new Map<number, AbortController>();
 /** Brightness of the last photos drawn for the map, the oldest first. */
@@ -34,21 +35,30 @@ const api = {
   stop: (id: number) => stops.get(id)?.abort(),
 
   /**
-   * Brightness of a place as the map shows it, and the zoom of the photo that it comes from: its own photo, or the four finer ones in it,
-   * or a coarser one around it. It is 0 where there is no photo.
+   * Brightness of a place as the map shows it, and the zoom of the photo that it comes from. It is made of the photos of this zoom and of
+   * finer ones, and what they leave out comes from a coarser one. It is 0 where there is no photo.
    */
   brightness(z: number, x: number, y: number) {
-    const own = drawn.get(keyOf(z, x, y));
-    if (own) return { zoom: z, brightness: own };
-    const quarters = [0, 1, 2, 3].map((i) => drawn.get(keyOf(z + 1, x * 2 + (i % 2), y * 2 + (i >> 1))));
-    if (quarters.every(Boolean)) return { zoom: z + 1, brightness: join(quarters) };
+    const own = drawn.has(keyOf(z, x, y));
+    const fine = gather(z, x, y, FINER);
+    if (fine && (own || !fine.includes(0))) return { zoom: own ? z : z + 1, brightness: fine };
     for (let up = 1; up <= Math.min(COARSER, z); up++) {
       const photo = drawn.get(keyOf(z - up, x >> up, y >> up));
-      if (photo) return { zoom: z - up, brightness: enlarge(photo, x & (2 ** up - 1), y & (2 ** up - 1), 2 ** up) };
+      if (!photo) continue;
+      const coarse = enlarge(photo, x & (2 ** up - 1), y & (2 ** up - 1), 2 ** up);
+      return { zoom: fine ? z + 1 : z - up, brightness: fine ? coarse.map((value, i) => fine[i] || value) : coarse };
     }
-    return quarters.some(Boolean) ? { zoom: z + 1, brightness: join(quarters) } : null;
+    return fine && { zoom: z + 1, brightness: fine };
   },
 };
+
+/** The photo of a place, or those inside it as one, with 0 where there is none. */
+function gather(z: number, x: number, y: number, finer: number): Uint8Array | null {
+  const own = drawn.get(keyOf(z, x, y));
+  if (own || !finer) return own ?? null;
+  const quarters = [0, 1, 2, 3].map((i) => gather(z + 1, x * 2 + (i % 2), y * 2 + (i >> 1), finer - 1));
+  return quarters.some(Boolean) ? join(quarters) : null;
+}
 
 /** One of the squares of a photo cut in `by` × `by`, at full size. */
 function enlarge(photo: Uint8Array, column: number, row: number, by: number) {
@@ -63,14 +73,15 @@ function enlarge(photo: Uint8Array, column: number, row: number, by: number) {
 }
 
 /** Four photos as one. */
-function join(quarters: (Uint8Array | undefined)[]) {
+function join(quarters: (Uint8Array | null)[]) {
   const half = BRIGHTNESS_SIZE / 2;
   return Uint8Array.from({ length: BRIGHTNESS_SIZE ** 2 }, (_, i) => {
     const [x, y] = [i % BRIGHTNESS_SIZE, Math.floor(i / BRIGHTNESS_SIZE)];
     const photo = quarters[Math.floor(y / half) * 2 + Math.floor(x / half)];
     if (!photo) return 0;
     const from = (y % half) * 2 * BRIGHTNESS_SIZE + (x % half) * 2;
-    return (photo[from] + photo[from + 1] + photo[from + BRIGHTNESS_SIZE] + photo[from + BRIGHTNESS_SIZE + 1]) / 4;
+    const four = [photo[from], photo[from + 1], photo[from + BRIGHTNESS_SIZE], photo[from + BRIGHTNESS_SIZE + 1]];
+    return four.includes(0) ? 0 : (four[0] + four[1] + four[2] + four[3]) / 4;
   });
 }
 

@@ -216,5 +216,5 @@ void main() {
   mean /= max(count, 0.001);
   products = products / max(count, 0.001) - mean.x * mean;
   float follows = clamp(products.y / (products.x + NOISE), 0.0, 1.0);
-  held = u_share * vec4(u_trust * vec2(follows, mean.y - follows * mean.x), 0.0, 1.0);
+  held = u_share * step(0.001, count) * vec4(u_trust * vec2(follows, mean.y - follows * mean.x), 0.0, 1.0);
 }`;
