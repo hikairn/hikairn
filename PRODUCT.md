@@ -113,6 +113,10 @@ Light and sky are tuned beside real photos taken from the same place at the same
 
 Trees stand where the worldwide map of tree heights of Meta and the World Resources Institute sees one, about 1 m per pixel, so hedges, groves and single trees are in their place, on the map as on the photos. The map sees trees too low: on six woods of the French mountains, laser measures were 1.2 to 2 times higher, and one correction for the world brings both close. Where nobody measured them, trees of about 15 m stand in the woods of OpenStreetMap. There is at most one tree for each square of about 7 m in the Alps, and its kind is a guess from the altitude. They stand whatever the side they are seen from, also from straight above. Further than about 2 km, too many would have to be drawn, so each pixel looks for the tree that its line of sight meets, among the same trees at the same places. A tree is either drawn or looked for, never half of each. Once a pixel holds many trees, it shows their mean.
 
+Buildings stand up to 4 km from the eye, with the outline and the height that OpenStreetMap gives, or 5 m where it gives none. Their roofs are flat and take the colours that the map shows from above. Nothing tells the colour of walls, so they all have the same.
+
+Everything that stands on the relief is placed with the same radius of the Earth as the map itself. A difference of 0.1 % would already bury trails by 5 m at the top of Mont Blanc.
+
 ## 4. Difficulty and exposure, the heart of the product
 
 ### 4.1 Five axes, never an average

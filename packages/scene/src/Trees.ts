@@ -3,12 +3,10 @@ import type { Picture } from "./pictures.ts";
 import { createProgram } from "./programs.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { CELLS, FAR, THINNING, treeFragmentShader, treeShadeShader, treeVertexShader } from "./treeShaders.ts";
-import type { View } from "./view.ts";
+import { squaresInView, type View } from "./view.ts";
 
 /** Woods are drawn by squares of this many cells, so that only those in view cost anything. */
 const PLOT = 32;
-/** Metres above and below the centre of the view between which the ground may be. */
-const RELIEF = 1500;
 
 /** Woods in relief close to the eye. They are drawn on the map before it is lit, and get the same light as the ground. */
 export class Trees {
@@ -54,8 +52,9 @@ export class Trees {
   }
 
   /** Draws over a picture, from a copy of its colours and depths. */
-  draw({ origin, uniforms }: View, ground: object, { colours, depths }: Picture, depthRange: number) {
+  draw(view: View, ground: object, { colours, depths }: Picture, depthRange: number) {
     const { gl } = this;
+    const { uniforms } = view;
     const [x, y, z] = uniforms.u_eyeFlat;
     const seen = { ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange };
     drawSquare(gl, this.shade, seen);
@@ -67,7 +66,7 @@ export class Trees {
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
     twgl.setUniforms(this.program, { ...seen, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres] });
-    for (const { first, away } of this.plots(origin, uniforms)) {
+    for (const { first, away } of this.plots(view)) {
       const step = away > THINNING ? 2 : 1;
       const across = PLOT / step;
       twgl.setUniforms(this.program, { u_first: first, u_step: step, u_across: across });
@@ -77,27 +76,7 @@ export class Trees {
   }
 
   /** Squares of cells that the view may show, with their distance in metres. */
-  private plots(origin: readonly number[], { u_toFlat: matrix, u_eyeFlat: [x, y], u_metres: metres, u_groundHeight: height }: View["uniforms"]) {
-    // Sides of what the screen shows, as planes: a place is inside when the result is positive.
-    const sides = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
-      const plane = [0, 4, 8, 12].map((i) => matrix[i + 3] + sign * matrix[i + axis]);
-      const size = Math.hypot(...plane.slice(0, 3));
-      return plane.map((value) => value / size);
-    });
-    const size = PLOT / CELLS;
-    const radius = (size * Math.SQRT1_2 + 30 / metres);
-    const [column, row] = [x, y].map((place, axis) => Math.floor((origin[axis] + place) / size));
-    const reach = Math.ceil(FAR / metres / size);
-    const plots: { first: number[]; away: number }[] = [];
-    for (let i = -reach; i <= reach; i++) {
-      for (let j = -reach; j <= reach; j++) {
-        const corner = [column + i, row + j];
-        const [east, south] = corner.map((place, axis) => (place + 0.5) * size - origin[axis]);
-        const away = Math.max(Math.hypot(east - x, south - y) - radius, 0) * metres;
-        const hidden = away > FAR || sides.some(([a, b, c, d]) => [-RELIEF, RELIEF].every((rise) => a * east + b * south + (c * (height + rise)) / metres + d < -radius));
-        if (!hidden) plots.push({ first: corner.map((place, axis) => place * PLOT - Math.floor(origin[axis] * CELLS)), away });
-      }
-    }
-    return plots;
+  private plots(view: View) {
+    return squaresInView(view, PLOT / CELLS, FAR).map(({ corner, away }) => ({ first: corner.map((place, axis) => place * PLOT - Math.floor(view.origin[axis] * CELLS)), away }));
   }
 }

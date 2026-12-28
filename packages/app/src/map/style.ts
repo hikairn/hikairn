@@ -34,8 +34,8 @@ const relief: SourceSpecification = {
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 
-/** Usual colours of the ground, of woods and of ice in the photos. The first one shows until they are there. */
-export const PHOTO_COLOURS = { ground: "#58594d", wood: "#2b3524", ice: "#eef1f3" };
+/** Usual colours of the ground, of woods, of ice and of walls in the photos. The first one shows until they are there. */
+export const PHOTO_COLOURS = { ground: "#58594d", wood: "#2b3524", ice: "#eef1f3", wall: "#c9c1b3" };
 
 export const MAX_PITCH = 78;
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */

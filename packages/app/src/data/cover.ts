@@ -9,7 +9,8 @@ const USUAL_TREE = 15;
 
 const landcover = (kind: string, colour: string): Paint => ({ layer: "landcover", wanted: (tags) => tags.class === kind, colour });
 const COVERS = [{ layer: "water", wanted: ({ intermittent }) => !intermittent, colour: "#f00" }, landcover("wood", "#0f0"), landcover("ice", "#00f")] satisfies Paint[];
-const ROCK = [landcover("rock", "#fff")];
+/** Where no tree stands. Seen from space, a shadow on snow or on rock looks like one, and so does a roof. */
+const TREELESS = [landcover("rock", "#fff"), { layer: "building", wanted: () => true, colour: "#fff" }] satisfies Paint[];
 const SEA = [{ layer: "water", wanted: (tags) => tags.class === "ocean", colour: "#fff" }] satisfies Paint[];
 
 /** Altitude in metres above which no tree lives, whatever the climate: 4700 m up to 30 degrees from the equator, then lower towards the poles. */
@@ -38,7 +39,7 @@ export async function loadCover(z: number, x: number, y: number, withTrees: bool
     return pixels;
   }
   const [trees, relief] = await Promise.all([loadTrees(z, x, y, COVER_SIZE), loadHeights(z, x, y)]);
-  const rock = paint(ROCK, COVER_SIZE);
+  const treeless = paint(TREELESS, COVER_SIZE);
   const step = TILE_SIZE / COVER_SIZE;
   for (let row = 0; row < COVER_SIZE; row++) {
     const highest = treeLine(fromTile([x, y + row / COVER_SIZE], z)[1]);
@@ -46,9 +47,8 @@ export async function loadCover(z: number, x: number, y: number, withTrees: bool
       const i = row * COVER_SIZE + column;
       const [water, wood, ice] = pixels.subarray(i * 4, i * 4 + 3);
       const height = trees ? trees[i] : (wood / 255) * USUAL_TREE * (0.6 + 0.8 * chance(i));
-      // Seen from space, a shadow on snow or on rock looks like a tree.
       const lives = !relief || relief[(row * TILE_SIZE + column) * step] < highest;
-      pixels[i * 4 + 1] = lives ? Math.min(height * HEIGHT_STEPS * (1 - Math.max(water, ice, rock?.[i * 4] ?? 0) / 255), 255) : 0;
+      pixels[i * 4 + 1] = lives ? Math.min(height * HEIGHT_STEPS * (1 - Math.max(water, ice, treeless?.[i * 4] ?? 0) / 255), 255) : 0;
     }
   }
   return pixels;

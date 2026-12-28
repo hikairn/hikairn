@@ -2,8 +2,8 @@ import type { Look } from "@rando/scene";
 import { contoursAt } from "./contours.ts";
 import { PHOTO_COLOURS, palettes } from "./style.ts";
 
-const drawn = ({ ground, wood, ice, contour }: (typeof palettes)["light"], tone: number, exposed: number): Look =>
-  ({ photos: false, tone, exposed, ground, wood, ice, contours: { colour: contour, at: contoursAt } });
+const drawn = ({ ground, wood, ice, building, contour }: (typeof palettes)["light"], tone: number, exposed: number): Look =>
+  ({ photos: false, tone, exposed, ground, wood, ice, wall: building, contours: { colour: contour, at: contoursAt } });
 
 /** What the scene knows of each map. */
 export const looks = {

@@ -1,7 +1,9 @@
 import type { LonLat } from "./track.ts";
 
 export const TILE_SIZE = 512;
-export const EARTH_CIRCUMFERENCE = 40_075_017;
+/** Mean radius, in metres. The map places heights with it, so anything else would sink into the ground or float over it. */
+export const EARTH_RADIUS = 6_371_008.8;
+export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
 
 /** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
 const FINE = 14;

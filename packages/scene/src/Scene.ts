@@ -1,5 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
+import { Buildings } from "./Buildings.ts";
 import { cloudUniforms, createCloudProgram, drawClouds } from "./clouds.ts";
 import { Contact } from "./contact.ts";
 import { Exposure } from "./exposure.ts";
@@ -37,6 +38,7 @@ export class Scene implements CustomLayerInterface {
   private realistic = true;
   private ground: Ground;
   private trees!: Trees;
+  private buildings!: Buildings;
   /** Share of the depth given to the ground, which depends on the number of layers. Asking for it stops the graphics card. */
   private depthRange = 0;
 
@@ -59,6 +61,7 @@ export class Scene implements CustomLayerInterface {
     this.program = createSquareProgram(gl, sceneShader);
     this.screen = createSquareProgram(gl, screenShader);
     this.trees = new Trees(gl);
+    this.buildings = new Buildings(gl, this.ground.source);
     this.contact = new Contact(gl);
     this.exposure = new Exposure(gl);
     this.lens = new Lens(gl);
@@ -129,6 +132,7 @@ export class Scene implements CustomLayerInterface {
       copy(drawn.framebuffer, lit.framebuffer);
       gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
       this.trees.draw(view, ground, lit, this.depthRange);
+      this.buildings.draw(view, ground, lit, this.depthRange, this.refresh);
     }
     const now = performance.now();
 

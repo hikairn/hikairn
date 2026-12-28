@@ -5,8 +5,10 @@
 export const facetsShader = `
 /** What stands on the ground of a pixel. */
 struct Standing {
-  /** Side that the leaves turn, and the share of the pixel they take. */
-  vec4 leaf;
+  /** Side that a tree or a building turns, and the share of the pixel it takes. */
+  vec4 side;
+  /** Share of the pixel that leaves take, which let some light through. */
+  float leaves;
   /** Share of the pixel that shows the top of a wood, and how much of the sun gets there. Only the mountains around hide it. */
   float top;
   float reached;
@@ -17,8 +19,8 @@ struct Standing {
 Ground under(Ground ground, Standing over) {
   ground.light.r = mix(ground.light.r, over.reached, over.top);
   ground.light *= over.contact;
-  ground.normal = normalize(ground.normal * (1.0 - over.leaf.a) + over.leaf.rgb * 2.0 - over.leaf.a);
-  ground.leaves = over.leaf.a;
+  ground.normal = normalize(ground.normal * (1.0 - over.side.a) + over.side.rgb * 2.0 - over.side.a);
+  ground.leaves = over.leaves;
   return ground;
 }
 
@@ -27,8 +29,8 @@ vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, v
   const int FACETS = 6;
   /** Levels between the usual one, of two pixels, and the one whose slopes are finer than a pixel. */
   const float FINER = 1.5;
-  // One slope is enough under leaves, and when the picture must stay light.
-  int count = u_realistic && over.leaf.a < 0.99 ? FACETS : 1;
+  // One slope is enough under a tree or a roof, and when the picture must stay light.
+  int count = u_realistic && over.side.a < 0.99 ? FACETS : 1;
   float level = levelFrom(distance) - (count > 1 ? FINER : 0.0);
   vec3 ray = seen.path / distance;
   // The pixel laid on the ground, longer the lower the slope is seen.

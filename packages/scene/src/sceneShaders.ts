@@ -1,5 +1,6 @@
 import { skyAndAirShader } from "./airShaders.ts";
 import { canopyShader } from "./canopy.ts";
+import { standingShader } from "./buildingShaders.ts";
 import { cloudShader } from "./clouds.ts";
 import { contourShader } from "./contourShader.ts";
 import { contactLightShader } from "./contact.ts";
@@ -47,8 +48,9 @@ ${viewShader}
 ${skyAndAirShader}
 ${cloudShader}
 
-/** Usual colour of ice. */
+/** Usual colours of ice and of walls. */
 uniform vec3 u_ice;
+uniform vec3 u_wall;
 
 /**
  * Takes out of a photo the light and the tint it already holds. No ground is bluer than grey: that blue comes from the sky.
@@ -97,6 +99,7 @@ ${waterShader}
 ${brightnessShader}
 ${fadeShader}
 ${contactLightShader}
+${standingShader}
 ${shownShader}
 ${facetsShader}
 ${treePlaceShader}
@@ -153,22 +156,29 @@ void main() {
     float distance = length(seen.path);
     float level = levelFrom(distance);
     Ground ground = groundAt(seen.place, level);
-    vec4 leaf = textureLod(u_shapes, v_place, 0.0);
+    vec4 side = textureLod(u_shapes, v_place, 0.0);
+    bool wall = isWall(side.a);
+    bool built = isBuilt(side.a);
+    if (built) {
+      side.a = 1.0;
+      // Whatever covers the ground is under the building.
+      ground.cover = vec3(0.0);
+    }
     float standing = u_standing ? shownAt(distance) : 0.0;
     vec2 contact = standing > 0.0 ? mix(vec2(1.0), contactAt(v_place, dot(seen.path, u_rays[2])), standing) : vec2(1.0);
     // Of what is in the sky of a wood, only the mountains around hide the sun from its top, and from all but the lowest leaves.
-    Canopy canopy = canopyAt(seen, ground, distance, leaf.a);
-    leaf = mix(leaf, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
+    Canopy canopy = canopyAt(seen, ground, distance, side.a);
+    side = mix(side, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
     contact *= mix(vec2(1.0), canopy.light, canopy.share);
-    Standing over = Standing(leaf, max(leaf.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
-    if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + ground.cover.g * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
+    Standing over = Standing(side, built ? 0.0 : side.a, max(side.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
+    if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + ground.cover.g * (1.0 - side.a) - ceilingAt(seen.place, 0));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec2 received = receivedByFacets(seen, ground, distance, over, sun);
     ground = under(ground, over);
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = coloursOnSlope(seen, ground, over.leaf.a, distance);
+    vec3 own = coloursOnSlope(seen, ground, over.side.a, distance);
     if (u_photos) own = mix(own, waterIn(own), water);
     own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
     water -= frozen;
@@ -176,6 +186,7 @@ void main() {
       vec3 wood = pow(canopy.own, vec3(2.2));
       own = mix(own, reflectedBy(wood, 0.0, heldIn(wood, seen.place, level)), canopy.share);
     }
+    if (wall) own = reflectedBy(u_wall);
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - over.top));
     // Old light tints the glaciers of the photos green and blue.
     float grey = dot(own, vec3(0.21, 0.72, 0.07));

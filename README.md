@@ -64,6 +64,7 @@ In `packages/scene`, a file named `...Shaders.ts` holds what runs on the graphic
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Trees close to the eye, each standing at a fixed place of the world, where and as high as measured |
 | `canopy.ts` | The same trees from further away, looked for by each pixel along its line of sight |
+| `Buildings.ts`, `buildingShaders.ts` | Buildings in relief, up to where they are too small to be seen |
 | `stretch.ts` | Colours of cliffs, which photos taken from above only hold as long streaks |
 | `light.ts`, `facets.ts` | Light that a place gets from the sun and from the sky, then the mean of all the slopes that a pixel holds |
 | `contact.ts` | Shadows where trees touch the ground and each other, worked out on the screen |

@@ -1,6 +1,6 @@
 import { TILE_SIZE } from "@rando/engine";
 import { AROUND, CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { BRIGHTNESS_SIZE, COVER_SIZE, type GroundSource, type ShownPhoto } from "./source.ts";
+import { BRIGHTNESS_SIZE, COVER_SIZE, type GroundSource, RETRY, type ShownPhoto } from "./source.ts";
 
 /** From here, a pixel of the cover is as large as a tree. */
 export const COVER_FINEST = 14;
@@ -12,8 +12,6 @@ const FINER_PHOTOS = 3;
 const NOTHING = -99_999;
 /** Pieces of relief sent to the graphics card in a frame. */
 const ARRIVALS = 4;
-/** Waiting time before what failed is asked again, in milliseconds. */
-const RETRY = 5000;
 
 /** A picture for each level. */
 function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size = SIZE, layers = LEVELS) {

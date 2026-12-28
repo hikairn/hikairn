@@ -22,14 +22,14 @@ vec3 pointAt(vec2 screen) { return u_rays * vec3(screen * 2.0 - 1.0, 1.0) * ahea
 
 /**
  * What stands close to a point keeps some light from it. The shade of the relief is worked out beforehand, much finer than the triangles
- * that the map draws, so the screen only tells what the relief does not know: the trees. The distances grow with the view, so the rule holds everywhere.
+ * that the map draws, so the screen only tells what the relief does not know: trees and buildings. The distances grow with the view, so the rule holds everywhere.
  */
 const contactShader = `${pointShader}
 in vec2 v_place;
 out vec4 light;
 uniform mat3 u_toScreen;
 uniform vec3 u_sun;
-/** How much of a pixel a tree takes. */
+/** What stands in a pixel, above 0 for a tree or a building. */
 uniform sampler2D u_shapes;
 ${pixelNoiseShader}
 
@@ -61,7 +61,7 @@ void main() {
     vec2 screen = v_place + vec2(cos(angle), sin(angle)) * shape * wide * sqrt(part);
     vec3 way = pointAt(screen) - point;
     float away = length(way);
-    hidden += textureLod(u_shapes, screen, 0.0).a * max(dot(way, normal) / away - 0.08, 0.0) * max(1.0 - away / (2.0 * reach), 0.0);
+    hidden += step(0.1, textureLod(u_shapes, screen, 0.0).a) * max(dot(way, normal) / away - 0.08, 0.0) * max(1.0 - away / (2.0 * reach), 0.0);
   }
 
   float reached = 1.0;
@@ -73,7 +73,7 @@ void main() {
     vec2 screen = there.xy / there.z * 0.5 + 0.5;
     if (any(lessThan(screen, vec2(0.0))) || any(greaterThan(screen, vec2(1.0)))) break;
     float behind = there.z - aheadAt(screen);
-    if (behind > 0.0008 * ahead && behind < reach && textureLod(u_shapes, screen, 0.0).a > 0.5) {
+    if (behind > 0.0008 * ahead && behind < reach && textureLod(u_shapes, screen, 0.0).a > 0.1) {
       reached = smoothstep(0.6, 1.0, part);
       break;
     }

@@ -14,10 +14,11 @@ export interface Look {
   tone: number;
   /** How long a usual view is exposed. */
   exposed: number;
-  /** Usual colours of the ground, of woods and of ice. */
+  /** Usual colours of the ground, of woods, of ice and of walls. */
   ground: string;
   wood: string;
   ice: string;
+  wall: string;
   /** Colour of the contour lines, and heights between two of them, then between two of the stronger ones, at each zoom, in metres. */
   contours?: { colour: string; at: (zoom: number) => readonly [every: number, strong: number] | undefined };
 }

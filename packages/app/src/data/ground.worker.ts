@@ -1,4 +1,5 @@
 import { expose, transfer } from "comlink";
+import { loadBuildings } from "./buildings.ts";
 import { loadCover, loadGround } from "./cover.ts";
 
 /** Reads what the light needs to know of the ground, away from the page so that the map stays smooth. */
@@ -10,6 +11,10 @@ const api = {
   async cover(z: number, x: number, y: number, withTrees: boolean) {
     const cover = await loadCover(z, x, y, withTrees);
     return transfer(cover, [cover.buffer]);
+  },
+  async buildings(x: number, y: number) {
+    const shapes = await loadBuildings(x, y);
+    return shapes && transfer(shapes, [shapes.corners.buffer, shapes.triangles.buffer]);
   },
 };
 

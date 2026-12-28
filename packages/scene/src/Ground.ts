@@ -47,7 +47,7 @@ export class Ground {
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
   private look!: Look;
-  private source: GroundSource;
+  readonly source: GroundSource;
 
   constructor(source: GroundSource) {
     this.source = source;
@@ -178,7 +178,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood), u_ice: toRgb(this.look.ice),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood), u_ice: toRgb(this.look.ice), u_wall: toRgb(this.look.wall),
       u_contour: this.look.contours ? toRgb(this.look.contours.colour) : [0, 0, 0], u_contours: this.look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }

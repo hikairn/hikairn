@@ -1,9 +1,7 @@
-import { EARTH_CIRCUMFERENCE } from "@rando/engine";
+import { EARTH_CIRCUMFERENCE, EARTH_RADIUS } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { centreGround, reachOf, worldMetres, worldSize } from "./camera.ts";
-
-const EARTH_RADIUS = 6_371_008.8;
 
 /** Places are given as on a flat map, from an origin close to the view, the world being 1 wide. */
 export const placeShader = `
@@ -141,6 +139,34 @@ function inverse3(axes: number[]) {
 }
 
 export type View = ReturnType<typeof viewOf>;
+
+/** Metres above and below the centre of the view between which the ground may be, and by which what stands in a square may leave it. */
+const RELIEF = 1500;
+const OUTSIDE = 30;
+
+/** Squares of the world that the view may show up to a distance in metres, by their column and row, with how far they are. */
+export function squaresInView({ origin, uniforms: { u_toFlat: matrix, u_eyeFlat: [x, y], u_metres: metres, u_groundHeight: height } }: View, size: number, far: number) {
+  // Sides of what the screen shows, as planes: a place is inside when the result is positive.
+  const sides = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
+    const plane = [0, 4, 8, 12].map((i) => matrix[i + 3] + sign * matrix[i + axis]);
+    const length = Math.hypot(...plane.slice(0, 3));
+    return plane.map((value) => value / length);
+  });
+  const radius = size * Math.SQRT1_2 + OUTSIDE / metres;
+  const [column, row] = [x, y].map((place, axis) => Math.floor((origin[axis] + place) / size));
+  const reach = Math.ceil(far / metres / size);
+  const squares: { corner: number[]; away: number }[] = [];
+  for (let i = -reach; i <= reach; i++) {
+    for (let j = -reach; j <= reach; j++) {
+      const corner = [column + i, row + j];
+      const [east, south] = corner.map((place, axis) => (place + 0.5) * size - origin[axis]);
+      const away = Math.max(Math.hypot(east - x, south - y) - radius, 0) * metres;
+      const hidden = away > far || sides.some(([a, b, c, d]) => [-RELIEF, RELIEF].every((rise) => a * east + b * south + (c * (height + rise)) / metres + d < -radius));
+      if (!hidden) squares.push({ corner, away });
+    }
+  }
+  return squares;
+}
 
 export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix, fallbackMatrix, projectionTransition } }: CustomRenderMethodInput) {
   const origin = centreGround(map);
