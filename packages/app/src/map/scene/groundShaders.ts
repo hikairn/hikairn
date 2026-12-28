@@ -84,16 +84,20 @@ uniform vec3 u_usualSun;
 /** Direction of the sun at a place: east, south and up. */
 vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun; }`;
 
-/** Reads under which height mountains hide the sun. */
+/** Reads under which height mountains hide the sun, and the light that they send back. */
 export const ceilingShader = `
 uniform highp sampler2DArray u_ceilings;
 
-float ceilingAt(vec2 place, int from) {
+vec4 fromAround(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec2 ceiling = textureLod(u_ceilings, onLevel(place, level), 0.0).rg;
-    if (ceiling.g > 0.99) return ceiling.r;
+    vec4 around = textureLod(u_ceilings, onLevel(place, level), 0.0);
+    if (around.g > 0.99) return around;
   }
-  return -10000.0;
-}`;
+  return vec4(-10000.0, 1.0, 0.0, 0.0);
+}
+
+float ceilingAt(vec2 place, int from) { return fromAround(place, from).r; }
+/** Shares of the sun and of the sky. */
+vec2 sentBackAt(vec2 place, int from) { return fromAround(place, from).ba; }`;
 

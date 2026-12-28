@@ -139,7 +139,7 @@ export class Ground {
     this.heights = stack(gl.R32F, gl.NEAREST);
     this.lights = stack(gl.RGBA8, gl.LINEAR);
     this.covers = stack(gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
-    this.ceilings = stack(gl.RG16F, gl.LINEAR, SPAN * CEILING_SIZE);
+    this.ceilings = stack(gl.RGBA16F, gl.LINEAR, SPAN * CEILING_SIZE);
     this.air = new Air(gl);
     this.target = gl.createFramebuffer();
     this.shadow = createSquareProgram(gl, shadowShader);

@@ -5,7 +5,7 @@ import { contactLightShader } from "./contact.ts";
 import { brightnessShader } from "./exposure.ts";
 import { facetsShader } from "./facets.ts";
 import { fadeShader } from "./fade.ts";
-import { ceilingShader, coverShader, groundShader } from "./groundShaders.ts";
+import { coverShader, groundShader } from "./groundShaders.ts";
 import { lightShader } from "./light.ts";
 import { pixelNoiseShader, randomShader } from "./random.ts";
 import { edgesShader } from "./edges.ts";
@@ -42,7 +42,6 @@ ${groundShader}
 ${coverShader}
 ${randomShader}
 ${lightShader}
-${ceilingShader}
 ${viewShader}
 ${skyAndAirShader}
 ${cloudShader}
@@ -137,7 +136,7 @@ void main() {
     Standing over = Standing(leaf, max(leaf.a, ground.cover.g * (1.0 - standing)), 0.0, contact);
     if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + CANOPY * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
-    vec3 received = receivedByFacets(seen, ground.normal, distance, over, sun);
+    vec2 received = receivedByFacets(seen, ground.normal, distance, over, sun);
     // Leaves hide the slope they stand on.
     vec3 slope = mix(ground.normal, vec3(0.0, 0.0, 1.0), over.leaf.a);
     ground = under(ground, over);

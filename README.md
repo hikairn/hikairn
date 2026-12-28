@@ -55,7 +55,7 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | File | Role |
 |---|---|
 | `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
-| `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, worked out once per place |
+| `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, and the light that slopes send back to each other, worked out once per place |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
 | `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
 | `canopy.ts` | The same trees from further away, looked for by each pixel along its line of sight |

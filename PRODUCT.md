@@ -87,6 +87,8 @@ Limits: nothing excessive, trails always readable, the same effects on the map a
 
 The ground sends back as much light as the real one, about 10 % for grass, 20 % for rock and most of it for snow. Photos and maps are published brighter than that, with rock almost as pale as ice, which looked like painted plaster whatever the light. The map takes this back first, then lights the ground, and only the exposure adapts, as in a camera.
 
+Shade is not even. Each place looks once around it, from its own slope up to the sky, and gets the light that the ground in view sends back: a lot under a glacier in the sun, little at the bottom of a dark valley. This is worked out once per place and per time, not at each frame, so it stays light without ray tracing.
+
 What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
 
 The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.
