@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
-import { cloudUniforms, createClouds } from "./clouds.ts";
+import { cloudUniforms, createCloudProgram, drawClouds } from "./clouds.ts";
 import { Contact } from "./contact.ts";
 import { Exposure } from "./exposure.ts";
 import { fadeUniforms, SETTLED } from "./fade.ts";
@@ -19,9 +19,11 @@ export class Scene implements CustomLayerInterface {
   readonly renderingMode = "3d";
 
   private map!: MapLibre;
+  private gl?: WebGL2RenderingContext;
   private program!: ProgramInfo;
   private screen!: ProgramInfo;
-  private clouds!: WebGLTexture;
+  private cloudProgram!: ProgramInfo;
+  private clouds?: WebGLTexture;
   private contact!: Contact;
   private exposure!: Exposure;
   /** The frame being drawn, then the one before. */
@@ -43,15 +45,26 @@ export class Scene implements CustomLayerInterface {
   onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
     this.map = map;
     this.ground.start(map, gl);
+    if (this.gl !== gl) this.start(gl);
+    map.on("styledata", this.forgetDepth);
+    map.on("move", this.noteChange);
+    map.on("data", this.noteChange);
+  }
+
+  /** A new style takes the layer away and puts it back, so what it made lasts as long as the map. */
+  private start(gl: WebGL2RenderingContext) {
+    this.gl = gl;
     this.program = createSquareProgram(gl, sceneShader);
     this.screen = createSquareProgram(gl, screenShader);
     this.trees = new Trees(gl);
     this.contact = new Contact(gl);
     this.exposure = new Exposure(gl);
-    this.clouds = createClouds(gl);
-    map.on("styledata", this.forgetDepth);
-    map.on("move", this.noteChange);
-    map.on("data", this.noteChange);
+    this.cloudProgram = createCloudProgram(gl);
+    this.clouds = undefined;
+    this.frames = [];
+    this.size = "";
+    this.before = null;
+    this.map.getCanvas().style.opacity = "0";
   }
 
   setRealistic(realistic: boolean) {
@@ -66,16 +79,10 @@ export class Scene implements CustomLayerInterface {
     this.map.triggerRepaint();
   };
 
-  onRemove(map: MapLibre, gl: WebGL2RenderingContext) {
+  onRemove(map: MapLibre) {
     map.off("styledata", this.forgetDepth);
     map.off("move", this.noteChange);
     map.off("data", this.noteChange);
-    this.free(gl);
-    this.trees.delete();
-    this.contact.delete();
-    this.exposure.delete();
-    for (const { program } of [this.program, this.screen]) gl.deleteProgram(program);
-    gl.deleteTexture(this.clouds);
   }
 
   private free(gl: WebGL2RenderingContext) {
@@ -89,6 +96,9 @@ export class Scene implements CustomLayerInterface {
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
+    if (!this.ground.ready) return;
+    this.clouds ??= drawClouds(gl, this.cloudProgram);
+    this.map.getCanvas().style.opacity = "";
     this.depthRange ||= gl.getParameter(gl.DEPTH_RANGE)[1];
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
     if (this.size !== `${width}/${height}`) {

@@ -34,6 +34,9 @@ const relief: SourceSpecification = {
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 
+/** Usual colours of the ground and of woods in the photos. The first one shows until they are there. */
+export const PHOTO_COLOURS = { ground: "#58594d", wood: "#2b3524" };
+
 export const MAX_PITCH = 78;
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
 export const thicknessAt = (pitch: number) => 1 - Math.max(0, pitch - 40) / (MAX_PITCH - 40) / 2;
@@ -105,6 +108,8 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
 
   return {
     version: 8,
+    // A colour of the map must not linger under the photos.
+    transition: { duration: 0 },
     state: { thickness: { default: thicknessAt(pitch) } },
     // A globe from afar. It only flattens once the horizon is too close to look curved.
     projection: { type: ["interpolate", ["linear"], ["zoom"], 9, "vertical-perspective", 10, "mercator"] },
@@ -118,7 +123,7 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
       ...(satellite ? { photos } : { contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 } }),
     },
     layers: [
-      { id: "ground", type: "background", paint: { "background-color": colours.ground } },
+      { id: "ground", type: "background", paint: { "background-color": satellite ? PHOTO_COLOURS.ground : colours.ground } },
       ...ground,
       ...(satellite ? [] : [
         ...road("minor", ["minor", "service"], 11, 11, 0.5, 16, 6),

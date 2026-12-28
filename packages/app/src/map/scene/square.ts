@@ -1,4 +1,5 @@
 import * as twgl from "twgl.js";
+import { createProgram } from "./programs.ts";
 
 /** Covers the whole target with one square. */
 const square = `#version 300 es
@@ -10,7 +11,7 @@ void main() {
 }`;
 
 /** A shader that fills its target with one square. */
-export const createSquareProgram = (gl: WebGL2RenderingContext, shader: string) => twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, shader]);
+export const createSquareProgram = (gl: WebGL2RenderingContext, shader: string) => createProgram(gl, [square, shader]);
 
 const empty = new WeakMap<WebGL2RenderingContext, WebGLVertexArrayObject>();
 

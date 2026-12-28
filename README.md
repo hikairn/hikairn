@@ -65,6 +65,7 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | `water.ts`, `clouds.ts` | Lakes and seas, thin clouds |
 | `view.ts`, `camera.ts` | From a pixel to a place of the world and back, on the globe as on the flat map |
 | `fade.ts`, `sharpen.ts` | Changes that come in little by little, and the detail of the final picture |
+| `programs.ts` | Compiles all the shaders at the same time in the background, so that the page never stops |
 | `pictures.ts`, `square.ts`, `random.ts` | Tools shared by the others |
 
 In `data`, a file named `....worker.ts` runs in the background, and the file of the same name starts it.

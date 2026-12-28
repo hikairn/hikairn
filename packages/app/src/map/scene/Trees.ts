@@ -1,6 +1,7 @@
 import * as twgl from "twgl.js";
 import { groundData } from "../../data/ground.ts";
 import type { Picture } from "./pictures.ts";
+import { createProgram } from "./programs.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { CELLS, FAR, THINNING, treeFragmentShader, treeShadeShader, treeVertexShader } from "./treeShaders.ts";
 import type { View } from "./view.ts";
@@ -25,7 +26,7 @@ export class Trees {
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [treeVertexShader, treeFragmentShader]);
+    this.program = createProgram(gl, [treeVertexShader, treeFragmentShader]);
     this.shade = createSquareProgram(gl, treeShadeShader);
     this.vertices = gl.createVertexArray();
   }
@@ -114,11 +115,5 @@ export class Trees {
       }
     }
     return plots.sort((a, b) => b.away - a.away);
-  }
-
-  delete() {
-    this.gl.deleteTexture(this.picture);
-    this.gl.deleteVertexArray(this.vertices);
-    for (const { program } of [this.program, this.shade]) this.gl.deleteProgram(program);
   }
 }

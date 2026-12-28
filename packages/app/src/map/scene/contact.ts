@@ -144,9 +144,4 @@ export class Contact {
   }
 
   last = () => ({ u_contact: this.tables[1].texture });
-
-  delete() {
-    this.free();
-    for (const { program } of [this.contact, this.smooth]) this.gl.deleteProgram(program);
-  }
 }

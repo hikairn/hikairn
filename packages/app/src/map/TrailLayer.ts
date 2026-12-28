@@ -9,6 +9,7 @@ import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
 import { reachOf, worldMetres, worldSize } from "./scene/camera.ts";
 import type { Ground } from "./scene/Ground.ts";
+import { createProgram } from "./scene/programs.ts";
 import { viewOf } from "./scene/view.ts";
 import { fragmentShader, vertexShader } from "./trailShaders.ts";
 
@@ -59,6 +60,7 @@ export class TrailLayer implements CustomLayerInterface {
   readonly renderingMode = "3d";
 
   private map!: MapLibre;
+  private gl?: WebGL2RenderingContext;
   private program!: twgl.ProgramInfo;
   private ground: Ground;
   private tiles = new Map<string, Tile>();
@@ -74,13 +76,11 @@ export class TrailLayer implements CustomLayerInterface {
   onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
     this.map = map;
     this.ground.start(map, gl);
-    this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [vertexShader, fragmentShader]);
-  }
-
-  onRemove(_: MapLibre, gl: WebGL2RenderingContext) {
-    for (const shape of [...this.tiles.values(), ...(this.track ? [this.track.shape] : [])]) this.free(gl, shape);
+    // A new style takes the layer away and puts it back, so what it made lasts as long as the map.
+    if (this.gl === gl) return;
+    this.gl = gl;
+    this.program = createProgram(gl, [vertexShader, fragmentShader]);
     this.tiles.clear();
-    gl.deleteProgram(this.program.program);
   }
 
   setLook(colour: ColourMode, limits: Limits) {
@@ -110,7 +110,7 @@ export class TrailLayer implements CustomLayerInterface {
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const zoom = this.map.getZoom();
-    if (zoom < TRAIL_ZOOM) return;
+    if (zoom < TRAIL_ZOOM || !this.ground.ready) return;
     const places = this.places();
     const { fov, nearZ, farZ } = input;
     const { origin, uniforms } = viewOf(this.map, input);

@@ -6,11 +6,12 @@ import { COVER_SIZE } from "../../data/cover.ts";
 import { RETRY } from "../../data/fetch.ts";
 import { groundData } from "../../data/ground.ts";
 import { MORNING, type Sun, sunAt } from "../../data/sun.ts";
-import { palettes } from "../style.ts";
+import { PHOTO_COLOURS, palettes } from "../style.ts";
 import { Air, brightness } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
 import { ceilingsShader, opennessShader, shadowShader } from "./shadeShaders.ts";
+import { compiled } from "./programs.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { treeUniforms } from "./treeShaders.ts";
 
@@ -37,7 +38,7 @@ interface Look {
 export const LOOKS = {
   light: { photos: false, gain: 0.5, ground: palettes.light.ground, wood: palettes.light.wood },
   dark: { photos: false, gain: 1.3, ground: palettes.dark.ground, wood: palettes.dark.wood },
-  photos: { photos: true, gain: 2.2, ground: "#58594d", wood: "#2b3524" },
+  photos: { photos: true, gain: 2.2, ...PHOTO_COLOURS },
 } satisfies Record<string, Look>;
 
 /** Brightness of the usual ground once exposed. */
@@ -100,6 +101,8 @@ export class Ground {
   private finest = 0;
   private origins: [x: number, y: number][] = [];
   air!: Air;
+  /** Whether there is light yet. Until then, nothing can be drawn. */
+  ready = false;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
   private look: Look = LOOKS.light;
@@ -116,6 +119,7 @@ export class Ground {
     if (this.gl === gl) return;
     this.map = map;
     this.gl = gl;
+    this.ready = false;
     gl.getExtension("EXT_color_buffer_float");
     const stack = (format: number, filter: number, size = SIZE) => {
       const texture = gl.createTexture();
@@ -129,7 +133,7 @@ export class Ground {
     this.lights = stack(gl.RGBA8, gl.LINEAR);
     this.covers = stack(gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
     this.ceilings = stack(gl.RG16F, gl.LINEAR, SPAN * CEILING_SIZE);
-    this.air = new Air(gl, MORNING.altitude);
+    this.air = new Air(gl);
     this.target = gl.createFramebuffer();
     this.shadow = createSquareProgram(gl, shadowShader);
     this.sky = createSquareProgram(gl, opennessShader);
@@ -155,7 +159,13 @@ export class Ground {
       for (let i = 0; i < SPAN * SPAN; i++) this.hold(gl, zoom, west + (i % SPAN), north + Math.floor(i / SPAN));
     }
     this.receive(gl);
-    if (this.stale) this.light(gl);
+    // Shaders are compiled in the background while the relief is on its way, so the page never stops.
+    if (!this.ready && compiled(gl)) {
+      this.air.start(MORNING.altitude);
+      this.ready = true;
+    }
+    if (!this.ready) map.triggerRepaint();
+    else if (this.stale) this.light(gl);
   }
 
   /** Gives a tile its place, and asks for its relief if it is not there. */

@@ -1,3 +1,4 @@
+import type { ProgramInfo } from "twgl.js";
 import { randomShader } from "./random.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 
@@ -76,8 +77,9 @@ float sunUnderClouds(vec2 place, float height, vec3 sun, float footprint) {
   return 1.0 - 0.3 * (1.0 - u_round) * cloudsAt(there, vec2(blur, 0.0), vec2(0.0, blur));
 }`;
 
-export function createClouds(gl: WebGL2RenderingContext) {
-  const program = createSquareProgram(gl, patternShader);
+export const createCloudProgram = (gl: WebGL2RenderingContext) => createSquareProgram(gl, patternShader);
+
+export function drawClouds(gl: WebGL2RenderingContext, program: ProgramInfo) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texStorage2D(gl.TEXTURE_2D, Math.log2(PIXELS) + 1, gl.R8, PIXELS, PIXELS);
@@ -97,7 +99,6 @@ export function createClouds(gl: WebGL2RenderingContext) {
   gl.bindTexture(gl.TEXTURE_2D, null);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.deleteFramebuffer(target);
-  gl.deleteProgram(program.program);
   return texture;
 }
 

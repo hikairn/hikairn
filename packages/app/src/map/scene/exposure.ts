@@ -1,5 +1,5 @@
 import type { ProgramInfo } from "twgl.js";
-import { createTable, deleteTable, fillTable, type Table } from "./pictures.ts";
+import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 
 /** Brightness that photos are exposed for, chosen beside real pictures of the same places. */
@@ -90,12 +90,5 @@ export class Exposure {
     gl.deleteSync(pending);
     this.pending = null;
     if (pixel[1] > 0.05) this.average = pixel[0];
-  }
-
-  delete() {
-    deleteTable(this.gl, this.table);
-    this.gl.deleteBuffer(this.buffer);
-    this.gl.deleteSync(this.pending);
-    this.gl.deleteProgram(this.program.program);
   }
 }

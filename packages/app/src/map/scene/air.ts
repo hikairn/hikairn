@@ -1,6 +1,6 @@
 import type { ProgramInfo } from "twgl.js";
 import { boxShader, CLEAR, clearShader, GLOW, glowShader, HIGHEST, LOWEST, SIDE, SKY, SKY_LIGHT, skyLightShader, skyShader, SLICES, SUMMIT } from "./airShaders.ts";
-import { createTable, deleteTable, fillTable, type Table } from "./pictures.ts";
+import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 import type { View } from "./view.ts";
 
@@ -19,32 +19,40 @@ export class Air {
   private skyLight: Table;
   private sky: Table;
   private box: Table;
+  /** Tables that never change, by the name under which shaders read them. */
+  private fixed: { name: string; table: Table; program: ProgramInfo }[];
   private skyProgram: ProgramInfo;
   private boxProgram: ProgramInfo;
   /** Light of open flat ground, by altitude of the sun. */
   private flat: number[][] = [];
   /** Light of the sun before it crosses the air, so that open flat ground gets 1 in the usual light. */
-  private sunOutside: number[];
-  private usual: number[];
+  private sunOutside: number[] = [];
+  private usual: number[] = [];
 
-  constructor(gl: WebGL2RenderingContext, usualAltitude: number) {
+  constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     this.clear = createTable(gl, CLEAR);
     this.glow = createTable(gl, GLOW);
     this.skyLight = createTable(gl, SKY_LIGHT);
     this.sky = createTable(gl, SKY);
     this.box = createTable(gl, [SIDE * SLICES, SIDE * 2]);
-    for (const [table, shader, uniforms] of [
-      [this.clear, clearShader, {}],
-      [this.glow, glowShader, { u_clearTable: this.clear.texture }],
-      [this.skyLight, skyLightShader, { u_clearTable: this.clear.texture, u_glowTable: this.glow.texture }],
-    ] as const) {
-      const program = createSquareProgram(gl, shader);
-      fillTable(gl, table, program, uniforms);
-      gl.deleteProgram(program.program);
-    }
+    this.fixed = [
+      { name: "u_clearTable", table: this.clear, program: createSquareProgram(gl, clearShader) },
+      { name: "u_glowTable", table: this.glow, program: createSquareProgram(gl, glowShader) },
+      { name: "u_skyLightTable", table: this.skyLight, program: createSquareProgram(gl, skyLightShader) },
+    ];
     this.skyProgram = createSquareProgram(gl, skyShader);
     this.boxProgram = createSquareProgram(gl, boxShader);
+  }
+
+  /** Fills the tables that never change, once their shaders are compiled. Each one reads those before it. */
+  start(usualAltitude: number) {
+    const { gl } = this;
+    const read: Record<string, WebGLTexture> = {};
+    for (const { name, table, program } of this.fixed) {
+      fillTable(gl, table, program, read);
+      read[name] = table.texture;
+    }
 
     const [width, rows] = SKY_LIGHT;
     const pixels = new Float32Array(width * 4);
@@ -74,10 +82,5 @@ export class Air {
     fillTable(this.gl, this.sky, this.skyProgram, all);
     if (haze) fillTable(this.gl, this.box, this.boxProgram, all);
     return { u_sky: this.sky.texture, u_air: this.box.texture };
-  }
-
-  delete() {
-    for (const table of [this.clear, this.glow, this.skyLight, this.sky, this.box]) deleteTable(this.gl, table);
-    for (const { program } of [this.skyProgram, this.boxProgram]) this.gl.deleteProgram(program);
   }
 }
