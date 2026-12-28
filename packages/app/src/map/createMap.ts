@@ -28,6 +28,7 @@ const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
 const CREDITS = [
   '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
   '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
+  '<a href="https://source.coop/tge-labs/meta-chm-v2">Meta, WRI</a>',
 ];
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;

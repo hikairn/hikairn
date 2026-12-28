@@ -97,7 +97,7 @@ The exposure is the one thing that follows the view, as in a camera: snow and pa
 
 Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
 
-Woods stand where OpenStreetMap maps a wood and the picture is dark enough. Their trees are drawn for beauty: neither their number, their place nor their height is surveyed. They stand whatever the side they are seen from, also from straight above. Further than about 2 km, too many would have to be drawn, so each pixel looks for the tree that its line of sight meets, among the same trees at the same places. A tree is either drawn or looked for, never half of each. Once a pixel holds many trees, it shows their mean.
+Trees stand where the worldwide map of tree heights of Meta and the World Resources Institute sees one, about 1 m per pixel, so hedges, groves and single trees are in their place, on the map as on the photos. The map sees trees too low: on six woods of the French mountains, laser measures were 1.2 to 2 times higher, and one correction for the world brings both close. Where nobody measured them, trees of about 15 m stand in the woods of OpenStreetMap. There is at most one tree for each square of about 7 m in the Alps, and its kind is a guess from the altitude. They stand whatever the side they are seen from, also from straight above. Further than about 2 km, too many would have to be drawn, so each pixel looks for the tree that its line of sight meets, among the same trees at the same places. A tree is either drawn or looked for, never half of each. Once a pixel holds many trees, it shows their mean.
 
 ## 4. Difficulty and exposure, the heart of the product
 
@@ -256,6 +256,7 @@ A website cannot record with the screen off, so this part only exists in the app
 | Trails | OpenStreetMap through OpenStreetMap US | No key, low-volume non-commercial use: to replace with our own tiles before a real launch |
 | Relief | Mapterhorn | No key, hosting offered by Cloudflare |
 | Photos | Esri World Imagery | One key for the app, 2,000,000 free tiles a month, never saved offline |
+| Height of trees | Canopy Height Maps v2 by Meta and the World Resources Institute, on Source Cooperative | No key, CC BY 4.0. A free host with no promise of service: copy the files needed before a real launch |
 | Marked hikes | Waymarked Trails | No key, terms to check before publication |
 | Search | Photon | No key, reasonable use |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |

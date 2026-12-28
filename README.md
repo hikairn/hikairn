@@ -57,7 +57,7 @@ In `map/scene`, a file named `...Shaders.ts` holds what runs on the graphics car
 | `Scene.ts`, `sceneShaders.ts` | Puts everything below together, for each frame |
 | `Ground.ts`, `groundShaders.ts`, `shadeShaders.ts` | Relief around the camera, with what mountains and trees hide of the sun and of the sky, and the light that slopes send back to each other, worked out once per place |
 | `air.ts`, `airShaders.ts` | The sky and the air in between, one model from space to the ground |
-| `Trees.ts`, `treeShaders.ts` | Woods close to the eye, each tree standing at a fixed place of the world |
+| `Trees.ts`, `treeShaders.ts` | Trees close to the eye, each standing at a fixed place of the world, where and as high as measured |
 | `canopy.ts` | The same trees from further away, looked for by each pixel along its line of sight |
 | `stretch.ts` | Colours of cliffs, which photos taken from above only hold as long streaks |
 | `light.ts`, `facets.ts` | Light that a place gets from the sun and from the sky, then the mean of all the slopes that a pixel holds |
@@ -89,6 +89,7 @@ The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf
 | Trails | [OpenStreetMap US](https://openstreetmap.us) |
 | Relief | [Mapterhorn](https://mapterhorn.com) |
 | Photos | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
+| Height of trees | [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) of Meta and the World Resources Institute (CC BY 4.0), read from [Source Cooperative](https://source.coop/tge-labs/meta-chm-v2) |
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
 | Search | [Photon](https://photon.komoot.io) |
 | Weather | [Open-Meteo](https://open-meteo.com) |

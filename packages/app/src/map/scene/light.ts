@@ -13,7 +13,7 @@ struct Ground {
   vec2 light;
   /** Share of the sun, then of the sky, that the ground in view sends back there. */
   vec2 sentBack;
-  /** Water, woods and glaciers. */
+  /** Water, height of the trees and glaciers. */
   vec3 cover;
   /** 1 for the leaves of a tree. */
   float leaves;

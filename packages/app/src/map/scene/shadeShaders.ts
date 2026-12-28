@@ -37,7 +37,7 @@ void main() {
     vec2 there = place + direction * away;
     float ground = groundHeight(there, level);
     // Higher than any tree, there is only relief.
-    if (ray - ground < 30.0) ground += treesOver(there, ground, level);
+    if (ray - ground < 50.0) ground += treesOver(there, ground, level);
     reached = min(reached, 0.5 + raise * (ray - ground) / (away * 0.025 + pixel * 0.25));
     if (reached <= 0.0) break;
     away *= 1.14;
@@ -54,7 +54,7 @@ ${sunShader}
 out vec4 ceiling;
 
 /** Share of the light that rock and grass, water, woods and glaciers send back. */
-float sentBackBy(vec3 cover) { return mix(mix(0.2, 0.05, max(cover.r, cover.g)), 0.55, cover.b); }
+float sentBackBy(vec3 cover) { return mix(mix(0.2, 0.05, max(cover.r, woodOf(cover.g))), 0.55, cover.b); }
 
 /** Share of the sun that slopes leave to a place. */
 float reached(vec2 place, float height, vec2 direction, float rise, float pixel, int level) {
@@ -128,7 +128,7 @@ void main() {
   for (int i = 0; i < 40; i++) {
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.5)));
     vec2 there = place + direction * away;
-    highest = max(highest, groundHeight(there, level) + CANOPY * coverIn(there, level).g - away * rise);
+    highest = max(highest, groundHeight(there, level) + coverIn(there, level).g - away * rise);
     away *= 1.2;
   }
   ceiling = vec4(highest, 1.0, sentBack(place, sun));

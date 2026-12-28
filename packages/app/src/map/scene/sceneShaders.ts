@@ -133,8 +133,8 @@ void main() {
     Canopy canopy = canopyAt(seen, ground, distance, leaf.a);
     leaf = mix(leaf, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
     contact *= mix(vec2(1.0), canopy.light, canopy.share);
-    Standing over = Standing(leaf, max(leaf.a, ground.cover.g * (1.0 - standing)), 0.0, contact);
-    if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + CANOPY * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
+    Standing over = Standing(leaf, max(leaf.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
+    if (over.top > 0.0) over.reached = smoothstep(-4.0, 4.0, seen.height + ground.cover.g * (1.0 - leaf.a) - ceilingAt(seen.place, 0));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
     vec2 received = receivedByFacets(seen, ground.normal, distance, over, sun);
     // Leaves hide the slope they stand on.

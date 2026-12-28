@@ -1,4 +1,5 @@
 import { TILE_SIZE } from "@rando/engine";
+import { HEIGHT_STEPS } from "../../data/cover.ts";
 import { placeShader } from "./view.ts";
 
 /** Zoom levels held at once, each twice as wide as the one before. */
@@ -61,16 +62,16 @@ float groundHeight(vec2 place, int from) {
   return height;
 }`;
 
-/** Water, woods and glaciers at a place. */
+/** Water, height of the trees in metres and glaciers at a place. */
 export const coverShader = `
-/** Average height of the top of a wood, in metres. */
-const float CANOPY = 15.0;
+/** Share of the ground that trees of some height hide. */
+float woodOf(float tall) { return smoothstep(1.0, 4.0, tall); }
 
 vec3 coverIn(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
     vec4 cover = textureLod(u_covers, onLevel(place, level), 0.0);
-    if (cover.a > 0.99) return cover.rgb;
+    if (cover.a > 0.99) return cover.rgb * vec3(1.0, ${(255 / HEIGHT_STEPS).toFixed(2)}, 1.0);
   }
   return vec3(0.0);
 }`;

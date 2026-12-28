@@ -5,7 +5,7 @@ import { projectShader, viewShader } from "./view.ts";
 
 /** Distance in metres up to which trees are drawn one by one. Further, `canopy.ts` finds them for each pixel. */
 export const FAR = 2800;
-/** Trees stand in the cells of a grid fixed to the world, one in each cell of a wood. */
+/** Trees stand in the cells of a grid fixed to the world, one in each cell where some are known, as high as measured. */
 export const CELLS = 2 ** 22;
 
 const float = (value: number) => value.toFixed(3);
@@ -27,11 +27,14 @@ uniform vec3 u_wood;
 
 float brightnessOf(vec3 colour) { return dot(colour, vec3(0.3, 0.59, 0.11)); }
 
-/** Whether a colour of the map is one of a wood. Clearings, tracks and rocks inside a wood have no tree. */
+/** Whether a colour of the map may be one of leaves, and not of the ground beside them. */
 float leafy(vec3 colour) {
   float palest = min(2.0 * brightnessOf(u_wood), 0.9);
   return smoothstep(0.95, 1.0, colour.g / max(colour.r, 0.01)) * (1.0 - smoothstep(0.9 * palest, 1.05 * palest, brightnessOf(colour)));
 }
+
+/** Any lower, in metres, it is only a bush or an error. */
+const float LEAST = 2.0;
 
 struct Tree {
   vec2 place;
@@ -44,11 +47,17 @@ struct Tree {
   vec4 chance;
 };
 
+/** Half of the width of its crown, in metres. */
+float crownOf(Tree tree) { return 0.45 * tree.tall * tree.wide * WIDE[tree.kind] / TALL[tree.kind]; }
+
 vec4 random(ivec2 cell) {
   return vec4((uvec4(mixedFrom(cell)) * uvec4(1u, 48271u, 69621u, 39373u)) >> 16) / 65536.0;
 }
 
 vec2 placeIn(ivec2 cell, vec4 chance) { return (vec2(cell) + 0.15 + 0.7 * chance.xy - u_inCell) / CELLS; }
+
+/** Height of the tree of a cell counted from the origin, in metres. */
+float tallIn(ivec2 cell) { return coverIn((vec2(cell) + 0.5 - u_inCell) / CELLS, 0).g; }
 
 /** The tree of a cell counted from the origin, for some height of the ground. */
 Tree treeAt(ivec2 cell, float height) {
@@ -58,7 +67,11 @@ Tree treeAt(ivec2 cell, float height) {
   float conifers = (height - 2100.0 + 28.0 * abs(degrees(atan(sinh(stretchedLatitude(place)))))) / 700.0 + chance.z;
   float other = fract(chance.z * 16.0);
   int kind = conifers > 0.5 ? (other < 0.7 ? 0 : 1) : (other < 0.5 ? 2 : 3);
-  return Tree(place, (kind < 2 ? 23.0 : 17.0) * (0.55 + 0.75 * chance.w * chance.w), 0.8 + 0.45 * fract(chance.w * 16.0), kind, chance);
+  Tree tree = Tree(place, tallIn(cell) * (0.9 + 0.2 * chance.w), 0.8 + 0.45 * fract(chance.w * 16.0), kind, chance);
+  // Small trees grow closer together than the cells, so one stands for a few.
+  const float ROOM = 0.42;
+  tree.wide *= clamp(ROOM * metresAt(place) / CELLS / crownOf(tree), 1.0, 1.7);
+  return tree;
 }
 
 /** Colour of leaves from that of a wood on the map. */
@@ -71,9 +84,6 @@ vec3 leavesOf(vec3 own) {
   return own * min(PALEST / brightnessOf(own), 1.0);
 }
 
-/** Half of the width of its crown, in metres. */
-float crownOf(Tree tree) { return 0.45 * tree.tall * tree.wide * WIDE[tree.kind] / TALL[tree.kind]; }
-
 /** Height of its leaves at some part of that width from its trunk. */
 float crownHeight(Tree tree, float away) {
   if (away > 1.0) return 0.0;
@@ -85,12 +95,10 @@ vec3 treeTint(Tree tree) { return 1.0 + 0.35 * (tree.chance.y - 0.5) + vec3(0.1,
 
 /** Height of the trees over the ground at a place. When their crowns are finer than the level, only the top of the wood is known. */
 float treesOver(vec2 place, float height, int level) {
-  float wood = smoothstep(0.3, 0.7, coverIn(place, level).g);
-  if (wood == 0.0) return 0.0;
   float metres = metresAt(place);
-  if (pixelMetres(place, level) > 0.6 * metres / CELLS) return wood * CANOPY;
+  if (pixelMetres(place, level) > 0.6 * metres / CELLS) return coverIn(place, level).g;
   Tree tree = treeAt(ivec2(floor(place * CELLS + u_inCell)), height);
-  return wood * crownHeight(tree, length(place - tree.place) * metres / crownOf(tree));
+  return tree.tall < LEAST ? 0.0 : crownHeight(tree, length(place - tree.place) * metres / crownOf(tree));
 }`;
 
 export const treeShader = `
@@ -109,7 +117,7 @@ export const treeUniforms = (origin: readonly number[]) => ({
   u_inCell: origin.map((place) => place * CELLS - Math.floor(place * CELLS)),
 });
 
-/** Puts the ground of woods in the shade of the trees that will stand on it. A photo shows their tops there. */
+/** Puts the ground in the shade of the crowns that will stand over it. */
 export const treeShadeShader = `#version 300 es
 precision highp float;
 precision highp int;
@@ -133,8 +141,12 @@ void main() {
   if (depth >= 1.0) return;
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
   float distance = length(seen.path);
-  float wood = coverIn(seen.place, int(min(levelFrom(distance), float(LEVELS - 1)))).g * leafy(colour.rgb);
-  colour.rgb *= pow(1.0 - TAKEN * wood * shownAt(distance), 1.0 / 2.2);
+  Tree tree = treeAt(ivec2(floor(seen.place * CELLS + u_inCell)), seen.height);
+  if (tree.tall < LEAST) return;
+  float under = 1.0 - smoothstep(0.6, 1.4, length(seen.place - tree.place) * metresAt(seen.place) / crownOf(tree));
+  under *= shownAt(distance);
+  // A photo shows the tops and the shade of trees there, which now stand above that ground.
+  colour.rgb = mix(colour.rgb, u_wood, 0.8 * under) * pow(1.0 - TAKEN * under, 1.0 / 2.2);
 }`;
 
 /** Distance in metres at which three trees out of four have left. The last ones get wider and take their room. */
@@ -179,25 +191,40 @@ vec3 coloursAround(vec4 foot, float metres) {
   for (int i = 0; i < 12; i++) {
     float turn = float(i) * 2.4;
     vec3 own = textureLod(u_colours, screen + around * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(turn), sin(turn)), 0.0).rgb;
-    float share = 0.01 + leafy(own);
+    // What is dark there was in the shade, and says little of the colour of leaves.
+    float share = (0.01 + leafy(own)) * (0.05 + brightnessOf(own));
     sum += share * own;
     count += share;
   }
   // When a ridge hides the foot of a tree, what the screen shows there is not its ground.
   float shown = textureLod(u_depths, screen, 0.0).r / u_depthRange;
-  return mix(sum / count, u_wood, smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w)));
+  vec3 leaves = mix(u_wood, sum / count, smoothstep(0.0, 0.5, count));
+  return mix(leaves, u_wood, smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w)));
 }
 
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   ivec2 cell = u_first + u_step * ivec2(gl_InstanceID % u_across, gl_InstanceID / u_across);
-  // One tree in four stays further away, any of its square, or they would stand in lines.
-  ivec2 corner = (u_originCell + cell) & ~1;
-  ivec2 staying = corner + ivec2(greaterThan(random(corner).zw, vec2(0.5))) - u_originCell;
+  if (u_step == 1 && tallIn(cell) < LEAST) return;
+  // Further away, only the highest tree of each square of four stays.
+  ivec2 corner = ((u_originCell + cell) & ~1) - u_originCell;
+  ivec2 staying = corner;
+  float highest = 0.0;
+  float beside = -1.0;
+  for (int i = 0; i < 4; i++) {
+    ivec2 other = corner + ivec2(i % 2, i / 2);
+    float tall = tallIn(other);
+    if (tall < LEAST) continue;
+    beside++;
+    // Trees of the same height would otherwise stand in lines.
+    tall += random(u_originCell + other).w;
+    if (tall > highest) { highest = tall; staying = other; }
+  }
+  if (highest == 0.0) return;
   if (u_step > 1) cell = staying;
   vec2 place = placeIn(cell, random(u_originCell + cell));
   float metres = metresAt(place);
-  if (length((place - u_eye.xy) * metres) > ${float(FAR)} || coverIn(place, 0).g < 0.5) return;
+  if (length((place - u_eye.xy) * metres) > ${float(FAR)}) return;
   float height = groundHeight(place, 0);
   Tree tree = treeAt(cell, height);
   vec3 path = vec3((u_eye.xy - place) * metres, u_eye.z - height - 0.5 * tree.tall);
@@ -214,7 +241,6 @@ void main() {
   if (size < 0.05) return;
 
   vec3 own = coloursAround(foot, metres);
-  if (leafy(own) < 0.5) return;
   v_colour = leavesOf(own) * treeTint(tree);
 
   // The picture faces the eye.
@@ -226,7 +252,7 @@ void main() {
   v_top = vec3(-way * rise, sqrt(1.0 - rise * rise));
   v_corner = vec2(gl_VertexID % 2, gl_VertexID / 2);
   float side = tree.tall / TALL[tree.kind] * size;
-  vec2 aside = (v_corner - 0.5) * side * vec2(tree.wide * (stays ? 1.0 + 0.6 * thinned : 1.0), 1.0);
+  vec2 aside = (v_corner - 0.5) * side * vec2(tree.wide * (stays ? 1.0 + 0.2 * beside * thinned : 1.0), 1.0);
   vec3 offset = v_right * aside.x + v_top * aside.y;
   gl_Position = screenOf(place + offset.xy / metres, height + 0.48 * tree.tall * size + offset.z);
 
