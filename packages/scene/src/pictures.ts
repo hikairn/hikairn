@@ -64,7 +64,7 @@ export interface Picture extends Target {
 export interface Frame {
   /** What the map draws on the screen, with its depth. */
   drawn: Picture;
-  /** The same once lit. It first holds a copy without any tree. */
+  /** The same once lit. */
   lit: Picture;
 }
 

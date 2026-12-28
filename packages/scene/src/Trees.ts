@@ -1,8 +1,6 @@
 import * as twgl from "twgl.js";
-import type { Picture } from "./pictures.ts";
 import { createProgram } from "./programs.ts";
-import { createSquareProgram, drawSquare } from "./square.ts";
-import { CELLS, FAR, THINNING, treeFragmentShader, treeShadeShader, treeVertexShader } from "./treeShaders.ts";
+import { CELLS, FAR, THINNING, treeFragmentShader, treeVertexShader } from "./treeShaders.ts";
 import { squaresInView, type View } from "./view.ts";
 
 /** Woods are drawn by squares of this many cells, so that only those in view cost anything. */
@@ -12,7 +10,6 @@ const PLOT = 32;
 export class Trees {
   private gl: WebGL2RenderingContext;
   private program: twgl.ProgramInfo;
-  private shade: twgl.ProgramInfo;
   private vertices: WebGLVertexArrayObject;
   /** First cell of each square. */
   private firsts: WebGLBuffer;
@@ -22,7 +19,6 @@ export class Trees {
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     this.program = createProgram(gl, [treeVertexShader, treeFragmentShader]);
-    this.shade = createSquareProgram(gl, treeShadeShader);
     this.vertices = gl.createVertexArray();
     this.firsts = gl.createBuffer();
     gl.bindVertexArray(this.vertices);
@@ -59,13 +55,11 @@ export class Trees {
     return close && this.picture !== null;
   }
 
-  /** Draws over a picture, from a copy of its colours and depths. */
-  draw(view: View, ground: object, { colours, depths }: Picture, depthRange: number) {
+  /** Draws over the map. */
+  draw(view: View, ground: object, depthRange: number) {
     const { gl } = this;
     const { uniforms } = view;
     const [x, y, z] = uniforms.u_eyeFlat;
-    const seen = { ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange };
-    drawSquare(gl, this.shade, seen);
     gl.useProgram(this.program.program);
     gl.bindVertexArray(this.vertices);
     gl.enable(gl.DEPTH_TEST);
@@ -73,7 +67,7 @@ export class Trees {
     gl.depthMask(true);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
-    twgl.setUniforms(this.program, { ...seen, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres] });
+    twgl.setUniforms(this.program, { ...ground, ...uniforms, u_depthRange: depthRange, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres] });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.firsts);
     const plots = this.plots(view);
     for (const step of [1, 2]) {

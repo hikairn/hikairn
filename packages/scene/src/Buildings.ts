@@ -1,6 +1,5 @@
 import * as twgl from "twgl.js";
 import { buildingFragmentShader, BUILDINGS_FAR, buildingVertexShader } from "./buildingShaders.ts";
-import type { Picture } from "./pictures.ts";
 import { createProgram } from "./programs.ts";
 import { BUILDINGS_ZOOM, CORNER_SIZE, type BuildingShapes, type GroundSource, RETRY } from "./source.ts";
 import { squaresInView, type View } from "./view.ts";
@@ -26,8 +25,8 @@ export class Buildings {
     this.program = createProgram(gl, [buildingVertexShader, buildingFragmentShader]);
   }
 
-  /** Draws over a picture, from a copy of its colours and depths. Calls back when more buildings are there. */
-  draw(view: View, ground: object, { colours, depths }: Picture, depthRange: number, ready: () => void) {
+  /** Draws over the map. Calls back when more buildings are there. */
+  draw(view: View, ground: object, depthRange: number, ready: () => void) {
     const { gl, tiles } = this;
     const { origin, uniforms } = view;
     const size = 1 / 2 ** BUILDINGS_ZOOM;
@@ -38,7 +37,7 @@ export class Buildings {
     gl.depthMask(true);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
-    twgl.setUniforms(this.program, { ...ground, ...uniforms, u_colours: colours, u_depths: depths, u_depthRange: depthRange, u_eye: uniforms.u_eyeFlat });
+    twgl.setUniforms(this.program, { ...ground, ...uniforms, u_depthRange: depthRange, u_eye: uniforms.u_eyeFlat });
     for (const { key, x, y } of wanted) {
       const tile = tiles.get(key);
       if (!tile) {

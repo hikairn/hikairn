@@ -1,10 +1,8 @@
-import { Map, Satellite } from "lucide-react";
 import { type ColourMode, inkOn, ramp, unknownColour } from "../colours.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
 import { Picker } from "../ui/picker.tsx";
 import { Switch } from "../ui/switch.tsx";
-import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 
 const SLOPES = ["<15%", "15-30%", "30-45%", ">45%"];
 
@@ -29,16 +27,9 @@ function Legend({ colour }: { colour: ColourMode }) {
 /** Everything that changes how the map looks, in one place. */
 export function MapOptions() {
   const { t } = useI18n();
-  const { basemap, realistic, colour } = useParts("basemap", "realistic", "colour");
+  const { realistic, colour } = useParts("realistic", "colour");
   return (
     <div className="floating flex w-fit flex-wrap items-center gap-2 p-1.5">
-      <ToggleGroup
-        type="single" variant="outline" size="sm" aria-label={t.basemap} value={basemap}
-        onValueChange={(value) => value && useStore.setState({ basemap: value as typeof basemap })}
-      >
-        <ToggleGroupItem value="map" title={t.map}><Map /><span className="max-sm:sr-only">{t.map}</span></ToggleGroupItem>
-        <ToggleGroupItem value="satellite" title={t.satellite}><Satellite /><span className="max-sm:sr-only">{t.satellite}</span></ToggleGroupItem>
-      </ToggleGroup>
       <label title={t.realisticMeaning} className="flex h-8 cursor-pointer items-center gap-2 px-1 text-sm font-medium pointer-coarse:h-10">
         <Switch checked={realistic} onCheckedChange={(value) => useStore.setState({ realistic: value })} />{t.realistic}
       </label>

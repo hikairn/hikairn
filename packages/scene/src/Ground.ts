@@ -47,7 +47,6 @@ export class Ground {
 
   constructor(source: GroundSource) {
     this.source = source;
-    source.followPhotos((zoom, x, y) => this.pieces?.notePhoto(zoom, x, y));
   }
 
   /** To call before the map draws, then each time that something changes. */
@@ -89,7 +88,6 @@ export class Ground {
       this.origins[level] = [west, north];
       for (let i = 0; i < SPAN * SPAN; i++) if (pieces.hold(zoom, west + (i % SPAN), north + Math.floor(i / SPAN))) this.stale = true;
     }
-    if (this.look.photos) pieces.askPhotos();
     const now = performance.now();
     if (pieces.receive()) {
       this.stale = true;
@@ -103,7 +101,7 @@ export class Ground {
     }
     if (!this.ready) return map.triggerRepaint();
     if (this.stale) {
-      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, withPhotos: this.look.photos, uniforms: (origin) => this.uniforms(origin) });
+      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, uniforms: (origin) => this.uniforms(origin) });
       if (this.stale) {
         this.changed = now;
         map.triggerRepaint();
@@ -148,11 +146,6 @@ export class Ground {
     return known ? state : null;
   };
 
-  /** Photos of the ground, when the map shows some. */
-  get photos() {
-    return this.look.photos ? this.pieces?.photos : undefined;
-  }
-
   /** Usual brightness of the ground, and how long it is exposed. */
   usual = () => ({ brightness: brightnessOf(this.look), exposed: this.look.exposed });
 
@@ -166,7 +159,8 @@ export class Ground {
 
   /** What the shaders need to read the ground around a place of the world. */
   uniforms([x, y]: readonly [number, number]) {
-    const { heights, lights, covers, ceilings } = this.pieces!;
+    const { pieces, look } = this;
+    const [heights, lights, covers, ceilings] = [pieces!.heights, pieces!.lights, pieces!.covers, pieces!.ceilings].map(({ texture }) => texture);
     const sun = this.sunAt([x, y]);
     const [east, south, up] = directionOf(sun);
     const latitude = Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
@@ -182,8 +176,9 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...treeUniforms([x, y]), ...this.air.uniforms(), u_ceilings: ceilings,
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), u_tone: this.look.tone, u_photos: this.look.photos, u_airShown: airOver(this.look), u_wood: toRgb(this.look.wood), u_ice: toRgb(this.look.ice), u_wall: toRgb(this.look.wall),
-      u_contour: this.look.contours ? toRgb(this.look.contours.colour) : [0, 0, 0], u_contours: this.look.contours?.at(this.map.getZoom()) ?? [0, 0],
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(), 
+      u_tone: look.tone, u_airShown: airOver(look), u_ground: toRgb(look.ground), u_leaves: toRgb(look.leaves), u_ice: toRgb(look.ice), u_wall: toRgb(look.wall),
+      u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }
 }

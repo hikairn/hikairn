@@ -11,8 +11,7 @@ const SUMMER = 15;
 const SEASONS_FROM = 30;
 
 /**
- * Light shown until a time is chosen: ten in the morning, by the sun, in the summer of each hemisphere. Photos of mountains are taken
- * around that time, so the shade that they hold falls on the same side.
+ * Light shown until a time is chosen: ten in the morning, by the sun, in the summer of each hemisphere.
  */
 export function usualSun(latitude: number): Sun {
   const radians = Math.PI / 180;

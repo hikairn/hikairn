@@ -6,8 +6,8 @@ const turned = ({ angle, cells }: (typeof LAYERS)[number]) => [Math.cos(angle) *
 /** Colour of the water itself. */
 export const waterColourShader = `
 /**
- * Water swallows most of the light that enters it, and mirrors the rest. What is pale and grey in a photo is a reflection or a cloud,
- * while its colour is that of the water, which gets lighter over shallows.
+ * Water swallows most of the light that enters it, and mirrors the rest. A map draws it much paler, so only its tint is
+ * kept.
  */
 vec3 depthsOf(vec3 own) {
   const float PALEST = 0.018;
@@ -16,15 +16,7 @@ vec3 depthsOf(vec3 own) {
   vec3 tint = own - grey;
   return min(grey, PALEST * u_airShown) + tint * min(BRIGHTEST * u_airShown / max(dot(tint, vec3(0.21, 0.72, 0.07)), 1e-4), 1.0);
 }
-
-/**
- * Colour of the water in a photo. No water sends back much light in every colour, so what does is a cloud, or the ice of another season,
- * and tells nothing of the water. It then has its usual colour.
- */
-vec3 waterIn(vec3 own) {
-  const vec3 USUAL = vec3(0.012, 0.03, 0.036);
-  return mix(own, USUAL, smoothstep(0.08, 0.25, min(own.r, min(own.g, own.b))));
-}`;
+`;
 
 /** Lakes and seas: ripples that reflect the sky, the slopes around and the sun. */
 export const ripplesShader = `
@@ -34,6 +26,7 @@ const mat2 LAYERS[${LAYERS.length}] = mat2[](${LAYERS.map((layer) => `mat2(${tur
 uniform ivec2 u_layerCell[${LAYERS.length}];
 uniform vec2 u_inLayer[${LAYERS.length}];
 uniform float u_time;
+uniform vec3 u_ground;
 
 /** Share of each layer in the slopes of the water, from ripples of 25 m to those of 1.5 m. Short ones are the steepest. */
 const float SHARES[${LAYERS.length}] = float[](0.04, 0.08, 0.18, 0.3, 0.4);
@@ -106,9 +99,9 @@ vec4 slopesAlong(vec2 place, float height, vec3 ray, float blur, float metres, f
   int coarse = int(level + max(0.0, log2(met / 400.0)));
   vec4 point = screenOf(there, top);
   vec2 screen = point.xy / point.w * 0.5 + 0.5;
-  // What the map shows there, or the usual colour of a slope when it is out of view.
+  // What the map shows there, or the usual ground when it is out of view.
   float inView = point.w > 0.0 ? smoothstep(0.0, 0.08, min(min(screen.x, screen.y), min(1.0 - screen.x, 1.0 - screen.y))) : 0.0;
-  vec3 own = mix(vec3(0.09, 0.1, 0.07), reflectedBy(coloursAt(clamp(screen, 0.0, 1.0)), 0.0, 1.0), inView);
+  vec3 own = reflectedBy(mix(u_ground, coloursAt(clamp(screen, 0.0, 1.0)), inView));
   return vec4(own * lightOn(groundAt(there, float(coarse) + 1.0), top, sun), share);
 }
 

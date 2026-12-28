@@ -14,9 +14,8 @@ export const CEILING_SIZE = 128;
 /**
  * Pictures of each level that say what is around a place: these heights with how deep the ground is in their
  * shade, then the light of the sky, then that of the ground in view.
- * The last one is the light that a photo holds, as a line: how much its logarithm follows that of the photo, then where it starts.
  */
-export const AROUND = 4;
+export const AROUND = 3;
 
 /** Reads the ground around the camera. Level 0 is the finest. */
 export const groundShader = `
@@ -155,8 +154,6 @@ vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(pla
 /** Reads under which height mountains hide the sun, and the light that comes from all around. */
 export const ceilingShader = `
 uniform highp sampler2DArray u_ceilings;
-/** Added to the light of a photo before its logarithm. */
-const float DARKEST_SEEN = 0.01;
 
 /** Finest level that knows what is around a place, or none, with what it says there. */
 int levelAround(vec2 place, int from, out vec4 found) {
@@ -202,20 +199,6 @@ Around aroundAt(vec2 place, int from) {
   if (level < 0) return Around(vec4(0.0, 0.0, 1.0, 2.0), vec4(0.0));
   vec3 at = onLevel(place, level);
   return Around(textureLod(u_ceilings, at + vec3(0.0, 0.0, LEVELS), 0.0), textureLod(u_ceilings, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0));
-}
-
-/** Light that the photo already holds at a place, where it sends some light to the eye. Open flat ground has 1. */
-float heldAt(vec2 place, int from, float sent) {
-  // Each level hides the coarser ones where it is there.
-  vec2 line = vec2(0.0);
-  float left = 1.0;
-  for (int level = from; level < LEVELS && left > 0.01; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec4 found = textureLod(u_ceilings, onLevel(place, level) + vec3(0.0, 0.0, 3 * LEVELS), 0.0);
-    line += left * found.rg;
-    left *= 1.0 - found.a;
-  }
-  return clamp(exp(line.x * log(sent + DARKEST_SEEN) + line.y), 0.1, 2.0);
 }
 
 /** What a side gets of it. This is exact for an even light, from everywhere or from half of the directions. */

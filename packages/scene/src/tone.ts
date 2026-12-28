@@ -7,7 +7,7 @@ float exposed() { return texelFetch(u_exposures, ivec2(0), 0).r; }
 
 /**
  * Keeps colours true and only holds back the brightest, as Khronos PBR Neutral, https://github.com/KhronosGroup/ToneMapping.
- * Its first step is left out: it removes the shine of a smooth surface, which neither photos nor drawn maps have.
+ * Its first step is left out: it removes the shine of a smooth surface, which a map does not have.
  */
 vec3 toneOf(vec3 light) {
   const float START = 0.6;

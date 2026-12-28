@@ -33,12 +33,10 @@ export function HikeMap() {
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
-  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, realistic } = useParts(
-    "basemap", "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment", "realistic",
+  const { colour, limits, stops, selection, preview, cursor, focus, moment, realistic } = useParts(
+    "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment", "realistic",
   );
-  const satellite = basemap === "satellite";
-
-  const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
+  const style = () => createStyle({ theme, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
   useEffect(() => {
     const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], button: timeButton });
@@ -62,8 +60,8 @@ export function HikeMap() {
 
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
-  }, [map, theme, basemap, locale]);
-  useEffect(() => ground.set(moment, looks[satellite ? "photos" : theme]), [ground, moment, satellite, theme]);
+  }, [map, theme, locale]);
+  useEffect(() => ground.set(moment, looks[theme]), [ground, moment, theme]);
   useEffect(() => scene.setRealistic(realistic), [scene, realistic]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 

@@ -1,7 +1,7 @@
 import type { LonLat } from "@rando/engine";
 import contour from "maplibre-contour";
 import {
-  addProtocol, AttributionControl, type CustomLayerInterface, GeolocateControl, Map as MapLibre, NavigationControl, ScaleControl, setMaxParallelImageRequests, setWorkerUrl,
+  addProtocol, AttributionControl, type CustomLayerInterface, GeolocateControl, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -16,8 +16,6 @@ import { MAX_PITCH, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
 
 setWorkerUrl(workerUrl);
-// Servers of photos answer many requests at once, and four times as many photos then come twice as fast.
-setMaxParallelImageRequests(64);
 
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });

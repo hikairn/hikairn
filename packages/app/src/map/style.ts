@@ -1,20 +1,19 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, PHOTO_CREDIT, PHOTOS_ZOOM, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
-import { PHOTOS } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
 export const palettes = {
   light: {
-    ground: "#f3f1ea", wood: "#bfd0ae", grass: "#dfe7cd", rock: "#e3e0da", ice: "#f1f7fb", water: "#8dbdd6", town: "#e4ded4",
+    ground: "#f3f1ea", wood: "#bfd0ae", leaves: "#7a8e6f", grass: "#dfe7cd", rock: "#e3e0da", ice: "#f1f7fb", water: "#8dbdd6", town: "#e4ded4",
     building: "#d3cbbf", road: "#ffffff", roadEdge: "#b9b2a5", path: "#6f675a", contour: "#a5835a", ink: "#2c333c",
     halo: "#fbfaf5", waterInk: "#2f6d8c",
   },
   dark: {
-    ground: "#232422", wood: "#26302a", grass: "#292e28", rock: "#2e2e2c", ice: "#454b4d", water: "#2f4a55", town: "#31312f",
+    ground: "#232422", wood: "#26302a", leaves: "#263025", grass: "#292e28", rock: "#2e2e2c", ice: "#454b4d", water: "#2f4a55", town: "#31312f",
     building: "#464643", road: "#5d5d59", roadEdge: "#1a1b19", path: "#9b9b95", contour: "#857559", ink: "#ecece8",
     halo: "#1a1b19", waterInk: "#9cc3cf",
   },
@@ -24,20 +23,10 @@ const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
 
-const photos: SourceSpecification = {
-  type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: PHOTOS_ZOOM, attribution: PHOTO_CREDIT,
-};
-
-/** The same photos, three zooms coarser. They come first, and are already there when the view widens. */
-const farPhotos: SourceSpecification = { ...photos, tileSize: 512 * 2 ** 3 };
-
 const relief: SourceSpecification = {
   type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom: 14,
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
-
-/** Usual colours of the ground, of woods, of ice and of walls in the photos. The first one shows until they are there. */
-export const PHOTO_COLOURS = { ground: "#58594d", wood: "#2b3524", ice: "#eef1f3", wall: "#c9c1b3" };
 
 export const MAX_PITCH = 78;
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
@@ -50,15 +39,13 @@ const byZoom = (...stops: number[]): ExpressionSpecification =>
 
 export interface StyleOptions {
   theme: Theme;
-  /** Shows photos instead of the drawn map. */
-  satellite: boolean;
   locale: Locale;
   contourTiles: string;
   pitch: number;
 }
 
-export function createStyle({ theme, satellite, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
-  const colours = palettes[satellite ? "dark" : theme];
+export function createStyle({ theme, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
+  const colours = palettes[theme];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
   const label = { "text-color": colours.ink, "text-halo-color": colours.halo, "text-halo-width": 1.4 };
@@ -76,33 +63,9 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
     ];
   };
 
-  const ground: LayerSpecification[] = satellite
-    ? ["farPhotos", "photos"].map((id) => ({ id, type: "raster", source: id }))
-    : [
-        landcover("wood", ["wood"], colours.wood),
-        landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
-        landcover("rock", ["rock", "sand"], colours.rock),
-        landcover("ice", ["ice"], colours.ice),
-        {
-          ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
-          paint: { "fill-color": colours.town },
-        },
-        {
-          ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water },
-        },
-        {
-          ...base, id: "waterway", type: "line", "source-layer": "waterway",
-          paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
-        },
-        {
-          ...base, id: "building", type: "fill", "source-layer": "building", minzoom: 14,
-          paint: { "fill-color": colours.building },
-        },
-      ];
-
   return {
     version: 8,
-    // A colour of the map must not linger under the photos.
+    // Colours change at once, like the light on them.
     transition: { duration: 0 },
     state: { thickness: { default: thicknessAt(pitch) } },
     // A globe, which flattens between zooms 11 and 12: any closer, its positions are not precise enough for graphics cards.
@@ -114,15 +77,26 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(satellite ? { photos, farPhotos } : { contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 } }),
+      contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
-      { id: "ground", type: "background", paint: { "background-color": satellite ? PHOTO_COLOURS.ground : colours.ground } },
-      ...ground,
-      ...(satellite ? [] : [
-        ...road("minor", ["minor", "service"], 11, 11, 0.5, 16, 6),
-        ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 7, 0.6, 16, 11),
-      ]),
+      { id: "ground", type: "background", paint: { "background-color": colours.ground } },
+      landcover("wood", ["wood"], colours.wood),
+      landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
+      landcover("rock", ["rock", "sand"], colours.rock),
+      landcover("ice", ["ice"], colours.ice),
+      {
+        ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
+        paint: { "fill-color": colours.town },
+      },
+      { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
+      {
+        ...base, id: "waterway", type: "line", "source-layer": "waterway",
+        paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
+      },
+      { ...base, id: "building", type: "fill", "source-layer": "building", minzoom: 14, paint: { "fill-color": colours.building } },
+      ...road("minor", ["minor", "service"], 11, 11, 0.5, 16, 6),
+      ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 7, 0.6, 16, 11),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": colours.ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
@@ -133,7 +107,7 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
         layout: { "text-field": name, "text-font": ITALIC, "text-size": 12, "text-max-width": 7 },
         paint: { ...label, "text-color": colours.waterInk },
       },
-      ...(satellite ? [] : [{
+      {
         id: "contour-heights", type: "symbol", source: "contours", "source-layer": "contours", minzoom: 13,
         filter: [">", ["get", "level"], 0],
         layout: {
@@ -142,7 +116,7 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
           visibility: ["step", ["global-state", "thickness"], "none", 0.95, "visible"],
         },
         paint: { "text-color": colours.contour, "text-halo-color": colours.halo, "text-halo-width": 1.2 },
-      } satisfies LayerSpecification]),
+      },
       {
         ...base, id: "peak", type: "symbol", "source-layer": "mountain_peak", minzoom: 10,
         filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["peak", "volcano", "saddle"]]]],

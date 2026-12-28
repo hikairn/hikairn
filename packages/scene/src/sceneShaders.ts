@@ -20,7 +20,7 @@ import { viewShader } from "./view.ts";
 import { waterColourShader } from "./water.ts";
 
 /**
- * Lights what the map has drawn so far, whether photos or colours: the sun, the sky and the air in between.
+ * Lights what the map has drawn so far: the sun, the sky and the air in between.
  * Everything is worked out for each pixel of the screen, from its place in the world.
  */
 export const sceneShader = `#version 300 es
@@ -41,9 +41,7 @@ ${viewShader}
 ${skyAndAirShader}
 ${cloudShader}
 
-/** Usual colours of ice and of walls. */
 uniform vec3 u_ice;
-uniform vec3 u_wall;
 
 ${mapShader}
 ${waterColourShader}
@@ -51,9 +49,9 @@ ${mirrorLightShader}
 ${brightnessShader}
 ${contactLightShader}
 ${standingShader}
-${shownShader}
 ${facetsShader}
 ${treePlaceShader}
+${shownShader}
 ${canopyShader}
 ${contourShader}
 
@@ -100,7 +98,6 @@ void main() {
     float level = levelFrom(distance);
     Ground ground = groundAt(seen.place, level);
     vec4 side = textureLod(u_shapes, v_place, 0.0);
-    bool wall = isWall(side.a);
     bool built = isBuilt(side.a);
     if (built) {
       side.a = 1.0;
@@ -113,6 +110,7 @@ void main() {
     Canopy canopy = canopyAt(seen, ground, distance, side.a);
     side = mix(side, vec4(canopy.normal * 0.5 + 0.5, 1.0), canopy.share);
     contact *= mix(vec2(1.0), canopy.light, canopy.share);
+    if (standing > 0.0 && side.a == 0.0) contact *= mix(1.0, underCrown(seen.place, seen.height), standing);
     Standing over = Standing(side, built ? 0.0 : side.a, max(side.a, woodOf(ground.cover.g) * (1.0 - standing)), 0.0, contact);
     if (over.top > 0.0) over.reached = sunOver(seen.place, ground.cover.g, int(clamp(level, 0.0, float(LEVELS - 1))));
     if (u_realistic) over.contact.x *= sunUnderClouds(seen.place, seen.height, sun, distance * u_pixelAngle);
@@ -120,19 +118,11 @@ void main() {
     float water = smoothstep(0.35, 0.65, ground.cover.r);
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
-    vec3 own = coloursAt(v_place);
-    if (u_photos) own = mix(own, waterIn(own), water);
-    own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
+    vec3 own = reflectedBy(coloursAt(v_place));
+    own = mix(own, reflectedBy(u_ice), frozen);
     water -= frozen;
-    if (canopy.share > 0.0) {
-      vec3 wood = pow(canopy.own, vec3(2.2));
-      own = mix(own, reflectedBy(wood, 0.0, heldIn(wood, seen.place, level)), canopy.share);
-    }
-    if (wall) own = reflectedBy(u_wall);
+    if (canopy.share > 0.0) own = mix(own, reflectedBy(canopy.own), canopy.share);
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - over.top));
-    // Old light tints the glaciers of the photos green and blue.
-    float grey = dot(own, vec3(0.21, 0.72, 0.07));
-    own = mix(own, grey * vec3(0.97, 1.0, 1.04), 0.8 * ground.cover.b);
     if (u_realistic) own = mix(own, depthsOf(own), water);
     lit = own * lightOf(received, seen.height, sun);
     if (u_realistic) lit = mix(lit, mirroredOver(lit), water);

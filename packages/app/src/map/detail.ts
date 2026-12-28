@@ -32,14 +32,12 @@ function keepSpares(map: MapLibre, size: number) {
 }
 
 /**
- * MapLibre drops the detail of slanted ground, where mountains show their faces. Only the distance should count, for the photos and for the
- * pieces of relief that they are laid on, or far photos are shrunk before they are shown. To call each time the style changes.
+ * MapLibre drops the detail of slanted ground, where mountains show their faces. Here only the distance counts, for the relief and for the
+ * pieces of it that the map is painted on. To call each time the style changes.
  */
 export function keepDetail(map: MapLibre) {
-  for (const id of ["photos", "terrain"]) {
-    const source = map.getSource(id);
-    if (source && !source.calculateTileZoom) map.setSourceTileLodParams(...EVEN, id);
-  }
+  const relief = map.getSource("terrain");
+  if (relief && !relief.calculateTileZoom) map.setSourceTileLodParams(...EVEN, "terrain");
   const pieces = map.terrain?.tileManager;
   if (!pieces || pieces.tileSize === PIECE) return;
   const usual = pieces.update.bind(pieces);

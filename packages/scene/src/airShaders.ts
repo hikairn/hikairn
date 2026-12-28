@@ -336,7 +336,7 @@ void main() {
   float part = float(slice + 1) / ${float(SLICES)};
   float to = mix(ends.x, ends.y, part * part);
   vec3 sun = sunAt(u_eyePlace);
-  // Photos were taken through the air above, so only the rest of the way counts.
+  // The colours of a map are those seen from straight above, so only the rest of the way counts.
   float rise = ((EARTH_RADIUS + height) * ray.z + to) / (EARTH_RADIUS + heightAlong(height, ray.z, to));
   Air air = airAlong(height, ray.z, ends.x, to, 6 + slice / 2, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
   colour = vec4(light ? air.light : air.clear, 1.0);

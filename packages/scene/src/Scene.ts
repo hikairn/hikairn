@@ -9,7 +9,6 @@ import { Lens } from "./lens.ts";
 import { Mirror } from "./mirror.ts";
 import { aimAt, createFrame, deleteFrame, type Frame, type Target } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
-import { slopesShader } from "./slopes.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { Trees } from "./Trees.ts";
 import { viewOf } from "./view.ts";
@@ -24,7 +23,6 @@ export class Scene implements CustomLayerInterface {
   private gl?: WebGL2RenderingContext;
   private program!: ProgramInfo;
   private screen!: ProgramInfo;
-  private slopes!: ProgramInfo;
   private cloudProgram!: ProgramInfo;
   private clouds?: WebGLTexture;
   private contact!: Contact;
@@ -59,7 +57,6 @@ export class Scene implements CustomLayerInterface {
     this.gl = gl;
     this.program = createSquareProgram(gl, sceneShader);
     this.screen = createSquareProgram(gl, screenShader);
-    this.slopes = createSquareProgram(gl, slopesShader);
     this.trees = new Trees(gl);
     this.buildings = new Buildings(gl, this.ground.source);
     this.contact = new Contact(gl);
@@ -115,28 +112,18 @@ export class Scene implements CustomLayerInterface {
     const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
     const view = viewOf(this.map, input);
     const ground = this.ground.uniforms(view.origin);
-    const copy = (source: Target, target: Target) => {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.framebuffer);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.framebuffer);
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    };
     gl.colorMask(true, true, true, true);
-    copy(screen, drawn);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
+    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     const standing = this.realistic && this.trees.standing(view, this.refresh);
-    const { photos } = this.ground;
-    // Trees and buildings are drawn over a copy, as they stay out of the depth of the map: only the ground may hide a trail.
-    if (standing || photos) copy(drawn, lit);
-    if (photos) {
-      aimAt(gl, lit);
-      drawSquare(gl, this.slopes, { ...ground, ...view.uniforms, u_photo: photos, u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange });
-      if (!standing) copy(lit, drawn);
-    }
     aimAt(gl, drawn);
     // A copy goes to all the pictures of a target, so the one that says what stands on the ground is only emptied now.
     gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    // They stay out of the depth of the map: only the ground may hide a trail.
     if (standing) {
-      this.trees.draw(view, ground, lit, this.depthRange);
-      this.buildings.draw(view, ground, lit, this.depthRange, this.refresh);
+      this.trees.draw(view, ground, this.depthRange);
+      this.buildings.draw(view, ground, this.depthRange, this.refresh);
     }
 
     const air = this.ground.air.look(view, ground, this.realistic);

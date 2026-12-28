@@ -1,7 +1,7 @@
 import { coverShader, groundShader } from "./groundShaders.ts";
 import { randomShader } from "./random.ts";
 import shapes from "./trees.json";
-import { projectShader, viewShader } from "./view.ts";
+import { projectShader } from "./view.ts";
 
 /** Distance in metres up to which trees are drawn one by one. Further, `canopy.ts` finds them for each pixel. */
 export const FAR = 2800;
@@ -22,16 +22,7 @@ uniform vec2 u_inCell;
 const float TALL[${shapes.length}] = ${list(shapes.map(({ tall }) => tall))};
 const float WIDE[${shapes.length}] = ${list(shapes.map(({ wide }) => wide))};
 
-/** Usual colour of woods. */
-uniform vec3 u_wood;
-
-float brightnessOf(vec3 colour) { return dot(colour, vec3(0.3, 0.59, 0.11)); }
-
-/** Whether a colour of the map may be one of leaves, and not of the ground beside them. */
-float leafy(vec3 colour) {
-  float palest = min(2.0 * brightnessOf(u_wood), 0.9);
-  return smoothstep(0.95, 1.0, colour.g / max(colour.r, 0.01)) * (1.0 - smoothstep(0.9 * palest, 1.05 * palest, brightnessOf(colour)));
-}
+uniform vec3 u_leaves;
 
 /** Any lower, in metres, it is only a bush or an error. */
 const float LEAST = 2.0;
@@ -91,16 +82,6 @@ Tree treeAt(ivec2 cell, Wood wood) {
   return tree;
 }
 
-/** Colour of leaves from that of a wood on the map. */
-vec3 leavesOf(vec3 own) {
-  // Light crosses many leaves before it comes out, so a tree is never as pale as the colour of a wood on a drawn map.
-  const float PALEST = 0.52;
-  // Leaves send back more green than red or blue. What a photo shows beyond that is the ground between the trees.
-  const vec2 LEAST_GREEN = vec2(0.86, 0.78);
-  own.rb = min(own.rb, LEAST_GREEN * own.g);
-  return own * min(PALEST / brightnessOf(own), 1.0);
-}
-
 /** Height of its leaves at some part of that width from its trunk. */
 float crownHeight(Tree tree, float away) {
   if (away > 1.0) return 0.0;
@@ -124,47 +105,23 @@ ${coverShader}
 ${randomShader}
 ${treePlaceShader}`;
 
-/** Share of the trees that is drawn at a distance in metres. `canopy.ts` takes the place of the others. */
 export const shownShader = `
-float shownAt(float distance) { return 1.0 - smoothstep(0.4, 1.0, distance / ${float(FAR)}); }`;
+/** Share of the trees that is drawn at a distance in metres. What canopy.ts finds takes the place of the others. */
+float shownAt(float distance) { return 1.0 - smoothstep(0.4, 1.0, distance / ${float(FAR)}); }
+
+/** Share of the light that gets to the ground under the crown of its tree. */
+float underCrown(vec2 place, float height) {
+  const float TAKEN = 0.72;
+  Tree tree = treeAt(ivec2(floor(place * CELLS + u_inCell)), woodAt(place, height));
+  if (tree.tall < LEAST) return 1.0;
+  return 1.0 - TAKEN * (1.0 - smoothstep(0.6, 1.4, length(place - tree.place) * metresAt(place) / crownOf(tree)));
+}`;
 
 /** Where the grid is, computed in double precision. */
 export const treeUniforms = (origin: readonly number[]) => ({
   u_originCell: origin.map((place) => Math.floor(place * CELLS)),
   u_inCell: origin.map((place) => place * CELLS - Math.floor(place * CELLS)),
 });
-
-/** Puts the ground in the shade of the crowns that will stand over it. */
-export const treeShadeShader = `#version 300 es
-precision highp float;
-precision highp int;
-in vec2 v_place;
-uniform sampler2D u_colours;
-uniform highp sampler2D u_depths;
-uniform float u_depthRange;
-layout(location = 0) out vec4 colour;
-layout(location = 1) out vec4 shape;
-${treeShader}
-${viewShader}
-${shownShader}
-
-/** Share of the light that trees take. */
-const float TAKEN = 0.72;
-
-void main() {
-  colour = textureLod(u_colours, v_place, 0.0);
-  shape = vec4(0.0);
-  float depth = textureLod(u_depths, v_place, 0.0).r;
-  if (depth >= 1.0) return;
-  Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
-  float distance = length(seen.path);
-  Tree tree = treeAt(ivec2(floor(seen.place * CELLS + u_inCell)), woodAt(seen.place, seen.height));
-  if (tree.tall < LEAST) return;
-  float under = 1.0 - smoothstep(0.6, 1.4, length(seen.place - tree.place) * metresAt(seen.place) / crownOf(tree));
-  under *= shownAt(distance);
-  // A photo shows the tops and the shade of trees there, which now stand above that ground.
-  colour.rgb = mix(colour.rgb, u_wood, 0.8 * under) * pow(1.0 - TAKEN * under, 1.0 / 2.2);
-}`;
 
 /** Distance in metres at which three trees out of four have left. The last ones get wider and take their room. */
 export const THINNING = 1200;
@@ -178,9 +135,6 @@ const CELL_PIXELS = 192;
 export const treeVertexShader = `#version 300 es
 precision highp float;
 precision highp int;
-uniform sampler2D u_colours;
-uniform highp sampler2D u_depths;
-uniform float u_depthRange;
 /** First cell of its square, counted from the origin, then cells between two trees, and trees in a row. */
 layout(location = 0) in ivec2 a_first;
 uniform int u_step;
@@ -198,26 +152,6 @@ out vec2 v_depth;
 ${treeShader}
 ${projectShader}
 ${shownShader}
-
-/** Colour of a wood around a place of the screen. Any closer, a photo shows the light and dark sides of the trees it was taken of. */
-vec3 coloursAround(vec4 foot, float metres) {
-  vec2 screen = foot.xy / foot.w * 0.5 + 0.5;
-  vec2 around = clamp(abs(vec2(20.0, 10.0) / foot.w * vec2(u_toFlat[0][0], u_toFlat[1][1]) / metres), vec2(0.001), vec2(0.04));
-  vec3 sum = vec3(0.0);
-  float count = 0.0;
-  for (int i = 0; i < 12; i++) {
-    float turn = float(i) * 2.4;
-    vec3 own = textureLod(u_colours, screen + around * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(turn), sin(turn)), 0.0).rgb;
-    // What is dark there was in the shade, and says little of the colour of leaves.
-    float share = (0.01 + leafy(own)) * (0.05 + brightnessOf(own));
-    sum += share * own;
-    count += share;
-  }
-  // When a ridge hides the foot of a tree, what the screen shows there is not its ground.
-  float shown = textureLod(u_depths, screen, 0.0).r / u_depthRange;
-  vec3 leaves = mix(u_wood, sum / count, smoothstep(0.0, 0.5, count));
-  return mix(leaves, u_wood, smoothstep(1.002, 1.01, (1.0 - shown) / (0.5 - 0.5 * foot.z / foot.w)));
-}
 
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -258,8 +192,7 @@ void main() {
   size *= smoothstep(0.0, 0.2, 1.2 * shownAt(distance) - fract(tree.chance.x * 16.0));
   if (size < 0.05) return;
 
-  vec3 own = coloursAround(foot, metres);
-  v_colour = leavesOf(own) * treeTint(tree);
+  v_colour = u_leaves * treeTint(tree);
 
   // The picture faces the eye.
   v_towards = path / distance;

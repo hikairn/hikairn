@@ -1,12 +1,11 @@
 import { TILE_SIZE } from "@rando/engine";
 import pLimit from "p-limit";
-import { AROUND, CEILING_SIZE, LEVELS, SIZE, SPAN } from "./groundShaders.ts";
-import { COVER_SIZE, FINER_PHOTOS, type GroundSource, RETRY, SHOWN_SIZE, type ShownPhoto } from "./source.ts";
+import { AROUND, CEILING_SIZE, LEVELS, SPAN } from "./groundShaders.ts";
+import type { Work } from "./Lighting.ts";
+import { COVER_SIZE, type GroundSource, RETRY } from "./source.ts";
 
 /** From here, a pixel of the cover is as large as a tree. */
 export const COVER_FINEST = 14;
-/** Zoom from which the light of photos is looked for. Before it, the Earth is seen from too far for its relief to show. */
-const PHOTOS_FROM = 8;
 /** Height of what is not known. */
 const NOTHING = -99_999;
 /** Pieces of relief sent to the graphics card in a frame. */
@@ -14,19 +13,26 @@ const ARRIVALS = 4;
 /** Answers waited for at once. The rest is asked for later, and only if it is still in view: a long flight crosses many places. */
 const ASKED = 32;
 
-/** A picture for each level. */
-function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size = SIZE, layers = LEVELS) {
+/** Pictures that hold the same thing for every piece: one for each level, or a few when there is more to say. */
+export interface Stack {
+  texture: WebGLTexture;
+  /** Pixels across a piece. */
+  size: number;
+  /** Pictures of each level. */
+  pictures: number;
+}
+
+function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size: number, pictures = 1): Stack {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, size, size, layers);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, SPAN * size, SPAN * size, LEVELS * pictures);
   for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-  return texture;
+  return { texture, size, pictures };
 }
 
 /** A tile of the ground, with what is known of it and how far its light was worked out. */
 export interface Piece {
-  key: string;
   zoom: number;
   x: number;
   y: number;
@@ -35,49 +41,28 @@ export interface Piece {
   known: boolean;
   /** 1 once its water and glaciers are there, 2 with its trees. */
   covered: number;
-  /** How much of the relief around was known when its light was worked out, and for which time. */
-  sky: number;
-  shadow: number;
-  around: number;
-  shadowMoment?: number | null;
-  aroundMoment?: number | null;
-  held: number;
-  /** The photo that the map shows there, how many came before it, and whether there may be a better one. */
-  photo?: Omit<ShownPhoto, "pixels">;
-  photos: number;
-  photoWanted: boolean;
-  photoAsked: boolean;
+  /** For each kind of light, how much of the ground around was known when it was worked out, and for which time. */
+  lit: Partial<Record<Work, { count: number; moment: number | null }>>;
 }
+
+const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false, covered: 0, lit: {} });
 
 /** The remainder, never below 0. */
 export const modulo = (value: number, by: number) => ((value % by) + by) % by;
-export const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
 const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
-
-/** Whether a photo that was just drawn may show a piece better than what it has. Nothing does better than its own photo. */
-function showsBetter({ zoom, x, y, photo }: Piece, z: number, column: number, row: number) {
-  if (zoom < PHOTOS_FROM || z > zoom + FINER_PHOTOS || photo?.zoom === zoom || (z < zoom && z <= (photo?.zoom ?? -1))) return false;
-  // Both at the coarser of the two zooms.
-  const at = (place: number, from: number) => Math.floor(place / 2 ** Math.max(from === z ? z - zoom : zoom - z, 0));
-  return at(modulo(x, 2 ** zoom), zoom) === at(column, z) && at(y, zoom) === at(row, z);
-}
-
-const emptyPiece = (key: string, zoom: number, x: number, y: number): Piece =>
-  ({ key, zoom, x, y, asked: false, known: false, covered: 0, sky: 0, shadow: 0, around: 0, held: 0, photos: 0, photoWanted: zoom >= PHOTOS_FROM, photoAsked: false });
 
 /**
  * What is known of the ground around the camera, kept on the graphics card. Each piece belongs to a fixed place of the world, and stays
  * there as long as the camera is around.
  */
 export class Pieces {
-  readonly heights: WebGLTexture;
-  readonly lights: WebGLTexture;
-  readonly covers: WebGLTexture;
-  readonly ceilings: WebGLTexture;
-  /** For each photo, its colours, then the share of the sun that got there. */
-  photos?: WebGLTexture;
-  readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => emptyPiece("", 0, 0, 0));
-  private arrivals: { piece: Piece; content: Float32Array | Uint8Array | ShownPhoto }[] = [];
+  readonly heights: Stack;
+  readonly lights: Stack;
+  readonly covers: Stack;
+  readonly ceilings: Stack;
+  /** None holds a place until it is asked to. */
+  readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => createPiece(NaN, 0, 0));
+  private arrivals: { piece: Piece; content: Float32Array | Uint8Array }[] = [];
   /** Whether something was answered since the last frame, even by nothing. */
   private answered = false;
   private queue = pLimit(ASKED);
@@ -90,47 +75,35 @@ export class Pieces {
     this.gl = gl;
     this.source = source;
     this.repaint = repaint;
-    this.heights = createStack(gl, gl.R32F, gl.NEAREST);
-    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR);
-    this.covers = createStack(gl, gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
-    this.ceilings = createStack(gl, gl.RGBA16F, gl.LINEAR, SPAN * CEILING_SIZE, LEVELS * AROUND);
+    this.heights = createStack(gl, gl.R32F, gl.NEAREST, TILE_SIZE);
+    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, TILE_SIZE);
+    this.covers = createStack(gl, gl.RGBA8, gl.LINEAR, COVER_SIZE);
+    this.ceilings = createStack(gl, gl.RGBA16F, gl.LINEAR, CEILING_SIZE, AROUND);
     this.target = gl.createFramebuffer();
   }
 
   at(zoom: number, x: number, y: number): Piece | undefined {
     const piece = this.all[indexOf(zoom, x, y)];
-    return piece.key === keyOf(zoom, x, y) ? piece : undefined;
+    return piece.zoom === zoom && piece.x === x && piece.y === y ? piece : undefined;
   }
 
-  /** Gives a tile its place, and asks for its relief if it is not there. Says whether it is new. */
+  /** Gives a tile its place, and asks for what is there. Says whether it is new. */
   hold(zoom: number, x: number, y: number) {
-    const { gl } = this;
-    const index = indexOf(zoom, x, y);
-    const key = keyOf(zoom, x, y);
-    if (this.all[index].key === key) return false;
-    const piece = emptyPiece(key, zoom, x, y);
-    this.all[index] = piece;
-    gl.enable(gl.SCISSOR_TEST);
-    gl.colorMask(true, true, true, true);
-    const empty = (texture: WebGLTexture, size: number, value = 0, kinds = [0]) => {
-      this.aim(piece, texture, size, kinds);
-      gl.scissor(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
-      kinds.forEach((_, i) => gl.clearBufferfv(gl.COLOR, i, [value, value, value, 0]));
-    };
-    empty(this.heights, TILE_SIZE, NOTHING);
-    empty(this.lights, TILE_SIZE);
-    empty(this.covers, COVER_SIZE);
-    empty(this.ceilings, CEILING_SIZE, 0, Array.from({ length: AROUND }, (_, i) => i));
-    if (this.photos) empty(this.photos, SHOWN_SIZE);
-    gl.disable(gl.SCISSOR_TEST);
-    if (zoom < 0 || y < 0 || y >= 2 ** zoom) {
-      piece.asked = true;
-      return true;
-    }
-    const column = modulo(x, 2 ** zoom);
-    const held = () => this.all[index] === piece;
+    if (this.at(zoom, x, y)) return false;
+    const piece = createPiece(zoom, x, y);
+    this.all[indexOf(zoom, x, y)] = piece;
+    this.empty(piece);
+    if (zoom < 0 || y < 0 || y >= 2 ** zoom) piece.asked = true;
+    else this.ask(piece);
+    return true;
+  }
+
+  private async ask(piece: Piece) {
+    const { zoom, y } = piece;
+    const x = modulo(piece.x, 2 ** zoom);
+    const held = () => this.at(zoom, piece.x, y) === piece;
     const inTurn = <T>(request: () => Promise<T>) => this.queue(() => (held() ? request() : null));
-    const ask = async (request: () => Promise<Float32Array | Uint8Array | null>) => {
+    const answer = async (request: () => Promise<Float32Array | Uint8Array | null>) => {
       while (held()) {
         const content = await request().catch(() => undefined);
         piece.asked = true;
@@ -141,50 +114,29 @@ export class Pieces {
         await new Promise((resolve) => setTimeout(resolve, RETRY));
       }
     };
-    const askAll = async () => {
-      await ask(() => inTurn(() => this.source.heights(zoom, column, y)));
-      if (zoom > COVER_FINEST) return;
-      await ask(() => inTurn(() => this.source.cover(zoom, column, y, false)));
-      // Trees stand on the relief, so they come after it.
-      await ask(() => this.source.cover(zoom, column, y, true));
-    };
-    askAll();
-    return true;
+    await answer(() => inTurn(() => this.source.heights(zoom, x, y)));
+    if (zoom > COVER_FINEST) return;
+    await answer(() => inTurn(() => this.source.cover(zoom, x, y, false)));
+    // Trees stand on the relief, so they come after it.
+    await answer(() => this.source.cover(zoom, x, y, true));
   }
 
-  /** To call each time that the map gets a photo. */
-  notePhoto(zoom: number, x: number, y: number) {
-    for (const piece of this.all) if (showsBetter(piece, zoom, x, y)) piece.photoWanted = true;
-    this.repaint();
-  }
-
-  /** Asks for the photos that the map shows, where there may be a better one than before. */
-  askPhotos() {
-    for (const piece of this.all) if (piece.photoWanted && !piece.photoAsked) this.askPhoto(piece);
-  }
-
-  /** Asks for what the map shows of a piece, and for where the sun was in it. Nothing is loaded for that. */
-  private async askPhoto(piece: Piece) {
+  /** Takes away what the piece before left in its place. */
+  private empty(piece: Piece) {
     const { gl } = this;
-    piece.photoWanted = false;
-    piece.photoAsked = true;
-    this.photos ??= createStack(gl, gl.RGBA8, gl.LINEAR, SPAN * SHOWN_SIZE);
-    const { zoom, x, y } = piece;
-    try {
-      const photo = await this.source.photo(zoom, modulo(x, 2 ** zoom), y);
-      if (!photo) return;
-      this.arrivals.push({ piece, content: photo });
-    } catch {
-      setTimeout(() => (piece.photoWanted = true), RETRY);
-    } finally {
-      piece.photoAsked = false;
-      this.answered = true;
-      this.repaint();
+    gl.enable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+    for (const stack of [this.heights, this.lights, this.covers, this.ceilings]) {
+      const value = stack === this.heights ? NOTHING : 0;
+      this.aim(piece, stack);
+      gl.scissor(modulo(piece.x, SPAN) * stack.size, modulo(piece.y, SPAN) * stack.size, stack.size, stack.size);
+      for (let i = 0; i < stack.pictures; i++) gl.clearBufferfv(gl.COLOR, i, [value, 0, 0, 0]);
     }
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   /** Puts pixels in the place of a piece. */
-  private send(texture: WebGLTexture, { zoom, x, y }: Piece, size: number, format: number, type: number, content: Float32Array | Uint8Array) {
+  private send({ texture, size }: Stack, { zoom, x, y }: Piece, format: number, type: number, content: Float32Array | Uint8Array) {
     const { gl } = this;
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -201,29 +153,23 @@ export class Pieces {
     if (!this.arrivals.length) return answered;
     for (const { piece, content } of this.arrivals.splice(0, ARRIVALS)) {
       if (content instanceof Float32Array) {
-        this.send(this.heights, piece, TILE_SIZE, gl.RED, gl.FLOAT, content);
+        this.send(this.heights, piece, gl.RED, gl.FLOAT, content);
         piece.known = true;
-      } else if (content instanceof Uint8Array) {
-        this.send(this.covers, piece, COVER_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, content);
-        piece.covered++;
       } else {
-        // The share of the sun that got there is worked out next.
-        const { pixels, ...photo } = content;
-        this.send(this.photos!, piece, SHOWN_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-        piece.photo = photo;
-        piece.photos++;
+        this.send(this.covers, piece, gl.RGBA, gl.UNSIGNED_BYTE, content);
+        piece.covered++;
       }
     }
     if (this.arrivals.length) this.repaint();
     return true;
   }
 
-  /** Draws the next pixels into the place of a piece, in one or more pictures of its level. */
-  aim({ zoom, x, y }: Piece, texture: WebGLTexture, size: number, kinds: number[]) {
+  /** Draws the next pixels into the place of a piece. */
+  aim({ zoom, x, y }: Piece, { texture, size, pictures }: Stack) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-    for (let i = 0; i < AROUND; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, i in kinds ? texture : null, 0, modulo(zoom, LEVELS) + (kinds[i] ?? 0) * LEVELS);
-    gl.drawBuffers(kinds.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+    for (let i = 0; i < AROUND; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, i < pictures ? texture : null, 0, modulo(zoom, LEVELS) + i * LEVELS);
+    gl.drawBuffers(Array.from({ length: pictures }, (_, i) => gl.COLOR_ATTACHMENT0 + i));
     gl.viewport(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
   }
 }

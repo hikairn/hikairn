@@ -9,10 +9,6 @@ export interface GroundSource {
   cover(zoom: number, x: number, y: number, withTrees: boolean): Promise<Uint8Array>;
   /** Buildings of a tile of zoom `BUILDINGS_ZOOM`, or `null` where there are none. */
   buildings(x: number, y: number): Promise<BuildingShapes | null>;
-  /** The photo that the map shows at a place, or `null` as long as it shows none. */
-  photo(zoom: number, x: number, y: number): Promise<ShownPhoto | null>;
-  /** Calls back each time that the map gets a photo. */
-  followPhotos(follower: (zoom: number, x: number, y: number) => void): void;
 }
 
 /** Side of the pictures of what covers the ground, in pixels. */
@@ -39,31 +35,8 @@ export interface BuildingShapes {
 /** Waiting time before what failed is asked again, in milliseconds. */
 export const RETRY = 5000;
 
-/** Side of the photos given to the scene, in pixels. */
-export const SHOWN_SIZE = 256;
-/** Photos this many levels finer than a place still tell what the map shows of it. */
-export const FINER_PHOTOS = 5;
-
-/** A photo that the map shows, for its light to be taken out. */
-export interface ShownPhoto {
-  /** Zoom of the photo, which may be coarser than the place it was asked for. */
-  zoom: number;
-  sun: PhotoSun;
-  /**
-   * What the map shows of the place, `SHOWN_SIZE` pixels wide, transparent where it shows nothing yet. These are plain pixels, as a picture
-   * held by the graphics card would stop the page while it comes back.
-   */
-  pixels: Uint8Array;
-}
-
 /** Position of the sun in degrees, the azimuth being clockwise from north. */
 export interface Sun {
   azimuth: number;
   altitude: number;
-}
-
-/** Where the sun was in a photo. */
-export interface PhotoSun extends Sun {
-  /** From 0, when the photo shows no light that the relief explains, to 1. */
-  trust: number;
 }

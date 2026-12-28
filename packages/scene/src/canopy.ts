@@ -1,6 +1,6 @@
 /**
  * Woods too far for each tree to be drawn. They are the same trees at the same places, which each pixel looks for along its own line
- * of sight. A photo taken from above only has streaks to show on the slopes.
+ * of sight.
  */
 export const canopyShader = `
 struct Canopy {
@@ -11,25 +11,6 @@ struct Canopy {
   /** Share of the sun and of the sky that gets between the trees. */
   vec2 light;
 };
-
-/** Colour of a wood around a place, as the map shows it. */
-vec3 woodAround(Seen seen, vec3 normal, float metres) {
-  const int POINTS = 7;
-  const float RADIUS = 25.0;
-  vec3 sum = vec3(0.0);
-  float leaves = 0.001;
-  for (int i = 0; i < POINTS; i++) {
-    float turn = float(i) * 2.4;
-    vec2 aside = RADIUS * sqrt(float(i) / float(POINTS)) * vec2(cos(turn), sin(turn));
-    vec4 point = screenOf(seen.place + aside / metres, seen.height - dot(aside, normal.xy) / max(normal.z, 0.3));
-    vec4 drawn = textureLod(u_colours, point.xy / point.w * 0.5 + 0.5, 0.0);
-    vec3 own = drawn.rgb / max(drawn.a, 0.01);
-    float leaf = leafy(own) * brightnessOf(own);
-    sum += leaf * own;
-    leaves += leaf;
-  }
-  return mix(u_wood, sum / leaves, smoothstep(0.0, 0.05, leaves / float(POINTS)));
-}
 
 /** What a line of sight meets in a wood: the side it turns and, in w, how far up the tree it is. The dark ground is 0. */
 vec4 crownMet(vec2 place, Wood wood, float highest, vec3 ray, float rise, float metres, out vec3 tint) {
@@ -98,6 +79,6 @@ Canopy canopyAt(Seen seen, Ground ground, float distance, float hidden) {
     canopy.light = mix(MEAN, light, seenApart);
     tint = mix(tint, tints, seenApart);
   }
-  canopy.own = leavesOf(woodAround(seen, ground.normal, metres)) * tint;
+  canopy.own = u_leaves * tint;
   return canopy;
 }`;

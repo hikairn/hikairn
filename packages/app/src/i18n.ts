@@ -13,9 +13,6 @@ const en = {
   noPlace: "No place found.",
   searchFailed: "Search is not answering. Try again in a moment.",
 
-  basemap: "Background",
-  map: "Map",
-  satellite: "Satellite",
   realistic: "Realistic",
   realisticMeaning: "Trees, haze, clouds, close shadows and reflections. The map is lighter without.",
   loadingTrails: "Loading trails",
@@ -149,9 +146,6 @@ const fr: Strings = {
   noPlace: "Aucun lieu trouvé.",
   searchFailed: "La recherche ne répond pas. Réessaie dans un moment.",
 
-  basemap: "Fond de carte",
-  map: "Carte",
-  satellite: "Satellite",
   realistic: "Réaliste",
   realisticMeaning: "Arbres, brume, nuages, ombres proches et reflets. Sans eux, la carte est plus légère.",
   loadingTrails: "Chargement des sentiers",
