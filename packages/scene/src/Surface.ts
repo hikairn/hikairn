@@ -58,6 +58,8 @@ export class Surface {
   private program: ProgramInfo;
   private target: WebGLFramebuffer;
   private drawn = new Map<string, Heights>();
+  /** Textures of pieces that went out of view, for the next ones. */
+  private spare: WebGLTexture[] = [];
   private terrain?: Terrain;
 
   constructor(map: MapLibre, gl: WebGL2RenderingContext) {
@@ -81,7 +83,7 @@ export class Surface {
       const state = relief.stateOf(place, z);
       if (state === null) continue;
       left.delete(key);
-      const heights = drawn.get(key) ?? { texture: this.createTexture(), state: "" };
+      const heights = drawn.get(key) ?? { texture: this.spare.pop() ?? this.createTexture(), state: "" };
       drawn.set(key, heights);
       if (heights.state === state) continue;
       heights.state = state;
@@ -94,7 +96,7 @@ export class Surface {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     for (const key of left) {
-      gl.deleteTexture(drawn.get(key)!.texture);
+      this.spare.push(drawn.get(key)!.texture);
       drawn.delete(key);
     }
     if (!changed) return;

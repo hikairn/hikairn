@@ -5,7 +5,7 @@ import { cameraGround, centreGround } from "./camera.ts";
 import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { airOver, brightnessOf, type Look, toRgb } from "./look.ts";
-import { keyOf, modulo, Pieces } from "./Pieces.ts";
+import { modulo, Pieces } from "./Pieces.ts";
 import { compiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
@@ -16,8 +16,6 @@ import { treeUniforms } from "./treeShaders.ts";
 const FINEST = 17;
 /** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
 const AHEAD = 1;
-/** Time that finer relief takes to replace the one before, in milliseconds. */
-const COMING_IN = 500;
 
 /**
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
@@ -34,10 +32,8 @@ export class Ground {
   changed = 0;
   private finest = 0;
   private origins: [x: number, y: number][] = [];
-  /** Share of the relief that is there at each corner of the tiles inside each level. */
+  /** For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not. */
   private corners: number[] = [];
-  /** When each of them got its relief. */
-  private since = new Map<string, number>();
   private surface!: Surface;
   air!: Air;
   /** What the scene has just worked out for its view, for the trails drawn on it: the air, and how the camera renders light. */
@@ -99,7 +95,7 @@ export class Ground {
       this.stale = true;
       this.changed = now;
     }
-    this.followCorners(pieces, now);
+    this.corners = this.knownCorners(pieces);
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
     if (!this.ready && pieces.all.every(({ asked, zoom }) => asked || zoom > Math.max(this.finest - LEVELS + 1, 0)) && compiled(gl)) {
       this.air.start(USUAL_ALTITUDE);
@@ -107,7 +103,7 @@ export class Ground {
     }
     if (!this.ready) return map.triggerRepaint();
     if (this.stale) {
-      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, known: this.corners.map(Math.ceil), withPhotos: this.look.photos, uniforms: (origin) => this.uniforms(origin) });
+      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, withPhotos: this.look.photos, uniforms: (origin) => this.uniforms(origin) });
       if (this.stale) {
         this.changed = now;
         map.triggerRepaint();
@@ -116,27 +112,16 @@ export class Ground {
     this.surface.draw({ finest: this.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
   }
 
-  private followCorners(pieces: Pieces, now: number) {
-    const before = this.since;
-    this.since = new Map();
-    this.corners = this.origins.flatMap(([west, north], level) => {
+  private knownCorners(pieces: Pieces) {
+    return this.origins.flatMap(([west, north], level) => {
       const zoom = this.finest - level;
       // Nothing is missing beyond the edge of the maps.
       const known = (x: number, y: number) => y < 0 || y >= 2 ** zoom || pieces.at(zoom, x, y)?.known;
       return Array.from({ length: INNER * INNER }, (_, i) => {
         const [x, y] = [west + 1 + (i % INNER), north + 1 + Math.floor(i / INNER)];
-        if (!known(x, y) || !known(x - 1, y) || !known(x, y - 1) || !known(x - 1, y - 1)) return 0;
-        const key = keyOf(zoom, x, y);
-        // There is nothing to start from before the first picture, nor under the coarsest level.
-        const at = before.get(key) ?? (this.ready && level < LEVELS - 1 ? now : -Infinity);
-        this.since.set(key, at);
-        const part = Math.min(1, (now - at) / COMING_IN);
-        return Math.max(part * part * (3 - 2 * part), 0.001);
+        return Number(known(x, y) && known(x - 1, y) && known(x, y - 1) && known(x - 1, y - 1));
       });
     });
-    if (this.corners.every((share) => share === 0 || share === 1)) return;
-    this.changed = now;
-    this.map.triggerRepaint();
   }
 
   /**

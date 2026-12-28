@@ -47,7 +47,7 @@ export interface Picture {
   shapes?: WebGLTexture;
 }
 
-/** Two frames in turn: the one being drawn, and the one before. */
+/** What a picture is made from: the map as it is drawn, then the same once it is lit. */
 export interface Frame {
   /** What the map draws on the screen, with its depth. */
   drawn: Picture;
@@ -77,7 +77,7 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
 
 export const createFrame = (gl: WebGL2RenderingContext, width: number, height: number): Frame => ({
   drawn: createPicture(gl, width, height, gl.RGBA8, true),
-  // Fine enough to fade slowly without getting stuck between two shades, and to keep the brightness of the ground beside its colours.
+  // Fine enough for the light of the sky and the sun together, and to keep the brightness of the ground beside its colours.
   lit: createPicture(gl, width, height, gl.RGBA16F),
 });
 

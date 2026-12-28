@@ -14,6 +14,8 @@ export class Trees {
   private program: twgl.ProgramInfo;
   private shade: twgl.ProgramInfo;
   private vertices: WebGLVertexArrayObject;
+  /** First cell of each square. */
+  private firsts: WebGLBuffer;
   private picture: WebGLTexture | null = null;
   private wanted = false;
 
@@ -22,6 +24,12 @@ export class Trees {
     this.program = createProgram(gl, [treeVertexShader, treeFragmentShader]);
     this.shade = createSquareProgram(gl, treeShadeShader);
     this.vertices = gl.createVertexArray();
+    this.firsts = gl.createBuffer();
+    gl.bindVertexArray(this.vertices);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.firsts);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribIPointer(0, 2, gl.INT, 0, 0);
+    gl.bindVertexArray(null);
   }
 
   /** Asks for the picture the first time that a tree could be seen, then calls back. */
@@ -66,12 +74,18 @@ export class Trees {
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
     twgl.setUniforms(this.program, { ...seen, u_trees: this.picture, u_eye: [x, y, z * uniforms.u_metres] });
-    for (const { first, away } of this.plots(view)) {
-      const step = away > THINNING ? 2 : 1;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.firsts);
+    const plots = this.plots(view);
+    for (const step of [1, 2]) {
+      const drawn = plots.filter(({ away }) => step === (away > THINNING ? 2 : 1));
       const across = PLOT / step;
-      twgl.setUniforms(this.program, { u_first: first, u_step: step, u_across: across });
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, across * across);
+      gl.bufferData(gl.ARRAY_BUFFER, new Int32Array(drawn.flatMap(({ first }) => first)), gl.STREAM_DRAW);
+      // Every tree of a square reads the same first cell.
+      gl.vertexAttribDivisor(0, across * across);
+      twgl.setUniforms(this.program, { u_step: step, u_across: across });
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, drawn.length * across * across);
     }
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
     gl.bindVertexArray(null);
   }
 

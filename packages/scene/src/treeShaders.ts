@@ -181,8 +181,8 @@ precision highp int;
 uniform sampler2D u_colours;
 uniform highp sampler2D u_depths;
 uniform float u_depthRange;
-/** Cell of the first tree, counted from the origin, then cells between two trees, and trees in a row. */
-uniform ivec2 u_first;
+/** First cell of its square, counted from the origin, then cells between two trees, and trees in a row. */
+layout(location = 0) in ivec2 a_first;
 uniform int u_step;
 uniform int u_across;
 uniform vec3 u_eye;
@@ -221,7 +221,8 @@ vec3 coloursAround(vec4 foot, float metres) {
 
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  ivec2 cell = u_first + u_step * ivec2(gl_InstanceID % u_across, gl_InstanceID / u_across);
+  int inSquare = gl_InstanceID % (u_across * u_across);
+  ivec2 cell = a_first + u_step * ivec2(inSquare % u_across, inSquare / u_across);
   if (u_step == 1 && tallIn(cell) < LEAST) return;
   // Further away, only the highest tree of each square of four stays.
   ivec2 corner = ((u_originCell + cell) & ~1) - u_originCell;

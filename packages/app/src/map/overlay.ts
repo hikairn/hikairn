@@ -1,6 +1,6 @@
 import { distancesOf, type Stop, type Track } from "@rando/engine";
 import type { Feature, FeatureCollection } from "geojson";
-import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
+import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
 import { type ColourMode, colourOf, levelAt, runs } from "../colours.ts";
 import { TRAIL_ZOOM } from "../store.ts";
 
@@ -26,7 +26,9 @@ export const stopFeatures = (stops: Stop[]) => collection(stops.map(({ trail, in
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
-export const overlaySources = ["track", "stops", "cursor"] as const;
+const overlaySources = ["track", "stops", "cursor"] as const;
+/** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
+const visibilityOf = (data: unknown) => ((data as FeatureCollection).features.length ? "visible" : "none");
 
 const rounded = { "line-cap": "round", "line-join": "round" } as const;
 const circle = (id: string, radius: number, fill: string, ring: string): LayerSpecification => ({
@@ -45,13 +47,21 @@ const overlayLayers: LayerSpecification[] = [
   circle("cursor", 7, "#1c1e1d", "#ffffff"),
 ];
 
+/** Shows a part of the route, once the style is there. */
+export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[number], data: FeatureCollection) {
+  if (!map) return;
+  map.getSource<GeoJSONSource>(id)?.setData(data);
+  for (const layer of overlayLayers) if ("source" in layer && layer.source === id && map.getLayer(layer.id)) map.setLayoutProperty(layer.id, "visibility", visibilityOf(data));
+}
+
 /** Adds the route under the labels, keeping what the previous style was showing. */
 export function withOverlay(style: StyleSpecification, previous?: StyleSpecification): StyleSpecification {
   const labels = style.layers.findIndex(({ id }) => id === "lake-name");
-  const sources = overlaySources.map((id) => [id, previous?.sources[id] ?? { type: "geojson", data: collection() }]);
+  const sources = Object.fromEntries(overlaySources.map((id) => [id, (previous?.sources[id] ?? { type: "geojson", data: collection() }) as GeoJSONSourceSpecification]));
+  const layers = overlayLayers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: visibilityOf("source" in layer && sources[layer.source as string].data) } }) as LayerSpecification);
   return {
     ...style,
-    sources: { ...style.sources, ...Object.fromEntries(sources) },
-    layers: [...style.layers.slice(0, labels), ...overlayLayers, ...style.layers.slice(labels)],
+    sources: { ...style.sources, ...sources },
+    layers: [...style.layers.slice(0, labels), ...layers, ...style.layers.slice(labels)],
   };
 }

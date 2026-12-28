@@ -29,7 +29,7 @@ uniform mediump sampler2DArray u_lights;
 uniform mediump sampler2DArray u_covers;
 uniform vec4 u_windows[LEVELS];
 /**
- * For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not, and in between while it comes in.
+ * For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not.
  * Four of them in a vec4 would take less room, but some graphics cards then need seconds to prepare the shaders.
  */
 uniform float u_known[LEVELS * INNER * INNER];
@@ -71,13 +71,10 @@ float shareOf(vec2 pixel, int level) {
   vec2 tile = pixel / float(SIZE / SPAN);
   ivec2 corner = ivec2(tile);
   vec4 around = vec4(knownAt(corner, level), knownAt(corner + ivec2(1, 0), level), knownAt(corner + ivec2(0, 1), level), knownAt(corner + 1, level));
-  float least = min(min(around.x, around.y), min(around.z, around.w));
-  if (least == 1.0) return 1.0;
   vec2 part = tile - vec2(corner);
   vec2 rows = mix(around.xz, around.yw, part.x);
-  float share = mix(rows.x, rows.y, part.y);
-  // Full after a quarter of a tile, unless it is still coming in.
-  return min(mix(4.0, 1.0, least) * share, max(max(around.x, around.y), max(around.z, around.w)));
+  // Full after a quarter of a tile.
+  return min(4.0 * mix(rows.x, rows.y, part.y), 1.0);
 }
 
 /** Whether the ground is known at a place, from a level to the coarsest. Each level fades into the next, so the ground has no step. */
@@ -177,6 +174,21 @@ float ceilingAt(vec2 place, int from) {
   float ceiling;
   levelAround(place, from, ceiling);
   return ceiling;
+}
+
+/**
+ * Share of the sun that gets to the top of a wood, which only mountains can hide. It counts from the ground that they were compared with, as
+ * the ground on the screen is finer. The edge of a shadow is as soft as what a pixel of the relief can tell.
+ */
+float sunOver(vec2 place, float tall, int from) {
+  for (int level = from; level < LEVELS; level++) {
+    if (!within(pixelOf(place, level))) continue;
+    vec4 found = textureLod(u_ceilings, onLevel(place, level), 0.0);
+    if (found.g < 0.99) continue;
+    float soft = max(4.0, 0.5 * pixelMetres(place, level));
+    return 1.0 - smoothstep(0.0, 2.0 * soft, found.b - tall);
+  }
+  return 1.0;
 }
 
 /**

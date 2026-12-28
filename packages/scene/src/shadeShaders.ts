@@ -127,21 +127,24 @@ void main() {
   float flatPart = max(length(sun.xy), 0.001);
   vec2 direction = sun.xy / flatPart / metresAt(place);
   float rise = sun.z / flatPart;
-  float highest = groundHeight(place, u_ownLevel);
+  float own = groundHeight(place, u_ownLevel);
+  float highest = own;
   float away = pixel;
   for (int i = 0; i < 40; i++) {
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.5)));
     vec2 there = place + direction * away;
-    highest = max(highest, groundHeight(there, level) + coverIn(there, level).g - away * rise);
+    highest = max(highest, groundHeight(there, level) - away * rise);
     away *= 1.2;
   }
-  ceiling = vec4(highest, 1.0, 0.0, 1.0);
+  ceiling = vec4(highest, 1.0, highest - own, 1.0);
   lookAround(place, sun);
 }`;
 
 /** Looks around each point of the ground for how much of the sky the slopes leave visible, and keeps its own slope. */
 export const opennessShader = `${tileShader}
 out vec4 light;
+
+const int SIDES = 8;
 
 void main() {
   vec2 place = u_tile.xy + v_place * u_tile.z;
@@ -150,15 +153,15 @@ void main() {
   float pixel = pixelMetres(place, u_ownLevel);
   float raise = raised(pixel);
   float open = 0.0;
-  for (int side = 0; side < 12; side++) {
-    float angle = (float(side) + 0.5) * 0.5235988;
+  for (int side = 0; side < SIDES; side++) {
+    float angle = (float(side) + 0.5) * 6.2831853 / float(SIDES);
     vec2 direction = vec2(cos(angle), sin(angle)) / metres;
     float steepest = 0.0;
     float away = pixel * 1.5;
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 9; i++) {
       int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.25)));
       steepest = max(steepest, (groundHeight(place + direction * away, level) - height) * raise / away);
-      away *= 1.6;
+      away *= 1.9;
     }
     open += 1.0 / (1.0 + steepest * steepest);
   }
@@ -168,7 +171,7 @@ void main() {
     groundHeight(place + side.yx, u_ownLevel) - groundHeight(place - side.yx, u_ownLevel)) * raise / (2.0 * pixel);
   vec2 tilt = -slope / sqrt(1.0 + dot(slope, slope));
   // An open sky of zero means not known yet. The middle of the bytes is flat ground.
-  light = vec4(0.0, max(open / 12.0, 0.02), (tilt * 127.0 + 128.0) / 255.0);
+  light = vec4(0.0, max(open / float(SIDES), 0.02), (tilt * 127.0 + 128.0) / 255.0);
 }`;
 
 /**

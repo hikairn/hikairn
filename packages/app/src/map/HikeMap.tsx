@@ -1,6 +1,6 @@
 import type { LonLat } from "@rando/engine";
 import { Ground, Scene } from "@rando/scene";
-import type { GeoJSONSource, Map as MapLibre } from "maplibre-gl";
+import type { Map as MapLibre } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
@@ -10,7 +10,7 @@ import { useTheme } from "../useTheme.ts";
 import { contourTiles, createMap } from "./createMap.ts";
 import { looks } from "./looks.ts";
 import "./map.css";
-import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
+import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { createStyle } from "./style.ts";
 import { TimeControl } from "./TimeControl.tsx";
@@ -67,13 +67,11 @@ export function HikeMap() {
   useEffect(() => scene.setRealistic(realistic), [scene, realistic]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
-  const show = (source: (typeof overlaySources)[number], data: GeoJSON.FeatureCollection) =>
-    void map?.getSource<GeoJSONSource>(source)?.setData(data);
   const track = selection?.track ?? preview ?? undefined;
-  useEffect(() => show("track", trackFeatures(track, colour)), [map, track, colour]);
+  useEffect(() => showOverlay(map, "track", trackFeatures(track, colour)), [map, track, colour]);
   useEffect(() => trails.setTrack(track), [trails, track]);
-  useEffect(() => show("stops", stopFeatures(stops)), [map, stops]);
-  useEffect(() => show("cursor", cursorFeature(track, cursor)), [map, track, cursor]);
+  useEffect(() => showOverlay(map, "stops", stopFeatures(stops)), [map, stops]);
+  useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
 
   useEffect(() => {
     if (focus) map?.fitBounds(focus, { padding: clearance(), maxZoom: 16, pitch: map.getPitch(), animate: !reducedMotion() });

@@ -4,7 +4,6 @@ import { Buildings } from "./Buildings.ts";
 import { cloudUniforms, createCloudProgram, drawClouds } from "./clouds.ts";
 import { Contact } from "./contact.ts";
 import { ADAPTED, Exposure } from "./exposure.ts";
-import { fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
 import { Mirror } from "./mirror.ts";
@@ -13,7 +12,7 @@ import { sceneShader, screenShader } from "./sceneShaders.ts";
 import { slopesShader } from "./slopes.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { Trees } from "./Trees.ts";
-import { type View, viewOf } from "./view.ts";
+import { viewOf } from "./view.ts";
 
 /** Draws everything between the map and its trails: trees, light, water and sky. */
 export class Scene implements CustomLayerInterface {
@@ -32,10 +31,8 @@ export class Scene implements CustomLayerInterface {
   private mirror!: Mirror;
   private exposure!: Exposure;
   private lens!: Lens;
-  /** The frame being drawn, then the one before. */
-  private frames: Frame[] = [];
+  private frame?: Frame;
   private size = "";
-  private before: { view: View; at: number } | null = null;
   /** When the map last changed. */
   private changed = 0;
   private realistic = true;
@@ -72,9 +69,8 @@ export class Scene implements CustomLayerInterface {
     this.lens = new Lens(gl);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
-    this.frames = [];
+    this.frame = undefined;
     this.size = "";
-    this.before = null;
     this.map.getCanvas().style.opacity = "0";
   }
 
@@ -96,12 +92,6 @@ export class Scene implements CustomLayerInterface {
     map.off("data", this.noteChange);
   }
 
-  private free(gl: WebGL2RenderingContext) {
-    for (const frame of this.frames.splice(0)) deleteFrame(gl, frame);
-    this.size = "";
-    this.before = null;
-  }
-
   prerender(_: WebGL2RenderingContext, { fov }: CustomRenderMethodInput) {
     this.ground.update(fov);
   }
@@ -113,14 +103,17 @@ export class Scene implements CustomLayerInterface {
     this.depthRange ||= gl.getParameter(gl.DEPTH_RANGE)[1];
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
     if (this.size !== `${width}/${height}`) {
-      this.free(gl);
-      this.frames = [0, 1].map(() => createFrame(gl, width, height));
+      if (this.frame) deleteFrame(gl, this.frame);
+      this.frame = createFrame(gl, width, height);
       this.contact.resize(width, height);
       this.mirror.resize(width, height);
       this.lens.resize(width, height);
       this.size = `${width}/${height}`;
     }
-    const [{ drawn, lit }, past] = this.frames;
+    const { drawn, lit } = this.frame!;
+    const now = performance.now();
+    // From the picture before, which is still there.
+    const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
     const view = viewOf(this.map, input);
     const ground = this.ground.uniforms(view.origin);
     const copy = (source: WebGLFramebuffer | null, target: WebGLFramebuffer) => {
@@ -128,10 +121,8 @@ export class Scene implements CustomLayerInterface {
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target);
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     };
-    copy(null, drawn.framebuffer);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
     gl.colorMask(true, true, true, true);
-    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    copy(null, drawn.framebuffer);
     const standing = this.realistic && this.trees.standing(view, this.refresh);
     const { photos } = this.ground;
     // Trees and buildings are drawn over a copy, as they stay out of the depth of the map: only the ground may hide a trail.
@@ -142,15 +133,15 @@ export class Scene implements CustomLayerInterface {
       if (!standing) copy(lit.framebuffer, drawn.framebuffer);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, drawn.framebuffer);
+    // A copy goes to all the pictures of a target, so the one that says what stands on the ground is only emptied now.
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     if (standing) {
       this.trees.draw(view, ground, lit, this.depthRange);
       this.buildings.draw(view, ground, lit, this.depthRange, this.refresh);
     }
-    const now = performance.now();
 
     const air = this.ground.air.look(view, ground, this.realistic);
     const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
-    const exposure = this.exposure.follow(past.lit.colours, this.ground.usual(), this.realistic ? this.ground.closeness() : 0, now);
     this.ground.camera = { ...air, ...exposure, u_realistic: this.realistic };
     gl.bindTexture(gl.TEXTURE_2D, drawn.colours);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -163,7 +154,6 @@ export class Scene implements CustomLayerInterface {
     gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     drawSquare(gl, this.program, {
       ...uniforms, ...contact, ...mirrored,
-      ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
       u_shapes: drawn.shapes, u_standing: standing,
     });
     const spread = this.lens.look(lit.colours, this.realistic);
@@ -171,9 +161,7 @@ export class Scene implements CustomLayerInterface {
     gl.viewport(0, 0, width, height);
     drawSquare(gl, this.screen, { u_lit: lit.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_ahead: view.uniforms.u_ahead, ...spread });
 
-    this.frames.reverse();
-    this.before = { view, at: now };
-    // The map stops drawing once it is still, which would freeze what is coming in.
-    if (now - Math.max(this.changed, this.ground.changed) < Math.max(SETTLED, this.realistic ? ADAPTED : 0)) this.map.triggerRepaint();
+    // The map stops drawing once it is still, which would freeze the exposure on its way.
+    if (this.realistic && now - Math.max(this.changed, this.ground.changed) < ADAPTED) this.map.triggerRepaint();
   }
 }
