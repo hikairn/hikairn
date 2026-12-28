@@ -5,7 +5,8 @@ import type { Map as MapLibre } from "maplibre-gl";
  * picture, which takes a quarter of the time of the page.
  */
 export function showNamesAtOnce(map: MapLibre) {
-  map.once("style.load", () => {
+  // Nothing is placed before that.
+  map.once("idle", () => {
     Object.getPrototypeOf(map.style.placement).symbolFadeChange = () => 1;
   });
 }
