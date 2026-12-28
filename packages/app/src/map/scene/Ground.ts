@@ -73,9 +73,11 @@ export class Ground {
   private shadow!: twgl.ProgramInfo;
   private sky!: twgl.ProgramInfo;
   private pieces: Piece[] = [];
-  private arrivals: { piece: Piece; content: Float32Array | ImageBitmap }[] = [];
+  private arrivals: { piece: Piece; content: Float32Array | Uint8Array }[] = [];
   /** Whether some light may have to be worked out. */
   private stale = true;
+  /** When the ground last changed. */
+  changed = 0;
   private finest = 0;
   private origins: [x: number, y: number][] = [];
   private table!: WebGLTexture;
@@ -153,7 +155,7 @@ export class Ground {
     }
     gl.disable(gl.SCISSOR_TEST);
     if (zoom < 0 || y < 0 || y >= 2 ** zoom) return;
-    const arrive = (content: Float32Array | ImageBitmap | null) => {
+    const arrive = (content: Float32Array | Uint8Array | null) => {
       if (!content) return;
       this.arrivals.push({ piece, content });
       this.map.triggerRepaint();
@@ -179,7 +181,6 @@ export class Ground {
       } else {
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.covers);
         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * COVER_SIZE, row * COVER_SIZE, layer, COVER_SIZE, COVER_SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, content);
-        content.close();
       }
     }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
@@ -215,6 +216,7 @@ export class Ground {
     const shadows = shown.filter((piece) => piece.moment !== this.moment || piece.shadow < this.around(piece));
     this.stale = skies.length > SKIES || shadows.length > SHADOWS;
     if (!skies.length && !shadows.length) return;
+    this.changed = performance.now();
 
     gl.bindVertexArray(this.vertices);
     for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST]) gl.disable(test);

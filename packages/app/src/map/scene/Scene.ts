@@ -1,11 +1,12 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { airShader } from "./air.ts";
-import { type Copy, createCopy } from "./copy.ts";
+import { fadeShader, fadeUniforms, SETTLED } from "./fade.ts";
 import type { Ground } from "./Ground.ts";
 import { lightShader } from "./light.ts";
+import { createFrame, deleteFrame, type Frame } from "./pictures.ts";
 import { square } from "./square.ts";
-import { viewOf, viewShader } from "./view.ts";
+import { type View, viewOf, viewShader } from "./view.ts";
 import { waterShader, waterUniforms } from "./water.ts";
 
 /**
@@ -33,6 +34,7 @@ vec3 coloursAt(vec2 screen) {
   return own * u_gain / (1.0 + (u_gain - 1.0) * own);
 }
 ${waterShader}
+${fadeShader}
 
 const vec3 SPACE = vec3(0.002);
 
@@ -62,9 +64,17 @@ void main() {
     air = airBefore(seen, sun, ambient);
   } else air = airBeyond(seen, sun, ambient);
   lit = lit * air.clear + air.light * u_airLight;
+  colour = vec4(fadeIn(pow(film(lit), vec3(1.0 / 2.2)), seen), 1.0);
+}`;
+
+const screenShader = `#version 300 es
+precision highp float;
+uniform sampler2D u_lit;
+out vec4 colour;
+void main() {
   // A little noise hides the steps between close shades of the sky.
   float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-  colour = vec4(pow(film(lit), vec3(1.0 / 2.2)) + noise / 255.0, 1.0);
+  colour = vec4(texelFetch(u_lit, ivec2(gl_FragCoord.xy), 0).rgb + noise / 255.0, 1.0);
 }`;
 
 export class Scene implements CustomLayerInterface {
@@ -74,8 +84,14 @@ export class Scene implements CustomLayerInterface {
 
   private map!: MapLibre;
   private program!: twgl.ProgramInfo;
+  private screen!: twgl.ProgramInfo;
   private vertices!: WebGLVertexArrayObject;
-  private copy: Copy | null = null;
+  /** The frame being drawn, then the one before. */
+  private frames: Frame[] = [];
+  private size = "";
+  private before: { view: View; at: number } | null = null;
+  /** When the map last changed. */
+  private changed = 0;
   private ground: Ground;
   /** Share of the depth given to the ground, which depends on the number of layers. Asking for it stops the graphics card. */
   private depthRange = 0;
@@ -88,25 +104,29 @@ export class Scene implements CustomLayerInterface {
     this.map = map;
     this.ground.start(map, gl);
     this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, sceneShader]);
+    this.screen = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, screenShader]);
     this.vertices = gl.createVertexArray();
-    this.copy = null;
     map.on("styledata", this.forgetDepth);
+    map.on("move", this.noteChange);
+    map.on("data", this.noteChange);
   }
 
   private forgetDepth = () => void (this.depthRange = 0);
+  private noteChange = () => void (this.changed = performance.now());
 
   onRemove(map: MapLibre, gl: WebGL2RenderingContext) {
     map.off("styledata", this.forgetDepth);
+    map.off("move", this.noteChange);
+    map.off("data", this.noteChange);
     this.free(gl);
-    gl.deleteProgram(this.program.program);
+    for (const { program } of [this.program, this.screen]) gl.deleteProgram(program);
     gl.deleteVertexArray(this.vertices);
   }
 
   private free(gl: WebGL2RenderingContext) {
-    if (!this.copy) return;
-    gl.deleteFramebuffer(this.copy.framebuffer);
-    for (const texture of [this.copy.colours, this.copy.depths]) gl.deleteTexture(texture);
-    this.copy = null;
+    for (const frame of this.frames.splice(0)) deleteFrame(gl, frame);
+    this.size = "";
+    this.before = null;
   }
 
   prerender(_: WebGL2RenderingContext, { fov }: CustomRenderMethodInput) {
@@ -116,28 +136,41 @@ export class Scene implements CustomLayerInterface {
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     this.depthRange ||= gl.getParameter(gl.DEPTH_RANGE)[1];
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
-    if (this.copy?.width !== width || this.copy.height !== height) {
+    if (this.size !== `${width}/${height}`) {
       this.free(gl);
-      this.copy = createCopy(gl, width, height);
+      this.frames = [0, 1].map(() => createFrame(gl, width, height));
+      this.size = `${width}/${height}`;
     }
-    const { framebuffer, colours, depths } = this.copy!;
+    const [{ drawn, lit }, past] = this.frames;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    const { origin, uniforms } = viewOf(this.map, input);
+    const view = viewOf(this.map, input);
+    const now = performance.now();
 
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lit.framebuffer);
     gl.useProgram(this.program.program);
     gl.bindVertexArray(this.vertices);
     for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND]) gl.disable(test);
     gl.depthMask(false);
     twgl.setUniforms(this.program, {
-      ...this.ground.uniforms(origin), ...uniforms, ...waterUniforms(origin),
-      u_colours: colours, u_depths: depths, u_depthRange: this.depthRange, u_level: this.ground.levelAt(this.map.getZoom()),
+      ...this.ground.uniforms(view.origin), ...view.uniforms, ...waterUniforms(view.origin),
+      ...fadeUniforms(view, this.before && this.before.view, now - (this.before?.at ?? 0)), u_litBefore: past.lit.colours, u_depthsBefore: past.drawn.depths,
+      u_colours: drawn.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_level: this.ground.levelAt(this.map.getZoom()),
     });
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(this.screen.program);
+    twgl.setUniforms(this.screen, { u_lit: lit.colours });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
     gl.depthMask(true);
+
+    this.frames.reverse();
+    this.before = { view, at: now };
+    // The map stops drawing once it is still, which would freeze what is coming in.
+    if (now - Math.max(this.changed, this.ground.changed) < SETTLED) this.map.triggerRepaint();
   }
 }

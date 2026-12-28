@@ -9,10 +9,10 @@ const COVERS = [
   { layer: "landcover", covers: ({ class: kind }: Record<string, unknown>) => kind === "ice", colour: "#00f" },
 ];
 
-/** Picture of a tile that holds water in red, woods in green and glaciers in blue. */
+/** Pixels of a tile that hold water in red, woods in green and glaciers in blue. */
 export async function loadCover(z: number, x: number, y: number) {
   const layers = await readLayers(await mapTiles(), z, x, y);
-  const context = new OffscreenCanvas(COVER_SIZE, COVER_SIZE).getContext("2d", { alpha: false })!;
+  const context = new OffscreenCanvas(COVER_SIZE, COVER_SIZE).getContext("2d", { alpha: false, willReadFrequently: true })!;
   context.globalCompositeOperation = "lighter";
   for (const { layer: name, covers, colour } of COVERS) {
     const layer = layers[name];
@@ -30,5 +30,5 @@ export async function loadCover(z: number, x: number, y: number) {
       context.fill("evenodd");
     }
   }
-  return context.canvas.transferToImageBitmap();
+  return new Uint8Array(context.getImageData(0, 0, COVER_SIZE, COVER_SIZE).data.buffer);
 }

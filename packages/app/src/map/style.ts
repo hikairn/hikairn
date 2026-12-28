@@ -30,8 +30,7 @@ const photos: SourceSpecification = {
 };
 
 const relief: SourceSpecification = {
-  // The ground is drawn with a coarse mesh, which finer tiles would only slow down.
-  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom: 12,
+  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom: 14,
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 

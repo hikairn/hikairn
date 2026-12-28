@@ -69,16 +69,19 @@ const invert = (matrix: number[]) => m4.inverse(matrix, Array(16)) as number[];
 /** The camera is where every line of sight meets. */
 const eyeOf = (inverse: number[]) => [8, 9, 10].map((i) => inverse[i] / inverse[11]);
 
+export type View = ReturnType<typeof viewOf>;
+
 export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix, fallbackMatrix, projectionTransition } }: CustomRenderMethodInput) {
   const origin = centreGround(map);
   const toFlat = m4.multiply(Array.from(fallbackMatrix), m4.translation([origin[0], origin[1], 0], Array(16)), Array(16)) as number[];
   const fromFlat = invert(toFlat);
   const longitude = (origin[0] - 0.5) * 2 * Math.PI;
-  const fromRound = projectionTransition ? invert(m4.multiply(Array.from(mainMatrix), m4.rotationY(longitude, Array(16)), Array(16)) as number[]) : fromFlat;
+  const toRound = m4.multiply(Array.from(mainMatrix), m4.rotationY(longitude, Array(16)), Array(16)) as number[];
+  const fromRound = projectionTransition ? invert(toRound) : fromFlat;
   return {
     origin,
     uniforms: {
-      u_toFlat: toFlat, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: eyeOf(fromFlat), u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
+      u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: eyeOf(fromFlat), u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
       u_metres: worldMetres(map), u_reach: reachOf(map, fov) / worldSize(map),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(),
     },

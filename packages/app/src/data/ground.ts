@@ -10,7 +10,7 @@ const api = {
   },
   async cover(z: number, x: number, y: number) {
     const cover = await loadCover(z, x, y);
-    return transfer(cover, [cover]);
+    return transfer(cover, [cover.buffer]);
   },
 };
 
