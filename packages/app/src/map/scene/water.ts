@@ -122,6 +122,15 @@ vec3 depthsOf(vec3 own) {
   return min(grey, PALEST * u_airShown) + tint * min(BRIGHTEST * u_airShown / max(dot(tint, vec3(0.21, 0.72, 0.07)), 1e-4), 1.0);
 }
 
+/**
+ * Colour of the water in a photo. No water sends back much light in every colour, so what does is a cloud, or the ice of another season,
+ * and tells nothing of the water. It then has its usual colour.
+ */
+vec3 waterIn(vec3 own) {
+  const vec3 USUAL = vec3(0.012, 0.03, 0.036);
+  return mix(own, USUAL, smoothstep(0.08, 0.25, min(own.r, min(own.g, own.b))));
+}
+
 /** Light of the water towards the eye, from the colour of its depths. */
 vec3 waterSeen(vec3 depths, Seen seen, Ground ground, float level, vec3 sun) {
   float metres = metresAt(seen.place);

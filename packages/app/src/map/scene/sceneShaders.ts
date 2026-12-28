@@ -169,6 +169,7 @@ void main() {
     // The sea never thaws close to the poles, where maps stop.
     float frozen = water * smoothstep(sin(radians(80.0)), sin(radians(84.0)), abs(tanh(stretchedLatitude(seen.place))));
     vec3 own = coloursOnSlope(seen, over.leaf.a, distance);
+    if (u_photos) own = mix(own, waterIn(own), water);
     own = mix(reflectedBy(own, water, heldIn(own, seen.place, level)), reflectedBy(u_ice), frozen);
     water -= frozen;
     if (canopy.share > 0.0) {

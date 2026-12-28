@@ -34,16 +34,18 @@ const CLEARANCE = 0.12;
  */
 export function stayAbove(map: MapLibre) {
   const camera = map["_camera"];
+  let pushed = false;
   map.setTransformCameraUpdate(({ center, zoom, bearing, pitch, elevation }) => {
     const away = reachOf(map, (map.getVerticalFieldOfView() * Math.PI) / 180) / worldSize(zoom);
     const metres = away * worldMetres(center.lat);
     const under = map.queryTerrainElevation(fromTile(groundUnder({ centre: toTile([center.lng, center.lat], 0), away, bearing, pitch }), 0)) ?? 0;
     const missing = under + metres * CLEARANCE - (elevation + metres * Math.cos((pitch * Math.PI) / 180));
-    return missing > 0 ? { elevation: elevation + missing } : {};
+    pushed = missing > 0;
+    return pushed ? { elevation: elevation + missing } : {};
   });
 
-  const [hold, release, ease] = [camera.holdElevation, camera.releaseElevation, camera.easeTo].map((method) => method.bind(camera)) as
-    [typeof camera.holdElevation, typeof camera.releaseElevation, typeof camera.easeTo];
+  const [hold, release, ease, finish] = [camera.holdElevation, camera.releaseElevation, camera.easeTo, camera["_finishAnimationElevation"]].map((method) => method.bind(camera)) as
+    [typeof camera.holdElevation, typeof camera.releaseElevation, typeof camera.easeTo, () => void];
   camera.holdElevation = () => hold("gesture");
   camera.easeTo = (options, data) => ease({ freezeElevation: !options.center, ...options }, data);
   const settle = () => {
@@ -53,5 +55,6 @@ export function stayAbove(map: MapLibre) {
     release();
   };
   camera.releaseElevation = () => camera.isHoldingElevation() && settle();
-  camera["_finishAnimationElevation"] = settle;
+  // A flight ends on the place it was sent to, which is already on the ground.
+  camera["_finishAnimationElevation"] = () => (pushed || camera.isHoldingElevation() ? settle() : finish());
 }
