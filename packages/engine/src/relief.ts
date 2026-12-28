@@ -17,6 +17,9 @@ export function toTile([lon, lat]: LonLat, zoom: number): [x: number, y: number]
   return [((lon + 180) / 360) * scale, ((1 - y) / 2) * scale];
 }
 
+export const fromTile = ([x, y]: readonly [x: number, y: number], zoom: number): LonLat =>
+  [(x / 2 ** zoom - 0.5) * 360, (Math.atan(Math.sinh((0.5 - y / 2 ** zoom) * 2 * Math.PI)) * 180) / Math.PI];
+
 /** Decodes the red, green and blue bytes of a Terrarium tile. */
 export function decodeTerrarium(pixels: ArrayLike<number>, channels: number): Float32Array {
   const elevations = new Float32Array(pixels.length / channels);

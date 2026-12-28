@@ -1,5 +1,5 @@
 import type {
-  ExpressionSpecification, FilterSpecification, LayerSpecification, SkySpecification, SourceSpecification, StyleSpecification,
+  ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
 import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
@@ -19,37 +19,6 @@ const palettes = {
     halo: "#1a1b19", waterInk: "#9cc3cf", shadow: "#080908", light: "#6d6e69",
   },
 };
-
-const skies = {
-  light: { sky: "#8dbbe0", horizon: "#e3edf3" },
-  dark: { sky: "#1c1e1d", horizon: "#3a3d3b" },
-  photos: { sky: "#6fa6d6", horizon: "#dbe8f1" },
-};
-const mix = (from: string, to: string, share: number) =>
-  `#${[1, 3, 5].map((i) => {
-    const [a, b] = [from, to].map((colour) => parseInt(colour.slice(i, i + 2), 16));
-    return Math.round(a + (b - a) * Math.min(1, Math.max(0, share))).toString(16).padStart(2, "0");
-  }).join("")}`;
-
-const airOf = (theme: Theme, satellite: boolean) => skies[satellite ? "photos" : theme];
-
-/** Sky around the globe. Closer to the ground, the scene draws its own. */
-export function skyOf(theme: Theme, satellite: boolean): SkySpecification {
-  const air = airOf(theme, satellite);
-  return {
-    "sky-color": air.sky,
-    "horizon-color": air.horizon,
-    "sky-horizon-blend": 0.7,
-    // No haze over the ground: MapLibre ties it to the view, so a place gets hazier as one comes closer.
-    "fog-ground-blend": 1,
-    "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 8, 1, 10, 0],
-  };
-}
-
-/** What shows behind the map: space around the globe, then the horizon, which hides the thin gap left while the globe flattens. */
-export function backdrop(theme: Theme, satellite: boolean, zoom: number) {
-  return mix("#0d1017", airOf(theme, satellite).horizon, (zoom - 8.5) * 2);
-}
 
 const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
@@ -142,7 +111,6 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
     projection: { type: ["interpolate", ["linear"], ["zoom"], 9, "vertical-perspective", 10, "mercator"] },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
-    sky: skyOf(theme, satellite),
     // Always on: switching the relief with the tilt makes the camera jump.
     terrain: { source: "terrain" },
     sources: {

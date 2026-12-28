@@ -10,16 +10,18 @@ const AIR = {
   molecules: [0.049, 0.086, 0.152],
   /** Clean mountain air still holds a little dust and water. */
   haze: [0.069, 0.083, 0.1],
-  /** Ozone absorbs orange, hence the blue hour. */
-  ozone: [0.035, 0.02, 0.003],
+  /** Ozone absorbs yellow and green, hence the blue hour. */
+  ozone: [0.01, 0.028, 0.0013],
 };
 /** Light shown until a time is chosen: a summer morning. It comes from above on the screen, or slopes would look hollow. */
 export const MORNING: Sun = { azimuth: 70, altitude: 35 };
 /** Part of the light that the slopes around send back into the shade. */
 const BOUNCE = 0.28;
 /** How much the eye gets used to a weaker light: 1 would hide the evening. */
-const ADAPTATION = 0.8;
-const MOONLIGHT = [0.02, 0.026, 0.04];
+const ADAPTATION = 0.75;
+/** Altitudes of the sun in the table of its light. Below, it is night. */
+export const LIGHT_ALTITUDES = [-18, 90] as const;
+const LIGHT_STEPS = 256;
 
 const brightness = ([red, green, blue]: number[]) => 0.21 * red + 0.72 * green + 0.07 * blue;
 
@@ -34,8 +36,8 @@ function received(altitude: number) {
   const each = (light: (i: number) => number) => [0, 1, 2].map(light);
   return {
     sun: each((i) => risen * Math.exp(-air * (AIR.molecules[i] + AIR.haze[i] + AIR.ozone[i]))),
-    // Half of what is scattered goes down.
-    sky: each((i) => 0.5 * level * (1 - Math.exp(-air * (AIR.molecules[i] + AIR.haze[i]))) * Math.exp((-air / 2) * AIR.ozone[i])),
+    // Half of what is scattered goes down. From a low sun, it mostly comes from the thin air high above, which stays blue.
+    sky: each((i) => 0.5 * level * (1 - Math.exp((-air / (1 + air / 8)) * (AIR.molecules[i] + AIR.haze[i]))) * Math.exp((-air / 2) * AIR.ozone[i])),
   };
 }
 
@@ -44,21 +46,27 @@ const flat = ({ sun, sky }: ReturnType<typeof received>, altitude: number) =>
   sun.map((value, i) => value * Math.max(0, Math.sin((altitude * Math.PI) / 180)) + sky[i]);
 const usual = flat(received(MORNING.altitude), MORNING.altitude).map((value) => value * (1 + BOUNCE));
 
-/** Light at some altitude of the sun, 1 being open flat ground in the morning. */
-export function lightOf(altitude: number) {
-  const now = received(altitude);
-  const ground = flat(now, altitude);
-  const seen = (brightness(ground.map((value) => value * (1 + BOUNCE))) / brightness(usual)) ** -ADAPTATION;
-  const compare = (light: number[]) => light.map((value, i) => (value * seen) / usual[i]);
-  return {
-    /** Light of the sun on a slope that faces it. */
-    u_direct: compare(now.sun),
-    /** Light from everywhere else. */
-    u_sky: compare(now.sky.map((value, i) => value + BOUNCE * ground[i])).map((value, i) => value + MOONLIGHT[i]),
-    /** Light that the air itself sends to the eye. */
-    u_air: compare(now.sun.map((value, i) => 0.6 * value + now.sky[i])).map((value, i) => value + MOONLIGHT[i]),
-  };
+/**
+ * Light by altitude of the sun, 1 being open flat ground in the morning. Rows of red, green, blue and nothing:
+ * light of the sun on a slope that faces it, then light from everywhere else.
+ */
+export function lightTable() {
+  const [lowest, highest] = LIGHT_ALTITUDES;
+  const rows = Array.from({ length: LIGHT_STEPS }, (_, step) => {
+    const altitude = lowest + ((step + 0.5) / LIGHT_STEPS) * (highest - lowest);
+    const now = received(altitude);
+    const ground = flat(now, altitude);
+    return [now.sun, now.sky.map((value, i) => value + BOUNCE * ground[i])]
+      .map((light) => [...light.map((value, i) => value / usual[i]), 0]);
+  });
+  return { width: LIGHT_STEPS, data: new Float32Array([0, 1].flatMap((row) => rows.flatMap((lights) => lights[row]))) };
 }
+
+/** Light of the sun before it crosses the air. */
+export const sunOutside = usual.map((value) => 1 / value);
+
+/** The eye opens as the light fades. */
+export const exposureAt = (altitude: number) => (brightness(flat(received(altitude), altitude).map((value) => value * (1 + BOUNCE))) / brightness(usual) + 1e-4) ** -ADAPTATION;
 
 /** Position of the sun in degrees, the azimuth being clockwise from north. */
 export interface Sun {

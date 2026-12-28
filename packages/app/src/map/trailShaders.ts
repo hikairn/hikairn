@@ -1,4 +1,4 @@
-import { lightShader } from "./Ground.ts";
+import { lightShader } from "./scene/light.ts";
 import { heightsShader } from "./Heights.ts";
 
 /** Draws each segment as a ribbon of constant width on the screen, laid on the relief exactly as the map shows it. */
@@ -98,7 +98,8 @@ void main() {
   v_distance = mix(a_from.z, a_to.z, share);
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
-  v_light = pow(lightAt(u_tile.xy + v_place * u_tile.z, 1.0), vec3(1.0 / 2.2));
+  vec2 place = u_tile.xy + v_place * u_tile.z;
+  v_light = pow(lightOn(groundAt(place, 1.0), sunAt(place)), vec3(1.0 / 2.2));
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;

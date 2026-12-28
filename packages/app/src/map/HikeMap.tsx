@@ -8,17 +8,16 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RELIEF_TILES } from "../data/sources.ts";
-import { centreOf, MORNING, sunAt } from "../data/sun.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { useTheme } from "../useTheme.ts";
-import { Ground } from "./Ground.ts";
 import { Heights } from "./Heights.ts";
 import "./map.css";
 import { cursorFeature, type overlaySources, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
-import { Scene } from "./Scene.ts";
-import { backdrop, createStyle, MAX_PITCH, skyOf, thicknessAt } from "./style.ts";
+import { Ground, LOOKS } from "./scene/Ground.ts";
+import { Scene } from "./scene/Scene.ts";
+import { createStyle, MAX_PITCH, thicknessAt } from "./style.ts";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
 
@@ -86,9 +85,8 @@ export function HikeMap() {
   });
   const timeButton = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<LonLat | null>(null);
-  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment, bounds } = useStore();
+  const { basemap, colour, limits, stops, selection, preview, cursor, focus, moment } = useStore();
   const satellite = basemap === "satellite";
-  const sun = useMemo(() => (moment !== null && bounds ? sunAt(moment, centreOf(bounds)) : MORNING), [moment, bounds]);
 
   const style = () => createStyle({ theme, satellite, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
@@ -148,16 +146,9 @@ export function HikeMap() {
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
   }, [map, theme, basemap, locale]);
-  useEffect(() => ground.set(sun, satellite ? 0.5 : 0.85), [ground, sun, satellite]);
+  useEffect(() => ground.set(moment, LOOKS[satellite ? "photos" : theme]), [ground, moment, satellite, theme]);
   useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
 
-  useEffect(() => {
-    if (!map) return;
-    const paint = () => void (map.getContainer().style.background = backdrop(theme, satellite, map.getZoom()));
-    paint();
-    return map.on("zoom", paint).unsubscribe;
-  }, [map, theme, satellite]);
-  useEffect(() => void map?.setSky(skyOf(theme, satellite)), [map, theme, satellite]);
 
   const show = (source: (typeof overlaySources)[number], data: GeoJSON.FeatureCollection) =>
     void map?.getSource<GeoJSONSource>(source)?.setData(data);

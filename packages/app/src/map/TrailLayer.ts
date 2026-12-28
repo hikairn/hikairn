@@ -6,8 +6,8 @@ import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
 import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
-import type { Ground } from "./Ground.ts";
 import { cameraGround, type Heights, reachOf, worldMetres, worldSize } from "./Heights.ts";
+import type { Ground } from "./scene/Ground.ts";
 import { fragmentShader, vertexShader } from "./trailShaders.ts";
 
 const LAST_ZOOM = 14;

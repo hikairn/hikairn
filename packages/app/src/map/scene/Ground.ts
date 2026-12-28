@@ -1,0 +1,276 @@
+import { fromTile, TILE_SIZE } from "@rando/engine";
+import { wrap } from "comlink";
+import type { Map as MapLibre } from "maplibre-gl";
+import * as twgl from "twgl.js";
+import { COVER_SIZE } from "../../data/cover.ts";
+import type { GroundApi } from "../../data/ground.ts";
+import { exposureAt, MORNING, type Sun, sunAt, sunOutside } from "../../data/sun.ts";
+import { cameraGround, centreGround } from "../Heights.ts";
+import { LEVELS, shadowShader, SIZE, skyShader, SPAN } from "./groundShaders.ts";
+import { createLightTable } from "./light.ts";
+import { square } from "./square.ts";
+
+const FINEST = 14;
+/** Where the finest window is, from the ground under the camera to the centre of the view. */
+const AHEAD = 0.7;
+/** Height of what is not known. */
+const NOTHING = -99_999;
+/** Pieces of ground whose shadows, then whose view of the sky, are worked out in a frame. */
+const SHADOWS = 8;
+const SKIES = 3;
+/** Pieces of relief sent to the graphics card in a frame. */
+const ARRIVALS = 4;
+
+interface Look {
+  /** How much the light changes the colours. Photos already hold some of the shade of their slopes, so they need less. */
+  relief: number;
+  /** How long the picture is exposed. Photos are darker than a drawn map. */
+  gain: number;
+  /** Light of the air and of the sky, as the dark map shows a night. */
+  air: number;
+}
+export const LOOKS = {
+  light: { relief: 0.85, gain: 1, air: 1 },
+  dark: { relief: 0.85, gain: 1.3, air: 0.04 },
+  photos: { relief: 0.5, gain: 1.3, air: 1 },
+} satisfies Record<string, Look>;
+
+interface Piece {
+  key: string;
+  zoom: number;
+  x: number;
+  y: number;
+  known: boolean;
+  /** How much of the relief around was known when its light was worked out, and for which time. */
+  sky: number;
+  shadow: number;
+  moment?: number | null;
+}
+
+const worker = wrap<GroundApi>(new Worker(new URL("../../data/ground.ts", import.meta.url), { type: "module" }));
+const modulo = (value: number, by: number) => ((value % by) + by) % by;
+const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
+const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
+
+/** East, south and up. */
+function directionOf({ azimuth, altitude }: Sun) {
+  const [turn, rise] = [azimuth, altitude].map((angle) => (angle * Math.PI) / 180);
+  return [Math.sin(turn) * Math.cos(rise), -Math.cos(turn) * Math.cos(rise), Math.sin(rise)];
+}
+
+/**
+ * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
+ * so its light stays the same when the camera moves, turns or zooms.
+ */
+export class Ground {
+  private map!: MapLibre;
+  private gl?: WebGL2RenderingContext;
+  private heights!: WebGLTexture;
+  private lights!: WebGLTexture;
+  private covers!: WebGLTexture;
+  private target!: WebGLFramebuffer;
+  private vertices!: WebGLVertexArrayObject;
+  private shadow!: twgl.ProgramInfo;
+  private sky!: twgl.ProgramInfo;
+  private pieces: Piece[] = [];
+  private arrivals: { piece: Piece; content: Float32Array | ImageBitmap }[] = [];
+  /** Whether some light may have to be worked out. */
+  private stale = true;
+  private finest = 0;
+  private origins: [x: number, y: number][] = [];
+  private table!: WebGLTexture;
+  /** Time chosen for the light, or nothing for the usual morning. */
+  private moment: number | null = null;
+  private look = LOOKS.light;
+
+  set(moment: number | null, look: Look) {
+    this.moment = moment;
+    this.look = look;
+    this.stale = true;
+    this.map?.triggerRepaint();
+  }
+
+  start(map: MapLibre, gl: WebGL2RenderingContext) {
+    if (this.gl === gl) return;
+    this.map = map;
+    this.gl = gl;
+    gl.getExtension("EXT_color_buffer_float");
+    const context = gl as unknown as WebGLRenderingContext;
+    const stack = (format: number, filter: number, size = SIZE) => {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, size, size, LEVELS);
+      for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+      return texture;
+    };
+    this.heights = stack(gl.R32F, gl.NEAREST);
+    this.lights = stack(gl.RGBA8, gl.LINEAR);
+    this.covers = stack(gl.RGBA8, gl.LINEAR, SPAN * COVER_SIZE);
+    this.table = createLightTable(gl);
+    this.target = gl.createFramebuffer();
+    this.vertices = gl.createVertexArray();
+    this.shadow = twgl.createProgramInfo(context, [square, shadowShader]);
+    this.sky = twgl.createProgramInfo(context, [square, skyShader]);
+    this.pieces = Array.from({ length: LEVELS * SPAN * SPAN }, () => ({ key: "", zoom: 0, x: 0, y: 0, known: false, sky: 0, shadow: 0 }));
+  }
+
+  /** To call before drawing: follows the camera and lights what has just come into view. */
+  update(fov: number) {
+    const { map, gl } = this;
+    if (!gl) return;
+    const centre = centreGround(map);
+    // On the globe, the camera is above what it looks at.
+    const flat = this.flatness();
+    const camera = cameraGround(map, fov).map((from, i) => centre[i] + (from - centre[i]) * flat);
+    this.finest = Math.min(FINEST, Math.floor(map.getZoom()));
+    this.origins = [];
+    for (let level = LEVELS - 1; level >= 0; level--) {
+      const zoom = this.finest - level;
+      // The wider a level, the further ahead it is needed.
+      const [west, north] = camera.map((from, i) => Math.round((from + (centre[i] - from) * AHEAD * 2 ** level) * 2 ** zoom - SPAN / 2));
+      this.origins[level] = [west, north];
+      for (let i = 0; i < SPAN * SPAN; i++) this.hold(gl, zoom, west + (i % SPAN), north + Math.floor(i / SPAN));
+    }
+    this.receive(gl);
+    if (this.stale) this.light(gl);
+  }
+
+  /** Gives a tile its place, and asks for its relief if it is not there. */
+  private hold(gl: WebGL2RenderingContext, zoom: number, x: number, y: number) {
+    const index = indexOf(zoom, x, y);
+    const key = keyOf(zoom, x, y);
+    if (this.pieces[index].key === key) return;
+    const piece: Piece = { key, zoom, x, y, known: false, sky: 0, shadow: 0 };
+    this.pieces[index] = piece;
+    this.stale = true;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+    for (const [texture, size, value] of [[this.heights, TILE_SIZE, NOTHING], [this.lights, TILE_SIZE, 0], [this.covers, COVER_SIZE, 0]] as const) {
+      this.aim(gl, piece, texture, size);
+      gl.scissor(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
+      gl.clearBufferfv(gl.COLOR, 0, [value, value, value, 0]);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    if (zoom < 0 || y < 0 || y >= 2 ** zoom) return;
+    const arrive = (content: Float32Array | ImageBitmap | null) => {
+      if (!content) return;
+      this.arrivals.push({ piece, content });
+      this.map.triggerRepaint();
+    };
+    const column = modulo(x, 2 ** zoom);
+    Promise.all([worker.heights(zoom, column, y).then(arrive), worker.cover(zoom, column, y).then(arrive)]).catch(() => {
+      // Asked again once the camera moves.
+      if (this.pieces[index] === piece) piece.key = "";
+    });
+  }
+
+  private receive(gl: WebGL2RenderingContext) {
+    this.arrivals = this.arrivals.filter(({ piece }) => this.pieces[indexOf(piece.zoom, piece.x, piece.y)] === piece);
+    if (!this.arrivals.length) return;
+    for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    for (const { piece, content } of this.arrivals.splice(0, ARRIVALS)) {
+      const [column, row, layer] = [modulo(piece.x, SPAN), modulo(piece.y, SPAN), modulo(piece.zoom, LEVELS)];
+      if (content instanceof Float32Array) {
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.heights);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * TILE_SIZE, row * TILE_SIZE, layer, TILE_SIZE, TILE_SIZE, 1, gl.RED, gl.FLOAT, content);
+        piece.known = true;
+      } else {
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.covers);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, column * COVER_SIZE, row * COVER_SIZE, layer, COVER_SIZE, COVER_SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, content);
+        content.close();
+      }
+    }
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+    this.stale = true;
+    if (this.arrivals.length) this.map.triggerRepaint();
+  }
+
+  /** Draws the next pixels into the place of a piece. */
+  private aim(gl: WebGL2RenderingContext, { zoom, x, y }: Piece, texture = this.lights, size = TILE_SIZE) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, texture, 0, modulo(zoom, LEVELS));
+    gl.viewport(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
+  }
+
+  /** Pieces known around one, at its own level and at the coarser ones, where its light looks further. */
+  private around({ zoom, x, y }: Piece) {
+    let count = 0;
+    for (let level = zoom; level > this.finest - LEVELS && level >= 0; level--) {
+      const [column, row] = [x, y].map((place) => Math.floor(place / 2 ** (zoom - level)));
+      for (let i = 0; i < 9; i++) {
+        const place = [level, column - 1 + (i % 3), row - 1 + Math.floor(i / 3)] as const;
+        const piece = this.pieces[indexOf(...place)];
+        if (piece.known && piece.key === keyOf(...place)) count++;
+      }
+    }
+    return count;
+  }
+
+  /** Works out a few pieces at each frame, the finest first. A piece only starts again when more is known around it. */
+  private light(gl: WebGL2RenderingContext) {
+    const shown = this.pieces.filter(({ known, zoom }) => known && zoom <= this.finest && zoom > this.finest - LEVELS).sort((a, b) => b.zoom - a.zoom);
+    const skies = shown.filter((piece) => piece.sky < this.around(piece));
+    const shadows = shown.filter((piece) => piece.moment !== this.moment || piece.shadow < this.around(piece));
+    this.stale = skies.length > SKIES || shadows.length > SHADOWS;
+    if (!skies.length && !shadows.length) return;
+
+    gl.bindVertexArray(this.vertices);
+    for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST]) gl.disable(test);
+    const draw = (program: twgl.ProgramInfo, pieces: Piece[]) => {
+      if (!pieces.length) return;
+      gl.useProgram(program.program);
+      for (const piece of pieces) {
+        this.aim(gl, piece);
+        const size = 1 / 2 ** piece.zoom;
+        // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
+        const { u_usualSun, u_sunward, ...uniforms } = this.uniforms([piece.x * size, piece.y * size]);
+        twgl.setUniforms(program, { ...uniforms, u_sun: directionOf(this.sunAt([(piece.x + 0.5) * size, (piece.y + 0.5) * size])), u_tile: [0, 0, size], u_level: this.finest - piece.zoom });
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    };
+    gl.colorMask(false, true, true, true);
+    const seen = skies.slice(0, SKIES);
+    draw(this.sky, seen);
+    for (const piece of seen) piece.sky = this.around(piece);
+    gl.colorMask(true, false, false, false);
+    const shaded = shadows.slice(0, SHADOWS);
+    draw(this.shadow, shaded);
+    for (const piece of shaded) Object.assign(piece, { shadow: this.around(piece), moment: this.moment });
+    gl.colorMask(true, true, true, true);
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (this.stale) this.map.triggerRepaint();
+  }
+
+  /** From 0 on the globe to 1 on the flat map. */
+  private flatness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
+
+  private sunAt(place: readonly [number, number]): Sun {
+    return this.moment === null ? MORNING : sunAt(this.moment, fromTile([modulo(place[0], 1), place[1]], 0));
+  }
+
+  /** Level whose pixels are about two on the screen, at the centre of the view. */
+  levelAt = (zoom: number) => this.finest - zoom + 1;
+
+  /** What the shaders need to read the ground around a place of the world. */
+  uniforms([x, y]: readonly [number, number]) {
+    const sun = this.sunAt([x, y]);
+    const [east, south, up] = directionOf(sun);
+    const latitude = Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
+    const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
+    return {
+      u_heights: this.heights, u_lights: this.lights, u_covers: this.covers, u_finest: modulo(this.finest, LEVELS), u_origin: y,
+      u_pixels: TILE_SIZE * 2 ** this.finest,
+      u_windows: this.origins.flatMap(([west, north], level) => {
+        const scale = 2 ** (this.finest - level);
+        return [(x * scale - west) * TILE_SIZE, (y * scale - north) * TILE_SIZE, modulo(west, SPAN) * TILE_SIZE, modulo(north, SPAN) * TILE_SIZE];
+      }),
+      u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
+      u_lightTable: this.table, u_sunOutside: sunOutside,
+      // The whole Earth shows both day and night, and no eye gets used to both.
+      u_exposure: exposureAt(sun.altitude) ** this.flatness(), u_relief: this.look.relief, u_gain: this.look.gain, u_airLight: this.look.air,
+    };
+  }
+}

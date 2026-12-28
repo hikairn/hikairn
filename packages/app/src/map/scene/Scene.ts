@@ -1,0 +1,143 @@
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
+import * as twgl from "twgl.js";
+import { airShader } from "./air.ts";
+import { type Copy, createCopy } from "./copy.ts";
+import type { Ground } from "./Ground.ts";
+import { lightShader } from "./light.ts";
+import { square } from "./square.ts";
+import { viewOf, viewShader } from "./view.ts";
+import { waterShader, waterUniforms } from "./water.ts";
+
+/**
+ * Lights what the map has drawn so far, whether photos or colours: the sun, the sky and the air in between.
+ * Everything is worked out for each pixel of the screen, from its place in the world.
+ */
+const sceneShader = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 v_place;
+uniform sampler2D u_colours;
+uniform highp sampler2D u_depths;
+uniform float u_depthRange;
+uniform float u_level;
+uniform float u_airLight;
+uniform float u_gain;
+out vec4 colour;
+${lightShader}
+${viewShader}
+${airShader}
+
+/** Colours of the map before any light. Longer exposed, dark ones get lighter while white stays white. */
+vec3 coloursAt(vec2 screen) {
+  vec3 own = pow(textureLod(u_colours, screen, 0.0).rgb, vec3(2.2));
+  return own * u_gain / (1.0 + (u_gain - 1.0) * own);
+}
+${waterShader}
+
+const vec3 SPACE = vec3(0.002);
+
+/** Keeps bright places from burning out, as film does. */
+vec3 film(vec3 light) {
+  return mix(light, 0.4 + 0.6 * tanh((light - 0.4) / 0.6), step(0.4, light));
+}
+
+void main() {
+  float depth = textureLod(u_depths, v_place, 0.0).r;
+  bool onGround = depth < 1.0;
+  Seen seen = lookAt(vec3(v_place, onGround ? min(depth / u_depthRange, 1.0) : 1.0) * 2.0 - 1.0);
+  vec3 sun = sunAt(seen.place);
+  vec3 ambient = lightOf(sun, 1.0);
+  vec3 lit = SPACE;
+  Air air;
+  if (onGround) {
+    float level = max(u_level + log2(length(seen.path) / u_metres / u_reach), 0.0);
+    Ground ground = groundAt(seen.place, level);
+    vec3 own = coloursAt(v_place);
+    // Old light tints the glaciers of the photos green and blue.
+    float grey = dot(own, vec3(0.21, 0.72, 0.07));
+    own = mix(own, grey * vec3(0.97, 1.0, 1.04), 0.8 * ground.cover.b);
+    lit = own * lightOn(ground, sun);
+    float water = smoothstep(0.35, 0.65, ground.cover.r);
+    if (water > 0.0) lit = mix(lit, waterSeen(lit, seen, ground, level, sun, ambient), water);
+    air = airBefore(seen, sun, ambient);
+  } else air = airBeyond(seen, sun, ambient);
+  lit = lit * air.clear + air.light * u_airLight;
+  // A little noise hides the steps between close shades of the sky.
+  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  colour = vec4(pow(film(lit), vec3(1.0 / 2.2)) + noise / 255.0, 1.0);
+}`;
+
+export class Scene implements CustomLayerInterface {
+  readonly id = "scene";
+  readonly type = "custom";
+  readonly renderingMode = "3d";
+
+  private map!: MapLibre;
+  private program!: twgl.ProgramInfo;
+  private vertices!: WebGLVertexArrayObject;
+  private copy: Copy | null = null;
+  private ground: Ground;
+  /** Share of the depth given to the ground, which depends on the number of layers. Asking for it stops the graphics card. */
+  private depthRange = 0;
+
+  constructor(ground: Ground) {
+    this.ground = ground;
+  }
+
+  onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
+    this.map = map;
+    this.ground.start(map, gl);
+    this.program = twgl.createProgramInfo(gl as unknown as WebGLRenderingContext, [square, sceneShader]);
+    this.vertices = gl.createVertexArray();
+    this.copy = null;
+    map.on("styledata", this.forgetDepth);
+  }
+
+  private forgetDepth = () => void (this.depthRange = 0);
+
+  onRemove(map: MapLibre, gl: WebGL2RenderingContext) {
+    map.off("styledata", this.forgetDepth);
+    this.free(gl);
+    gl.deleteProgram(this.program.program);
+    gl.deleteVertexArray(this.vertices);
+  }
+
+  private free(gl: WebGL2RenderingContext) {
+    if (!this.copy) return;
+    gl.deleteFramebuffer(this.copy.framebuffer);
+    for (const texture of [this.copy.colours, this.copy.depths]) gl.deleteTexture(texture);
+    this.copy = null;
+  }
+
+  prerender(_: WebGL2RenderingContext, { fov }: CustomRenderMethodInput) {
+    this.ground.update(fov);
+  }
+
+  render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
+    this.depthRange ||= gl.getParameter(gl.DEPTH_RANGE)[1];
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+    if (this.copy?.width !== width || this.copy.height !== height) {
+      this.free(gl);
+      this.copy = createCopy(gl, width, height);
+    }
+    const { framebuffer, colours, depths } = this.copy!;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
+    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    const { origin, uniforms } = viewOf(this.map, input);
+
+    gl.useProgram(this.program.program);
+    gl.bindVertexArray(this.vertices);
+    for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND]) gl.disable(test);
+    gl.depthMask(false);
+    twgl.setUniforms(this.program, {
+      ...this.ground.uniforms(origin), ...uniforms, ...waterUniforms(origin),
+      u_colours: colours, u_depths: depths, u_depthRange: this.depthRange, u_level: this.ground.levelAt(this.map.getZoom()),
+    });
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindVertexArray(null);
+    gl.depthMask(true);
+  }
+}
