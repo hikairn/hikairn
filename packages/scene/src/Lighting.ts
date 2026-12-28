@@ -19,6 +19,8 @@ interface Task {
   finest: number;
   /** Time chosen for the light, or nothing for the usual one. */
   moment: number | null;
+  /** Whether the view may show some of a square of the world. */
+  inSight: (corner: readonly number[], size: number) => boolean;
   /** What the shaders need to read the ground around a place of the world. */
   uniforms: (origin: readonly [number, number]) => object;
 }
@@ -68,8 +70,8 @@ export class Lighting {
   }
 
   /**
-   * How much to work out in this picture: a little more as long as the graphics card keeps up, and half as much when it is two pictures
-   * late, as it is always one behind when it works well. So it suits any card and any screen.
+   * How much to work out in this picture: a little more than what was done last as long as the graphics card keeps up, and half as much when
+   * it is two pictures late, as it is always one behind when it works well. So it suits any card and any screen.
    */
   private follow() {
     const { gl } = this;
@@ -81,28 +83,26 @@ export class Lighting {
   }
 
   /**
-   * Works out some pieces at each picture, the finest before the others: first those without any light, with what is known so far, then once
-   * more when all that is around them is there. What slopes send to each other comes last, as it reads their light. Says whether there was
-   * anything to do.
+   * Works out some pieces at each picture, those on the screen before the others, and the finest first: those without any light, with what
+   * is known so far, then once more when all that is around them is there. What slopes send to each other comes last, as it reads their
+   * light. Says whether there was anything to do.
    */
-  work({ finest, moment, uniforms }: Task) {
+  work({ finest, moment, inSight, uniforms }: Task) {
     const { gl, pieces } = this;
     const shown = pieces.all
       .filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS)
-      .map((piece) => ({ piece, around: this.around(piece, finest) }))
+      .map((piece) => ({ piece, around: this.around(piece, finest), seen: inSight([piece.x, piece.y].map((place) => place / 2 ** piece.zoom), 1 / 2 ** piece.zoom) }))
       .sort((a, b) => b.piece.zoom - a.piece.zoom);
     // The sky is as open at any time.
     const moments = { shadow: moment, sky: null, around: moment };
     const waiting = (work: Work) => shown
-      .map(({ piece, around }) => ({ work, piece, before: piece.lit[work], ...around[work] }))
+      .map(({ piece, around, seen }) => ({ work, piece, seen, before: piece.lit[work], ...around[work] }))
       .filter(({ before, count, coming }) => before?.moment !== moments[work] || (before.count < count && !coming));
     // A piece shows once its view of the sky is known, so its shadows come first.
     const direct = [...waiting("shadow"), ...waiting("sky")];
-    const queue = [...direct.filter(({ before }) => !before), ...direct.filter(({ before }) => before), ...waiting("around")];
-    if (!queue.length) {
-      this.share = 0;
-      return false;
-    }
+    const inOrder = [...direct.filter(({ before }) => !before), ...direct.filter(({ before }) => before), ...waiting("around")];
+    const queue = [...inOrder.filter(({ seen }) => seen), ...inOrder.filter(({ seen }) => !seen)];
+    if (!queue.length) return false;
 
     let left = this.follow();
     for (const { work, piece, count } of queue) {
@@ -115,6 +115,7 @@ export class Lighting {
       left -= cost;
       if (left <= 0) break;
     }
+    this.share -= Math.max(left, 0);
     this.done.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return true;

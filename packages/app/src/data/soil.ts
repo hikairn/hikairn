@@ -1,5 +1,4 @@
 import { TILE_SIZE } from "@rando/engine";
-import { chance } from "./chance.ts";
 import { once } from "./fetch.ts";
 import { loadPicture } from "./picture.ts";
 import { COVER_TILES, tileUrl } from "./sources.ts";
@@ -59,14 +58,16 @@ export async function loadKinds(z: number, x: number, y: number) {
   };
 }
 
+/** What is added to each pixel of a square of four by four before it is rounded down. Their mean is then exact, by Bayer, 1973. */
+const ROUNDING = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((rank) => (rank + 0.5) / 16);
+
 /** The ground of a tile, as the scene asks for it. */
 export async function loadSoil(z: number, x: number, y: number) {
   const kindAt = await loadKinds(z, x, y);
   return new Uint16Array(TILE_SIZE ** 2).map((_, i) => {
     const { own, snow } = kindAt(i);
-    // Four bits are few. Rounded up or down by chance, close pixels give the right colour together.
-    const rounded = chance(i);
-    const [red, green, blue] = [16, 8, 0].map((shift) => Math.floor(((own >> shift) & 0xff) / 17 + rounded));
+    const rounding = ROUNDING[((i / TILE_SIZE) & 3) * 4 + (i & 3)];
+    const [red, green, blue] = [16, 8, 0].map((shift) => Math.floor(((own >> shift) & 0xff) / 17 + rounding));
     return (red << 12) | (green << 8) | (blue << 4) | (snow ? 15 : 7);
   });
 }

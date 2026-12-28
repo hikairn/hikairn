@@ -1,5 +1,5 @@
 import { fromTile, TILE_SIZE } from "@rando/engine";
-import type { Map as MapLibre } from "maplibre-gl";
+import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
@@ -11,6 +11,7 @@ import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import { treeUniforms } from "./treeShaders.ts";
+import { sightOf, viewOf } from "./view.ts";
 
 /** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
 const FINEST = 17;
@@ -77,13 +78,13 @@ export class Ground {
   }
 
   /** To call before drawing: follows the camera and lights what has just come into view. */
-  update(fov: number) {
+  update(input: CustomRenderMethodInput) {
     const { map, gl, pieces } = this;
     if (!gl || !pieces) return;
     const centre = centreGround(map);
     // From far away, the camera is above what it looks at.
     const close = this.closeness();
-    const camera = cameraGround(map, fov).map((from, i) => centre[i] + (from - centre[i]) * close);
+    const camera = cameraGround(map, input.fov).map((from, i) => centre[i] + (from - centre[i]) * close);
     const before = `${this.finest}/${this.origins}`;
     this.finest = Math.min(FINEST, Math.ceil(map.getZoom()));
     const ahead = centre.map((to, i) => (to - camera[i]) * 2 ** this.finest);
@@ -108,7 +109,7 @@ export class Ground {
     }
     if (!this.ready) return map.triggerRepaint();
     if (this.stale) {
-      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, uniforms: (origin) => this.uniforms(origin) });
+      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, inSight: sightOf(viewOf(map, input)), uniforms: (origin) => this.uniforms(origin) });
       if (this.stale) {
         this.noteChange();
         map.triggerRepaint();

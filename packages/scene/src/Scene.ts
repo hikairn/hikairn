@@ -78,8 +78,8 @@ export class Scene implements CustomLayerInterface {
     map.off("data", this.noteChange);
   }
 
-  prerender(_: WebGL2RenderingContext, { fov }: CustomRenderMethodInput) {
-    this.ground.update(fov);
+  prerender(_: WebGL2RenderingContext, input: CustomRenderMethodInput) {
+    this.ground.update(input);
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
