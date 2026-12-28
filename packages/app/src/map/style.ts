@@ -1,9 +1,10 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SkySpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Sun } from "../data/sun.ts";
 import type { Locale } from "../i18n.ts";
+import { PHOTO_TILES } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
