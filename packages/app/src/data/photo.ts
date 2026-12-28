@@ -1,4 +1,5 @@
 import { find, once } from "./fetch.ts";
+import { createPainter } from "./photoTones.ts";
 import { PHOTO_TILES, tileUrl } from "./sources.ts";
 
 const PICTURE = 256;
@@ -10,8 +11,8 @@ const CELLS = 4;
 const ACROSS = CELLS * 2;
 
 /** One picture of the source. */
-export async function load(z: number, x: number, y: number, signal?: AbortSignal) {
-  const response = await find(tileUrl(PHOTO_TILES, z, x, y), { signal });
+export async function load(z: number, x: number, y: number, options?: RequestInit) {
+  const response = await find(tileUrl(PHOTO_TILES, z, x, y), options);
   return response && createImageBitmap(await response.blob());
 }
 
@@ -23,8 +24,8 @@ function canvas(size: number) {
   return context;
 }
 
-/** Mean colours of the pictures drawn so far, twice as fine as their own tones, for the four pictures that come after each. */
-const means = new Map<string, Uint8ClampedArray>();
+/** Pictures on their way for a photo, so that nobody asks for them again. */
+const coming = new Map<string, Promise<ImageBitmap | null>>();
 const keyOf = (z: number, x: number, y: number) => `${z}/${x}/${y}`;
 
 function readMeans(picture: ImageBitmap) {
@@ -33,9 +34,12 @@ function readMeans(picture: ImageBitmap) {
   return context.getImageData(0, 0, CELLS * 2, CELLS * 2).data;
 }
 
+/** Mean colours of a picture, twice as fine as its own tones, for the four pictures that come after it. */
 const meansOf = once(async (z: number, x: number, y: number) => {
-  const picture = means.has(keyOf(z, x, y)) ? null : await load(z, x, y);
-  return means.get(keyOf(z, x, y)) ?? (picture && readMeans(picture));
+  // The map may give up a photo whose tones others still need.
+  const own = await coming.get(keyOf(z, x, y))?.catch(() => undefined);
+  const picture = own === undefined ? await load(z, x, y) : own;
+  return picture && readMeans(picture);
 });
 
 /** What woods send back, 5 % of the light. A colour darker than that says little, as haze and noise are as strong. */
@@ -91,39 +95,25 @@ async function changesDownTo(zoom: number, column: number, row: number) {
  * Pictures of the same ground come from other flights and other seasons from a zoom to the next, or from a place to the one beside. So each
  * zoom only adds the details that the one before could not show: its broad tones stay those of the zoom before, up to the picture of the whole Earth.
  */
-async function keepTones(context: OffscreenCanvasRenderingContext2D, zoom: number, x: number, y: number) {
-  const gains = (await changesDownTo(zoom, x, y)).map(Math.exp);
-  const picture = context.getImageData(0, 0, PHOTO_SIZE, PHOTO_SIZE);
-  const { data } = picture;
-  // Between the cells, along each row of pixels, then down.
-  const parts = Array.from({ length: PHOTO_SIZE }, (_, i) => {
-    const place = Math.min(Math.max(((i + 0.5) * ACROSS) / PHOTO_SIZE - 0.5, 0), ACROSS - 1);
-    const first = Math.min(Math.floor(place), ACROSS - 2);
-    return [first, place - first];
-  });
-  for (let i = 0; i < data.length; i += 4) {
-    const [left, right] = parts[(i / 4) % PHOTO_SIZE];
-    const [top, low] = parts[Math.floor(i / 4 / PHOTO_SIZE)];
-    const from = (top * ACROSS + left) * 3;
-    for (let colour = 0; colour < 3; colour++) {
-      const at = from + colour;
-      const gain = (gains[at] * (1 - right) + gains[at + 3] * right) * (1 - low) + (gains[at + ACROSS * 3] * (1 - right) + gains[at + ACROSS * 3 + 3] * right) * low;
-      data[i + colour] = (255 * gain * data[i + colour]) / (255 + (gain - 1) * data[i + colour]);
-    }
-  }
-  context.putImageData(picture, 0, 0);
-}
+const gainsOf = async (zoom: number, x: number, y: number) => (await changesDownTo(zoom, x, y)).map(Math.exp);
+
+let paint: ReturnType<typeof createPainter> | undefined;
 
 /** The photo of a tile as the map shows it, or `null` where there is none this fine. */
 export async function drawPhoto(z: number, x: number, y: number, signal?: AbortSignal) {
   const zoom = z + 1;
-  const parts = await Promise.all(quarters((column, row) => load(zoom, x * 2 + column, y * 2 + row, signal)));
-  if (parts.every((part) => !part)) return null;
-  quarters((column, row, i) => parts[i] && means.set(keyOf(zoom, x * 2 + column, y * 2 + row), readMeans(parts[i])));
-  const context = canvas(PHOTO_SIZE);
-  const coarse = parts.includes(null) ? await load(z, x, y, signal) : null;
-  if (coarse) context.drawImage(coarse, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
-  quarters((column, row, i) => parts[i] && context.drawImage(parts[i], column * PICTURE, row * PICTURE, PICTURE, PICTURE));
-  await keepTones(context, zoom, x, y);
-  return context.canvas;
+  const keys = quarters((column, row) => keyOf(zoom, x * 2 + column, y * 2 + row));
+  const asked = quarters((column, row) => load(zoom, x * 2 + column, y * 2 + row, { signal }));
+  asked.forEach((picture, i) => coming.set(keys[i], picture));
+  try {
+    const [gains, ...parts] = await Promise.all([gainsOf(zoom, x, y), ...asked]);
+    if (parts.every((part) => !part)) return null;
+    const coarse = parts.includes(null) ? await load(z, x, y, { signal }) : null;
+    const half = PICTURE / 2;
+    const whole = await Promise.all(quarters((column, row, i) =>
+      parts[i] ?? (coarse && createImageBitmap(coarse, column * half, row * half, half, half, { resizeWidth: PICTURE, resizeHeight: PICTURE, resizeQuality: "high" }))));
+    return (paint ??= createPainter(PHOTO_SIZE))(whole, gains);
+  } finally {
+    for (const [i, key] of keys.entries()) if (coming.get(key) === asked[i]) coming.delete(key);
+  }
 }

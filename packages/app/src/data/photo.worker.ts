@@ -10,11 +10,11 @@ const FINER = 5;
 
 const stops = new Map<number, AbortController>();
 /** Small copies of the last photos drawn for the map, the oldest first. */
-const drawn = new Map<string, OffscreenCanvas>();
+const drawn = new Map<string, ImageBitmap>();
 const keyOf = (z: number, x: number, y: number) => `${z}/${x}/${y}`;
 
 function canvas() {
-  const context = new OffscreenCanvas(SHOWN_SIZE, SHOWN_SIZE).getContext("2d", { willReadFrequently: true })!;
+  const context = new OffscreenCanvas(SHOWN_SIZE, SHOWN_SIZE).getContext("2d")!;
   context.imageSmoothingQuality = "high";
   return context;
 }
@@ -29,12 +29,9 @@ const api = {
       if (!photo) return null;
       const key = keyOf(z, x, y);
       drawn.delete(key);
-      const copy = canvas();
-      copy.drawImage(photo, 0, 0, SHOWN_SIZE, SHOWN_SIZE);
-      drawn.set(key, copy.canvas);
+      drawn.set(key, await createImageBitmap(photo, { resizeWidth: SHOWN_SIZE, resizeHeight: SHOWN_SIZE, resizeQuality: "medium" }));
       if (drawn.size > REMEMBERED) drawn.delete(drawn.keys().next().value!);
-      const picture = photo.transferToImageBitmap();
-      return transfer(picture, [picture]);
+      return transfer(photo, [photo]);
     } finally {
       stops.delete(id);
     }

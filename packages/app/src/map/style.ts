@@ -28,6 +28,9 @@ const photos: SourceSpecification = {
   type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: PHOTOS_ZOOM, attribution: PHOTO_CREDIT,
 };
 
+/** The same photos, three zooms coarser. They come first, and are already there when the view widens. */
+const farPhotos: SourceSpecification = { ...photos, tileSize: 512 * 2 ** 3 };
+
 const relief: SourceSpecification = {
   type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom: 14,
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
@@ -74,7 +77,7 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
   };
 
   const ground: LayerSpecification[] = satellite
-    ? [{ id: "photos", type: "raster", source: "photos" }]
+    ? ["farPhotos", "photos"].map((id) => ({ id, type: "raster", source: id }))
     : [
         landcover("wood", ["wood"], colours.wood),
         landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
@@ -111,7 +114,7 @@ export function createStyle({ theme, satellite, locale, contourTiles, pitch }: S
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(satellite ? { photos } : { contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 } }),
+      ...(satellite ? { photos, farPhotos } : { contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 } }),
     },
     layers: [
       { id: "ground", type: "background", paint: { "background-color": satellite ? PHOTO_COLOURS.ground : colours.ground } },

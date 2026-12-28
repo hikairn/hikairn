@@ -187,7 +187,7 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
       u_toFlat: toFlat, u_toRound: toRound, u_fromFlat: fromFlat, u_fromRound: fromRound, u_eyeFlat: flatEye, u_eyeRound: eyeOf(fromRound), u_round: projectionTransition,
       u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [fromFlat[11] / unit, fromFlat[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
       u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
-      u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(),
+      u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
     },
   };
 }

@@ -147,7 +147,7 @@ void main() {
   vec3 lit = vec3(0.0);
   float brightness = 0.0;
   Seen seen = lookAt(vec3(v_place, min(depth / u_depthRange, 1.0)) * 2.0 - 1.0);
-  float contour = contourAt(seen.height, length(seen.path));
+  float contour = contourAt(seen);
   if (depth < 1.0) {
     vec3 point = vec3(v_place, min(depth / u_depthRange, 1.0));
     vec3 sun = sunAt(seen.place);

@@ -33,7 +33,7 @@ function readLight(picture: ImageBitmap) {
  * makes the photo more even. A shade that is not in the photo makes it less even, and counts against that place.
  */
 const compare = once(async (z: number, x: number, y: number) => {
-  const [photo, relief] = await Promise.all([load(z, x, y), loadHeights(z, x, y)]);
+  const [photo, relief] = await Promise.all([load(z, x, y, { priority: "low" }), loadHeights(z, x, y)]);
   if (!photo || !relief) return null;
   const light = readLight(photo);
   const scale = TILE_SIZE / SIZE;

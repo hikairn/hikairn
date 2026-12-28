@@ -75,33 +75,24 @@ vec4 slopesAlong(vec2 place, float height, vec3 ray, float blur, float metres, f
   float skyline = 0.0;
   float away = 40.0;
   float met = 0.0;
-  float before = 0.0;
-  for (int i = 0; i < 26; i++) {
-    int coarse = int(level + max(0.0, log2(away / 400.0)));
-    float slope = (groundHeight(place + way * away, coarse) - height) / away;
-    if (slope > rise) {
-      // Between the last step above the ground and the first under it.
-      for (int j = 0; j < 4; j++) {
-        float middle = 0.5 * (before + away);
-        if ((groundHeight(place + way * middle, coarse) - height) / middle > rise) away = middle; else before = middle;
-      }
-      skyline = slope + blur;
-      met = away;
-      break;
-    }
-    // Without any slope behind it, a ray takes the light of the closest one.
+  /** The last step above the ground, and the slope up to the ground there. */
+  vec2 before = vec2(0.0);
+  for (int i = 0; i < 26 && skyline <= rise; i++) {
+    float slope = (groundHeight(place + way * away, int(level + max(0.0, log2(away / 400.0)))) - height) / away;
+    // Without any slope behind it, a ray takes the light of the closest one. Or it meets the ground between two steps.
     if (slope > skyline) {
       skyline = slope;
-      met = away;
+      met = slope > rise ? mix(before.x, away, clamp((rise - before.y) / (slope - before.y), 0.0, 1.0)) : away;
     }
-    before = away;
+    before = vec2(away, slope);
     away *= 1.36;
   }
+  float top = height + min(skyline, rise) * met;
+  if (skyline > rise) skyline += blur;
   float share = smoothstep(-blur, blur, skyline - rise);
   if (share == 0.0 || met == 0.0) return vec4(0.0);
   vec2 there = place + way * met;
   int coarse = int(level + max(0.0, log2(met / 400.0)));
-  float top = groundHeight(there, coarse);
   vec4 point = screenOf(there, top);
   vec2 screen = point.xy / point.w * 0.5 + 0.5;
   // What the map shows there, or the usual colour of a slope when it is out of view.
