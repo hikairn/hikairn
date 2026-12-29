@@ -1,5 +1,5 @@
 import { COLOUR, SIZE, ZOOM } from "@hikairn/coverage";
-import { type LonLat, toTile } from "@hikairn/engine";
+import type { LonLat } from "@hikairn/engine";
 import type { CoverSource } from "@hikairn/engine/scene";
 import { wrap } from "comlink";
 import type { ReceptionApi } from "../data/reception.worker.ts";
@@ -19,6 +19,4 @@ export const receptionOf = (networks: Networks): CoverSource => ({
   picture: (x, y) => reception().paint(x, y, networks),
 });
 
-/** The picture that holds a place. */
-export const pictureOf = (place: LonLat) => toTile(place, ZOOM).map(Math.floor) as [x: number, y: number];
-export const listOperators = (x: number, y: number) => reception().listOperators(x, y);
+export const listOperators = (place: LonLat, least: number) => reception().listOperators(place, least);

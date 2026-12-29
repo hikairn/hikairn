@@ -1,6 +1,7 @@
 import { COLOUR, SCALE } from "@hikairn/coverage";
 import { centreOf } from "@hikairn/engine";
 import { Signal } from "lucide-react";
+import { useRef } from "react";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -10,7 +11,7 @@ import { MapPopover } from "../ui/map-popover.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { listOperators, pictureOf } from "./reception.ts";
+import { listOperators } from "./reception.ts";
 
 /** Generations from which antennas can count. */
 const GENERATIONS = ["2", "3", "4"] as const;
@@ -23,10 +24,13 @@ function NetworkChoice() {
   const { networks, bounds } = useParts("networks", "bounds");
   const { least, operators } = networks;
   const change = (part: Partial<typeof networks>) => useStore.setState({ networks: { ...networks, ...part } });
-  const picture = bounds && pictureOf(centreOf(bounds));
-  const around = useAnswer(picture !== null && (() => listOperators(...picture)), [picture?.join()]);
-  // By name, so that none moves when it is chosen or when the map does.
-  const names = [...new Set([...(around ?? []).slice(0, MOST), ...operators])].sort((a, b) => a.localeCompare(b));
+  const answer = useAnswer(bounds !== null && (() => listOperators(centreOf(bounds), least)), [bounds, least]);
+  // The last list stays until the next one is known.
+  const last = useRef<string[]>(undefined);
+  if (answer) last.current = answer;
+  const around = answer ?? last.current;
+  // Those chosen elsewhere come last, so that none moves when it is chosen.
+  const names = [...new Set([...(around ?? []).slice(0, MOST), ...operators])];
   const toggle = (name: string) => change({ operators: operators.includes(name) ? operators.filter((other) => other !== name) : [...operators, name] });
   return (
     <>
@@ -34,7 +38,7 @@ function NetworkChoice() {
         <Choice small label={t.technology} value={`${least}`} onChange={(value) => change({ least: +value })} options={GENERATIONS.map((generation) => [generation, `${generation}G +`])} />
       </Field>
       <Field label={t.operators} all={[!operators.length, () => change({ operators: [] })]}>
-        {around === undefined ? <Skeleton className="h-8" /> : (
+        {!around && answer === undefined ? <Skeleton className="h-8" /> : (
           <div className="flex flex-wrap gap-1">
             {names.map((name) => (
               <Button key={name} variant="outline" className="h-8 px-2.5 aria-pressed:bg-selected" aria-pressed={operators.includes(name)} onClick={() => toggle(name)}>{name}</Button>

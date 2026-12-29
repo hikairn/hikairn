@@ -1,5 +1,5 @@
 import { ANTENNAS, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
-import { fromTile, modulo, squareOf, worldMetres } from "@hikairn/engine";
+import { fromTile, type LonLat, modulo, squareOf, toTile, worldMetres } from "@hikairn/engine";
 import { expose, transfer } from "comlink";
 import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson, once } from "./fetch.ts";
@@ -89,11 +89,18 @@ const api = {
     return transfer(picture, [picture]);
   },
 
-  /** Operators whose antennas reach a picture, those that have the most first. */
-  async listOperators(x: number, y: number) {
+  /** Operators with antennas of these generations close enough to reach a place, those that have the most first. */
+  async listOperators(place: LonLat, least: number) {
+    const [across, down] = toTile(place, ZOOM);
+    const [x, y] = [Math.floor(across), Math.floor(down)];
     const [antennas, names] = await Promise.all([antennasAround(x, y), loadOperators()]);
+    const reach = REACH / scaleOf(y).metres;
     const counts = new Map<string, number>();
-    for (const { kind } of antennas) counts.set(names[operatorOf(kind)], (counts.get(names[operatorOf(kind)]) ?? 0) + 1);
+    for (const { column, row, kind } of antennas) {
+      if (generationOf(kind) < least || Math.hypot(column - (across - x) * SIZE, row - (down - y) * SIZE) > reach) continue;
+      const name = names[operatorOf(kind)];
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
     return [...counts].sort(([, a], [, b]) => b - a).map(([name]) => name);
   },
 };
