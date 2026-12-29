@@ -5,7 +5,7 @@ import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
+import { MapPopover } from "../ui/map-popover.tsx";
 import { Slider } from "../ui/slider.tsx";
 
 const LAST_MINUTE = 24 * 60 - 1;
@@ -29,16 +29,9 @@ export function TimeControl() {
     if (!chosen.current) setMoment(open ? Date.now() : null);
   };
   return (
-    <Popover open={opened} onOpenChange={toggle}>
-      <PopoverTrigger asChild>
-        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!" aria-label={t.sunlight} title={t.sunlight}>
-          <Clock className="size-5" />
-          {moment !== null && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
-        </button>
-      </PopoverTrigger>
+    <MapPopover icon={Clock} label={t.sunlight} on={moment !== null} open={opened} onOpenChange={toggle}>
       {clock && (
-        // It stays open while the map moves.
-        <PopoverContent side="left" className="grid w-72 gap-2" aria-label={t.sunlight} onInteractOutside={(event) => event.preventDefault()}>
+        <>
           <div className="flex items-baseline justify-between gap-2">
             <strong className="text-xl font-semibold tabular-nums">{written(clock.minutes)}</strong>
             <span className="text-xs text-muted-foreground tabular-nums">
@@ -51,8 +44,8 @@ export function TimeControl() {
           />
           <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) choose(clock.toTime(target.value, clock.minutes)); }} />
           <Button variant="outline" onClick={() => { choose(null); setOpened(false); }}>{t.usualLight}</Button>
-        </PopoverContent>
+        </>
       )}
-    </Popover>
+    </MapPopover>
   );
 }

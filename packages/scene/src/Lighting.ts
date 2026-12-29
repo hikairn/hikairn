@@ -8,6 +8,7 @@ import { createSquareProgram, drawSquare, type Mask } from "./square.ts";
 export type Work = "shadow" | "sky" | "around";
 
 interface Task {
+  moving: boolean;
   /** Zoom of the finest level. */
   finest: number;
   /** Time chosen for the light, or nothing for the usual one. */
@@ -18,8 +19,8 @@ interface Task {
   uniforms: (origin: readonly [number, number]) => object;
 }
 
-/** Pictures after which all that the view shows is up to date, at most, however slow the graphics card. */
-const SOON = 8;
+/** Pictures after which all that the view shows is up to date, at most, however slow the graphics card: while the map moves, then at rest. */
+const [MOVING, STILL] = [30, 8];
 
 /** Works out the light that each piece of ground gets, once per place, so that it stays the same when the camera moves. */
 export class Lighting {
@@ -33,6 +34,8 @@ export class Lighting {
   /** The least to work out in a picture, until all that the view shows is up to date. */
   private due = 0;
   private done: WebGLSync[] = [];
+  /** What is known around each piece, as long as nothing changes. */
+  private known = { state: "", around: new Map<Piece, ReturnType<Lighting["count"]>>() };
 
   constructor(gl: WebGL2RenderingContext, pieces: Pieces) {
     this.gl = gl;
@@ -48,7 +51,7 @@ export class Lighting {
    * How much relief is known around a piece, at its own level and at the coarser ones, where its light looks further, and whether more is on
    * its way.
    */
-  private around({ zoom, x, y }: Piece, finest: number) {
+  private count({ zoom, x, y }: Piece, finest: number) {
     let count = 0;
     let coming = false;
     for (let level = zoom; level > finest - LEVELS && level >= 0; level--) {
@@ -60,6 +63,14 @@ export class Lighting {
       }
     }
     return { count, coming };
+  }
+
+  private around(piece: Piece, finest: number) {
+    const state = `${this.pieces.version}/${finest}`;
+    if (this.known.state !== state) this.known = { state, around: new Map() };
+    const { around } = this.known;
+    if (!around.has(piece)) around.set(piece, this.count(piece, finest));
+    return around.get(piece)!;
   }
 
   /**
@@ -80,7 +91,7 @@ export class Lighting {
    * known so far, then once more when all that is around them is there or when the time changes, the oldest first. What slopes send to each
    * other comes last, as it reads their light. Says whether there was anything to do.
    */
-  work({ finest, moment, reads, uniforms }: Task) {
+  work({ moving, finest, moment, reads, uniforms }: Task) {
     const { gl, pieces } = this;
     const shown = pieces.all
       .filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS)
@@ -101,7 +112,7 @@ export class Lighting {
 
     this.pictures++;
     const costOf = (some: typeof queue) => some.reduce((sum, { work }) => sum + this.works[work].cost, 0);
-    this.due = Math.max(this.due, costOf(queue.filter(({ seen }) => seen)) / SOON);
+    this.due = Math.max(this.due, costOf(queue.filter(({ seen }) => seen)) / (moving ? MOVING : STILL));
     let left = Math.max(this.follow(), this.due);
     for (const { work, piece, count } of queue) {
       const { program, stack, mask, cost } = this.works[work];

@@ -5,7 +5,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 export const worldSize = (zoom: number) => 512 * 2 ** zoom;
 
 /** Distance from the camera to the centre of the view, in pixels. */
-export const reachOf = (map: MapLibre, fov: number) => map.getCanvas().clientHeight / 2 / Math.tan(fov / 2);
+export const reachOf = (map: MapLibre, fov: number) => map.getCanvas().height / map.getPixelRatio() / 2 / Math.tan(fov / 2);
 
 /** Centre of the view, the world being 1 wide. */
 export function centreGround(map: MapLibre) {

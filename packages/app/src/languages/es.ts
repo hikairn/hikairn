@@ -72,6 +72,7 @@ export default {
   analysisFailed: "No se ha podido cargar el relieve, así que este itinerario no está valorado. Inténtalo de nuevo en un momento.",
 
   startHere: "Salir desde aquí",
+  places: { alpine_hut: "Refugio de montaña", wilderness_hut: "Refugio libre", shelter: "Abrigo", drinking_water: "Agua potable", parking: "Aparcamiento" },
   altitude: "Altitud",
   nextStop: "Toca el mapa para añadir el siguiente punto.",
   undo: "Quitar el último punto",

@@ -70,6 +70,7 @@ const en = {
   analysisFailed: "The relief could not be loaded, so this route is not rated. Try again in a moment.",
 
   startHere: "Start a route here",
+  places: { alpine_hut: "Mountain hut", wilderness_hut: "Unstaffed hut", shelter: "Shelter", drinking_water: "Drinking water", parking: "Car park" },
   altitude: "Altitude",
   nextStop: "Touch the map to add the next point.",
   undo: "Remove last point",

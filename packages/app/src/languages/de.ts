@@ -72,6 +72,7 @@ export default {
   analysisFailed: "Das Relief konnte nicht geladen werden, daher ist diese Route nicht bewertet. Versuch es gleich noch einmal.",
 
   startHere: "Route hier beginnen",
+  places: { alpine_hut: "Berghütte", wilderness_hut: "Unbewirtschaftete Hütte", shelter: "Unterstand", drinking_water: "Trinkwasser", parking: "Parkplatz" },
   altitude: "Höhe",
   nextStop: "Tippe auf die Karte, um den nächsten Punkt hinzuzufügen.",
   undo: "Letzten Punkt entfernen",

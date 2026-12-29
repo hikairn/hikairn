@@ -6,13 +6,15 @@ import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { limitsOf, type Selection, useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
+import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 import { daysOf, judge } from "./conditions.ts";
+import { Figures } from "./Figures.tsx";
 import { Profile } from "./Profile.tsx";
 import { Weather } from "./Weather.tsx";
 
 function Axis({ name, value, children }: { name: string; value: ReactNode; children?: ReactNode }) {
   return (
-    <section className="grid gap-1 border-t py-4">
+    <section className="grid gap-1 border-t py-4 first:border-t-0 first:pt-0">
       <h3 className="text-xs text-muted-foreground">{name}</h3>
       <p className="flex items-center gap-2 text-base font-semibold">{value}</p>
       {children}
@@ -37,6 +39,7 @@ export function Result({ name, track, needs }: Selection) {
   const distances = useMemo(() => distancesOf(track), [track]);
   const [forecast, setForecast] = useState<Hourly[] | "failed" | null>(null);
   const [day, setDay] = useState(0);
+  const [part, setPart] = useState<"difficulty" | "weather">("difficulty");
 
   useEffect(() => {
     let current = true;
@@ -64,12 +67,6 @@ export function Result({ name, track, needs }: Selection) {
     (exposure.level ?? 0) > limits.exposure && t.tooExposed(`E${exposure.level}`, `E${limits.exposure}`),
   ].filter((reason) => reason !== false);
   const uncertain = grade.estimated > 0 || exposure.unknown > 0 || exposure.atLeast;
-  const facts = [
-    [t.hours, format.hours(summary.hours)],
-    [t.distance, format.length(summary.distance)],
-    [t.climb, format.metres(summary.ascent)],
-    [t.descent, format.metres(summary.descent)],
-  ];
 
   return (
     <div className="grid gap-4 p-4">
@@ -83,17 +80,15 @@ export function Result({ name, track, needs }: Selection) {
         {conditionsAnswer && <p>{conditions?.verdict === "against" ? <strong>{conditionsAnswer}</strong> : conditionsAnswer}</p>}
         {needs && <p>{t.blocked(`T${needs.grade}, E${needs.exposure}`)}</p>}
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-        {facts.map(([label, value]) => (
-          <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-base font-semibold tabular-nums">{value}</dd></div>
-        ))}
-      </dl>
+      <p className="font-semibold"><Figures summary={summary} /></p>
       <Profile track={track} />
-      {Array.isArray(forecast)
-        ? <Weather forecast={forecast} track={track} highest={summary.highest} conditions={conditions!} day={day} onDay={setDay} />
-        : <section className="border-t pt-4"><h3 className="text-base font-semibold">{t.weather}</h3><p>{forecast ? t.weatherFailed : t.weatherLoading}</p></section>}
+      <ToggleGroup type="single" outline className="w-full" value={part} onValueChange={(value) => value && setPart(value as typeof part)}>
+        {(["difficulty", "weather"] as const).map((name) => <ToggleGroupItem key={name} value={name} className="flex-1">{t[name]}</ToggleGroupItem>)}
+      </ToggleGroup>
 
-      <div>
+      {part === "weather" ? (Array.isArray(forecast)
+        ? <Weather forecast={forecast} track={track} highest={summary.highest} reasons={conditions!.reasons} day={day} onDay={setDay} />
+        : <p>{forecast ? t.weatherFailed : t.weatherLoading}</p>) : <div>
         <Axis
           name={t.grade}
           value={<><Level scale="T" level={grade.level} prefix={grade.estimated ? "≥ " : ""} /> {t.grades[grade.level]}</>}
@@ -130,7 +125,7 @@ export function Result({ name, track, needs }: Selection) {
           {summary.visibility === null && <p>{t.visibilityUnknown}</p>}
           {summary.visibility !== null && summary.visibilityUnknown > 0 && <p>{t.visibilityPartly(format.length(summary.visibilityUnknown))}</p>}
         </Axis>
-      </div>
+      </div>}
 
       <p className="text-xs text-muted-foreground">{t.safety}</p>
     </div>

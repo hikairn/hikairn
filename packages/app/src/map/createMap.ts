@@ -8,7 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
-import { keepDetail } from "./detail.ts";
+import { keepDetail, paintLittle } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
 import { drawPhoto } from "./photos.ts";
@@ -57,6 +57,7 @@ export function createMap({ container, style, layers, buttons }: Settings) {
   stayAbove(map);
   prepareProjections(map);
   chooseTiles(map);
+  paintLittle(map);
   showNamesAtOnce(map);
   // The scene has its own sky, and these would be drawn for nothing, over the whole screen.
   map.painter.drawFunctions = { ...map.painter.drawFunctions, sky: () => {}, atmosphere: () => {} };

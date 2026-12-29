@@ -39,7 +39,7 @@ export function formatter(locale: Locale) {
     },
     percent: (share: number) => share.toLocaleString(locale, { style: "percent" }),
     date: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
-    day: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "short", day: "numeric" }),
+    day: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric" }),
   };
 }
 

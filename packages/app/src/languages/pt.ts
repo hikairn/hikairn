@@ -72,6 +72,7 @@ export default {
   analysisFailed: "Não foi possível carregar o relevo, por isso este percurso não está avaliado. Tenta de novo daqui a pouco.",
 
   startHere: "Partir daqui",
+  places: { alpine_hut: "Refúgio de montanha", wilderness_hut: "Refúgio sem guarda", shelter: "Abrigo", drinking_water: "Água potável", parking: "Estacionamento" },
   altitude: "Altitude",
   nextStop: "Toca no mapa para acrescentar o ponto seguinte.",
   undo: "Retirar o último ponto",

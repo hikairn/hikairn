@@ -72,6 +72,7 @@ export default {
   analysisFailed: "Le relief n'a pas pu être chargé, cet itinéraire n'est donc pas noté. Réessaie dans un moment.",
 
   startHere: "Partir d'ici",
+  places: { alpine_hut: "Refuge", wilderness_hut: "Refuge non gardé", shelter: "Abri", drinking_water: "Eau potable", parking: "Parking" },
   altitude: "Altitude",
   nextStop: "Touche la carte pour ajouter le point suivant.",
   undo: "Retirer le dernier point",

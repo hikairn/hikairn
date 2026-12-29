@@ -59,6 +59,8 @@ export class Pieces {
   /** None holds a place until it is asked to. */
   readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => createPiece(NaN, 0, 0));
   private arrivals: { piece: Piece; ground: GroundTile }[] = [];
+  /** How many times what is known changed. */
+  version = 0;
   /** Whether something was answered since the last frame, even by nothing. */
   private answered = false;
   private queue = pLimit(ASKED);
@@ -89,6 +91,7 @@ export class Pieces {
     const piece = createPiece(zoom, x, y);
     this.all[indexOf(zoom, x, y)] = piece;
     this.empty(piece);
+    this.version++;
     if (zoom < 0 || y < 0 || y >= 2 ** zoom) piece.asked = true;
     else this.ask(piece);
     return true;
@@ -138,6 +141,7 @@ export class Pieces {
   receive() {
     const { answered } = this;
     this.answered = false;
+    if (answered || this.arrivals.length) this.version++;
     this.arrivals = this.arrivals.filter(({ piece }) => this.at(piece.zoom, piece.x, piece.y) === piece);
     if (!this.arrivals.length) return answered;
     for (const { piece, ground } of this.arrivals.splice(0, ARRIVALS)) {

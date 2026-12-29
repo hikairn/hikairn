@@ -32,7 +32,7 @@ export function MapOptions() {
   return (
     <div className="floating flex w-fit flex-wrap items-center gap-2 p-1.5">
       <ToggleGroup
-        type="single" variant="outline" size="sm" aria-label={t.basemap} value={basemap}
+        type="single" outline small aria-label={t.basemap} value={basemap}
         onValueChange={(value) => value && useStore.setState({ basemap: value as typeof basemap })}
       >
         <ToggleGroupItem value="map" title={t.map}><Map /><span className="max-sm:sr-only">{t.map}</span></ToggleGroupItem>

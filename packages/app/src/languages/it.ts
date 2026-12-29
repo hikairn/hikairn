@@ -72,6 +72,7 @@ export default {
   analysisFailed: "Non è stato possibile caricare il rilievo, quindi questo percorso non è valutato. Riprova tra un momento.",
 
   startHere: "Parti da qui",
+  places: { alpine_hut: "Rifugio", wilderness_hut: "Bivacco", shelter: "Riparo", drinking_water: "Acqua potabile", parking: "Parcheggio" },
   altitude: "Altitudine",
   nextStop: "Tocca la mappa per aggiungere il punto successivo.",
   undo: "Togli l'ultimo punto",

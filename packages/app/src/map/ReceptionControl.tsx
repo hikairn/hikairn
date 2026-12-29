@@ -2,7 +2,7 @@ import { COLOUR, SCALE } from "@rando/coverage";
 import { Signal } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
+import { MapPopover } from "../ui/map-popover.tsx";
 import { Switch } from "../ui/switch.tsx";
 
 /** Shows where a phone should find a network, and what that is worth. */
@@ -10,14 +10,7 @@ export function ReceptionControl() {
   const { t, format } = useI18n();
   const reception = useStore((state) => state.reception);
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!" aria-label={t.reception} title={t.reception}>
-          <Signal className="size-5" />
-          {reception && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent side="left" className="grid w-72 gap-3" aria-label={t.reception} onInteractOutside={(event) => event.preventDefault()}>
+    <MapPopover icon={Signal} label={t.reception} on={reception}>
         <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
           {t.reception}
           <Switch checked={reception} onCheckedChange={(value) => useStore.setState({ reception: value })} />
@@ -32,7 +25,6 @@ export function ReceptionControl() {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">{t.receptionLimits}</p>
-      </PopoverContent>
-    </Popover>
+    </MapPopover>
   );
 }

@@ -1,24 +1,23 @@
-import type { LonLat } from "@rando/engine";
 import { Ground, Scene } from "@rando/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
 import { groundSource } from "../data/ground.ts";
-import type { Hike } from "../data/hikes.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
 import { useTheme } from "../useTheme.ts";
-import { areaOf, hikesAt } from "./area.ts";
+import { areaOf } from "./area.ts";
 import { contourTiles, createMap } from "./createMap.ts";
-import { HikePointer } from "./HikePointer.tsx";
 import { looks } from "./looks.ts";
 import "./map.css";
+import { MapPointer } from "./MapPointer.tsx";
 import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionCover } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { createStyle, MAX_PITCH, palettes, USUAL_PITCH } from "./style.ts";
+import { type Target, targetAt } from "./targets.ts";
 import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
@@ -39,7 +38,7 @@ export function HikeMap() {
     return { trails: new TrailLayer(ground), ground, scene: new Scene(ground) };
   });
   const buttons = useMemo(() => document.createElement("div"), []);
-  const [touched, setTouched] = useState<{ point: LonLat; hikes: Hike[] } | null>(null);
+  const [touched, setTouched] = useState<Target | null>(null);
   const { basemap, flat, reception, colour, stops, hikes, pointed, selection, preview, cursor, focus, moment } = useParts(
     "basemap", "flat", "reception", "colour", "stops", "hikes", "pointed", "selection", "preview", "cursor", "focus", "moment",
   );
@@ -55,14 +54,14 @@ export function HikeMap() {
     });
     instance.on("moveend", report);
     instance.on("idle", () => useStore.setState({ exposureKnown: trails.exposureKnown() }));
-    instance.on("click", ({ lngLat, point: onScreen }) => {
-      const point: LonLat = [lngLat.lng, lngLat.lat];
+    instance.on("click", ({ lngLat, point }) => {
       const { stops, addStop, hikes, selection, openHike } = useStore.getState();
-      if (stops.length) return void addStop(point);
-      const others = hikesAt(instance, hikes ?? [], onScreen).filter(({ id }) => id !== selection?.id);
-      // Several hikes leave a choice, and none leaves the point itself.
-      if (others.length === 1) openHike(others[0]);
-      else setTouched({ point, hikes: others });
+      const target = targetAt(instance, point, trails, hikes ?? [], locale) ?? { at: [lngLat.lng, lngLat.lat], hikes: [] };
+      if (stops.length) return void addStop(target.at);
+      const others = target.hikes.filter(({ id }) => id !== selection?.id);
+      // Several hikes leave a choice, and without any there is still the point itself.
+      if (!target.place && others.length === 1) openHike(others[0]);
+      else setTouched({ ...target, hikes: others });
     });
     return () => instance.remove();
   }, []);
@@ -85,7 +84,8 @@ export function HikeMap() {
   const track = selection?.track ?? preview ?? undefined;
   useEffect(() => showOverlay(map, "track", trackFeatures(track, colour)), [map, track, colour]);
   useEffect(() => trails.setTrack(track), [trails, track]);
-  useEffect(() => trails.setHikes(hikes ?? [], pointed), [trails, hikes, pointed]);
+  useEffect(() => trails.setHikes(hikes ?? []), [trails, hikes]);
+  useEffect(() => trails.setPointed(pointed), [trails, pointed]);
   useHikes();
   useEffect(() => showOverlay(map, "stops", stopFeatures(stops)), [map, stops]);
   useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
@@ -98,8 +98,8 @@ export function HikeMap() {
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
       {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
-      {map && !touched && <HikePointer map={map} />}
-      {map && touched && <PointPopup key={touched.point.join()} map={map} {...touched} onClose={() => setTouched((current) => (current === touched ? null : current))} />}
+      {map && !touched && <MapPointer map={map} trails={trails} />}
+      {map && touched && <PointPopup key={touched.at.join()} map={map} target={touched} onClose={() => setTouched((current) => (current === touched ? null : current))} />}
     </>
   );
 }

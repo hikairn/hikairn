@@ -1,6 +1,6 @@
 import type { LonLat, Summary, Track } from "@rando/engine";
-import { Clock, MoveHorizontal, TrendingDown, TrendingUp, X } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { Hike } from "../data/hikes.ts";
 import { rating } from "../data/rating.ts";
 import { Elevation } from "../Elevation.tsx";
@@ -11,6 +11,7 @@ import { HIKE_ZOOM, useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
+import { Figures } from "./Figures.tsx";
 
 const PAGE = 30;
 /** Shorter routes are links between signposts, not hikes. In metres. */
@@ -25,16 +26,12 @@ const orders = {
 };
 type Order = keyof typeof orders;
 
-const Fact = ({ icon, children }: { icon: ReactNode; children: ReactNode }) =>
-  <span className="flex items-center gap-1 [&_svg]:size-4">{icon}{children}</span>;
-
 function HikeRow({ hike, track, summary }: { hike: Hike; track: Track; summary: Summary }) {
-  const { format } = useI18n();
   const { colour, openHike } = useParts("colour", "openHike");
   const pointed = useStore((state) => state.pointed.some(({ id }) => id === hike.id));
   const show = () => useStore.setState({ preview: track });
   const hide = () => useStore.setState({ preview: null });
-  const { grade, hours, distance, ascent, descent } = summary;
+  const { grade } = summary;
   return (
     <button
       className="grid w-full gap-2 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:bg-accent data-pointed:bg-accent" data-pointed={pointed || undefined}
@@ -45,11 +42,7 @@ function HikeRow({ hike, track, summary }: { hike: Hike; track: Track; summary: 
         <Level scale="T" level={grade.level} prefix={grade.estimated ? "≥ " : ""} />
       </span>
       <span className="h-8"><Elevation track={track} colour={colour === "exposure" ? "grade" : colour} /></span>
-      <span className="flex gap-4 text-xs text-muted-foreground tabular-nums">
-        <Fact icon={<Clock />}>{format.hours(hours)}</Fact>
-        <Fact icon={<MoveHorizontal />}>{format.length(distance)}</Fact>
-        {descent > ascent ? <Fact icon={<TrendingDown />}>{format.metres(descent)}</Fact> : <Fact icon={<TrendingUp />}>{format.metres(ascent)}</Fact>}
-      </span>
+      <span className="text-xs text-muted-foreground"><Figures summary={summary} /></span>
     </button>
   );
 }

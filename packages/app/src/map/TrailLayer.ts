@@ -1,4 +1,4 @@
-import { distancesOf, type Track, toTile, worldMetres } from "@rando/engine";
+import { distancesOf, fromTile, type LonLat, type Track, toTile, worldMetres } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
@@ -40,9 +40,12 @@ interface Shape {
   /** Which ground was read for them, and in which picture. */
   read?: { ground: string; at: number };
 }
-interface Tile extends Shape {
+interface Tile {
+  shape: Shape;
   /** What was asked for: the trails as they are mapped, then with their ratings. */
   asked: Set<boolean>;
+  /** Its points, to find the one that is pointed at. */
+  points?: Float32Array;
   rated: boolean;
   exposed: boolean;
 }
@@ -68,6 +71,8 @@ function placeOf(lines: Line[]): Place | null {
   return { zoom: LAST_ZOOM, x, y, clip: WHOLE, away: 0, shape: { data: layOut(lines, LAST_ZOOM, x, y), buffers: [], count: 0 } };
 }
 
+const bandOf = (hikes: Hike[]) => hikes.flatMap(({ lines }) => lines.map(({ points }): Line => ({ points, levels: () => BAND })));
+
 const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
 
 /**
@@ -91,6 +96,8 @@ export class TrailLayer implements CustomLayerInterface {
   private track: Place | null = null;
   private hikes: Place | null = null;
   private pointed: Place | null = null;
+  /** Shapes that are no longer shown. */
+  private old: Shape[] = [];
   private pictures = 0;
 
   constructor(ground: Ground) {
@@ -116,21 +123,56 @@ export class TrailLayer implements CustomLayerInterface {
   /** Shows a route above the other trails. */
   setTrack(track?: Track) {
     const distances = track && distancesOf(track);
-    this.track = track ? placeOf([{ points: track.points, distances, levels: (i) => ({
+    this.replace("track", track ? [{ points: track.points, distances, levels: (i) => ({
       grade: levelAt(track, i, "grade", distances!), exposure: levelAt(track, i, "exposure", distances!), slope: levelAt(track, i, "slope", distances!),
-    }) }]) : null;
+    }) }] : []);
+  }
+
+  /** Shows which trails belong to a hike. */
+  setHikes(hikes: Hike[]) {
+    this.replace("hikes", bandOf(hikes));
+  }
+
+  /** The same, more strongly, for those under the pointer. */
+  setPointed(hikes: Hike[]) {
+    this.replace("pointed", bandOf(hikes));
+  }
+
+  private replace(part: "track" | "hikes" | "pointed", lines: Line[]) {
+    const before = this[part];
+    if (before) this.old.push(before.shape);
+    this[part] = placeOf(lines);
     this.map?.triggerRepaint();
   }
 
-  /** Shows which trails belong to a hike, then more strongly those under the pointer. */
-  setHikes(all: Hike[], pointed: Hike[]) {
-    [this.hikes, this.pointed] = [all, pointed].map((hikes) => placeOf(hikes.flatMap(({ lines }) => lines.map(({ points }): Line => ({ points, levels: () => BAND })))));
-    this.map?.triggerRepaint();
+  /** Closest point of the trails that are drawn, up to some metres from a place. */
+  nearest(place: LonLat, within: number): LonLat | null {
+    let found: { x: number; y: number; zoom: number } | null = null;
+    let closest = within / worldMetres(place[1]);
+    for (const key of this.wanted) {
+      const { points } = this.tiles.get(key) ?? {};
+      if (!points) continue;
+      const [zoom, column, row] = key.split("/").map(Number);
+      const scale = 2 ** zoom;
+      const [px, py] = toTile(place, zoom);
+      const [x, y] = [px - column, py - row];
+      if (Math.max(-x, x - 1, -y, y - 1) > closest * scale) continue;
+      for (let from = 0; from + POINT_SIZE < points.length; from += POINT_SIZE) {
+        const to = from + POINT_SIZE;
+        if (points[from + 3] < 0 || points[from + 3] !== points[to + 3]) continue;
+        const [east, south] = [points[to] - points[from], points[to + 1] - points[from + 1]];
+        const share = Math.min(1, Math.max(0, ((x - points[from]) * east + (y - points[from + 1]) * south) / (east * east + south * south || 1)));
+        const [atX, atY] = [points[from] + share * east, points[from + 1] + share * south];
+        const away = Math.hypot(atX - x, atY - y) / scale;
+        if (away < closest) [closest, found] = [away, { x: column + atX, y: row + atY, zoom }];
+      }
+    }
+    return found && fromTile([found.x, found.y], found.zoom);
   }
 
   /** Whether the relief is fine enough to judge the drop beside any visible trail. */
   exposureKnown() {
-    const rated = [...this.wanted].map((key) => this.tiles.get(key)).filter((tile) => tile?.rated && tile.count);
+    const rated = [...this.wanted].map((key) => this.tiles.get(key)).filter((tile) => tile?.rated && tile.shape.count);
     return !rated.length || rated.some((tile) => tile!.exposed);
   }
 
@@ -243,7 +285,7 @@ export class TrailLayer implements CustomLayerInterface {
     this.wanted = new Set(tiles.map(({ z, x, y }) => keyOf(z, x, y)));
     return tiles.flatMap(({ z, x, y, wrap, away }): Place[] => {
       const place = (zoom: number, px: number, py: number, clip = WHOLE): Place[] => {
-        const shape = this.tiles.get(keyOf(zoom, px, py));
+        const shape = this.tiles.get(keyOf(zoom, px, py))?.shape;
         return shape?.data || shape?.segments ? [{ zoom, x: px + wrap * 2 ** zoom, y: py, shape, clip, away }] : [];
       };
       this.load(z, x, y, z >= RATING_ZOOM && away < rated);
@@ -262,7 +304,7 @@ export class TrailLayer implements CustomLayerInterface {
   /** Shows the trails as soon as they are known, then with their ratings where they are wanted. */
   private load(zoom: number, x: number, y: number, withRatings: boolean) {
     const key = keyOf(zoom, x, y);
-    const tile: Tile = this.tiles.get(key) ?? { buffers: [], count: 0, asked: new Set(), rated: false, exposed: false };
+    const tile: Tile = this.tiles.get(key) ?? { shape: { buffers: [], count: 0 }, asked: new Set(), rated: false, exposed: false };
     this.tiles.set(key, tile);
     for (const rated of withRatings ? [false, true] : [false]) {
       if (tile.asked.has(rated)) continue;
@@ -271,7 +313,8 @@ export class TrailLayer implements CustomLayerInterface {
         if (!this.wanted.has(key)) return void tile.asked.delete(rated);
         const data = await rating.trailLines(zoom, x, y, rated);
         if (tile.rated) return;
-        Object.assign(tile, { data, rated, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
+        tile.shape.data = data;
+        Object.assign(tile, { points: data, rated, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
         this.map.triggerRepaint();
       }).catch(() => setTimeout(() => {
         tile.asked.delete(rated);
@@ -320,10 +363,11 @@ export class TrailLayer implements CustomLayerInterface {
   }
 
   private forget(gl: WebGL2RenderingContext) {
+    for (const shape of this.old.splice(0)) this.free(gl, shape);
     for (const [key, tile] of this.tiles) {
       if (this.tiles.size <= KEPT) return;
       if (this.wanted.has(key)) continue;
-      this.free(gl, tile);
+      this.free(gl, tile.shape);
       this.tiles.delete(key);
     }
   }

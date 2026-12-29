@@ -35,8 +35,5 @@
     "tw-animate-css": "^1.5.0",
     "twgl.js": "^7.0.6",
     "zustand": "^5.1.1"
-  },
-  "imports": {
-    "#ui/*": "./src/ui/*.tsx"
   }
 }

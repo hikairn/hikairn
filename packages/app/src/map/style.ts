@@ -21,7 +21,7 @@ export const palettes = {
   },
   /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed and shows until they come. */
   satellite: {
-    air: 1, bare: "#7d7a68", building: "#8d867b", contour: "#f4f1ea",
+    air: 1, bare: "#7d7a68", ice: "#e9eef2", building: "#8d867b", contour: "#f4f1ea",
     ink: "#ffffff", halo: "#1c1e1d", waterInk: "#cfe6f0",
   },
 };
@@ -36,16 +36,11 @@ const relief: SourceSpecification = {
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 
-/** Edge of the maps in the south. The last row of the map goes on to the pole, and holds some sea under the ice shelves, which would reach it. */
-const southEdge: SourceSpecification = {
-  type: "geojson", data: { type: "Polygon", coordinates: [[[-180, -85.06], [180, -85.06], [180, -84.9], [-180, -84.9], [-180, -85.06]]] },
-};
-
 export const MAX_PITCH = 78;
 /** Tilt of the view in relief when it is asked for. */
 export const USUAL_PITCH = 60;
-/** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
-export const thicknessAt = (pitch: number) => 1 - Math.max(0, pitch - 40) / (MAX_PITCH - 40) / 2;
+/** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half, by steps, as all is painted again then. */
+export const thicknessAt = (pitch: number) => 1 - Math.max(0, Math.round(pitch / 10) - 4) / 8;
 export const thin = (width: number | ExpressionSpecification): ExpressionSpecification => ["*", width, ["global-state", "thickness"]];
 
 /** Line width that grows with the zoom, given as pairs of zoom and width. */
@@ -59,10 +54,11 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
     ...base, id, type: "fill", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", classes]],
     paint: { "fill-color": colour, "fill-antialias": false },
   });
-  const road = (id: string, classes: string[], minzoom: number, ...width: number[]): LayerSpecification[] => {
+  // Layers that came in at some zoom would have all the ground painted again there. These come with their tiles.
+  const road = (id: string, classes: string[], ...width: number[]): LayerSpecification[] => {
     const filter: FilterSpecification = ["in", ["get", "class"], ["literal", classes]];
     const layout = { "line-cap": "round", "line-join": "round" } as const;
-    const shared = { ...base, type: "line", "source-layer": "transportation", minzoom, filter, layout } as const;
+    const shared = { ...base, type: "line", "source-layer": "transportation", filter, layout } as const;
     return [
       { ...shared, id: `${id}-edge`, paint: { "line-color": colours.roadEdge, "line-gap-width": byZoom(...width), "line-width": 0.8 } },
       { ...shared, id, paint: { "line-color": colours.road, "line-width": byZoom(...width) } },
@@ -79,16 +75,18 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
       paint: { "fill-color": colours.town },
     },
     { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
-    { id: "south-edge", type: "fill", source: "southEdge", paint: { "fill-color": colours.ice } },
     {
       ...base, id: "waterway", type: "line", "source-layer": "waterway",
       paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
     },
-    { ...base, id: "building", type: "fill", "source-layer": "building", minzoom: 14, paint: { "fill-color": colours.building } },
-    ...road("minor", ["minor", "service"], 11, 11, 0.5, 16, 6),
-    ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 7, 0.6, 16, 11),
+    { ...base, id: "building", type: "fill", "source-layer": "building", paint: { "fill-color": colours.building } },
+    ...road("minor", ["minor", "service"], 11, 0.5, 16, 6),
+    ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 0.6, 16, 11),
   ];
 }
+
+/** Layers of the places that one can point at. */
+export const PLACE_LAYERS = ["peak", "hut", "lake-name", "place"];
 
 export interface StyleOptions {
   palette: Palette;
@@ -117,7 +115,7 @@ export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptio
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: 13 } as const } : { southEdge }),
+      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: 13 } as const } : {}),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [

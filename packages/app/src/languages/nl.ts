@@ -72,6 +72,7 @@ export default {
   analysisFailed: "Het reliëf kon niet worden geladen, dus deze route is niet beoordeeld. Probeer het zo opnieuw.",
 
   startHere: "Begin hier een route",
+  places: { alpine_hut: "Berghut", wilderness_hut: "Onbemande hut", shelter: "Schuilplaats", drinking_water: "Drinkwater", parking: "Parkeerplaats" },
   altitude: "Hoogte",
   nextStop: "Tik op de kaart om het volgende punt toe te voegen.",
   undo: "Laatste punt verwijderen",

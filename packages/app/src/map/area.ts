@@ -5,8 +5,6 @@ import type { Hike } from "../data/hikes.ts";
 
 /** How much further than the centre of the view a place can be and still be looked at. A tilted view goes on up to the horizon. */
 const FAR = 2.5;
-/** How close to a line the pointer must be, in pixels. */
-const CLOSE = 10;
 
 /** The part of the ground that is looked at: its corners, in turn. */
 export function areaOf(map: MapLibre): LonLat[] {
@@ -34,13 +32,4 @@ export const isSeen = ({ lines }: Hike, area: LonLat[]) => lines.some(({ points 
 export function distanceTo({ lines }: Hike, place: LonLat) {
   const ruler = new CheapRuler(place[1], "meters");
   return Math.min(...lines.map(({ points }) => ruler.distance(ruler.pointOnLine(points, place).point, place)));
-}
-
-/** Hikes that pass by a point of the screen. */
-export function hikesAt(map: MapLibre, hikes: Hike[], { x, y }: { x: number; y: number }): Hike[] {
-  const [place, beside] = [[x, y], [x + CLOSE, y]].map((point) => map.unproject(point as PointLike).toArray() as LonLat);
-  const ruler = new CheapRuler(place[1], "meters");
-  const reach = ruler.distance(place, beside);
-  return hikes.filter(({ lines }) => lines.some(({ points, bounds }) =>
-    ruler.insideBBox(place, ruler.bufferBBox(bounds, reach)) && ruler.distance(ruler.pointOnLine(points, place).point, place) < reach));
 }

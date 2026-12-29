@@ -27,6 +27,7 @@ in vec2 v_place;
 uniform sampler2D u_shapes;
 /** Whether some buildings are drawn. */
 uniform bool u_standing;
+uniform vec3 u_ice;
 out vec4 colour;
 ${groundShader}
 ${lightShader}
@@ -43,6 +44,9 @@ ${contourShader}
 ${coverShader}
 
 ${toneShader}
+
+/** Latitude where maps end in the south, as places are given. Their last row goes on to the pole, and holds some sea under the ice shelves, which would reach it. */
+const float MAPS_END = 0.9952;
 
 const vec3 SPACE = vec3(0.002);
 
@@ -90,7 +94,8 @@ void main() {
     vec2 contact = u_standing ? contactAt(v_place, dot(seen.path, u_rays[2])) : vec2(1.0);
     vec2 received = receivedByFacets(seen, ground, distance, Standing(side, contact), sun);
     float water = smoothstep(0.35, 0.65, ground.water);
-    vec3 own = reflectedBy(covered(textureLod(u_colours, v_place, 0.0).rgb, seen.place, distance));
+    vec3 painted = u_origin + seen.place.y > MAPS_END ? u_ice : textureLod(u_colours, v_place, 0.0).rgb;
+    vec3 own = reflectedBy(covered(painted, seen.place, distance));
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));
     lit = own * lightOf(received, height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);
