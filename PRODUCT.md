@@ -221,7 +221,7 @@ Always stated in the app: the relief shows neither the width of the trail, nor a
 
 | No. | The app must | State |
 |---|---|---|
-| NET-1 | Show the estimated reception, per operator | To do |
+| NET-1 | Show the estimated reception, per operator | Partly: all operators together, from the antennas of OpenCelliD and the relief |
 | NET-2 | Use official maps where they exist | To do |
 | NET-3 | Elsewhere, estimate from the known masts and the relief | To do |
 | NET-4 | Show on the profile where the signal is lost | To do |
