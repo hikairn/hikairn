@@ -3,11 +3,13 @@ import type { ProgramInfo } from "twgl.js";
 import { Buildings } from "./Buildings.ts";
 import { cloudUniforms, createCloudProgram, drawClouds } from "./clouds.ts";
 import { Contact } from "./contact.ts";
+import { Cover } from "./Cover.ts";
 import { ADAPTED, Exposure } from "./exposure.ts";
 import type { Ground } from "./Ground.ts";
 import { Lens } from "./lens.ts";
 import { aimAt, createFrame, deleteFrame, type Frame, type Target } from "./pictures.ts";
 import { sceneShader, screenShader } from "./sceneShaders.ts";
+import type { CoverSource } from "./source.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 import { viewOf } from "./view.ts";
 
@@ -26,6 +28,8 @@ export class Scene implements CustomLayerInterface {
   private contact!: Contact;
   private exposure!: Exposure;
   private lens!: Lens;
+  private cover?: Cover;
+  private covering: CoverSource | null = null;
   private frame?: Frame;
   /** When the map last changed. */
   private changed = 0;
@@ -36,6 +40,12 @@ export class Scene implements CustomLayerInterface {
 
   constructor(ground: Ground) {
     this.ground = ground;
+  }
+
+  /** Lays a colour on the ground, or takes it away. */
+  setCover(source: CoverSource | null) {
+    this.covering = source;
+    this.cover?.lay(source);
   }
 
   onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
@@ -56,6 +66,8 @@ export class Scene implements CustomLayerInterface {
     this.contact = new Contact(gl);
     this.exposure = new Exposure(gl);
     this.lens = new Lens(gl);
+    this.cover = new Cover(gl, () => this.map.triggerRepaint());
+    this.cover.lay(this.covering);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
     this.frame = undefined;
@@ -114,7 +126,7 @@ export class Scene implements CustomLayerInterface {
     this.ground.camera = { ...air, ...exposure };
     aimAt(gl, lit);
     drawSquare(gl, this.program, {
-      ...ground, ...view.uniforms, ...this.ground.camera, ...contact, ...cloudUniforms(view.origin, this.clouds),
+      ...ground, ...view.uniforms, ...this.ground.camera, ...contact, ...this.cover!.look(view, this.map.getZoom()), ...cloudUniforms(view.origin, this.clouds),
       u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_depthRange: this.depthRange, u_standing: standing,
     });
     const spread = this.lens.look(lit.colours);

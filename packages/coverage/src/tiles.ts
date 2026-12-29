@@ -7,5 +7,8 @@ export const PAD = 32;
 /** One colour, as only the chance changes, in red, green and blue. */
 export const COLOUR = [70, 120, 235] as const;
 
+/** How much of it covers the map where the chance is the best, as the map must still be read under it. */
+export const SHOWN = 0.28;
+
 /** A file of antennas serves four pictures, two across: a column and a row for each antenna, on two bytes each. */
 export const ANTENNAS = "/antennas/{x}/{y}.bin";

@@ -115,6 +115,22 @@ float groundHeight(vec2 place, int from) {
   return height;
 }
 
+/** Height from the finest level that holds a place, or 0. Levels do not blend, which is enough along a ray and much lighter. */
+float quickHeight(vec2 place, int from) {
+  for (int level = from; level < LEVELS; level++) {
+    vec2 pixel = pixelOf(place, level);
+    if (!within(pixel)) continue;
+    pixel -= 0.5;
+    ivec2 corner = ivec2(floor(pixel));
+    vec4 around = vec4(pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level), pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
+    if (min(min(around.x, around.y), min(around.z, around.w)) < -9999.0) continue;
+    vec2 part = fract(pixel);
+    vec2 rows = mix(around.xz, around.yw, part.x);
+    return mix(rows.x, rows.y, part.y);
+  }
+  return 0.0;
+}
+
 /** The part after the comma blends a level with the next. */
 float heightAt(vec2 place, float level) {
   float wanted = min(level, float(LEVELS - 1));

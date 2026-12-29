@@ -1,11 +1,8 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { SIZE, ZOOM } from "@rando/coverage";
 import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
-import { RATING_ZOOM } from "../store.ts";
-import { RECEPTION_TILES } from "./reception.ts";
 
 export type Theme = "light" | "dark";
 
@@ -28,9 +25,6 @@ export const palettes = {
   },
 };
 export type Palette = keyof typeof palettes;
-
-/** Opacity of the reception over the map, which must still be read under it. */
-const RECEPTION_SHOWN = 0.28;
 
 const FONT = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
@@ -97,13 +91,12 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
 
 export interface StyleOptions {
   palette: Palette;
-  reception: boolean;
   locale: Locale;
   contourTiles: string;
   pitch: number;
 }
 
-export function createStyle({ palette, reception, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
+export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
   const { bare, ink, halo, waterInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
@@ -124,19 +117,12 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
       ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const } : { southEdge }),
-      ...(reception && {
-        reception: {
-          type: "raster", tiles: [RECEPTION_TILES], tileSize: SIZE, minzoom: ZOOM, maxzoom: ZOOM,
-          attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
-        } as const,
-      }),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
       // It leaves no hole in the ground, through which the slope behind would show.
       { id: "bare", type: "background", paint: { "background-color": bare } },
       ...(palette === "satellite" ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const] : drawnGround(palettes[palette])),
-      ...(reception ? [{ id: "reception", type: "raster", source: "reception", minzoom: RATING_ZOOM, paint: { "raster-fade-duration": 0, "raster-opacity": RECEPTION_SHOWN } } as const] : []),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },

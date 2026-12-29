@@ -1,17 +1,17 @@
+import { COLOUR, SIZE, ZOOM } from "@rando/coverage";
+import type { CoverSource } from "@rando/scene";
 import { wrap } from "comlink";
-import type { AddProtocolAction } from "maplibre-gl";
 import type { ReceptionApi } from "../data/reception.worker.ts";
-
-/** Address of the pictures of the phone reception, which are worked out here, when they are asked for. */
-export const RECEPTION_TILES = "reception://{x}/{y}";
+import { workedOutUpTo } from "./distance.ts";
 
 let worker: ReturnType<typeof start> | undefined;
 const start = () => wrap<ReceptionApi>(new Worker(new URL("../data/reception.worker.ts", import.meta.url), { type: "module" }));
 
-export const drawReception: AddProtocolAction = async ({ url }, { signal }) => {
-  const [x, y] = url.split("/").slice(-2).map(Number);
-  worker ??= start();
-  const picture = await worker.paint(x, y);
-  signal.throwIfAborted();
-  return { data: picture ?? (await createImageBitmap(new ImageData(1, 1))) };
+/** Where phones find a network, laid on the ground. It is worked out here, when it is asked for. */
+export const receptionCover: CoverSource = {
+  colour: COLOUR.map((value) => value / 255),
+  zoom: ZOOM,
+  size: SIZE,
+  reach: workedOutUpTo,
+  picture: (x, y) => (worker ??= start()).paint(x, y),
 };

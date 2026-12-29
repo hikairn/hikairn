@@ -5,12 +5,13 @@ import { cameraGround, centreGround } from "./camera.ts";
 import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { type Look, toRgb, usualOf } from "./look.ts";
-import { modulo, Pieces } from "./Pieces.ts";
+import { FINER } from "./facets.ts";
+import { modulo, type Piece, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
-import { sightOf, viewOf } from "./view.ts";
+import { reachesOf, sightOf, type View, viewOf } from "./view.ts";
 
 /** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
 const FINEST = 17;
@@ -108,7 +109,7 @@ export class Ground {
     }
     if (!this.ready) return map.triggerRepaint();
     if (this.stale) {
-      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, inSight: sightOf(viewOf(map, input)), uniforms: (origin) => this.uniforms(origin) });
+      this.stale = this.lighting.work({ finest: this.finest, moment: this.moment, reads: this.readBy(viewOf(map, input)), uniforms: (origin) => this.uniforms(origin) });
       if (this.stale) {
         this.noteChange();
         map.triggerRepaint();
@@ -161,6 +162,20 @@ export class Ground {
 
   /** Finest level that shows something new at a distance, the centre of the view being at 1. */
   levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
+
+  /** Tells whether a view reads a piece: it is in sight, and no other level is read there instead. */
+  private readBy(view: View) {
+    const [inSight, reaches] = [sightOf(view), reachesOf(view)];
+    return ({ zoom, x, y }: Piece) => {
+      const [corner, size] = [[x / 2 ** zoom, y / 2 ** zoom], 1 / 2 ** zoom];
+      if (!inSight(corner, size)) return false;
+      const [first, last] = reaches(corner, size).map(this.levelAt);
+      const level = this.finest - zoom;
+      if (level < first - Math.ceil(FINER)) return false;
+      // Coarser levels stand in for those that are not there.
+      return level <= last || [0, 1, 2, 3].some((i) => !this.pieces!.at(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1))?.known);
+    };
+  }
 
   private sunAt(place: readonly [number, number]): Sun {
     const lonLat = fromTile([modulo(place[0], 1), place[1]], 0);

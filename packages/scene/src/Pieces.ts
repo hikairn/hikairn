@@ -37,8 +37,8 @@ export interface Piece {
   /** Whether its ground was answered, even by nothing. */
   asked: boolean;
   known: boolean;
-  /** For each kind of light, how much of the ground around was known when it was worked out, and for which time. */
-  lit: Partial<Record<Work, { count: number; moment: number | null }>>;
+  /** For each kind of light, how much of the ground around was known when it was worked out, for which time, and in which picture. */
+  lit: Partial<Record<Work, { count: number; moment: number | null; at: number }>>;
 }
 
 const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false, lit: {} });

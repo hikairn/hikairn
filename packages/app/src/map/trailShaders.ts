@@ -1,9 +1,9 @@
+import { GONE } from "./distance.ts";
 import { groundShader, lightShader, projectShader, skyAndAirShader, toneShader } from "@rando/scene";
 
-/** How far trails and their edges are gone, the centre of the view being at 1. */
-export const GONE = 9;
+/** How far their edges are gone. */
 export const EDGES_GONE = 4;
-/** The same, after how far they start to fade. */
+/** How far trails and their edges start to fade, then are gone. */
 const FADES = `vec2(5.0, ${GONE.toFixed(1)})`;
 const EDGE_FADES = `vec2(1.5, ${EDGES_GONE.toFixed(1)})`;
 

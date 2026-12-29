@@ -4,16 +4,16 @@ import pLimit from "p-limit";
 import * as twgl from "twgl.js";
 import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
 import { RETRY } from "../data/fetch.ts";
-import { hasExposure, layOut, type Levels, type Line, POINT_SIZE } from "../data/lines.ts";
+import { hasExposure, LAST_ZOOM, layOut, type Levels, type Line, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import type { Hike } from "../data/hikes.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
-import { createProgram, type Ground, reachOf, toRgb, viewOf, worldSize } from "@rando/scene";
-import { EDGES_GONE, fragmentShader, GONE, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
+import { createProgram, type Ground, reachOf, sightOf, toRgb, viewOf, worldSize } from "@rando/scene";
+import { GONE, workedOutUpTo } from "./distance.ts";
+import { EDGES_GONE, fragmentShader, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
-/** Zooms of the tiles. From further away, the first ones are used. */
+/** Zoom of the first tiles, which are also used from further away. */
 const FIRST_ZOOM = 10;
-const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
 const FLOATS = 4;
@@ -41,6 +41,8 @@ interface Shape {
   read?: { ground: string; at: number };
 }
 interface Tile extends Shape {
+  /** What was asked for: the trails as they are mapped, then with their ratings. */
+  asked: Set<boolean>;
   rated: boolean;
   exposed: boolean;
 }
@@ -54,7 +56,8 @@ interface Place {
   /** How far it starts, the centre of the view being at 1. */
   away: number;
 }
-type Distance = (zoom: number, x: number, y: number) => number;
+/** How far a tile starts, or nothing where it is out of view. */
+type Distance = (zoom: number, x: number, y: number) => number | null;
 
 const WHOLE: Place["clip"] = [-Infinity, -Infinity, Infinity, Infinity];
 /** Lines that belong to no tile. */
@@ -135,10 +138,13 @@ export class TrailLayer implements CustomLayerInterface {
     const zoom = this.map.getZoom();
     if (zoom < TRAIL_ZOOM || !this.ground.ready) return;
     const { fov, nearZ, farZ } = input;
-    const { origin, uniforms } = viewOf(this.map, input);
+    const view = viewOf(this.map, input);
+    const { origin, uniforms } = view;
+    const inSight = sightOf(view);
     const reach = reachOf(this.map, fov);
     const places = this.places((zoom, x, y) => {
       const size = 1 / 2 ** zoom;
+      if (!inSight([x * size, y * size], size)) return null;
       const [east, south, up, ahead] = [3, 7, 11, 15].map((i) => uniforms.u_toFlat[i]);
       const middle = east * ((x + 0.5) * size - origin[0]) + south * ((y + 0.5) * size - origin[1]) + (up * uniforms.u_groundHeight) / uniforms.u_metres + ahead;
       return (middle - Math.hypot(east, south) * size * Math.SQRT1_2 - (Math.abs(up) * RELIEF) / uniforms.u_metres) / reach;
@@ -224,19 +230,25 @@ export class TrailLayer implements CustomLayerInterface {
 
   /** Tiles in view, up to where trails are gone. While one loads, the closest one that covers it stands in. */
   private places(distance: Distance): Place[] {
-    const tiles = this.map.coveringTiles({ tileSize: 512, maxzoom: LAST_ZOOM }).filter(({ canonical }) => canonical.z >= FIRST_ZOOM - 1).flatMap(({ canonical: { z, x, y }, wrap }) => {
-      const span = 2 ** Math.max(0, FIRST_ZOOM - z);
-      return Array.from({ length: span * span }, (_, i) => ({ z: Math.max(z, FIRST_ZOOM), x: x * span + (i % span), y: y * span + Math.floor(i / span), wrap }));
-    }).map((tile) => ({ ...tile, away: distance(tile.z, tile.x + tile.wrap * 2 ** tile.z, tile.y) })).filter(({ away }) => away < GONE);
+    const rated = workedOutUpTo(this.map.getZoom());
+    /** Tiles too coarse to be rated are split where ratings show. */
+    const split = (z: number, x: number, y: number, wrap: number): { z: number; x: number; y: number; wrap: number; away: number }[] => {
+      const away = distance(z, x + wrap * 2 ** z, y);
+      if (away === null || away >= GONE) return [];
+      if (z >= FIRST_ZOOM && (z >= RATING_ZOOM || away >= rated)) return [{ z, x, y, wrap, away }];
+      return [0, 1, 2, 3].flatMap((i) => split(z + 1, 2 * x + (i % 2), 2 * y + (i >> 1), wrap));
+    };
+    const tiles = this.map.coveringTiles({ tileSize: 512, maxzoom: LAST_ZOOM }).filter(({ canonical }) => canonical.z >= FIRST_ZOOM - 1)
+      .flatMap(({ canonical: { z, x, y }, wrap }) => split(z, x, y, wrap));
     this.wanted = new Set(tiles.map(({ z, x, y }) => keyOf(z, x, y)));
     return tiles.flatMap(({ z, x, y, wrap, away }): Place[] => {
       const place = (zoom: number, px: number, py: number, clip = WHOLE): Place[] => {
         const shape = this.tiles.get(keyOf(zoom, px, py));
         return shape?.data || shape?.segments ? [{ zoom, x: px + wrap * 2 ** zoom, y: py, shape, clip, away }] : [];
       };
+      this.load(z, x, y, z >= RATING_ZOOM && away < rated);
       const own = place(z, x, y);
       if (own.length) return own;
-      this.load(z, x, y);
       for (let up = 1; z - up >= FIRST_ZOOM; up++) {
         const span = 2 ** up;
         const [left, top] = [(x % span) / span, (y % span) / span];
@@ -247,27 +259,25 @@ export class TrailLayer implements CustomLayerInterface {
     });
   }
 
-  /** Shows the trails as soon as they are known, then with their ratings. */
-  private load(zoom: number, x: number, y: number) {
+  /** Shows the trails as soon as they are known, then with their ratings where they are wanted. */
+  private load(zoom: number, x: number, y: number, withRatings: boolean) {
     const key = keyOf(zoom, x, y);
-    if (this.tiles.has(key)) return;
-    const tile: Tile = { buffers: [], count: 0, rated: false, exposed: false };
+    const tile: Tile = this.tiles.get(key) ?? { buffers: [], count: 0, asked: new Set(), rated: false, exposed: false };
     this.tiles.set(key, tile);
-    this.queue(async () => {
-      if (!this.wanted.has(key)) return void this.tiles.delete(key);
-      const show = async (rated: boolean) => {
+    for (const rated of withRatings ? [false, true] : [false]) {
+      if (tile.asked.has(rated)) continue;
+      tile.asked.add(rated);
+      this.queue(async () => {
+        if (!this.wanted.has(key)) return void tile.asked.delete(rated);
         const data = await rating.trailLines(zoom, x, y, rated);
-        tile.data = data;
-        tile.rated = rated;
-        tile.exposed = data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value));
+        if (tile.rated) return;
+        Object.assign(tile, { data, rated, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
         this.map.triggerRepaint();
-      };
-      await show(false);
-      if (zoom >= RATING_ZOOM) await show(true);
-    }).catch(() => setTimeout(() => {
-      if (!tile.data && !tile.segments) this.tiles.delete(key);
-      this.map.triggerRepaint();
-    }, RETRY));
+      }).catch(() => setTimeout(() => {
+        tile.asked.delete(rated);
+        this.map.triggerRepaint();
+      }, RETRY));
+    }
   }
 
   private upload(gl: WebGL2RenderingContext, shape: Shape) {
@@ -312,7 +322,7 @@ export class TrailLayer implements CustomLayerInterface {
   private forget(gl: WebGL2RenderingContext) {
     for (const [key, tile] of this.tiles) {
       if (this.tiles.size <= KEPT) return;
-      if (this.wanted.has(key) || (!tile.rated && !tile.segments)) continue;
+      if (this.wanted.has(key)) continue;
       this.free(gl, tile);
       this.tiles.delete(key);
     }

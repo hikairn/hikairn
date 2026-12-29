@@ -33,7 +33,7 @@ void main() {
     // The sun is not a point, so shadows get softer with distance, and coarser heights are enough.
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.1)));
     vec2 there = place + direction * away;
-    reached = min(reached, 0.5 + raise * (ray - groundHeight(there, level)) / (away * 0.025 + pixel * 0.25));
+    reached = min(reached, 0.5 + raise * (ray - quickHeight(there, level)) / (away * 0.025 + pixel * 0.25));
     if (reached <= 0.0) break;
     away *= 1.14;
   }

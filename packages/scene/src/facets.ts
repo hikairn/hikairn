@@ -1,3 +1,6 @@
+/** Levels between the usual one, of two pixels, and the one whose slopes are finer than a pixel. */
+export const FINER = 1.5;
+
 /**
  * Light of the ground in a pixel. From afar, a pixel holds many slopes, some in the sun and some in the shade, and shows the mean
  * of the light they send back. Lighting their mean slope instead would erase them, and leave far mountains looking blurred.
@@ -18,11 +21,9 @@ Ground under(Ground ground, Standing over) {
 /** Mean of what the slopes in a pixel receive, each counting for the surface that it turns to the eye. All have the same surroundings. */
 vec2 receivedByFacets(Seen seen, Ground ground, float distance, Standing over, vec3 sun) {
   const int FACETS = 3;
-  /** Levels between the usual one, of two pixels, and the one whose slopes are finer than a pixel. */
-  const float FINER = 1.5;
   // One slope is enough for a wall or a roof.
   int count = over.side.a < 0.99 ? FACETS : 1;
-  float level = levelFrom(distance) - (count > 1 ? FINER : 0.0);
+  float level = levelFrom(distance) - (count > 1 ? ${FINER.toFixed(1)} : 0.0);
   vec3 ray = seen.path / distance;
   // The pixel laid on the ground, longer the lower the slope is seen.
   float size = distance * u_pixelAngle / metresAt(seen.place);

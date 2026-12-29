@@ -33,26 +33,43 @@ export const hasExposure = (packed: number) => (packed >> 3) % 8 > 0;
 
 /** Longest segment, in tiles. It is three pixels of the relief: a longer one would cut straight through the bumps on its way. */
 const LONGEST = 3 / TILE_SIZE;
+/** Shortest segment, in tiles. Tiles give way to finer ones before anything smaller could be seen. */
+const SHORTEST = 2 / TILE_SIZE;
+/** Zoom of the finest tiles, which show at any closer zoom, with every point that they have. */
+export const LAST_ZOOM = 14;
+
+/** Highest of each level, so that a short passage never disappears. */
+const worst = (one: number, other: number) =>
+  [7, 7 << 3, 7 << 6].reduce((levels, bits) => levels | Math.max(one & bits, other & bits), (one | other) & ~511);
 
 /**
- * Lays lines out for the graphics card, relative to a tile, in segments short enough to follow the relief.
+ * Lays lines out for the graphics card, relative to a tile, in segments short enough to follow the relief and long enough to be seen.
  * Both ends have a spare point, as each segment looks at its neighbours.
  */
 export function layOut(lines: Line[], zoom: number, x: number, y: number): Float32Array<ArrayBuffer> {
   const spare = [0, 0, 0, -1, 0];
   const values = [...spare];
   lines.forEach(({ points, distances, levels }, line) => {
-    const places = points.map(([lon, lat]) => toTile([lon, lat], zoom));
-    places.forEach(([px, py], i) => {
-      const [nextX, nextY] = places[i + 1] ?? [px, py];
-      const pieces = Math.max(1, Math.ceil(Math.hypot(nextX - px, nextY - py) / LONGEST));
-      const [distance, next] = [distances?.[i] ?? 0, distances?.[i + 1] ?? distances?.[i] ?? 0];
-      const packed = i < places.length - 1 ? pack(levels(i)) : 0;
+    const add = (px: number, py: number, distance: number, packed: number) => values.push(px - x, py - y, distance, line, packed);
+    const last = points.length - 1;
+    const shortest = zoom < LAST_ZOOM ? SHORTEST : 0;
+    let [fromX, fromY] = toTile([points[0][0], points[0][1]], zoom);
+    let from = distances?.[0] ?? 0;
+    let packed = 0;
+    for (let i = 1; i <= last; i++) {
+      packed = worst(packed, pack(levels(i - 1)));
+      const [toX, toY] = toTile([points[i][0], points[i][1]], zoom);
+      const length = Math.hypot(toX - fromX, toY - fromY);
+      if (length < shortest && i < last) continue;
+      const to = distances?.[i] ?? 0;
+      const pieces = Math.max(1, Math.ceil(length / LONGEST));
       for (let piece = 0; piece < pieces; piece++) {
         const share = piece / pieces;
-        values.push(px + (nextX - px) * share - x, py + (nextY - py) * share - y, distance + (next - distance) * share, line, packed);
+        add(fromX + (toX - fromX) * share, fromY + (toY - fromY) * share, from + (to - from) * share, packed);
       }
-    });
+      [fromX, fromY, from, packed] = [toX, toY, to, 0];
+    }
+    add(fromX, fromY, from, 0);
   });
   return new Float32Array([...values, ...spare]);
 }

@@ -1,7 +1,7 @@
 import * as twgl from "twgl.js";
 import { REACH } from "./model.ts";
 import { antennaShader, BLOCK, colourShader, screenShader, signalShader, weakestShader, WHOLE } from "./shaders.ts";
-import { COLOUR, PAD, SIZE } from "./tiles.ts";
+import { PAD, SIZE } from "./tiles.ts";
 
 /** Work given to the graphics card at once, at least: antennas, times the cube of the pixels that they reach. Those that would add nothing are then known. */
 const LEAST = 1e8;
@@ -109,7 +109,7 @@ export class Painter {
       more = Math.max(fewest, performance.now() - start < CALM ? more * 2 : more >> 1);
     }
     gl.deleteBuffer(buffers.attribs!.antenna.buffer!);
-    this.fill(this.colour, null, { u_known: this.known.attachments[0], u_metres: ground.metres, u_colour: COLOUR.map((value) => value / 255) });
+    this.fill(this.colour, null, { u_known: this.known.attachments[0], u_metres: ground.metres });
     return this.canvas.transferToImageBitmap();
   }
 }

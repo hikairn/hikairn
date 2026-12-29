@@ -1,6 +1,7 @@
 import { skyAndAirShader } from "./airShaders.ts";
 import { cloudShader } from "./clouds.ts";
 import { contourShader } from "./contourShader.ts";
+import { coverShader } from "./Cover.ts";
 import { contactLightShader } from "./contact.ts";
 import { brightnessShader } from "./exposure.ts";
 import { facetsShader } from "./facets.ts";
@@ -39,6 +40,7 @@ ${brightnessShader}
 ${contactLightShader}
 ${facetsShader}
 ${contourShader}
+${coverShader}
 
 ${toneShader}
 
@@ -88,7 +90,7 @@ void main() {
     vec2 contact = u_standing ? contactAt(v_place, dot(seen.path, u_rays[2])) : vec2(1.0);
     vec2 received = receivedByFacets(seen, ground, distance, Standing(side, contact), sun);
     float water = smoothstep(0.35, 0.65, ground.water);
-    vec3 own = reflectedBy(textureLod(u_colours, v_place, 0.0).rgb);
+    vec3 own = reflectedBy(covered(textureLod(u_colours, v_place, 0.0).rgb, seen.place, distance));
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));
     lit = own * lightOf(received, height, sun);
     lit = underSky(lit, water, seen.path / distance, sun);

@@ -14,6 +14,18 @@ export interface GroundTile {
   water: Uint8Array;
 }
 
+/** A colour to lay on the ground, from pictures that say how much of it each place gets, by their opacity. */
+export interface CoverSource {
+  /** Red, green and blue from 0 to 1. */
+  colour: readonly number[];
+  /** Zoom of the pictures, and pixels across each of them. */
+  zoom: number;
+  size: number;
+  /** How far it shows at a zoom of the map, the centre of the view being at 1. */
+  reach: (zoom: number) => number;
+  picture(x: number, y: number): Promise<ImageBitmap | null>;
+}
+
 /** Zoom of the tiles of buildings, and units across one of them. */
 export const BUILDINGS_ZOOM = 14;
 export const BUILDINGS_GRID = 2 ** 14;

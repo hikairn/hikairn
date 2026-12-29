@@ -12,7 +12,6 @@ import { keepDetail } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
 import { prepareProjections } from "./projections.ts";
-import { drawReception } from "./reception.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
 
@@ -20,7 +19,6 @@ setWorkerUrl(workerUrl);
 
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });
-addProtocol("reception", drawReception);
 /** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
 export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
 
@@ -29,6 +27,7 @@ const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
 
 /** Sources that are not layers of the map. */
 const CREDITS = [
+  '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
   '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
   '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
 ];

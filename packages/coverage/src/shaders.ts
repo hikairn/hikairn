@@ -1,5 +1,5 @@
 import { AT_ONE_METRE, BENT_RADIUS, BEST, FADING, HAND, MAST, REACH, UNSURE, WAVE, WORST } from "./model.ts";
-import { PAD, SIZE } from "./tiles.ts";
+import { PAD, SHOWN, SIZE } from "./tiles.ts";
 
 /** Pixels across what is worked out, then across the squares whose weakest signal is known. */
 export const WHOLE = SIZE + 2 * PAD;
@@ -114,9 +114,8 @@ void main() {
   weakest = vec4(level);
 }`;
 
-/** One colour, which shows more as the chance grows, around where antennas may really be. Pictures start from the top, and screens from the bottom. */
+/** How much the colour shows, more as the chance grows, around where antennas may really be. Pictures start from the top, and screens from the bottom. */
 export const colourShader = `${shared}
-uniform vec3 u_colour;
 out vec4 colour;
 void main() {
   ivec2 here = ivec2(int(gl_FragCoord.x), ${SIZE - 1} - int(gl_FragCoord.y)) + ${PAD};
@@ -129,5 +128,5 @@ void main() {
       sum += weight * vec2(texelFetch(u_known, here + ivec2(column, row), 0).r, 1.0);
     }
   }
-  colour = vec4(u_colour, 1.0) * sum.x / sum.y;
+  colour = vec4(${number(SHOWN)} * sum.x / sum.y);
 }`;

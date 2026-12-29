@@ -16,6 +16,7 @@ import { looks } from "./looks.ts";
 import "./map.css";
 import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
+import { receptionCover } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { createStyle, MAX_PITCH, palettes, USUAL_PITCH } from "./style.ts";
 import { TiltControl } from "./TiltControl.tsx";
@@ -43,7 +44,7 @@ export function HikeMap() {
     "basemap", "flat", "reception", "colour", "stops", "hikes", "pointed", "selection", "preview", "cursor", "focus", "moment",
   );
   const palette = basemap === "satellite" ? "satellite" : theme;
-  const style = () => createStyle({ palette, reception, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
+  const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
   useEffect(() => {
     const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], buttons });
@@ -68,7 +69,7 @@ export function HikeMap() {
 
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
-  }, [map, palette, reception, locale]);
+  }, [map, palette, locale]);
   useEffect(() => {
     if (!map || flat === (map.getMaxPitch() === 0)) return;
     const lock = () => map.setMaxPitch(0);
@@ -78,6 +79,7 @@ export function HikeMap() {
     return () => void map.off("moveend", lock);
   }, [map, flat]);
   useEffect(() => ground.set(moment, looks[palette]), [ground, moment, palette]);
+  useEffect(() => scene.setCover(reception ? receptionCover : null), [scene, reception]);
   useEffect(() => trails.setLook(colour, palettes[palette].ink), [trails, colour, palette]);
 
   const track = selection?.track ?? preview ?? undefined;

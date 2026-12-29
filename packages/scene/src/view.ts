@@ -159,6 +159,17 @@ export function sightOf({ origin, uniforms: { u_toFlat: matrix, u_metres: metres
   };
 }
 
+/** Tells how far from the eye a square of the world starts and ends, at most, the centre of the view being at 1. */
+export function reachesOf({ origin, uniforms: { u_eyePlace: eye, u_eyeHeight: top, u_groundHeight: height, u_metres: metres, u_reach: reach } }: View) {
+  const drop = Math.abs(top - height);
+  return (corner: readonly number[], size: number) => {
+    const sides = corner.map((place, axis) => place - origin[axis] - eye[axis]);
+    const near = Math.hypot(...sides.map((side) => Math.max(side, -side - size, 0)));
+    const far = Math.hypot(...sides.map((side) => Math.max(Math.abs(side), Math.abs(side + size))));
+    return [Math.hypot(near, Math.max(drop - RELIEF, 0) / metres), Math.hypot(far, (drop + RELIEF) / metres)].map((away) => away / reach);
+  };
+}
+
 /** Squares that the view may show up to a distance in metres, by their column and row. */
 export function squaresInView(view: View, size: number, far: number) {
   const { origin, uniforms: { u_eyeFlat: eye, u_metres: metres } } = view;
