@@ -1,4 +1,4 @@
-import type { Look } from "@rando/engine/scene";
+import type { Look } from "@hikairn/engine/scene";
 import { contoursAt } from "./contours.ts";
 import { type Palette, palettes } from "./style.ts";
 

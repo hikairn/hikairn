@@ -1,5 +1,5 @@
-import { COLOUR, SIZE, ZOOM } from "@rando/coverage";
-import type { CoverSource } from "@rando/engine/scene";
+import { COLOUR, SIZE, ZOOM } from "@hikairn/coverage";
+import type { CoverSource } from "@hikairn/engine/scene";
 import { wrap } from "comlink";
 import type { ReceptionApi } from "../data/reception.worker.ts";
 import { workedOutUpTo } from "./distance.ts";

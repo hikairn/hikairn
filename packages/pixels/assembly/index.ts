@@ -1,4 +1,4 @@
-// AssemblyScript, four pixels or colours at a time. Run `npm run build -w @rando/pixels` after any change.
+// AssemblyScript, four pixels or colours at a time. Run `npm run build -w @hikairn/pixels` after any change.
 
 /** Lowest and highest of the heights that were read last. */
 export let low: f32 = 0;

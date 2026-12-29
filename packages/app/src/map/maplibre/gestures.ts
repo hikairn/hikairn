@@ -1,6 +1,6 @@
-import { fromTile, toTile, worldMetres } from "@rando/engine";
+import { fromTile, toTile, worldMetres } from "@hikairn/engine";
 import type { CameraUpdateTransformFunction, Map as MapLibre } from "maplibre-gl";
-import { groundUnder, reachOf, worldSize } from "@rando/engine/scene";
+import { groundUnder, reachOf, worldSize } from "@hikairn/engine/scene";
 
 /** Least height of the camera over the ground, compared to its distance to the centre of the view. */
 const CLEARANCE = 0.12;

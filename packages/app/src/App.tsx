@@ -1,32 +1,33 @@
 import { Bookmark, Disc, List, Trash2, Undo2 } from "lucide-react";
-import { Suspense, use, useMemo, useState } from "react";
+import { type ReactNode, Suspense, use, useMemo, useState } from "react";
 import { onPhone } from "./data/phone.ts";
 import { formatter, I18n, type Locale, loadStrings, type Strings, useI18n } from "./i18n.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
-import { GpxImport } from "./panel/GpxImport.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
-import { OutingBar } from "./panel/OutingBar.tsx";
+import { OutingSheet } from "./panel/OutingSheet.tsx";
 import { Result } from "./panel/Result.tsx";
 import { Saved } from "./panel/Saved.tsx";
 import { Search } from "./panel/Search.tsx";
 import { RECEPTION_ZOOM, useParts } from "./store.ts";
 import { Button } from "./ui/button.tsx";
-import { useOuting, useRecord } from "./useOuting.ts";
+import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
-function Toolbar() {
+/** Opens the lists, and starts a walk on the phone. Over the map on wide screens, and in a bar under it on phones, where thumbs are. */
+function Places({ bar }: { bar?: boolean }) {
   const { t } = useI18n();
-  const { list, selection, outing, toggleList } = useParts("list", "selection", "outing", "toggleList");
+  const { list, selection, toggleList } = useParts("list", "selection", "toggleList");
   const record = useRecord();
+  const look = bar ? { variant: "ghost", className: "h-14 flex-1 flex-col gap-1 rounded-none px-1! text-xs aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating" } as const;
+  const place = (name: "nearby" | "saved", label: string, icon: ReactNode) =>
+    <Button {...look} aria-pressed={list === name && !selection} onClick={() => toggleList(name)}>{icon}{label}</Button>;
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button variant="floating" aria-pressed={list === "nearby" && !selection} onClick={() => toggleList("nearby")}><List className="max-md:hidden" />{t.hikes}</Button>
-      <Button variant="floating" aria-pressed={list === "saved" && !selection} onClick={() => toggleList("saved")}><Bookmark className="max-md:hidden" />{t.saved}</Button>
-      <Limits />
-      <GpxImport />
-      {onPhone && !outing && <Button variant="floating" onClick={() => record()}><Disc />{t.record}</Button>}
-    </div>
+    <>
+      {place("nearby", t.hikes, <List />)}
+      {onPhone && <Button {...look} onClick={() => record()}><Disc />{t.record}</Button>}
+      {place("saved", t.saved, <Bookmark />)}
+    </>
   );
 }
 
@@ -69,23 +70,31 @@ function Panel() {
   );
 }
 
-/** A map that fills the window, with everything else floating over it. */
+/** A map with everything else floating over it. On phones, what one does most is under it. A walk being recorded leaves nothing else. */
 function Everything({ locale, strings }: { locale: Locale; strings: Promise<Strings> }) {
   const t = use(strings);
   useOuting();
+  const walk = useWalk();
   const i18n = useMemo(() => ({ locale, t, format: formatter(locale) }), [locale, t]);
   return (
     <I18n value={i18n}>
-      <div className="relative h-dvh overflow-hidden">
-        <HikeMap />
-        <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
-          <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
-            <Search />
-            <div className="mr-12 flex flex-wrap content-start gap-2 md:row-span-2"><Toolbar /><OutingBar /><Status /></div>
-            <div className="flex min-h-0 flex-col max-md:justify-end"><Panel /></div>
+      <div className="flex h-dvh flex-col overflow-hidden">
+        <div className="relative min-h-0 flex-1">
+          <HikeMap />
+          <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
+            {walk ? <Status /> : (
+              <>
+                <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
+                  <Search />
+                  <div className="mr-12 flex flex-wrap content-start gap-2 md:row-span-2"><div className="contents max-md:hidden"><Places /></div><Limits /><Status /></div>
+                  <div className="flex min-h-0 flex-col max-md:justify-end"><Panel /></div>
+                </div>
+                <MapOptions />
+              </>
+            )}
           </div>
-          <MapOptions />
         </div>
+        {walk ? <OutingSheet outing={walk} /> : <nav className="flex border-t md:hidden"><Places bar /></nav>}
       </div>
     </I18n>
   );

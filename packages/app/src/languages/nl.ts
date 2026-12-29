@@ -100,7 +100,7 @@ export default {
   resume: "Hervatten",
   finishOuting: "Stoppen en bewaren",
   walked: "Gelopen",
-  locationRefused: "Rando mag je locatie niet gebruiken. Sta dit toe in de instellingen van de telefoon om op te nemen.",
+  locationRefused: "Hikairn mag je locatie niet gebruiken. Sta dit toe in de instellingen van de telefoon om op te nemen.",
   outingWaiting: "Je tocht staat veilig op de telefoon. Hij komt bij je tochten zodra het reliëf geladen kan worden.",
   noTrailNear: "Er is geen pad dicht bij dit punt.",
   unreachable: "Deze punten zijn niet verbonden door de hier geladen paden.",

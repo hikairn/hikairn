@@ -1,4 +1,4 @@
-import { pixels, toneOf } from "@rando/pixels";
+import { pixels, toneOf } from "@hikairn/pixels";
 import { expose, transfer } from "comlink";
 import { find, once } from "./fetch.ts";
 import { PHOTO_TILES, tileUrl } from "./sources.ts";

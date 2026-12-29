@@ -98,7 +98,7 @@ const en = {
   resume: "Resume",
   finishOuting: "Finish and save",
   walked: "Walked",
-  locationRefused: "Rando may not use your location. Allow it in the settings of the phone to record.",
+  locationRefused: "Hikairn may not use your location. Allow it in the settings of the phone to record.",
   outingWaiting: "Your walk is safe on the phone. It will join your hikes when the relief can be loaded.",
   noTrailNear: "There is no trail close to this point.",
   unreachable: "These points are not connected by the trails loaded here.",

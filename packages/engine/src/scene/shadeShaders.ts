@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@rando/engine";
+import { TILE_SIZE } from "@hikairn/engine";
 import { groundShader, MOST, sunShader, waterTableShader } from "./groundShaders.ts";
 
 /** Side of the picture of what is around a piece while it is lit. That light changes slowly from a place to the next. */

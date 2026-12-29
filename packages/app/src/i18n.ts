@@ -39,6 +39,8 @@ export function formatter(locale: Locale) {
       const minutes = Math.round(hours * 12) * 5;
       return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
     },
+    /** Hours, minutes and seconds, for what is under way. */
+    clock: (seconds: number) => [seconds / 3600, (seconds / 60) % 60, seconds % 60].map((part, i) => String(Math.floor(part)).padStart(i && 2, "0")).join(":"),
     percent: (share: number) => share.toLocaleString(locale, { style: "percent" }),
     date: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
     day: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric" }),

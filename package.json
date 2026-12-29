@@ -1,5 +1,5 @@
 {
-  "name": "rando",
+  "name": "hikairn",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -7,12 +7,12 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @rando/web",
+    "dev": "npm run dev -w @hikairn/web",
     "antennas": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download antennas --pattern antennas.tar.gz --output - | tar -xzf - -C apps/web/public",
-    "build": "npm run build -w @rando/web",
-    "check": "tsc --noEmit -p packages && npm run check -w @rando/web && npm run check -w @rando/mobile",
+    "build": "npm run build -w @hikairn/web",
+    "check": "tsc --noEmit -p packages && npm run check -w @hikairn/web && npm run check -w @hikairn/mobile",
     "test": "vitest run",
-    "apk": "npm run build -w @rando/mobile"
+    "apk": "npm run build -w @hikairn/mobile"
   },
   "engines": {
     "node": ">=24"

@@ -1,4 +1,4 @@
-# Rando: what the product must be
+# Hikairn: what the product must be
 
 This document is the reference for the features, their state and the principles of the project. It is updated in the same commit as the code it describes.
 

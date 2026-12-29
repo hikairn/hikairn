@@ -32,7 +32,7 @@ jobs:
           cache: npm
       - run: npm ci
       # The seventh and eighth columns are the longitude and the latitude.
-      - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=7,8 | npm run cut -w @rando/coverage
+      - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=7,8 | npm run cut -w @hikairn/coverage
       - run: tar --create --gzip --file=antennas.tar.gz --directory=apps/web/public antennas
       - run: |
           gh release view antennas || gh release create antennas --title Antennas --notes "Antennas of OpenCelliD, cut for the site. CC BY-SA 4.0."

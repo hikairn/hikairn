@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@rando/engine";
+import { TILE_SIZE } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
 import { groundShader } from "./groundShaders.ts";

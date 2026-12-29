@@ -1,5 +1,5 @@
-import { ANTENNAS, PAD, Painter, REACH, SIZE, ZOOM } from "@rando/coverage";
-import { fromTile, modulo, worldMetres } from "@rando/engine";
+import { ANTENNAS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
+import { fromTile, modulo, worldMetres } from "@hikairn/engine";
 import { expose, transfer } from "comlink";
 import { find, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";

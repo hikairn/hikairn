@@ -100,7 +100,7 @@ export default {
   resume: "Retomar",
   finishOuting: "Terminar e guardar",
   walked: "Percorrida",
-  locationRefused: "A Rando não pode usar a tua localização. Permite-a nas definições do telemóvel para gravar.",
+  locationRefused: "A Hikairn não pode usar a tua localização. Permite-a nas definições do telemóvel para gravar.",
   outingWaiting: "A tua saída está segura no telemóvel. Vai juntar-se às tuas caminhadas quando o relevo puder ser carregado.",
   noTrailNear: "Não há nenhum trilho perto deste ponto.",
   unreachable: "Os trilhos carregados aqui não ligam estes pontos.",

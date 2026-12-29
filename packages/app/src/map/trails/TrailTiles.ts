@@ -1,5 +1,5 @@
-import { fromTile, type LonLat, modulo, toTile, worldMetres } from "@rando/engine";
-import { type Place, Tiles } from "@rando/engine/scene";
+import { fromTile, type LonLat, modulo, toTile, worldMetres } from "@hikairn/engine";
+import { type Place, Tiles } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
 import { rating } from "../../data/rating.ts";

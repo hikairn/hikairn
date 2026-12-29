@@ -1,4 +1,4 @@
-import { loadStrings, locales, type Strings } from "@rando/app/i18n";
+import { loadStrings, locales, type Strings } from "@hikairn/app/i18n";
 import { useEffect, useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
 

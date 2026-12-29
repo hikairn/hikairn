@@ -1,4 +1,4 @@
-import { countFar, FAR, type FromPhone, isStep, type Outing } from "@rando/engine";
+import { countFar, FAR, type FromPhone, isStep, type Outing } from "@hikairn/engine";
 import { randomUUID } from "expo-crypto";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
@@ -69,7 +69,7 @@ export async function start({ name, line, texts }: Pick<Outing, "name" | "line" 
   if (!granted) return tell({ type: "refused" });
   // Without this one, the walk is still recorded.
   await Notifications.setNotificationChannelAsync(WARNINGS, {
-    name: "Rando", importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 600, 200, 600, 200, 600],
+    name: "Hikairn", importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 600, 200, 600, 200, 600],
   });
   await Notifications.requestPermissionsAsync();
   // Two touches ask for two walks.

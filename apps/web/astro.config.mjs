@@ -2,7 +2,7 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
 import { AstroPWAIntegration as offline } from "@vite-pwa/astro";
-import { locales } from "@rando/app/i18n";
+import { locales } from "@hikairn/app/i18n";
 import { defineConfig, fontProviders } from "astro/config";
 
 /** Shows at once what was seen before, then asks for it again, within the time that each service lets it be kept. Without a network, the rest of the map stays. */
@@ -18,7 +18,7 @@ const seen = (name, urlPattern, maxEntries) => ({
 });
 
 export default defineConfig({
-  site: "https://rando-4fn.pages.dev",
+  site: "https://hikairn.pages.dev",
   devToolbar: { enabled: false },
   // Lets the other devices of a Tailscale network open the site.
   server: { allowedHosts: [".ts.net"] },

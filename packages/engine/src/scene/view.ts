@@ -1,4 +1,4 @@
-import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, worldMetres } from "@rando/engine";
+import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, worldMetres } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { centreGround, reachOf, worldSize } from "./camera.ts";

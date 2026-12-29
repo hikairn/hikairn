@@ -100,7 +100,7 @@ export default {
   resume: "Fortsetzen",
   finishOuting: "Beenden und behalten",
   walked: "Gegangen",
-  locationRefused: "Rando darf deinen Standort nicht nutzen. Erlaube ihn in den Einstellungen des Telefons, um aufzuzeichnen.",
+  locationRefused: "Hikairn darf deinen Standort nicht nutzen. Erlaube ihn in den Einstellungen des Telefons, um aufzuzeichnen.",
   outingWaiting: "Deine Tour ist auf dem Telefon gesichert. Sie kommt zu deinen Touren, sobald das Relief geladen werden kann.",
   noTrailNear: "In der Nähe dieses Punktes gibt es keinen Weg.",
   unreachable: "Diese Punkte sind durch die hier geladenen Wege nicht verbunden.",

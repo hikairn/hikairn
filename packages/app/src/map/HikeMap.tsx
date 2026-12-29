@@ -1,4 +1,4 @@
-import { FlatScene, Ground, Scene } from "@rando/engine/scene";
+import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -6,6 +6,7 @@ import { useI18n } from "../i18n.ts";
 import { groundSource } from "../data/ground.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
+import { useWalk } from "../useOuting.ts";
 import { useTheme } from "../useTheme.ts";
 import { areaOf } from "./area.ts";
 import { contourTiles, createMap } from "./createMap.ts";
@@ -51,8 +52,10 @@ export function HikeMap() {
   const palette = basemap === "satellite" ? "satellite" : theme;
   const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0, flat: level });
 
+  const walking = !!useWalk();
   const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
-    if (originalEvent.target !== target.getCanvas()) return;
+    // A touch in a pocket must not change what is followed.
+    if (walking || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
     const { addStop, openHike, legs } = useStore.getState();
     const hit = targetAt(target, point, trails, hikes ?? [], locale) ?? { at: lngLat.toArray(), hikes: [] };

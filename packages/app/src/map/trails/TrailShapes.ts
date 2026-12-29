@@ -1,4 +1,4 @@
-import { createProgram, type Ground, type Place } from "@rando/engine/scene";
+import { createProgram, type Ground, type Place } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { POINT_SIZE } from "../../data/lines.ts";

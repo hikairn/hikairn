@@ -1,4 +1,4 @@
-import type { LonLat } from "@rando/engine";
+import type { LonLat } from "@hikairn/engine";
 import contour from "maplibre-contour";
 import {
   addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,

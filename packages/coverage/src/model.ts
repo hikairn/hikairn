@@ -1,4 +1,4 @@
-import { EARTH_RADIUS } from "@rando/engine";
+import { EARTH_RADIUS } from "@hikairn/engine";
 
 /** Signal under which a call does not hold, in dBm. */
 const HOLDS = -110;

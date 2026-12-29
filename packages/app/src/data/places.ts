@@ -1,4 +1,4 @@
-import type { LonLat } from "@rando/engine";
+import type { LonLat } from "@hikairn/engine";
 import { getJson } from "./fetch.ts";
 
 export interface Place {

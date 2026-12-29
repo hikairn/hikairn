@@ -1,5 +1,5 @@
 import { decode, encode } from "@googlemaps/polyline-codec";
-import { type LonLat, summarise, type Track } from "@rando/engine";
+import { type LonLat, summarise, type Track } from "@hikairn/engine";
 import CheapRuler from "cheap-ruler";
 import Dexie, { type EntityTable } from "dexie";
 import simplify from "simplify-js";
@@ -22,7 +22,7 @@ export interface Saved {
   summary: { distance: number; ascent: number; descent: number; hours: number; grade: number; estimated: boolean };
 }
 
-const database = new Dexie("rando") as Dexie & { saved: EntityTable<Saved, "id"> };
+const database = new Dexie("hikairn") as Dexie & { saved: EntityTable<Saved, "id"> };
 database.version(1).stores({ saved: "id, made" });
 export const { saved } = database;
 

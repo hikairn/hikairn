@@ -1,4 +1,4 @@
-import { modulo } from "@rando/engine";
+import { modulo } from "@hikairn/engine";
 import type { CoverSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 import type { flatViewOf, View } from "./view.ts";

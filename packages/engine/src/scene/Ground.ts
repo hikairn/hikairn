@@ -1,4 +1,4 @@
-import { fromTile, modulo, TILE_SIZE } from "@rando/engine";
+import { fromTile, modulo, TILE_SIZE } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";

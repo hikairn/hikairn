@@ -1,4 +1,4 @@
-import { type Bounds, boundsOf, join, type Limits, type LonLat, type Outing, parseGpx, type Track } from "@rando/engine";
+import { type Bounds, boundsOf, join, type Limits, type LonLat, type Outing, parseGpx, type Track } from "@hikairn/engine";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
@@ -264,7 +264,7 @@ export const useStore = create<State>()(
         close: () => set({ selection: null, preview: null, stops: [], legs: [], past: [], cursor: null, notice: null, busy: null }),
       };
     },
-    { name: "rando", partialize: ({ basemap, flat, reception, colour, range, list, weight }) => ({ basemap, flat, reception, colour, range, list, weight }) },
+    { name: "hikairn", partialize: ({ basemap, flat, reception, colour, range, list, weight }) => ({ basemap, flat, reception, colour, range, list, weight }) },
   ),
 );
 

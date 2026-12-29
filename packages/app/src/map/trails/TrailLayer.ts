@@ -1,4 +1,4 @@
-import { distancesOf, type LonLat, type Track, toTile } from "@rando/engine";
+import { distancesOf, type LonLat, type Track, toTile } from "@hikairn/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { type ColourMode, levelAt, ramp, unknownColour } from "../../colours.ts";
@@ -6,7 +6,7 @@ import { layOut, type Levels, type Line, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import { TRAIL_ZOOM } from "../../store.ts";
-import { flatViewOf, type Ground, reachOf, sightOf, toRgb, viewOf } from "@rando/engine/scene";
+import { flatViewOf, type Ground, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
 import { EDGES_GONE, GONE } from "../distance.ts";
 import { type Drawn, type Shape, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { type DrawnTrails, FIRST_ZOOM, TrailTiles } from "./TrailTiles.ts";

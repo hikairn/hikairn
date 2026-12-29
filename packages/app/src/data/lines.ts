@@ -1,4 +1,4 @@
-import { type LonLat, TILE_SIZE, toTile } from "@rando/engine";
+import { type LonLat, TILE_SIZE, toTile } from "@hikairn/engine";
 import type { Hike } from "./hikes.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
 

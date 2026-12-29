@@ -1,8 +1,8 @@
 ---
 import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from "astro:i18n";
-import App from "@rando/app";
-import { type Locale, loadStrings, locales, nameOf } from "@rando/app/i18n";
-import { buttonVariants } from "@rando/app/ui/button";
+import App from "@hikairn/app";
+import { type Locale, loadStrings, locales, nameOf } from "@hikairn/app/i18n";
+import { buttonVariants } from "@hikairn/app/ui/button";
 import { Moon, Sun } from "lucide-react";
 import Page from "./Page.astro";
 
@@ -10,7 +10,7 @@ const locale = Astro.currentLocale as Locale;
 const { site, description, language, switchTheme } = await loadStrings(locale);
 ---
 
-<Page locale={locale} title={site}>
+<Page locale={locale} title={`${site} | Hikairn`}>
   <Fragment slot="head">
     <meta name="description" content={description} />
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />

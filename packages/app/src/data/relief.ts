@@ -1,5 +1,5 @@
-import { FINE, Relief, WORLD_ZOOM } from "@rando/engine";
-import { pixels } from "@rando/pixels";
+import { FINE, Relief, WORLD_ZOOM } from "@hikairn/engine";
+import { pixels } from "@hikairn/pixels";
 import { once } from "./fetch.ts";
 import { loadPicture } from "./picture.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";

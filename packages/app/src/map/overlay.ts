@@ -1,4 +1,4 @@
-import type { Track } from "@rando/engine";
+import type { Track } from "@hikairn/engine";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
 

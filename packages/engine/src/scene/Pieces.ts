@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@rando/engine";
+import { TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
 import type { GroundSource, GroundTile } from "./source.ts";
 import { type Place, Tiles } from "./Tiles.ts";

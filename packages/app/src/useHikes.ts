@@ -1,4 +1,4 @@
-import { toTile } from "@rando/engine";
+import { toTile } from "@hikairn/engine";
 import { useEffect } from "react";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";

@@ -1,6 +1,6 @@
-import { TILE_SIZE } from "@rando/engine";
-import type { GroundTile } from "@rando/engine/scene/source";
-import { pixels } from "@rando/pixels";
+import { TILE_SIZE } from "@hikairn/engine";
+import type { GroundTile } from "@hikairn/engine/scene/source";
+import { pixels } from "@hikairn/pixels";
 import { openMap, type Paint } from "./paint.ts";
 import { loadColours } from "./relief.ts";
 

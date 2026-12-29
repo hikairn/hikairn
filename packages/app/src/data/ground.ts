@@ -1,4 +1,4 @@
-import type { GroundSource } from "@rando/engine/scene/source";
+import type { GroundSource } from "@hikairn/engine/scene/source";
 import { wrap } from "comlink";
 import type { GroundApi } from "./ground.worker.ts";
 import { MAP_TILES_ZOOM } from "./sources.ts";

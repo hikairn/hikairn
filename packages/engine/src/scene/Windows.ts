@@ -1,4 +1,4 @@
-import { modulo, TILE_SIZE } from "@rando/engine";
+import { modulo, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
 import { LOOKED } from "./shadeShaders.ts";
 import type { Place } from "./Tiles.ts";

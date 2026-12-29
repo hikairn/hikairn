@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { fromTile, toTile, worldMetres } from "@rando/engine";
+import { fromTile, toTile, worldMetres } from "@hikairn/engine";
 import { ANTENNAS, SIZE, ZOOM } from "./tiles.ts";
 
 /** Where the site finds them. */

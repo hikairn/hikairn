@@ -1,5 +1,5 @@
 {
-  "name": "@rando/coverage",
+  "name": "@hikairn/coverage",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "cut": "node src/cut.ts"
   },
   "dependencies": {
-    "@rando/engine": "^0.0.0",
+    "@hikairn/engine": "^0.0.0",
     "twgl.js": "^7.0.6"
   },
   "exports": {

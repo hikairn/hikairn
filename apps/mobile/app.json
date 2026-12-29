@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Rando",
-    "slug": "rando",
-    "scheme": "rando",
+    "name": "Hikairn",
+    "slug": "hikairn",
+    "scheme": "hikairn",
     "version": "0.3.0",
     "platforms": [
       "android",
@@ -10,11 +10,11 @@
     ],
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "dev.pages.rando",
+      "package": "com.hikairn.app",
       "versionCode": 3
     },
     "ios": {
-      "bundleIdentifier": "dev.pages.rando"
+      "bundleIdentifier": "com.hikairn.app"
     },
     "plugins": [
       [

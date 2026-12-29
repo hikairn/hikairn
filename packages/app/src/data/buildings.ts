@@ -1,5 +1,5 @@
 import { classifyRings } from "@mapbox/vector-tile";
-import { BUILDINGS_GRID, type BuildingShapes, CORNER_SIZE } from "@rando/engine/scene/source";
+import { BUILDINGS_GRID, type BuildingShapes, CORNER_SIZE } from "@hikairn/engine/scene/source";
 import earcut from "earcut";
 import { MAP_TILES_ZOOM } from "./sources.ts";
 import { mapTiles, readLayers } from "./vectorTiles.ts";

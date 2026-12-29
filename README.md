@@ -1,4 +1,4 @@
-# Rando
+# Hikairn
 
 A worldwide hiking map that answers one question first: is this hike right for me, today?
 
@@ -29,8 +29,8 @@ tailscale serve --bg --http=80 http://localhost:4321
 
 | Folder | Content |
 |---|---|
-| `packages/engine` | Technique, exposure, summaries, routing and GPX. The separate `@rando/engine/scene` entry point draws the landscape. |
-| `packages/pixels` | Work on whole pictures, with the SIMD of WebAssembly. Written in AssemblyScript. `npm install` builds it, and `npm run build -w @rando/pixels` does it again after a change. |
+| `packages/engine` | Technique, exposure, summaries, routing and GPX. The separate `@hikairn/engine/scene` entry point draws the landscape. |
+| `packages/pixels` | Work on whole pictures, with the SIMD of WebAssembly. Written in AssemblyScript. `npm install` builds it, and `npm run build -w @hikairn/pixels` does it again after a change. |
 | `packages/coverage` | Antennas and phone reception. `cut.ts` prepares the antennas, the rest works out the reception in the browser. |
 | `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
@@ -60,10 +60,10 @@ It is an estimate, and the app says so. The antennas are those of [OpenCelliD](h
 
 ## Publish it
 
-The site is at https://rando-4fn.pages.dev. `.github/workflows/publish.yml` publishes it on Cloudflare Pages at each change of `main`. It needs two secrets in the repository: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. By hand, after `npm run build`:
+The site is at https://hikairn.pages.dev. `.github/workflows/publish.yml` publishes it on Cloudflare Pages at each change of `main`. It needs two secrets in the repository: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. By hand, after `npm run build`:
 
 ```sh
-npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
+npx wrangler pages deploy apps/web/dist --project-name=hikairn --branch=main
 ```
 
 ## How a picture is made

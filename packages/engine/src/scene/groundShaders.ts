@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@rando/engine";
+import { TILE_SIZE } from "@hikairn/engine";
 import { placeShader } from "./view.ts";
 
 /** Zoom levels held at once, each twice as wide as the one before. */

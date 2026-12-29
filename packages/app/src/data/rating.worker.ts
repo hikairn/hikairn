@@ -1,4 +1,4 @@
-import { analyse, climbs, type LonLat, type Mapped, summarise, TrailIndex } from "@rando/engine";
+import { analyse, climbs, type LonLat, type Mapped, summarise, TrailIndex } from "@hikairn/engine";
 import { expose, transfer } from "comlink";
 import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";

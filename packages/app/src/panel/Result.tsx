@@ -1,4 +1,4 @@
-import { boundsOf, distancesOf, type Passage, summarise, toGpx } from "@rando/engine";
+import { boundsOf, distancesOf, type Passage, summarise, toGpx } from "@hikairn/engine";
 import { ArrowLeftRight, Bookmark, Download, Navigation, Repeat, X } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { askPhone, onPhone } from "../data/phone.ts";

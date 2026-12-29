@@ -1,4 +1,4 @@
-import type { FromPhone, ToPhone } from "@rando/engine";
+import type { FromPhone, ToPhone } from "@hikairn/engine";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
@@ -10,7 +10,7 @@ import * as recorder from "./recorder.ts";
 import { Unreachable } from "./Unreachable.tsx";
 
 /** The site keeps itself on the phone the first time, then opens without a network. What the user saves belongs to this address. */
-const SITE = "https://rando-4fn.pages.dev/";
+const SITE = "https://hikairn.pages.dev/";
 
 async function share(name: string, content: string) {
   const file = new File(Paths.cache, `${name.replace(/[/\\:*?"<>|]/g, " ").trim()}.gpx`);
@@ -45,7 +45,7 @@ export function App() {
       <SafeAreaView style={{ flex: 1, backgroundColor: dark ? "#1b1b1b" : "#ffffff" }}>
         <StatusBar style="auto" />
         <WebView<object>
-          ref={page} source={{ uri: SITE }} applicationNameForUserAgent="Rando" style={{ flex: 1 }}
+          ref={page} source={{ uri: SITE }} applicationNameForUserAgent="Hikairn" style={{ flex: 1 }}
           geolocationEnabled domStorageEnabled setSupportMultipleWindows={false} overScrollMode="never"
           onMessage={({ nativeEvent }) => void receive(JSON.parse(nativeEvent.data))}
           onShouldStartLoadWithRequest={({ url }) => {

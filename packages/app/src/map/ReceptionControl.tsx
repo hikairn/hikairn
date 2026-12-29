@@ -1,4 +1,4 @@
-import { COLOUR, SCALE } from "@rando/coverage";
+import { COLOUR, SCALE } from "@hikairn/coverage";
 import { Signal } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";

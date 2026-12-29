@@ -1,4 +1,4 @@
-import { modulo } from "@rando/engine";
+import { modulo } from "@hikairn/engine";
 import pLimit from "p-limit";
 
 /** Waiting time before what failed is asked again, in milliseconds. */

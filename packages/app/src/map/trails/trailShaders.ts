@@ -1,5 +1,5 @@
 import { EDGES_FADE, EDGES_GONE, FADE, GONE } from "../distance.ts";
-import { groundShader, lightShader, projectShader, skyAndAirShader, surfaceShader, toneShader } from "@rando/engine/scene";
+import { groundShader, lightShader, projectShader, skyAndAirShader, surfaceShader, toneShader } from "@hikairn/engine/scene";
 
 /** What is known of the ground at each point of a trail, with how many numbers. It only changes with the ground. */
 export const POINT_VALUES = { p_ground: 4, p_received: 2 };

@@ -1,4 +1,4 @@
-import type { LonLat, Summary, Track } from "@rando/engine";
+import type { LonLat, Summary, Track } from "@hikairn/engine";
 import { useEffect, useMemo, useState } from "react";
 import type { Hike } from "../data/hikes.ts";
 import { rating } from "../data/rating.ts";

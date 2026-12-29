@@ -1,4 +1,4 @@
-import { boundsOf, type FromPhone, type LonLat, type Outing, progressOf, type Track } from "@rando/engine";
+import { boundsOf, type FromPhone, type LonLat, type Outing, progressOf, type Track } from "@hikairn/engine";
 import { useEffect } from "react";
 import { askPhone, onPhone } from "./data/phone.ts";
 import { rating } from "./data/rating.ts";
@@ -34,6 +34,9 @@ function receive({ detail }: CustomEvent<FromPhone>) {
   useStore.setState({ busy: "analysing" });
   keep(outing).then(() => useStore.setState({ busy: null }), () => useStore.setState({ busy: null, notice: "outingWaiting" }));
 }
+
+/** The walk under way, if there is one. */
+export const useWalk = () => useStore(({ outing }) => (outing?.state === "finished" ? null : outing));
 
 /** Follows what the phone records. */
 export function useOuting() {

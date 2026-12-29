@@ -1,4 +1,4 @@
-import type { Point } from "@rando/engine";
+import type { Point } from "@hikairn/engine";
 import { getJson } from "./fetch.ts";
 
 const FORECAST = [

@@ -1,5 +1,5 @@
 {
-  "name": "@rando/mobile",
+  "name": "@hikairn/mobile",
   "version": "0.0.0",
   "private": true,
   "main": "index.ts",
@@ -8,8 +8,8 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@rando/app": "^0.0.0",
-    "@rando/engine": "^0.0.0",
+    "@hikairn/app": "^0.0.0",
+    "@hikairn/engine": "^0.0.0",
     "expo": "~58.1.5",
     "expo-build-properties": "~58.0.0",
     "expo-crypto": "~58.0.0",

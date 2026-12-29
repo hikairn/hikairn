@@ -1,4 +1,4 @@
-import type { LonLat } from "@rando/engine";
+import type { LonLat } from "@hikairn/engine";
 import CheapRuler from "cheap-ruler";
 import { Flag, Play, Trash2 } from "lucide-react";
 import { type Map as MapLibre, Marker } from "maplibre-gl";

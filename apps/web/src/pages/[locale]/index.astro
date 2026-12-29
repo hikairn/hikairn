@@ -1,5 +1,5 @@
 ---
-import { locales } from "@rando/app/i18n";
+import { locales } from "@hikairn/app/i18n";
 import MapPage from "../../components/MapPage.astro";
 
 export const getStaticPaths = () => locales.slice(1).map((locale) => ({ params: { locale } }));

@@ -1,4 +1,4 @@
-import { exposureAt, findRoute, fromTile, type LonLat, type RouteResult, toTile, type Trail, TrailIndex, worldMetres } from "@rando/engine";
+import { exposureAt, findRoute, fromTile, type LonLat, type RouteResult, toTile, type Trail, TrailIndex, worldMetres } from "@hikairn/engine";
 import CheapRuler from "cheap-ruler";
 import { once } from "./fetch.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";

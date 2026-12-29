@@ -7,8 +7,8 @@ export function GpxImport() {
   const { t } = useI18n();
   const { openGpx } = useParts("openGpx");
   return (
-    <label title={t.importGpx} className={buttonVariants({ variant: "floating", className: "cursor-pointer focus-within:ring-[3px]" })}>
-      <Upload /><span className="max-lg:sr-only">{t.importGpx}</span>
+    <label title={t.importGpx} className={buttonVariants({ variant: "ghost", size: "icon", className: "cursor-pointer focus-within:ring-[3px]" })}>
+      <Upload /><span className="sr-only">{t.importGpx}</span>
       <input
         type="file" accept=".gpx" className="sr-only"
         onChange={({ target }) => {

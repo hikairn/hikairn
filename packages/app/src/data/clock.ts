@@ -1,5 +1,5 @@
 import timeZoneAt from "@photostructure/tz-lookup";
-import type { Bounds, LonLat } from "@rando/engine";
+import type { Bounds, LonLat } from "@hikairn/engine";
 import { getTimes } from "suncalc";
 
 const MINUTE = 60_000;

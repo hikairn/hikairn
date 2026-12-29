@@ -1,4 +1,4 @@
-import type { FromPhone, ToPhone } from "@rando/engine";
+import type { FromPhone, ToPhone } from "@hikairn/engine";
 
 declare global {
   interface Window {

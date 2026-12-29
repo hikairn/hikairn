@@ -24,7 +24,7 @@ export function toGpx(name: string, points: Point[]): string {
       `<trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"><ele>${elevation.toFixed(1)}</ele></trkpt>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="rando" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="hikairn" xmlns="http://www.topografix.com/GPX/1/1">
 <trk><name>${escape(name)}</name><trkseg>
 ${rows.join("\n")}
 </trkseg></trk>

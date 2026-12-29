@@ -100,7 +100,7 @@ export default {
   resume: "Reanudar",
   finishOuting: "Terminar y guardar",
   walked: "Recorrida",
-  locationRefused: "Rando no puede usar tu ubicación. Permítela en los ajustes del teléfono para grabar.",
+  locationRefused: "Hikairn no puede usar tu ubicación. Permítela en los ajustes del teléfono para grabar.",
   outingWaiting: "Tu salida está guardada en el teléfono. Se unirá a tus rutas cuando se pueda cargar el relieve.",
   noTrailNear: "No hay ningún sendero cerca de este punto.",
   unreachable: "Los senderos cargados aquí no conectan estos puntos.",

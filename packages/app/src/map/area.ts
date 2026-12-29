@@ -1,4 +1,4 @@
-import type { LonLat } from "@rando/engine";
+import type { LonLat } from "@hikairn/engine";
 import CheapRuler from "cheap-ruler";
 import type { Map as MapLibre, PointLike } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";

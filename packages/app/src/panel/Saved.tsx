@@ -5,6 +5,7 @@ import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { useStore } from "../store.ts";
 import { Figures } from "./Figures.tsx";
+import { GpxImport } from "./GpxImport.tsx";
 import { ListHead } from "./ListHead.tsx";
 import { ROW } from "./row.ts";
 
@@ -28,7 +29,7 @@ export function Saved() {
   const hikes = useLiveQuery(() => saved.orderBy("made").reverse().toArray());
   return (
     <>
-      <ListHead title={t.saved} />
+      <ListHead title={t.saved}><GpxImport /></ListHead>
       {hikes?.length === 0 && <p className="px-4 py-3 text-muted-foreground">{t.noneSaved}</p>}
       <ul>{hikes?.map((hike) => <li key={hike.id}><SavedRow hike={hike} /></li>)}</ul>
     </>

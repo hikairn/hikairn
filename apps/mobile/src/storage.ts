@@ -1,4 +1,4 @@
-import type { Fix, Outing } from "@rando/engine";
+import type { Fix, Outing } from "@hikairn/engine";
 import { openDatabaseSync } from "expo-sqlite";
 
 /** Every position is written at once, so that nothing is lost when the phone goes off. */

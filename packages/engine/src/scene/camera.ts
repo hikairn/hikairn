@@ -1,4 +1,4 @@
-import { toTile } from "@rando/engine";
+import { toTile } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 
 /** Width of the world, in pixels. */

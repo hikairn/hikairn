@@ -1,4 +1,4 @@
-import { energyOf, type Summary } from "@rando/engine";
+import { energyOf, type Summary } from "@hikairn/engine";
 import { Clock, Flame, MoveHorizontal, TrendingDown, TrendingUp } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
