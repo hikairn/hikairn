@@ -8,13 +8,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
-import { keepDetail, paintLittle } from "./detail.ts";
-import { dragEvenly, stayAbove } from "./gestures.ts";
-import { showNamesAtOnce } from "./names.ts";
+import { adapt, keepDetail } from "./maplibre/index.ts";
 import { drawPhoto } from "./photos.ts";
-import { prepareRareKinds } from "./rare.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
-import { chooseTiles } from "./tiles.ts";
 
 setWorkerUrl(workerUrl);
 
@@ -35,6 +31,8 @@ const CREDITS = [
 ];
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;
+/** Tiles kept out of view, for each one that would cover the screen from above. A view up to the horizon has several times as many. */
+const KEPT = 10;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
@@ -43,28 +41,21 @@ interface Settings {
   style: StyleSpecification;
   /** Layers of our own, each with the one it goes under. */
   layers: (readonly [layer: CustomLayerInterface, next: string])[];
-  /** Whether the first picture is there. */
-  shows: () => boolean;
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
 }
 
 /** The map with its controls and gestures. It knows nothing of the rest of the interface. */
-export function createMap({ container, style, layers, shows, buttons }: Settings) {
+export function createMap({ container, style, layers, buttons }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
-    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
+    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), maxTileCacheZoomLevels: KEPT,
+    // The ground gets its details all along a zoom, and not only at its end.
+    cancelPendingTileRequestsWhileZooming: false,
     // Smoothing the edges takes a fifth of the time of the ground, and dense screens hardly show it.
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
-  dragEvenly(map);
-  stayAbove(map);
-  prepareRareKinds(map, shows);
-  chooseTiles(map);
-  paintLittle(map);
-  showNamesAtOnce(map);
-  // The scene has its own sky, and these would be drawn for nothing, over the whole screen.
-  map.painter.drawFunctions = { ...map.painter.drawFunctions, sky: () => {}, atmosphere: () => {} };
+  adapt(map);
 
   map.on("styledata", () => {
     // A new style drops the layers it does not know, or puts its own above them.

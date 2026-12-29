@@ -1,0 +1,45 @@
+import type { CoveringTilesOptions, Map as MapLibre, MapSourceDataEvent, MapStyleDataEvent } from "maplibre-gl";
+
+/** Zooms on screen up to the horizon when only the distance counts, and how many more tiles that may take. */
+const EVEN = [6.5, 10] as const;
+/** Side of a piece of relief, in pixels. Smaller pieces fit the view better, which takes less memory for the same detail. */
+const PIECE = 512;
+
+/** Stops MapLibre from painting the ground again for tiles that are not painted on it, as those of the relief. */
+export function paintLittle(map: MapLibre) {
+  const usual = map["_handleTerrainDataEvent"].bind(map);
+  map["_handleTerrainDataEvent"] = (event: MapStyleDataEvent | MapSourceDataEvent, relief: string) => {
+    const { _coordsAscending: painted = {} } = map.painter.renderToTexture as { _coordsAscending?: object };
+    if (event.dataType === "style" || event.sourceId in painted) usual(event, relief);
+    else if (event.sourceId === relief) map.style.triggerSymbolPlacement();
+  };
+}
+
+/** Keeps the detail of slanted ground, which MapLibre drops. Only the distance counts here. To call each time the style changes. */
+export function keepDetail(map: MapLibre) {
+  const relief = map.getSource("terrain");
+  if (relief && !relief.calculateTileZoom) map.setSourceTileLodParams(...EVEN, "terrain");
+  const pieces = map.terrain?.tileManager;
+  if (!pieces || pieces.tileSize === PIECE) return;
+  const usual = pieces.update.bind(pieces);
+  pieces.tileSize = PIECE;
+  Object.assign(map.painter.renderToTexture, { rttSize: PIECE * map.terrain.qualityFactor });
+
+  // MapLibre has no setting for the pieces. This is its own choice of them, with the rule of their source.
+  pieces.update = (camera, world, terrain) => {
+    const [example] = Object.values(pieces._tiles);
+    if (!example) return usual(camera, world, terrain);
+    const Piece = example.constructor as new (id: typeof example.tileID, size: number) => typeof example;
+    const options = { tileSize: PIECE, minzoom: pieces.minzoom, maxzoom: pieces.maxzoom, terrain, calculateTileZoom: pieces.getSource().calculateTileZoom };
+    const before = pieces._tiles;
+    const wanted = map.coveringTiles(options as CoveringTilesOptions);
+    const fresh = wanted.filter(({ key }) => !before[key]);
+    pieces._tiles = Object.fromEntries(wanted.map((id) => [id.key, before[id.key] ?? new Piece(id, PIECE)]));
+    for (const id of fresh) id.terrainRttPosMatrix32f = example.tileID.terrainRttPosMatrix32f;
+    const gone = Object.keys(before).filter((key) => !pieces._tiles[key]);
+    for (const key of gone) before[key].releaseRTT(map.painter);
+    pieces._renderableTilesKeys = Object.keys(pieces._tiles);
+    if (fresh.length) pieces._lastTilesetChange = performance.now();
+    return fresh.length + gone.length > 0;
+  };
+}

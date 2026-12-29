@@ -74,7 +74,7 @@ npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
 | `Tiles.ts` | Loads the tiles in view and forgets the others, for the relief, the buildings, the trails and the reception |
 | `Ground.ts`, `Pieces.ts` | Keep the relief around the camera and load what casts shadows into the view |
 | `view.ts` | Places everything on the globe, at any zoom, in metres from the centre of the view |
-| `Pace.ts` | Shares out the work of each picture, and draws fewer pixels when the device falls behind |
+| `Pace.ts` | Shares out the work between the pictures, as much in each as the graphics card can do in time |
 | `Lighting.ts`, `shadeShaders.ts` | Trace rays towards the sun and gather light from the sky and neighbouring slopes |
 | `air.ts`, `airShaders.ts` | Compute sky colour and the light scattered between the camera and the ground |
 | `Surface.ts`, `contourShader.ts` | Draw the relief and its contour lines |

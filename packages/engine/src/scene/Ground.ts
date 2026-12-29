@@ -20,6 +20,9 @@ const FINEST = 17;
 /** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
 const AHEAD = 1;
 
+/** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
+const USED = [3, 10] as const;
+
 /** Time that the first picture waits for its light, in milliseconds. On a slow network, the map shows before its relief. */
 const PATIENCE = 2000;
 
@@ -87,6 +90,7 @@ export class Ground {
   update(input: CustomRenderMethodInput) {
     const { map, gl, pieces } = this;
     if (!gl || !pieces) return;
+    this.pace!.next();
     const centre = centreGround(map);
     // From far away, the camera is above what it looks at.
     const close = this.closeness();
@@ -187,7 +191,10 @@ export class Ground {
   };
 
   /** From 0 for a view of the Earth to 1 for a view of a place. */
-  private closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
+  private closeness = () => this.between(9, 10);
+
+  /** From 0 at a zoom, and before it, to 1 at another. */
+  private between = (from: number, to: number) => Math.min(1, Math.max(0, (this.map.getZoom() - from) / (to - from)));
 
   /** Finest level that shows something new at a distance, the centre of the view being at 1. */
   levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
@@ -267,8 +274,7 @@ export class Ground {
       u_layers: this.layers,
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),
-      // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_exposed: exposureOf(look),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.between(...USED), u_exposed: exposureOf(look),
       u_airShown: look.air, u_ice: toRgb(look.ice), u_wall: toRgb(look.wall),
       u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
