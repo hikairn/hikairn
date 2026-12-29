@@ -7,6 +7,9 @@ on:
 
 concurrency: publish
 
+permissions:
+  contents: write
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -27,8 +30,12 @@ jobs:
 
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=hikairn --branch=main
+      # Cloudflare Pages shows this branch as it is. It holds a single commit, so the repository does not grow.
+      - working-directory: apps/web/dist
+        run: |
+          git init --quiet --initial-branch=site
+          git add --all
+          git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message="Site of $GITHUB_SHA"
+          git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
+        env:
+          GH_TOKEN: ${{ github.token }}
