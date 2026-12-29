@@ -31,10 +31,10 @@ const pack = ({ grade, exposure, slope, estimated, coarse, road, minor, band }: 
 
 export const hasExposure = (packed: number) => (packed >> 3) % 8 > 0;
 
-/** Longest segment, in tiles. It is three pixels of the relief: a longer one would cut straight through the bumps on its way. */
-const LONGEST = 3 / TILE_SIZE;
-/** Shortest segment, in tiles. Tiles give way to finer ones before anything smaller could be seen. */
-const SHORTEST = 2 / TILE_SIZE;
+/** Longest and shortest segments, in tiles. They follow the bumps of the relief, and tiles give way to finer ones before their corners could be seen. */
+const [LONGEST, SHORTEST] = [6 / TILE_SIZE, 4 / TILE_SIZE];
+/** The same in the finest tiles, which are also seen from up close. */
+const [LONGEST_CLOSE, SHORTEST_CLOSE] = [3 / TILE_SIZE, 0];
 /** Zoom of the finest tiles, which show at any closer zoom, with every point that they have. */
 export const LAST_ZOOM = 14;
 
@@ -52,7 +52,7 @@ export function layOut(lines: Line[], zoom: number, x: number, y: number): Float
   lines.forEach(({ points, distances, levels }, line) => {
     const add = (px: number, py: number, distance: number, packed: number) => values.push(px - x, py - y, distance, line, packed);
     const last = points.length - 1;
-    const shortest = zoom < LAST_ZOOM ? SHORTEST : 0;
+    const [longest, shortest] = zoom < LAST_ZOOM ? [LONGEST, SHORTEST] : [LONGEST_CLOSE, SHORTEST_CLOSE];
     let [fromX, fromY] = toTile([points[0][0], points[0][1]], zoom);
     let from = distances?.[0] ?? 0;
     let packed = 0;
@@ -62,7 +62,7 @@ export function layOut(lines: Line[], zoom: number, x: number, y: number): Float
       const length = Math.hypot(toX - fromX, toY - fromY);
       if (length < shortest && i < last) continue;
       const to = distances?.[i] ?? 0;
-      const pieces = Math.max(1, Math.ceil(length / LONGEST));
+      const pieces = Math.max(1, Math.ceil(length / longest));
       for (let piece = 0; piece < pieces; piece++) {
         const share = piece / pieces;
         add(fromX + (toX - fromX) * share, fromY + (toY - fromY) * share, from + (to - from) * share, packed);

@@ -41,9 +41,17 @@ void main() {
     light = vec4(1.0, 1.0, 1e6, 1.0);
     return;
   }
-  vec2 pixel = 1.0 / vec2(textureSize(u_depths, 0));
-  vec3 point = pointAt(v_place);
+  vec2 size = vec2(textureSize(u_depths, 0));
   float ahead = aheadAt(v_place);
+  float reach = 6.0 + 0.012 * ahead;
+  float wide = min(reach / ahead / length(u_rays[1]) * 0.5, 0.2);
+  // Most of the ground has no building around.
+  if (textureLod(u_shapes, v_place, ceil(log2(2.0 * wide * size.y))).a == 0.0) {
+    light = vec4(1.0, 1.0, ahead, 1.0);
+    return;
+  }
+  vec2 pixel = 1.0 / size;
+  vec3 point = pointAt(v_place);
   // The smoother neighbour on each side, so that edges do not bend the surface.
   vec3 left = point - pointAt(v_place - vec2(pixel.x, 0.0)), right = pointAt(v_place + vec2(pixel.x, 0.0)) - point;
   vec3 low = point - pointAt(v_place - vec2(0.0, pixel.y)), high = pointAt(v_place + vec2(0.0, pixel.y)) - point;
@@ -51,8 +59,6 @@ void main() {
   if (dot(normal, point) > 0.0) normal = -normal;
 
   float noise = pixelNoise();
-  float reach = 6.0 + 0.012 * ahead;
-  float wide = min(reach / ahead / length(u_rays[1]) * 0.5, 0.2);
   vec2 shape = vec2(length(u_rays[1]) / length(u_rays[0]), 1.0);
   float hidden = 0.0;
   for (int i = 0; i < SIDES; i++) {
@@ -138,6 +144,8 @@ export class Contact {
 
   /** Looks at the depths and at the buildings of a view, and gives what shaders need to read the result. */
   look({ uniforms }: View, depths: WebGLTexture, shapes: WebGLTexture, depthRange: number, sun: number[]) {
+    this.gl.bindTexture(this.gl.TEXTURE_2D, shapes);
+    this.gl.generateMipmap(this.gl.TEXTURE_2D);
     fillTable(this.gl, this.tables[0], this.contact, { ...uniforms, u_depths: depths, u_shapes: shapes, u_depthRange: depthRange, u_sun: sun });
     fillTable(this.gl, this.tables[1], this.smooth, { u_contact: this.tables[0].texture });
     return this.last();

@@ -9,6 +9,8 @@ export type Work = "shadow" | "sky" | "around";
 
 interface Task {
   moving: boolean;
+  /** Whether the graphics card does not keep up. */
+  late: boolean;
   /** Zoom of the finest level. */
   finest: number;
   /** Time chosen for the light, or nothing for the usual one. */
@@ -19,8 +21,8 @@ interface Task {
   uniforms: (origin: readonly [number, number]) => object;
 }
 
-/** Pictures after which all that the view shows is up to date, at most, however slow the graphics card: while the map moves, then at rest. */
-const [MOVING, STILL] = [30, 8];
+/** Pictures after which all that a view at rest shows is up to date, at most, on a card that keeps up. */
+const SOON = 8;
 
 /** Works out the light that each piece of ground gets, once per place, so that it stays the same when the camera moves. */
 export class Lighting {
@@ -28,12 +30,11 @@ export class Lighting {
   private pieces: Pieces;
   /** How each kind of light is drawn, where, and the time that it takes compared to the others. */
   private works: Record<Work, { program: ProgramInfo; stack: Stack; mask?: Mask; cost: number }>;
-  /** How much is worked out in a picture, and what tells that the graphics card is done with each of the last ones. */
+  /** How much is worked out in a picture. */
   private share = 0;
   private pictures = 0;
   /** The least to work out in a picture, until all that the view shows is up to date. */
   private due = 0;
-  private done: WebGLSync[] = [];
   /** What is known around each piece, as long as nothing changes. */
   private known = { state: "", around: new Map<Piece, ReturnType<Lighting["count"]>>() };
 
@@ -74,24 +75,12 @@ export class Lighting {
   }
 
   /**
-   * How much to work out in this picture: twice what was done last as long as the graphics card keeps up, and half as much when it is two
-   * pictures late, as it is always one behind when it works well. So it suits any card and any screen.
-   */
-  private follow() {
-    const { gl } = this;
-    const last = this.done.length > 1 ? this.done.shift()! : null;
-    const late = last && gl.getSyncParameter(last, gl.SYNC_STATUS) !== gl.SIGNALED;
-    this.share = late ? this.share / 2 : 2 * this.share + 1;
-    gl.deleteSync(last);
-    return this.share;
-  }
-
-  /**
    * Works out some pieces at each picture, those on the screen before the others: those without any light, the finest first, with what is
    * known so far, then once more when all that is around them is there or when the time changes, the oldest first. What slopes send to each
-   * other comes last, as it reads their light. Says whether there was anything to do.
+   * other comes last, as it reads their light. While the map moves, a card that is late only draws, and coarser ground stands in. Says whether
+   * there was anything to do.
    */
-  work({ moving, finest, moment, reads, uniforms }: Task) {
+  work({ moving, late, finest, moment, reads, uniforms }: Task) {
     const { gl, pieces } = this;
     const shown = pieces.all
       .filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS)
@@ -109,11 +98,14 @@ export class Lighting {
     const queue = [...inOrder.filter(({ seen }) => seen), ...inOrder.filter(({ seen }) => !seen)];
     if (!queue.some(({ seen }) => seen)) this.due = 0;
     if (!queue.length) return false;
+    // Twice what was done last as long as the card keeps up, and half as much when it is late. So it suits any card and any screen.
+    this.share = late ? this.share / 2 : 2 * this.share + 1;
+    if (late && moving) return true;
 
     this.pictures++;
     const costOf = (some: typeof queue) => some.reduce((sum, { work }) => sum + this.works[work].cost, 0);
-    this.due = Math.max(this.due, costOf(queue.filter(({ seen }) => seen)) / (moving ? MOVING : STILL));
-    let left = Math.max(this.follow(), this.due);
+    this.due = moving || late ? 0 : Math.max(this.due, costOf(queue.filter(({ seen }) => seen)) / SOON);
+    let left = Math.max(this.share, this.due);
     for (const { work, piece, count } of queue) {
       const { program, stack, mask, cost } = this.works[work];
       const size = 1 / 2 ** piece.zoom;
@@ -125,7 +117,6 @@ export class Lighting {
       if (left <= 0) break;
     }
     this.share = Math.max(this.share - Math.max(left, 0), 0);
-    this.done.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return true;
   }

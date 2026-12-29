@@ -56,7 +56,7 @@ export function deleteTable(gl: WebGL2RenderingContext, { framebuffer, texture }
 export interface Picture extends Target {
   colours: WebGLTexture;
   depths: WebGLTexture;
-  /** Direction that each leaf faces, and how much of the pixel it fills. */
+  /** Side that each building turns, and whether there is one, with the means of ever larger squares. */
   shapes?: WebGLTexture;
 }
 
@@ -71,8 +71,8 @@ export interface Frame {
 function createPicture(gl: WebGL2RenderingContext, width: number, height: number, format: number, shaped = false): Picture {
   const framebuffer = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-  const attach = (inside: number, attachment: number, filter: number) => {
-    const texture = createTexture(gl, inside, [width, height], filter);
+  const attach = (inside: number, attachment: number, filter: number, levels = 1) => {
+    const texture = createTexture(gl, inside, [width, height], filter, levels);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, attachment, gl.TEXTURE_2D, texture, 0);
     return texture;
   };
@@ -81,7 +81,7 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
     framebuffer,
     size: [width, height],
     colours: attach(format, gl.COLOR_ATTACHMENT0, gl.LINEAR),
-    ...(shaped && { shapes: attach(gl.RGBA8, gl.COLOR_ATTACHMENT1, gl.NEAREST) }),
+    ...(shaped && { shapes: attach(gl.RGBA8, gl.COLOR_ATTACHMENT1, gl.NEAREST, Math.floor(Math.log2(Math.max(width, height))) + 1) }),
     depths: attach(gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT, gl.NEAREST),
   };
 }

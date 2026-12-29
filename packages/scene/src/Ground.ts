@@ -6,6 +6,7 @@ import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { type Look, toRgb, usualOf } from "./look.ts";
 import { FINER } from "./facets.ts";
+import { Pace } from "./Pace.ts";
 import { type Piece, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
@@ -27,6 +28,7 @@ export class Ground {
   private gl?: WebGL2RenderingContext;
   private pieces?: Pieces;
   private lighting!: Lighting;
+  private pace?: Pace;
   /** Whether some light may have to be worked out. */
   private stale = true;
   /** When the ground last changed, and how many times it did, for those who keep what they read of it. */
@@ -73,6 +75,7 @@ export class Ground {
     gl.getExtension("EXT_color_buffer_float");
     this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
     this.lighting = new Lighting(gl, this.pieces);
+    this.pace = new Pace(map, gl);
     this.air = new Air(gl);
     this.surface = new Surface(map, gl);
   }
@@ -94,14 +97,22 @@ export class Ground {
       const zoom = this.finest - level;
       const [west, north] = camera.map((from, i) => Math.round(from * 2 ** zoom + ahead[i] * kept - SPAN / 2));
       this.origins[level] = [west, north];
-      for (let i = 0; i < SPAN * SPAN; i++) if (pieces.hold(zoom, west + (i % SPAN), north + Math.floor(i / SPAN))) this.stale = true;
     }
-    if (before !== `${this.finest}/${this.origins}`) this.version++;
-    if (pieces.receive()) {
+    const moved = before !== `${this.finest}/${this.origins}`;
+    if (moved) {
+      this.version++;
+      // The widest ground first, as it stands in for the rest.
+      for (let level = LEVELS - 1; level >= 0; level--) {
+        const [west, north] = this.origins[level];
+        for (let i = 0; i < SPAN * SPAN; i++) if (pieces.hold(this.finest - level, west + (i % SPAN), north + Math.floor(i / SPAN))) this.stale = true;
+      }
+    }
+    const received = pieces.receive();
+    if (received) {
       this.stale = true;
       this.noteChange();
     }
-    this.corners = this.knownCorners(pieces);
+    if (moved || received) this.corners = this.knownCorners(pieces);
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
     if (!this.ready && pieces.all.every(({ asked, zoom }) => asked || zoom > Math.max(this.finest - LEVELS + 1, 0)) && allCompiled(gl)) {
       this.air.start(USUAL_ALTITUDE);
@@ -109,7 +120,7 @@ export class Ground {
     }
     if (!this.ready) return map.triggerRepaint();
     if (this.stale) {
-      this.stale = this.lighting.work({ moving: map.isMoving(), finest: this.finest, moment: this.moment, reads: this.readBy(viewOf(map, input)), uniforms: (origin) => this.uniforms(origin) });
+      this.stale = this.lighting.work({ moving: map.isMoving(), late: this.pace!.late, finest: this.finest, moment: this.moment, reads: this.readBy(viewOf(map, input)), uniforms: (origin) => this.uniforms(origin) });
       if (this.stale) {
         this.noteChange();
         map.triggerRepaint();
