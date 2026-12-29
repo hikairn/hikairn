@@ -20,8 +20,9 @@ const [FIRST_LOSS, MORE_LOSS] = [99.5, 36.4];
 /** Heights of a usual mast and of a phone over the ground, in metres. */
 export const MAST = 20;
 export const HAND = 1.5;
-/** How far from their given place antennas usually are, in metres. What they give is spread as much, so it has no sharp edge. */
-export const UNSURE = 250;
+/** How far from their given place antennas usually are, in metres: compared with the official masts of ten places in the Alps, half are within 430 m.
+ * What they give is spread as much, so it has no sharp edge. */
+export const UNSURE = 400;
 /** Waves bend down a little in the air, as if the Earth were a third larger. */
 export const BENT_RADIUS = (4 / 3) * EARTH_RADIUS;
 
