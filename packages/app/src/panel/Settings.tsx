@@ -9,6 +9,7 @@ import { Flyout } from "../ui/flyout.tsx";
 import { Input } from "../ui/input.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { measuresOf, type Units } from "../units.ts";
+import { Backup } from "./Backup.tsx";
 
 /** Weights that can be given, in kilograms. */
 const [LIGHTEST, HEAVIEST] = [30, 200];
@@ -44,6 +45,7 @@ export function Settings() {
           {unit}
         </span>
       </Field>
+      <Backup />
     </Flyout>
   );
 }

@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    // Told, but they stop nothing: many effects here follow a part of what they read on purpose.
+    "react-hooks/exhaustive-deps": "warn",
+    // For the React compiler, which is not used.
+    "react/refs": "off", "react/purity": "off", "react/set-state-in-effect": "off",
+    // The corner of a table is empty.
+    "jsx-a11y/control-has-associated-label": "off",
+    // A role says as much as a tag to those who cannot see the page.
+    "jsx-a11y/prefer-tag-over-role": "off", "jsx-a11y/no-noninteractive-element-interactions": "off"
+  },
+  // AssemblyScript is not quite TypeScript.
+  "ignorePatterns": ["**/dist", "packages/pixels/assembly", "apps/mobile/android", "apps/mobile/ios"]
+}

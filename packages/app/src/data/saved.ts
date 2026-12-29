@@ -38,3 +38,11 @@ export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "s
   const { distance, ascent, descent, hours, grade } = summarise(track);
   return { line: packLine(track.points), stops, summary: { distance, ascent, descent, hours, grade: grade.level, estimated: grade.estimated > 0 } };
 }
+
+/** Keeps the hikes that this device does not have, and tells how many. Those that it has stay as they are. */
+export async function addMissing(hikes: Saved[]) {
+  const known = await saved.bulkGet(hikes.map(({ id }) => id));
+  const missing = hikes.filter((_, i) => !known[i]);
+  await saved.bulkAdd(missing);
+  return missing.length;
+}

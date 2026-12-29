@@ -11,6 +11,7 @@
     "antennas": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download antennas --pattern antennas.tar.gz --output - | tar -xzf - -C apps/web/public",
     "build": "npm run build -w @hikairn/web",
     "check": "tsc --noEmit -p packages && npm run check -w @hikairn/web && npm run check -w @hikairn/mobile",
+    "lint": "oxlint",
     "test": "vitest run",
     "apk": "npm run build -w @hikairn/mobile"
   },
@@ -23,6 +24,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "linkedom": "^0.18.15",
+    "oxlint": "^1.100.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

@@ -1,7 +1,8 @@
 import { boundsOf, distancesOf, isSame, type Limits, type Passage, summarise, toGpx, type Track } from "@hikairn/engine";
-import { ArrowLeftRight, Ban, Bookmark, CircleCheck, CircleHelp, CloudSun, Download, type LucideIcon, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
+import { ArrowLeftRight, Ban, Bookmark, CircleCheck, CircleHelp, CloudSun, Download, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { askPhone, onPhone } from "../data/phone.ts";
+import { onPhone } from "../data/phone.ts";
+import { download } from "../data/files.ts";
 import { loadForecast } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
@@ -25,15 +26,6 @@ const [ALL, TOLD] = [0.99, 0.005];
 
 /** What a kind of difficulty comes to, beside its title. */
 const Rating = ({ children }: { children: ReactNode }) => <span className="flex items-center gap-2 font-medium">{children}</span>;
-
-function download(name: string, content: string) {
-  if (onPhone) return askPhone({ type: "share", name, content });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([content], { type: "application/gpx+xml" }));
-  link.download = `${name}.gpx`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
 
 /** What stands in for a block until it is known. */
 const Waiting = ({ title }: { title?: string }) => <Card title={title}><Skeleton className="h-4" /><Skeleton className="h-4 w-2/3" /></Card>;
@@ -63,7 +55,7 @@ export function Result({ name, saved, track, rough, needs }: Selection) {
           ) : title}
         </h2>
         <IconButton label={saved ? t.unsave : t.save} aria-pressed={!!saved} disabled={!ready} onClick={() => toggleSaved(title)}><Bookmark className={saved && "fill-current"} /></IconButton>
-        <IconButton label={t.exportGpx} disabled={!ready} onClick={() => download(title, toGpx(title, track!.points))}><Download /></IconButton>
+        <IconButton label={t.exportGpx} disabled={!ready} onClick={() => download(title, "gpx", toGpx(title, track!.points))}><Download /></IconButton>
         <IconButton label={t.close} onClick={useStore.getState().close}><X /></IconButton>
       </div>
       {track ? <Details name={title} track={track} rough={!!rough} needs={needs} /> : (

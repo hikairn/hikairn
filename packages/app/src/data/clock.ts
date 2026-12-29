@@ -7,7 +7,7 @@ const MINUTE = 60_000;
 /** Minutes ahead of universal time, summer time included. */
 function offsetAt(zone: string, time: number) {
   const parts = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(time);
-  const [, sign, hours, minutes] = /([+-])(\d+):(\d+)/.exec(parts.find(({ type }) => type === "timeZoneName")!.value) ?? [, "+", "0", "0"];
+  const [, sign, hours, minutes] = /([+-])(\d+):(\d+)/.exec(parts.find(({ type }) => type === "timeZoneName")!.value) ?? ["", "+", "0", "0"];
   return (sign === "-" ? -1 : 1) * (+hours! * 60 + +minutes!);
 }
 

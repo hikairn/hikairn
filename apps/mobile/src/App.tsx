@@ -1,5 +1,5 @@
 import { SITE } from "@hikairn/app/site";
-import type { FromPhone, ToPhone } from "@hikairn/engine";
+import { FILE_TYPES, type FileFormat, type FromPhone, type ToPhone } from "@hikairn/engine";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
@@ -14,12 +14,12 @@ import { Unreachable } from "./Unreachable.tsx";
 /** The site keeps itself on the phone the first time, then opens without a network. What the user saves belongs to this address. */
 const HOME = `${SITE}/`;
 
-async function share(name: string, content: string) {
-  const file = new File(Paths.cache, `${name.replace(/[/\\:*?"<>|]/g, " ").trim()}.gpx`);
+async function share(name: string, format: FileFormat, content: string) {
+  const file = new File(Paths.cache, `${name.replace(/[/\\:*?"<>|]/g, " ").trim()}.${format}`);
   if (file.exists) file.delete();
   file.create();
   file.write(content);
-  await shareAsync(file.uri, { mimeType: "application/gpx+xml" });
+  await shareAsync(file.uri, { mimeType: FILE_TYPES[format] });
 }
 
 /** The site is the whole interface. The app only adds what a page cannot do. */
@@ -38,7 +38,7 @@ export function App() {
       case "resume": return recorder.change("recording");
       case "finish": return recorder.change("finished");
       case "forget": return recorder.forget(message.id);
-      case "share": return share(message.name, message.content);
+      case "share": return share(message.name, message.format, message.content);
     }
   };
 

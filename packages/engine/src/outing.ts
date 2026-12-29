@@ -36,13 +36,17 @@ export interface Outing {
 }
 
 /** What the site asks from the app that shows it. */
+/** Files that the app writes: a hike, or all of them. */
+export const FILE_TYPES = { gpx: "application/gpx+xml", json: "application/json" };
+export type FileFormat = keyof typeof FILE_TYPES;
+
 export type ToPhone =
   | { type: "hello" }
   | ({ type: "start" } & Pick<Outing, "name" | "line" | "texts">)
   | { type: "pause" | "resume" | "finish" }
   /** The outing is safe elsewhere. */
   | { type: "forget"; id: string }
-  | { type: "share"; name: string; content: string };
+  | { type: "share"; name: string; format: FileFormat; content: string };
 
 /** What the app answers. */
 export type FromPhone =

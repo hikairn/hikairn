@@ -26,6 +26,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run check
       - run: npm test
 
       # Cut by the other workflow.

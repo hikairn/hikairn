@@ -14,6 +14,7 @@ Node 24 or later.
 npm install
 npm run dev      # http://localhost:4321, French under /fr/
 npm test         # ratings and sun
+npm run lint     # likely mistakes
 npm run check    # types
 npm run antennas # phone antennas, to publish the site. Needs the GitHub command line
 npm run build    # static site in apps/web/dist
