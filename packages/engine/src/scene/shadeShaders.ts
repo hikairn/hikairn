@@ -1,4 +1,5 @@
 import { TILE_SIZE } from "@hikairn/engine";
+import { SUMMIT } from "./airShaders.ts";
 import { groundShader, MOST, sunShader, waterTableShader } from "./groundShaders.ts";
 
 /** Side of the picture of what is around a piece while it is lit. That light changes slowly from a place to the next. */
@@ -153,7 +154,7 @@ float sunReaching(vec2 place, float height, vec3 sun) {
   float away = pixel * 1.5;
   for (int i = 0; i < 64; i++) {
     float ray = height + pixel * 0.15 + away * rise;
-    if (ray > 9000.0) break;
+    if (ray > ${SUMMIT.toFixed(1)}) break;
     // The sun is not a point, so shadows get softer with distance, and coarser heights are enough.
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.1)));
     reached = min(reached, 0.5 + raise * (ray - groundHeight(place + direction * away, level)) / (away * 0.025 + pixel * 0.25));

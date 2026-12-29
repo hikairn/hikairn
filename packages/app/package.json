@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/App.tsx",
     "./i18n": "./src/i18n.ts",
+    "./sources": "./src/data/sources.ts",
     "./theme.css": "./src/theme.css",
     "./ui/*": "./src/ui/*.tsx"
   },

@@ -1,6 +1,7 @@
 ---
 import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from "astro:i18n";
 import App from "@hikairn/app";
+import { HIKES, MAP_TILES, RELIEF_TILES, TRAIL_TILES } from "@hikairn/app/sources";
 import { type Locale, loadStrings, locales, nameOf } from "@hikairn/app/i18n";
 import { buttonVariants } from "@hikairn/app/ui/button";
 import { Moon, Sun } from "lucide-react";
@@ -8,11 +9,19 @@ import Page from "./Page.astro";
 
 const locale = Astro.currentLocale as Locale;
 const { site, description, language, switchTheme } = await loadStrings(locale);
+const servers = [MAP_TILES, RELIEF_TILES, TRAIL_TILES, HIKES].map((address) => new URL(address).origin);
 ---
 
 <Page locale={locale} title={`${site} | Hikairn`}>
   <Fragment slot="head">
     <meta name="description" content={description} />
+    {/* The map asks for these as soon as it starts, so they get ready while it is on its way. */}
+    {servers.map((server) => <link rel="preconnect" href={server} crossorigin />)}
+    <link rel="preload" as="fetch" href={MAP_TILES} crossorigin />
+    <script>
+      import { type Locale, loadStrings } from "@hikairn/app/i18n";
+      loadStrings(document.documentElement.lang as Locale);
+    </script>
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
     {locales.map((other) => <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />)}
     <script is:inline define:vars={{ locales }}>

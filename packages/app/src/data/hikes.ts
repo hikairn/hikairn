@@ -3,9 +3,8 @@ import CheapRuler from "cheap-ruler";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
-import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM } from "./sources.ts";
+import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM, HIKES } from "./sources.ts";
 
-const API = "https://hiking.waymarkedtrails.org/api/v1";
 /** Width of the world for the service, which counts from its centre. */
 const WORLD = 2 * 20037508.34;
 /** International hikes cross whole countries and weigh several megabytes each. */
@@ -64,14 +63,14 @@ async function learn(ids: number[]) {
   const unknown = ids.filter((id) => !names.has(id));
   const groups = Array.from({ length: Math.ceil(unknown.length / TOGETHER) }, (_, i) => unknown.slice(i * TOGETHER, (i + 1) * TOGETHER));
   await Promise.all(groups.map(async (group) => {
-    const { results } = await queue(() => getJson<{ results: Name[] }>(`${API}/list/by_ids?relations=${group}`));
+    const { results } = await queue(() => getJson<{ results: Name[] }>(`${HIKES}/list/by_ids?relations=${group}`));
     for (const name of results) names.set(name.id, name);
   }));
 }
 
 /** Marked hikes of a tile, with their outlines there. */
 export const listHikes = once(async (x: number, y: number): Promise<Hike[]> => {
-  const { features = [] } = await queue(() => getJson<Partial<Tile>>(`${API}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`));
+  const { features = [] } = await queue(() => getJson<Partial<Tile>>(`${HIKES}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`));
   const hikes = new Map<number, Hike["lines"]>();
   for (const { geometry, properties: { type, top_relations: ids = [] } } of features) {
     if (type !== "way") continue;
@@ -117,7 +116,7 @@ const flatten = (part: RoutePart): Way[] =>
   (isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten));
 
 const loadLine = once(async (id: number) => {
-  const { route } = await getJson<{ route: Part & { length: number } }>(`${API}/details/relation/${id}`);
+  const { route } = await getJson<{ route: Part & { length: number } }>(`${HIKES}/details/relation/${id}`);
   return { ...follow(flatten(route)), long: route.length > LONG };
 });
 

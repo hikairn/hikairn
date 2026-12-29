@@ -10,8 +10,8 @@ export const SKY = [192, 256] as const;
 /** Altitudes of the sun in the table of the light of the sky, in degrees. Below, it is night. */
 export const LOWEST = -18;
 export const HIGHEST = 90;
-/** Greatest height of the ground in that table, in metres. */
-export const SUMMIT = 9000;
+/** Height of Everest, in metres. No ground is higher. */
+export const SUMMIT = 8849;
 
 const float = (value: number) => value.toFixed(1);
 

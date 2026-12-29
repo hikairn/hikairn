@@ -5,8 +5,8 @@ import { type Place, Tiles } from "./Tiles.ts";
 
 /** Pieces kept on the graphics card, 2.6 MB each: all that the windows hold, or on a phone the 78 that its screen needs at most, on its side. */
 const ROOM = Math.min(screen.width, screen.height) < 600 ? 80 : LEVELS * SPAN * SPAN;
-/** Answers waited for at once. A long flight crosses many places, and only asks for those still in view. */
-const ASKED = 32;
+/** Answers waited for at once. With few, the coarsest ground comes first and shows, rather than share the network with all the rest. */
+const ASKED = 6;
 /** Sizes of the light of a piece, each half as wide as the one before. */
 const SIZES = 4;
 

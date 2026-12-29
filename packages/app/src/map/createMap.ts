@@ -18,8 +18,8 @@ setWorkerUrl(workerUrl);
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });
 addProtocol("photo", drawPhoto);
-/** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
-export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
+/** Address of the heights written on the stronger contour lines, worked out from the relief. The scene draws the lines themselves. */
+export const contourTiles = contours.contourProtocolUrl({ thresholds: Object.fromEntries(Object.entries(CONTOURS).map(([zoom, [, strong]]) => [zoom, strong])) });
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };

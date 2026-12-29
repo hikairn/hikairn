@@ -9,4 +9,6 @@ export const [MAP_TILES_ZOOM, TRAIL_TILES_ZOOM] = [14, 14];
 export const [HIKE_TILES_ZOOM, HIKE_TILES_KEPT] = [12, 256];
 export const TRAIL_TILES = "https://tiles.openstreetmap.us/vector/trails/{z}/{x}/{y}.mvt";
 export const RELIEF_TILES = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
+/** Marked hikes, by a volunteer service. */
+export const HIKES = "https://hiking.waymarkedtrails.org/api/v1";
 export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp";

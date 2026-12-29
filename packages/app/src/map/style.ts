@@ -120,7 +120,7 @@ export function createStyle({ palette, locale, contourTiles, pitch, flat }: Styl
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
       ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: 13 } as const } : {}),
-      contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
+      contours: { type: "vector", tiles: [contourTiles], minzoom: 14, maxzoom: 15 },
     },
     layers: [
       // It leaves no hole in the ground, through which the slope behind would show.
@@ -137,8 +137,7 @@ export function createStyle({ palette, locale, contourTiles, pitch, flat }: Styl
         paint: { ...label, "text-color": waterInk },
       },
       {
-        id: "contour-heights", type: "symbol", source: "contours", "source-layer": "contours", minzoom: 13,
-        filter: [">", ["get", "level"], 0],
+        id: "contour-heights", type: "symbol", source: "contours", "source-layer": "contours",
         layout: {
           "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": FONT, "text-size": 10,
           // Written on the ground, they cannot be read once the map is tilted. They are not even worked out then.
