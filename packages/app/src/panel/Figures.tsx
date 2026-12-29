@@ -33,13 +33,13 @@ export function FigureGrid({ figures, large }: { figures: readonly (readonly [la
   );
 }
 
-/** Time, length, climb, descent and energy of a walk. */
-export function AllFigures({ summary }: { summary: Walk }) {
+/** Time, length, climb, descent and energy of a walk, whose time is a guess until it is walked. */
+export function AllFigures({ summary, walked }: { summary: Walk; walked?: boolean }) {
   const { t, format } = useI18n();
   const weight = useStore((state) => state.weight);
   return (
     <FigureGrid figures={[
-      [t.hours, format.hours(summary.hours), Clock],
+      [walked ? t.duration : t.hours, format.hours(summary.hours), Clock],
       [t.distance, format.length(summary.distance), MoveHorizontal],
       [t.climb, format.height(summary.ascent), TrendingUp],
       [t.descent, format.height(summary.descent), TrendingDown],

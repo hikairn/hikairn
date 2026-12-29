@@ -45,7 +45,7 @@ export function formatter(locale: Locale, units: Units) {
     /** A place along a way. */
     mark: (metres: number) => `${measures.distance.unit} ${number(metres / measures.distance.size, 1)}`,
     /** Rounded to 10 kcal, as it is an estimate. */
-    energy: (kilocalories: number) => `${number(Math.round(kilocalories / 10) * 10)} kcal`,
+    energy: (kilocalories: number) => `≈ ${number(Math.round(kilocalories / 10) * 10)} kcal`,
     hours: (hours: number) => {
       const minutes = Math.round(hours * 12) * 5;
       return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;

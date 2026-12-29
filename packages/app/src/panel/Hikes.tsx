@@ -9,7 +9,7 @@ import { useI18n } from "../i18n.ts";
 import { suits } from "../limits.ts";
 import { during } from "../loading.ts";
 import { distanceTo, isSeen } from "../map/area.ts";
-import { TRAIL_ZOOM } from "../map/zooms.ts";
+import { FIRST_ZOOM } from "../map/zooms.ts";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
@@ -61,7 +61,7 @@ function useRatedHikes(count: number) {
   const { hikes: known, area, zoom } = useParts("hikes", "area", "zoom");
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());
   const hikes = useMemo(() => {
-    if (zoom < TRAIL_ZOOM) return [];
+    if (zoom < FIRST_ZOOM) return [];
     const middle: LonLat = [mean(area.map(([lon]) => lon)), mean(area.map(([, lat]) => lat))];
     return known?.filter((hike) => isSeen(hike, area)).map((hike) => ({ hike, away: distanceTo(hike, middle) })).sort((a, b) => a.away - b.away).map(({ hike }) => hike) ?? null;
   }, [known, area, zoom]);
@@ -95,7 +95,7 @@ export function Hikes() {
   const waiting = wanted?.filter(({ id }) => !ratings.has(id)) ?? [];
   const pending = !wanted || waiting.length > 0;
 
-  const far = zoom < TRAIL_ZOOM;
+  const far = zoom < FIRST_ZOOM;
   const title = far ? t.zoomForHikes : pending && !matching.length ? t.loadingHikes : t.hikesWithin(matching.length);
   return (
     <>

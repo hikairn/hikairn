@@ -4,7 +4,7 @@ import type { CoverSource } from "@hikairn/engine/scene";
 import { wrap } from "comlink";
 import type { ReceptionApi } from "../data/reception.worker.ts";
 import type { Networks } from "../networks.ts";
-import { workedOutUpTo } from "./distance.ts";
+import { shownUpTo } from "./distance.ts";
 
 let worker: ReturnType<typeof start> | undefined;
 const start = () => wrap<ReceptionApi>(new Worker(new URL("../data/reception.worker.ts", import.meta.url), { type: "module" }));
@@ -15,7 +15,7 @@ export const receptionOf = (networks: Networks): CoverSource => ({
   colour: COLOUR.map((value) => value / 255),
   zoom: ZOOM,
   size: SIZE,
-  reach: workedOutUpTo,
+  reach: (zoom) => shownUpTo(zoom)?.[1] ?? 0,
   picture: (x, y) => reception().paint(x, y, networks),
 });
 

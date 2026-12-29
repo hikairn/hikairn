@@ -1,0 +1,63 @@
+import { clamp } from "@hikairn/engine";
+import { cn } from "cn";
+import { type CSSProperties, type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { useI18n } from "../i18n.ts";
+
+/** Heights that it settles at on phones, as shares of the room under the search: its head alone, whatever that takes, enough to read along with the map, or all. */
+const STOPS = [0, 0.45, 1];
+const USUAL = 1;
+/** Pixels under which a finger only touched the handle. */
+const STILL = 5;
+
+const closestTo = (share: number) => STOPS.reduce((best, stop, i) => (Math.abs(stop - share) < Math.abs(STOPS[best] - share) ? i : best), 0);
+
+/** What is open over the map: a column on wide screens, and at the bottom of phones a sheet that a handle makes higher or lower. */
+export function Sheet({ name, children }: { name: string; children: ReactNode }) {
+  const { t } = useI18n();
+  const sheet = useRef<HTMLElement>(null);
+  const [stop, setStop] = useState(USUAL);
+  const [pulled, setPulled] = useState<number | null>(null);
+  const [head, setHead] = useState(0);
+  const pull = useRef({ from: 0, share: 0, moved: false });
+
+  // The head changes with what is open, and with the length of its name.
+  useLayoutEffect(() => {
+    const title = sheet.current!.querySelector("[data-head]");
+    if (title) setHead(title.getBoundingClientRect().bottom - sheet.current!.getBoundingClientRect().top);
+  });
+
+  const start = (event: PointerEvent) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    // What is shorter than its stop starts from where it is.
+    pull.current = { from: event.clientY, share: sheet.current!.offsetHeight / sheet.current!.parentElement!.clientHeight, moved: false };
+  };
+  const move = (event: PointerEvent) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const { from, share } = pull.current;
+    if (Math.abs(event.clientY - from) > STILL) pull.current.moved = true;
+    if (pull.current.moved) setPulled(clamp(share + (from - event.clientY) / sheet.current!.parentElement!.clientHeight));
+  };
+  const end = () => {
+    if (pulled !== null) setStop(closestTo(pulled));
+    setPulled(null);
+  };
+  // A pull ends with a click too.
+  const next = () => {
+    if (!pull.current.moved) setStop((stop + 1) % STOPS.length);
+    pull.current.moved = false;
+  };
+  return (
+    <aside
+      ref={sheet} style={{ "--height": `max(${head}px, ${(pulled ?? STOPS[stop]) * 100}%)` } as CSSProperties}
+      className={cn("floating flex max-h-full flex-col overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none", pulled === null && "transition-[max-height]")}
+    >
+      <button
+        type="button" aria-label={t.panelHeight} className="grid h-6 w-full shrink-0 touch-none place-items-center focus-ring md:hidden"
+        onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={next}
+      >
+        <span className="h-1 w-10 rounded-full bg-muted-foreground/50" />
+      </button>
+      <div key={name} className={cn("overscroll-contain [scrollbar-width:thin]", STOPS[stop] || pulled !== null ? "overflow-y-auto" : "overflow-hidden max-md:touch-none md:overflow-y-auto")}>{children}</div>
+    </aside>
+  );
+}

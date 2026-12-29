@@ -5,7 +5,7 @@ import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM } from "./data/sources.ts";
 import { during } from "./loading.ts";
-import { TRAIL_ZOOM } from "./map/zooms.ts";
+import { FIRST_ZOOM } from "./map/zooms.ts";
 import { useParts, useStore } from "./store.ts";
 
 const tiles = new Tiles<Hike[]>({
@@ -51,7 +51,7 @@ const keyOf = (places: Place[]) => places.map(({ x, y }) => `${x}/${y}`).join();
 /** Keeps the hikes of the place that is looked at. Each tile shows as soon as it is there. */
 export function useHikes() {
   const { bounds, zoom } = useParts("bounds", "zoom");
-  const close = zoom >= TRAIL_ZOOM;
+  const close = zoom >= FIRST_ZOOM;
   useEffect(() => {
     const places = bounds && close ? tilesOf(bounds) : [];
     if (keyOf(places) === keyOf(seen)) return;

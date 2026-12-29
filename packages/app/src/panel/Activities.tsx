@@ -1,7 +1,8 @@
+import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import { bestOf, MEASURES, type Measure, type Period, type Span, statisticsOf } from "../data/activities.ts";
-import type { Saved } from "../data/saved.ts";
+import { listSaved, type Saved } from "../data/saved.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
 import { Bars } from "../ui/bars.tsx";
@@ -9,13 +10,14 @@ import { Button, IconButton } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Card } from "./Card.tsx";
 import { AllFigures } from "./Figures.tsx";
+import { ListHead } from "./ListHead.tsx";
 import { SavedRow } from "./SavedRow.tsx";
 
 /** Days between two marks under the days of a month. */
 const WEEK = 7;
 
-/** What was walked over a month, a year or all along, with its sums, its best walks and the walks themselves. */
-export function Activities({ activities }: { activities: Saved[] }) {
+/** A month, a year or everything, with its sums, its best walks and the walks themselves. */
+function Statistics({ activities }: { activities: Saved[] }) {
   const { t, format } = useI18n();
   const { log, setLog } = useParts("log", "setLog");
   const { span, measure } = log;
@@ -32,8 +34,8 @@ export function Activities({ activities }: { activities: Saved[] }) {
     (span === "month" ? (i % WEEK ? "" : `${i + 1}`) : span === "year" ? format.initial(part.from) : nameOf(part, "year"));
   const most = Math.max(...parts.map((part) => part.totals[measure]));
   return (
-    <>
-      <div className="grid gap-4 border-b px-edge py-4">
+    <div className="mx-auto max-w-4xl md:grid md:grid-cols-2 md:items-start">
+      <div className="grid gap-4 px-edge py-4 max-md:border-b">
         <Choice label={t.period} value={span} onChange={(span) => setLog({ span })} options={[["month", t.month], ["year", t.year], ["all", t.everything]]} />
         {span !== "all" && (
           <div className="flex items-center justify-between">
@@ -42,11 +44,11 @@ export function Activities({ activities }: { activities: Saved[] }) {
             <IconButton label={t.next} disabled={to > Date.now()} onClick={() => setLog({ at: to })}><ChevronRight /></IconButton>
           </div>
         )}
-        <Card title={t.walks(hikes.length)}><AllFigures summary={totals} /></Card>
+        <Card title={t.walks(hikes.length)}><AllFigures summary={totals} walked /></Card>
         <Card>
           <Choice small label={t.measure} value={measure} onChange={(measure) => setLog({ measure })} options={MEASURES.map((name) => [name, names[name]])} />
           <Bars
-            highest={t.atMost(write[measure](most))}
+            highest={most ? t.best[inner](write[measure](most)) : "\u00a0"}
             bars={parts.map((part, i) => ({ value: part.totals[measure], mark: markOf(part, i), label: `${nameOf(part, inner)}: ${write[measure](part.totals[measure])}` }))}
             onOpen={inner === "day" ? undefined : (i) => setLog({ span: inner, at: parts[i].from })}
           />
@@ -68,6 +70,18 @@ export function Activities({ activities }: { activities: Saved[] }) {
         )}
       </div>
       <ul>{hikes.map((hike) => <li key={hike.id}><SavedRow hike={hike} /></li>)}</ul>
-    </>
+    </div>
+  );
+}
+
+/** What was walked, on a page of its own. */
+export function Activities() {
+  const { t } = useI18n();
+  const activities = useLiveQuery(() => listSaved(true));
+  return (
+    <section aria-label={t.activities} className="absolute inset-0 z-1 overflow-y-auto bg-background">
+      <ListHead title={t.activities} />
+      {activities && <Statistics activities={activities} />}
+    </section>
   );
 }

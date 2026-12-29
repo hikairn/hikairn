@@ -41,10 +41,10 @@ export interface State {
   range: Range;
   /** Time that lights the map, or `null` for the usual shading. */
   moment: number | null;
-  /** The list that is open: marked hikes around, or those of the user. */
-  list: "nearby" | "saved" | null;
-  /** What the list of the user shows: hikes to do or walks, then the statistics of these. Without a moment, they are those of now. */
-  log: { part: "kept" | "walked"; span: Span; at: number | null; measure: Measure };
+  /** The list that is open: marked hikes around, those of the user, or what was walked, which takes the whole page. */
+  list: "nearby" | "saved" | "walked" | null;
+  /** Which statistics of the walks show. Without a moment, they are those of now. */
+  log: { span: Span; at: number | null; measure: Measure };
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
@@ -140,7 +140,7 @@ export const useStore = create<State>()(
         range: USUAL,
         moment: null,
         list: null,
-        log: { part: "kept", span: "year", at: null, measure: "distance" },
+        log: { span: "year", at: null, measure: "distance" },
         units: usualUnits(),
         weight: 70,
         area: [],
@@ -215,7 +215,11 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, colour, range, list, units, weight }) => ({ basemap, flat, reception, networks, colour, range, list, units, weight }),
+      partialize: ({ basemap, flat, reception, networks, colour, range, list, units, weight }) => ({
+        basemap, flat, reception, networks, colour, range, units, weight,
+        // The app always opens on the map.
+        list: list === "walked" ? null : list,
+      }),
       // What was kept before a scale existed says nothing of it.
       merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),
     },

@@ -6,7 +6,7 @@ import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } fr
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import { createSquareProgram, drawSquare, flatViewOf, type Ground, GroundLayer, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
-import { trailsUpTo } from "../distance.ts";
+import { shownUpTo } from "../distance.ts";
 import { type Drawn, type Shape, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
 import { type DrawnTrails, TrailTiles } from "./TrailTiles.ts";
@@ -23,6 +23,7 @@ const WIDTHS = { glow: [5, 13], pointedGlow: [6, 15], edge: [1.6, 5.5], line: [0
 /** The same for the route and for what was walked, which show at any zoom and at any distance. */
 const [OWN_EDGE, OWN_LINE] = [9, 5.5];
 const EVERYWHERE = [1e6, 1e7] as const;
+const NOWHERE = [0, 0] as const;
 /** Coarsest zoom that they are laid out for. */
 const OWN_ZOOM = 10;
 const COLOURS = [unknownColour, ...ramp].flatMap(toRgb);
@@ -167,9 +168,8 @@ export class TrailLayer extends GroundLayer {
     this.drawn = [];
     const { flat } = this;
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
-    const fades = trailsUpTo(zoom);
-    // Straight ahead, the centre is the closest ground, so nothing shows before it is reached.
-    const shown = fades[1] > 1;
+    const shown = shownUpTo(zoom);
+    const fades = shown ?? NOWHERE;
     if ((!shown && !own.length) || !this.ground.ready) return;
     const { program } = this.shapes;
     const { fov, nearZ, farZ } = input;

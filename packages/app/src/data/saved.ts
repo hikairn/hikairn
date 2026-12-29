@@ -46,3 +46,6 @@ export async function addMissing(hikes: Saved[]) {
   await saved.bulkAdd(missing);
   return missing.length;
 }
+
+/** Hikes to do, or walks that were recorded, the last ones first. */
+export const listSaved = (walked: boolean) => saved.orderBy("made").reverse().filter(({ outing }) => !!outing === walked).toArray();

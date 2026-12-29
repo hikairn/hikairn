@@ -5,7 +5,7 @@ import { POINT_SIZE } from "../../data/lines.ts";
 import { mapTrails } from "../../data/rating.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import type { TrailSet } from "../../data/trails.ts";
-import { TRAIL_ZOOM } from "../zooms.ts";
+import { FIRST_ZOOM } from "../zooms.ts";
 import { type Drawn, type Shape, type TrailShapes, WHOLE } from "./TrailShapes.ts";
 
 /** Tiles loaded at the same time. */
@@ -81,9 +81,9 @@ export class TrailTiles {
     const split = (tile: Place): Square[] => {
       const away = distance(tile);
       if (away === null || away >= gone) return [];
-      return tile.zoom >= TRAIL_ZOOM ? [{ ...tile, away }] : quartersOf(tile).flatMap(split);
+      return tile.zoom >= FIRST_ZOOM ? [{ ...tile, away }] : quartersOf(tile).flatMap(split);
     };
-    const squares = new Map(ground.filter(({ zoom }) => zoom >= TRAIL_ZOOM - 1).map((tile) => {
+    const squares = new Map(ground.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map((tile) => {
       const square = heldBy(tile, TRAIL_TILES_ZOOM);
       return [Object.values(square).join(), square];
     }));
@@ -99,7 +99,7 @@ export class TrailTiles {
         return [{ ...tile, shape: trails.shape, points: trails.points, clip, away }];
       };
       const parent = (from: Tiles<Trails>) => {
-        for (let up = 1; zoom - up >= TRAIL_ZOOM; up++) {
+        for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
           const span = 2 ** up;
           const [left, top] = [modulo(x, span) / span, (y % span) / span];
           const found = place(from, heldBy(own, zoom - up), [left, top, left + 1 / span, top + 1 / span]);

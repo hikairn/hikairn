@@ -1,10 +1,12 @@
-import { Bookmark, Disc, List, Trash2, Undo2 } from "lucide-react";
+import { cn } from "cn";
+import { Bookmark, ChartColumn, Disc, List, Trash2, Undo2 } from "lucide-react";
 import { type ReactNode, Suspense, use, useMemo, useState } from "react";
 import { onPhone } from "./data/phone.ts";
 import { formatter, I18n, type Locale, loadStrings, type Strings, useI18n } from "./i18n.ts";
 import { useLoading } from "./loading.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
+import { Activities } from "./panel/Activities.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
@@ -12,8 +14,9 @@ import { Result } from "./panel/Result.tsx";
 import { Saved } from "./panel/Saved.tsx";
 import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
-import { RECEPTION_ZOOM } from "./map/zooms.ts";
-import { useParts, useStore } from "./store.ts";
+import { Sheet } from "./panel/Sheet.tsx";
+import { FIRST_ZOOM } from "./map/zooms.ts";
+import { type State, useParts, useStore } from "./store.ts";
 import { Button, IconButton } from "./ui/button.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
@@ -22,14 +25,15 @@ function Places({ bar }: { bar?: boolean }) {
   const { t } = useI18n();
   const { list, selection, toggleList } = useParts("list", "selection", "toggleList");
   const record = useRecord();
-  const look = bar ? { variant: "ghost", className: "h-14 flex-1 flex-col gap-1 rounded-none px-1! text-xs aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating" } as const;
-  const place = (name: "nearby" | "saved", label: string, icon: ReactNode) =>
+  const look = bar ? { variant: "ghost", className: "h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight whitespace-normal aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating" } as const;
+  const place = (name: NonNullable<State["list"]>, label: string, icon: ReactNode) =>
     <Button {...look} aria-pressed={list === name && !selection} onClick={() => toggleList(name)}>{icon}{label}</Button>;
   return (
     <>
       {place("nearby", t.hikes, <List />)}
       {onPhone && <Button {...look} onClick={() => record()}><Disc />{t.record}</Button>}
       {place("saved", t.saved, <Bookmark />)}
+      {place("walked", t.activities, <ChartColumn />)}
     </>
   );
 }
@@ -52,7 +56,7 @@ function Status() {
   const { notice, reception, zoom, stops, past, undo, close } = useParts(
     "notice", "reception", "zoom", "stops", "past", "undo", "close",
   );
-  const tooFar = reception && zoom < RECEPTION_ZOOM;
+  const tooFar = reception && zoom < FIRST_ZOOM;
   const message = notice ? t[notice] : stops.length || past.length ? t.nextStop : tooFar ? t.zoomForReception : null;
   return (
     <div role="status" className="min-w-0">
@@ -71,18 +75,11 @@ function Status() {
   );
 }
 
-/** The panel is a column on wide screens and a sheet at the bottom of phones. It only opens on demand. */
+/** What is open beside the map. It only opens on demand. */
 function Panel() {
   const { selection, list } = useParts("selection", "list");
   if (!selection && !list) return null;
-  return (
-    <aside
-      key={selection ? "result" : list}
-      className="floating max-h-full overflow-y-auto overscroll-contain [scrollbar-width:thin] max-md:max-h-[50dvh]"
-    >
-      {selection ? <Result {...selection} /> : list === "saved" ? <Saved /> : <Hikes />}
-    </aside>
-  );
+  return <Sheet name={selection ? "result" : list!}>{selection ? <Result {...selection} /> : list === "saved" ? <Saved /> : <Hikes />}</Sheet>;
 }
 
 /** A map with everything else floating over it. On phones, what one does most is under it. A walk being recorded leaves nothing else. */
@@ -91,26 +88,30 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   useOuting();
   const walk = useWalk();
   const units = useStore((state) => state.units);
+  const open = useStore(({ list, selection }) => !!list || !!selection);
+  const paged = useStore(({ list, selection }) => list === "walked" && !selection) && !walk;
   const i18n = useMemo(() => ({ locale, t, format: formatter(locale, units) }), [locale, t, units]);
   return (
     <I18n value={i18n}>
       <div className="flex h-dvh flex-col overflow-hidden">
         <div className="relative min-h-0 flex-1">
-          <HikeMap />
+          <div className="contents" inert={paged}><HikeMap /></div>
           <Loading />
-          <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
-            <div className="absolute top-0 right-0 [&>button]:pointer-events-auto"><Settings /></div>
-            {walk ? <Status /> : (
-              <>
-                <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
-                  <Search />
-                  <div className="mr-12 flex flex-wrap content-start gap-2 md:row-span-2"><div className="contents max-md:hidden"><Places /></div><Limits /><Status /></div>
-                  <div className="flex min-h-0 flex-col max-md:justify-end"><Panel /></div>
-                </div>
-                <MapOptions />
-              </>
-            )}
-          </div>
+          {paged ? <Activities /> : (
+            <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
+              <div className="absolute top-0 right-0 [&>button]:pointer-events-auto"><Settings /></div>
+              {walk ? <Status /> : (
+                <>
+                  <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
+                    <Search />
+                    <div className="mr-12 flex flex-wrap content-start gap-2 md:row-span-2"><div className="contents max-md:hidden"><Places /></div><Limits /><Status /></div>
+                    <div className="flex min-h-0 flex-col max-md:-mx-3 max-md:-mb-3 max-md:justify-end"><Panel /></div>
+                  </div>
+                  <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>
+                </>
+              )}
+            </div>
+          )}
         </div>
         {walk ? <OutingSheet outing={walk} /> : <nav className="flex border-t md:hidden"><Places bar /></nav>}
       </div>

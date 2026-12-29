@@ -31,7 +31,7 @@ const NONE: LonLat[][] = [];
 
 /** Space around a route so that it stays clear of the panels, in pixels: a column on wide screens, and a sheet at the bottom of phones. */
 const BESIDE_COLUMN = { top: 80, right: 80, bottom: 90, left: 440 };
-const [OVER_SHEET, SHEET] = [{ top: 120, right: 70, left: 30 }, 0.6];
+const [OVER_SHEET, SHEET] = [{ top: 120, right: 70, left: 30 }, 0.5];
 const clearance = () => (matchMedia("(width >= 48rem)").matches ? BESIDE_COLUMN : { ...OVER_SHEET, bottom: innerHeight * SHEET });
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;

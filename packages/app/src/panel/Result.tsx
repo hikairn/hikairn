@@ -43,8 +43,8 @@ export function Result({ name, saved, track, rough, needs }: Selection) {
   const ready = track && !rough;
 
   return (
-    <div className="grid gap-4 p-edge">
-      <div className="-mt-1.5 -mr-2 flex items-start gap-1">
+    <div className="grid gap-4 p-edge max-md:pt-2">
+      <div data-head className="-mt-1.5 -mr-2 -mb-2 flex items-start gap-1 pb-2">
         <h2 className="mr-auto min-w-0 flex-1 pt-1.5 text-xl font-semibold text-balance wrap-anywhere">
           {saved ? (
             <input

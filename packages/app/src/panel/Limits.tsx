@@ -50,9 +50,9 @@ export function Limits() {
       label={t.limits} className="grid gap-3"
       button={(
         <Button variant="floating" className="h-auto min-h-10 max-w-full shrink flex-wrap tabular-nums max-md:px-2!">
-          <SlidersHorizontal className="max-md:hidden" />
+          <SlidersHorizontal />
           {levels.map(([scale, letter]) => (
-            <span key={scale} className="flex items-center gap-0.5"><Level scale={letter} level={range[scale][0]} /><span className="max-md:hidden">–</span><Level scale={letter} level={range[scale][1]} /></span>
+            <span key={scale} className="flex items-center gap-0.5"><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></span>
           ))}
           {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale} className="text-xs">{ends(scale, range).join(" – ")}</span>)}
         </Button>
