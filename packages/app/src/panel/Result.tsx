@@ -89,6 +89,9 @@ export function Result({ name, track, needs }: Selection) {
         ))}
       </dl>
       <Profile track={track} />
+      {Array.isArray(forecast)
+        ? <Weather forecast={forecast} track={track} highest={summary.highest} conditions={conditions!} day={day} onDay={setDay} />
+        : <section className="border-t pt-4"><h3 className="text-base font-semibold">{t.weather}</h3><p>{forecast ? t.weatherFailed : t.weatherLoading}</p></section>}
 
       <div>
         <Axis
@@ -127,14 +130,8 @@ export function Result({ name, track, needs }: Selection) {
           {summary.visibility === null && <p>{t.visibilityUnknown}</p>}
           {summary.visibility !== null && summary.visibilityUnknown > 0 && <p>{t.visibilityPartly(format.length(summary.visibilityUnknown))}</p>}
         </Axis>
-
-        <Axis name={t.conditions} value={conditions ? t.verdicts[conditions.verdict] : forecast ? t.verdicts.unknown : t.weatherLoading}>
-          {forecast === "failed" && <p>{t.weatherFailed}</p>}
-          {conditions?.reasons.map((reason) => <p key={reason}>{reason}</p>)}
-        </Axis>
       </div>
 
-      {Array.isArray(forecast) && <Weather forecast={forecast} track={track} highest={summary.highest} day={day} onDay={setDay} />}
       <p className="text-xs text-muted-foreground">{t.safety}</p>
     </div>
   );

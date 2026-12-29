@@ -1,8 +1,9 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
+import { PHOTOS } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
@@ -116,7 +117,7 @@ export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptio
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const } : { southEdge }),
+      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: 13 } as const } : { southEdge }),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [

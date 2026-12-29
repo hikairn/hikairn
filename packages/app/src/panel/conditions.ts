@@ -8,6 +8,13 @@ const LAST_HOUR = 20;
 const rules = { gusts: 60, strongGusts: 80, snow: 0.05, deepSnow: 0.3, cloud: 60, storm: 95 };
 /** Rough ceiling of low cloud and of middle cloud, in metres. */
 const [LOW_CLOUD, MIDDLE_CLOUD] = [2500, 6000];
+/** Layer of cloud that wraps a place at some altitude. */
+export const cloudAt = (altitude: number) => (altitude < LOW_CLOUD ? "cloud_cover_low" : altitude < MIDDLE_CLOUD ? "cloud_cover_mid" : "cloud_cover_high");
+
+/** Skies, each with the first of its codes in the forecast, from the clearest. */
+const SKIES = [["clear", 0], ["partly", 1], ["overcast", 3], ["fog", 45], ["drizzle", 51], ["rain", 61], ["snow", 71], ["rain", 80], ["snow", 85], ["storm", 95]] as const;
+export type Sky = (typeof SKIES)[number][0];
+export const skyOf = (code: number): Sky => SKIES.findLast(([, first]) => code >= first)![0];
 
 export const daysOf = ({ time }: Hourly) => [...new Set(time.map((hour) => hour.slice(0, 10)))];
 export const hourOf = (time: string) => Number(time.slice(11, 13));
@@ -19,31 +26,37 @@ export function daytime(forecast: Hourly, day: number): number[] {
     (time.startsWith(date) && hourOf(time) >= FIRST_HOUR && hourOf(time) <= LAST_HOUR ? [i] : []));
 }
 
+/** Values of the daytime hours of a day, without those that are missing. */
+export const valuesOf = (forecast: Hourly, day: number, key: Exclude<keyof Hourly, "time">) =>
+  daytime(forecast, day).map((i) => forecast[key][i]).filter((value) => value !== null && value !== undefined);
+
+/** What can make a day worse. */
+export type Hazard = "storm" | "snow" | "gusts" | "frost" | "cloud";
+
 /** Judges a day at the highest point. Missing data never counts as good news. */
 export function judge(forecast: Hourly, day: number, altitude: number, t: Strings, format: ReturnType<typeof formatter>) {
-  const hours = daytime(forecast, day);
   const extreme = (key: Exclude<keyof Hourly, "time">, pick: (...values: number[]) => number) => {
-    const values = hours.map((i) => forecast[key][i]).filter((value) => value !== null && value !== undefined);
+    const values = valuesOf(forecast, day, key);
     return values.length ? pick(...values) : null;
   };
   const storm = extreme("weather_code", Math.max);
   const gusts = extreme("wind_gusts_10m", Math.max);
   const snow = extreme("snow_depth", Math.max);
   const freezing = extreme("freezing_level_height", Math.min);
-  const cloud = altitude < LOW_CLOUD ? extreme("cloud_cover_low", Math.max)
-    : altitude < MIDDLE_CLOUD ? extreme("cloud_cover_mid", Math.max) : 0;
+  const cloud = extreme(cloudAt(altitude), Math.max);
 
-  const cautions = [
-    storm !== null && storm >= rules.storm && t.storm,
-    snow !== null && snow >= rules.snow && t.snow(`${format.number(snow * 100)} cm`),
-    gusts !== null && gusts >= rules.gusts && t.wind(`${format.number(gusts)} km/h`),
-    freezing !== null && freezing < altitude && t.frost(format.metres(freezing)),
-    cloud !== null && cloud >= rules.cloud && t.summitCloud,
-  ].filter((reason) => reason !== false);
-  const gaps = [snow === null && t.snowUnknown, freezing === null && t.frostUnknown].filter((reason) => reason !== false);
+  const cautions: [Hazard, string | false][] = [
+    ["storm", storm !== null && storm >= rules.storm && t.storm],
+    ["snow", snow !== null && snow >= rules.snow && t.snow(`${format.number(snow * 100)} cm`)],
+    ["gusts", gusts !== null && gusts >= rules.gusts && t.wind(`${format.number(gusts)} km/h`)],
+    ["frost", freezing !== null && freezing < altitude && t.frost(format.metres(freezing))],
+    ["cloud", cloud !== null && cloud >= rules.cloud && t.summitCloud],
+  ];
+  const gaps: [Hazard, string | false][] = [["snow", snow === null && t.snowUnknown], ["frost", freezing === null && t.frostUnknown]];
+  const known = (reasons: typeof gaps) => reasons.filter((reason): reason is [Hazard, string] => reason[1] !== false);
 
   const against = (storm ?? 0) >= rules.storm || (gusts ?? 0) >= rules.strongGusts || (snow ?? 0) >= rules.deepSnow;
   const incomplete = [storm, gusts, snow, freezing, cloud].includes(null);
-  const verdict = against ? "against" : cautions.length ? "caution" : incomplete ? "unknown" : "clear";
-  return { verdict, reasons: [...cautions, ...gaps] } as const;
+  const verdict = against ? "against" : known(cautions).length ? "caution" : incomplete ? "unknown" : "clear";
+  return { verdict, reasons: known([...cautions, ...gaps]) } as const;
 }

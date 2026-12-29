@@ -11,6 +11,7 @@ import { CONTOURS } from "./contours.ts";
 import { keepDetail } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
+import { drawPhoto } from "./photos.ts";
 import { prepareProjections } from "./projections.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 import { chooseTiles } from "./tiles.ts";
@@ -19,6 +20,7 @@ setWorkerUrl(workerUrl);
 
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });
+addProtocol("photo", drawPhoto);
 /** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
 export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
 
