@@ -2,6 +2,7 @@ import { MapPin, Search as SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { findPlaces, type Place } from "../data/places.ts";
 import { useI18n } from "../i18n.ts";
+import { during } from "../loading.ts";
 import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
@@ -23,7 +24,7 @@ export function Search() {
     let current = true;
     const timer = setTimeout(() => {
       const [west, south, east, north] = useStore.getState().bounds ?? [0, 0, 0, 0];
-      findPlaces(query.trim(), [(west + east) / 2, (south + north) / 2], locale)
+      during(findPlaces(query.trim(), [(west + east) / 2, (south + north) / 2], locale))
         .then((found) => { if (current) setPlaces(found); }, () => { if (current) setFailed(true); });
     }, TYPING_PAUSE);
     return () => {

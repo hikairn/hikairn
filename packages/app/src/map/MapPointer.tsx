@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n.ts";
@@ -28,7 +29,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
     const move = ({ point }: MapMouseEvent) => {
       cancelAnimationFrame(waiting);
       // The ground under the pointer takes long to find, so it waits for the map to rest.
-      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, trails, hikes ?? [], locale)); });
+      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, trails, hikes ?? [], useStore.getState().stops, locale)); });
     };
     map.on("mousemove", move);
     map.on("mouseout", leave);
@@ -42,13 +43,14 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
   }, [map, trails, hikes, locale]);
 
   if (!found) return null;
-  const { place } = found;
+  const { place, stop } = found;
   const more = found.hikes.length - NAMED;
   return (
     <div className="pointer-events-none absolute z-1" style={{ left: found.x, top: found.y }}>
-      <span className="absolute size-4 -translate-1/2 rounded-full border-3 border-foreground bg-background" />
-      {(place || found.hikes.length > 0) && (
+      <span className={cn("absolute -translate-1/2 rounded-full border-3 border-foreground", stop ? "size-10" : "size-4 bg-background")} />
+      {(stop || place || found.hikes.length > 0) && (
         <ul className="floating absolute top-4 left-4 w-max max-w-72 px-3 py-2">
+          {stop && <li>{t.comeBack}</li>}
           {place && <li className="truncate font-semibold">{titleOf(place, t)}</li>}
           {found.hikes.slice(0, NAMED).map(({ id, name }) => <li key={id} className="truncate">{name}</li>)}
           {more > 0 && <li className="text-muted-foreground">+{more}</li>}

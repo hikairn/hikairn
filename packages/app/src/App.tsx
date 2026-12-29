@@ -2,6 +2,7 @@ import { Bookmark, Disc, List, Trash2, Undo2 } from "lucide-react";
 import { type ReactNode, Suspense, use, useMemo, useState } from "react";
 import { onPhone } from "./data/phone.ts";
 import { formatter, I18n, type Locale, loadStrings, type Strings, useI18n } from "./i18n.ts";
+import { useLoading } from "./loading.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
@@ -31,14 +32,26 @@ function Places({ bar }: { bar?: boolean }) {
   );
 }
 
-/** What the map is doing or waiting for. It pushes nothing when it comes or goes. */
+/** Tells that something is loading, whatever it is. What is quick never shows it. */
+function Loading() {
+  const { t } = useI18n();
+  const loading = useLoading((count) => count > 0);
+  if (!loading) return null;
+  return (
+    <div role="progressbar" aria-label={t.loading} className="pointer-events-none absolute inset-x-0 top-0 z-2 animate-in fade-in delay-200 fill-mode-backwards">
+      <div className="loading h-1 [--moving:var(--foreground)] [--still:transparent]" />
+    </div>
+  );
+}
+
+/** What the map is waiting for. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { busy, notice, reception, zoom, stops, past, undo, close } = useParts(
-    "busy", "notice", "reception", "zoom", "stops", "past", "undo", "close",
+  const { notice, reception, zoom, stops, past, undo, close } = useParts(
+    "notice", "reception", "zoom", "stops", "past", "undo", "close",
   );
   const tooFar = reception && zoom < RECEPTION_ZOOM;
-  const message = notice ? t[notice] : busy ? t[busy] : stops.length || past.length ? t.nextStop : tooFar ? t.zoomForReception : null;
+  const message = notice ? t[notice] : stops.length || past.length ? t.nextStop : tooFar ? t.zoomForReception : null;
   return (
     <div role="status" className="min-w-0">
       {message && (
@@ -81,6 +94,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
       <div className="flex h-dvh flex-col overflow-hidden">
         <div className="relative min-h-0 flex-1">
           <HikeMap />
+          <Loading />
           <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
             {walk ? <Status /> : (
               <>

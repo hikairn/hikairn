@@ -1,24 +1,49 @@
 import { energyOf, type Summary } from "@hikairn/engine";
-import { Clock, Flame, MoveHorizontal, TrendingDown, TrendingUp } from "lucide-react";
+import { cn } from "cn";
+import { Clock, Flame, type LucideIcon, MoveHorizontal, TrendingDown, TrendingUp } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 
-/** Time, length, climb, descent and energy of a walk, planned, under way or done. */
-export function Figures({ summary }: { summary: Pick<Summary, "hours" | "distance" | "ascent" | "descent"> }) {
+type Walk = Pick<Summary, "hours" | "distance" | "ascent" | "descent">;
+
+/** The figures that tell most of a walk, on one line, for lists. */
+export function Figures({ summary }: { summary: Walk }) {
   const { t, format } = useI18n();
-  const weight = useStore((state) => state.weight);
-  const figures = [
-    [Clock, t.hours, format.hours(summary.hours)],
-    [MoveHorizontal, t.distance, format.length(summary.distance)],
-    [TrendingUp, t.climb, format.metres(summary.ascent)],
-    [TrendingDown, t.descent, format.metres(summary.descent)],
-    [Flame, t.energy, format.energy(energyOf(summary, weight))],
-  ] as const;
+  const figures = [[Clock, t.hours, format.hours(summary.hours)], [MoveHorizontal, t.distance, format.length(summary.distance)], [TrendingUp, t.climb, format.metres(summary.ascent)]] as const;
   return (
-    <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 tabular-nums">
+    <span className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground tabular-nums">
       {figures.map(([Icon, label, value]) => (
-        <span key={label} title={label} className="flex items-center gap-1 whitespace-nowrap"><Icon role="img" aria-label={label} className="size-4 text-muted-foreground" />{value}</span>
+        <span key={label} title={label} className="flex items-center gap-1.5 whitespace-nowrap"><Icon role="img" aria-label={label} className="size-4" />{value}</span>
       ))}
     </span>
+  );
+}
+
+/** Figures in three columns, each above its name. */
+export function FigureGrid({ figures, large }: { figures: readonly (readonly [label: string, value: string, icon?: LucideIcon])[]; large?: boolean }) {
+  return (
+    <dl className="grid grid-cols-3 gap-x-3 gap-y-4 tabular-nums">
+      {figures.map(([label, value, Icon]) => (
+        <div key={label} className="flex flex-col-reverse justify-end gap-0.5">
+          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">{Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}{label}</dt>
+          <dd className={cn("font-semibold whitespace-nowrap", large ? "text-xl" : "text-base")}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Time, length, climb, descent and energy of a walk. */
+export function AllFigures({ summary }: { summary: Walk }) {
+  const { t, format } = useI18n();
+  const weight = useStore((state) => state.weight);
+  return (
+    <FigureGrid figures={[
+      [t.hours, format.hours(summary.hours), Clock],
+      [t.distance, format.length(summary.distance), MoveHorizontal],
+      [t.climb, format.metres(summary.ascent), TrendingUp],
+      [t.descent, format.metres(summary.descent), TrendingDown],
+      [t.energy, format.energy(energyOf(summary, weight)), Flame],
+    ]} />
   );
 }

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM } from "./data/sources.ts";
+import { during } from "./loading.ts";
 import { HIKE_ZOOM, useParts, useStore } from "./store.ts";
 
 /** Time before asking again for what failed, in milliseconds. */
@@ -35,7 +36,7 @@ export function useHikes() {
       if (!current) return;
       const [x, y] = key.split("/").map(Number);
       try {
-        known.set(key, await rating.listHikes(x, y));
+        known.set(key, await during(rating.listHikes(x, y)));
         if (known.size > HIKE_TILES_KEPT) known.delete(known.keys().next().value!);
         if (!current) return;
         show();

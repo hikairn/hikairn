@@ -1,3 +1,4 @@
+import type { LonLat } from "@hikairn/engine";
 import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
@@ -25,6 +26,8 @@ import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const NONE: LonLat[][] = [];
 
 /** Space around a route so that it stays clear of the panels. */
 const clearance = () =>
@@ -58,9 +61,9 @@ export function HikeMap() {
     if (walking || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
     const { addStop, openHike, legs } = useStore.getState();
-    const hit = targetAt(target, point, trails, hikes ?? [], locale) ?? { at: lngLat.toArray(), hikes: [] };
+    const hit = targetAt(target, point, trails, hikes ?? [], stops, locale) ?? { at: lngLat.toArray(), hikes: [] };
     if (stops.length) {
-      const leg = legAt(target, point, legs);
+      const leg = hit.stop ? -1 : legAt(target, point, legs);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
     }
     const others = hit.hikes.filter(({ id }) => id !== selection?.id);
@@ -105,8 +108,10 @@ export function HikeMap() {
   useEffect(() => trails.setLook(colour, palettes[palette].ink), [trails, colour, palette]);
 
   const track = selection?.track ?? preview ?? undefined;
-  useEffect(() => trails.setTrack(track, !!selection && !stops.length), [trails, track, selection, stops]);
-  const outlined = list === "nearby" && !selection && !stops.length;
+  const lines = selection?.lines ?? NONE;
+  useEffect(() => trails.setTrack(track, lines), [trails, track, lines]);
+  // Beside the one that is open too, as another can be chosen.
+  const outlined = (list === "nearby" || !!selection) && !stops.length;
   useEffect(() => trails.setHikes(outlined ? hikeTiles : []), [trails, hikeTiles, outlined]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);
   useHikes();

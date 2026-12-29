@@ -11,7 +11,7 @@ export default {
   noPlace: "Geen plaats gevonden.",
   searchFailed: "Het zoeken antwoordt niet. Probeer het zo opnieuw.",
 
-  loadingTrails: "Paden laden",
+  loading: "Laden",
   trailsFailed: "De paden konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   hikesFailed: "De tochten konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   firstOpening: "De eerste keer heeft de kaart internet nodig. Daarna opent hij ook zonder netwerk.",
@@ -70,7 +70,6 @@ export default {
   importGpx: "GPX importeren",
   exportGpx: "GPX downloaden",
   gpxFailed: "Dit bestand bevat geen leesbare track.",
-  analysing: "Route beoordelen",
   analysisFailed: "Het reliëf kon niet worden geladen, dus deze route is niet beoordeeld. Probeer het zo opnieuw.",
 
   startHere: "Begin hier een route",
@@ -81,6 +80,7 @@ export default {
   clear: "Route wissen",
   stop: (place) => `Punt ${place}`,
   removeStop: "Dit punt verwijderen",
+  comeBack: "Hierheen terug",
   start: "Start",
   finish: "Einde",
   closeLoop: "Terug naar de start",
@@ -134,10 +134,9 @@ export default {
   profileHint: "Schuif over het profiel om de route op de kaart te volgen.",
 
   weather: "Weer",
-  weatherStart: "Begin",
+  details: "Details",
   weatherTop: "Hoogste punt",
   weatherFailed: "De verwachting kon niet worden geladen. De omstandigheden zijn onbekend.",
-  weatherLoading: "Verwachting laden",
   day: "Dag",
   temperature: "Temperatuur, °C",
   rain: "Regen en sneeuw, mm",

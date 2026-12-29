@@ -31,7 +31,7 @@ function Legend() {
 
 function Meanings() {
   return (
-    <ul className="grid gap-1.5">
+    <ul className="grid gap-2">
       {useLevels().map(({ label, meaning, step }) => (
         <li key={label} className="flex items-center gap-2"><Swatch step={step} className="w-12">{label}</Swatch><span className="first-letter:uppercase">{meaning}</span></li>
       ))}
@@ -69,7 +69,7 @@ export function MapOptions() {
         <PopoverTrigger asChild>
           <Button variant="floating" className="w-fit px-2! md:hidden" aria-label={t.mapOptions} title={t.mapOptions}><Layers /><Legend /></Button>
         </PopoverTrigger>
-        <PopoverContent side="top" className="grid w-72 gap-3" aria-label={t.mapOptions}><Choices /><Meanings /></PopoverContent>
+        <PopoverContent side="top" className="grid w-72 gap-4" aria-label={t.mapOptions}><Choices /><Meanings /></PopoverContent>
       </Popover>
     </>
   );

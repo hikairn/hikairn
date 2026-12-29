@@ -34,6 +34,7 @@
 }
 
 @theme static {
+  --spacing-edge: 1.25rem;
   /* Caption, body, heading and title. No other size is used. */
   --text-*: initial;
   --text-xs: .8125rem;
@@ -69,8 +70,16 @@
   --radius-lg: var(--radius);
 }
 
+/* Spaces are the same everywhere: `edge` around a panel, 1rem around and between its cards, .75rem inside one. */
 /* Anything that floats over the map. */
 @utility floating { background: var(--background); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* What is loading, everywhere: a light that crosses it. */
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@utility loading {
+  background: linear-gradient(100deg, var(--still, var(--selected)) 40%, var(--moving, color-mix(in srgb, var(--selected) 40%, var(--background))) 50%, var(--still, var(--selected)) 60%) 50% 0 / 300% 100%;
+  animation: sweep 1.5s linear infinite;
+}
 
 @layer base {
   * { @apply border-border outline-ring/50; }

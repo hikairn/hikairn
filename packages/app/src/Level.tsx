@@ -13,6 +13,6 @@ export function Swatch({ step, className, ...props }: ComponentProps<"span"> & {
 }
 
 /** Grade or exposure written on its colour, such as T3 or E2. */
-export function Level({ scale, level, prefix = "" }: { scale: "T" | "E"; level: number | null; prefix?: string }) {
-  return <Swatch step={level === null ? -1 : scale === "T" ? level - 1 : level}>{prefix}{scale}{level ?? "?"}</Swatch>;
+export function Level({ scale, level, atLeast }: { scale: "T" | "E"; level: number | null; atLeast?: boolean }) {
+  return <Swatch step={level === null ? -1 : scale === "T" ? level - 1 : level}>{atLeast && level !== null && "≥ "}{scale}{level ?? "?"}</Swatch>;
 }

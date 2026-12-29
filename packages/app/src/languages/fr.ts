@@ -11,7 +11,7 @@ export default {
   noPlace: "Aucun lieu trouvé.",
   searchFailed: "La recherche ne répond pas. Réessaie dans un moment.",
 
-  loadingTrails: "Chargement des sentiers",
+  loading: "Chargement",
   trailsFailed: "Les sentiers n'ont pas pu être chargés. Déplace la carte pour réessayer.",
   hikesFailed: "Les randos n'ont pas pu être chargées. Déplace la carte pour réessayer.",
   firstOpening: "La première fois, la carte a besoin d'internet. Ensuite, elle s'ouvre aussi sans réseau.",
@@ -70,7 +70,6 @@ export default {
   importGpx: "Importer un GPX",
   exportGpx: "Télécharger le GPX",
   gpxFailed: "Ce fichier ne contient pas de tracé lisible.",
-  analysing: "Analyse de l'itinéraire",
   analysisFailed: "Le relief n'a pas pu être chargé, cet itinéraire n'est donc pas noté. Réessaie dans un moment.",
 
   startHere: "Partir d'ici",
@@ -81,6 +80,7 @@ export default {
   clear: "Effacer l'itinéraire",
   stop: (place) => `Point ${place}`,
   removeStop: "Retirer ce point",
+  comeBack: "Revenir ici",
   start: "Départ",
   finish: "Arrivée",
   closeLoop: "Revenir au départ",
@@ -134,10 +134,9 @@ export default {
   profileHint: "Glisse sur le profil pour suivre l'itinéraire sur la carte.",
 
   weather: "Météo",
-  weatherStart: "Départ",
+  details: "Détails",
   weatherTop: "Point haut",
   weatherFailed: "La prévision n'a pas pu être chargée. Les conditions sont inconnues.",
-  weatherLoading: "Chargement de la prévision",
   day: "Jour",
   temperature: "Température, °C",
   rain: "Pluie et neige, mm",

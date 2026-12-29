@@ -6,6 +6,7 @@ import type { ColourMode } from "./colours.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import { describe, type Saved, saved, unpackLine } from "./data/saved.ts";
+import { during } from "./loading.ts";
 
 type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed" | "locationRefused" | "outingWaiting";
 
@@ -16,7 +17,11 @@ export interface Selection {
   /** Set for one that is saved here. */
   saved?: string;
   name?: string;
-  track: Track;
+  /** Where it goes, when that is known before it is rated. */
+  lines?: LonLat[][];
+  /** Its ratings. They are `rough` until the fine relief is read. */
+  track?: Track;
+  rough?: boolean;
   needs?: Limits;
 }
 
@@ -66,7 +71,6 @@ interface State {
   cursor: number | null;
   /** Area the map should move to, seen from `above` to show a whole hike. */
   focus: { bounds: Bounds; above?: boolean } | null;
-  busy: "loadingTrails" | "analysing" | null;
   notice: Notice | null;
 
   setRange: (range: Partial<Range>) => void;
@@ -82,7 +86,10 @@ interface State {
   /** Ends the route where it starts, by the shortest way or by the same one. */
   goBack: (sameWay: boolean) => void;
   undo: () => void;
-  openHike: (hike: Hike) => Promise<void>;
+  /** Opens a hike as soon as its lines are known. Its ratings come as they are ready, from the `sketch` if it has one, then in full. */
+  show: (about: Pick<Selection, "name" | "id" | "saved">, lines: LonLat[][], full: Promise<Track>, sketch?: Promise<{ track: Track }>) => Promise<void>;
+  /** Opens a marked hike, with its sketch if the list has it. */
+  openHike: (hike: Hike, sketch?: Track) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
   openSaved: (hike: Saved) => Promise<void>;
   /** Keeps what is being looked at on this device, or removes it. */
@@ -109,12 +116,12 @@ export const useStore = create<State>()(
         stops = stops.filter((stop, i) => !i || !isSame(stop, stops[i - 1]));
         const { selection, range } = get();
         const route = selection?.id === undefined ? selection : null;
-        set({ stops, notice: null, cursor: null, selection: stops.length > 1 ? route : null, legs: [], busy: stops.length > 1 ? "analysing" : null });
+        set({ stops, notice: null, cursor: null, selection: stops.length > 1 ? route ?? {} : null, legs: [] });
         if (stops.length < 2) return;
         const { grade, exposure } = limitsOf(range);
-        const change: Partial<State> = { busy: null };
+        const change: Partial<State> = {};
         try {
-          const results = await Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure)));
+          const results = await during(Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure))));
           const found = results.filter((result) => result.status !== "unreachable");
           if (found.length < results.length) Object.assign(change, { notice: "unreachable", selection: null });
           else {
@@ -122,7 +129,8 @@ export const useStore = create<State>()(
             const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
             const legs = found.map(({ track }) => track);
             change.legs = legs;
-            change.selection = { name: route?.name, saved: route?.saved, track: join(legs), needs };
+            const track = join(legs);
+            change.selection = { name: route?.name, saved: route?.saved, track, needs };
           }
         } catch {
           Object.assign(change, { notice: "trailsFailed", selection: null });
@@ -130,7 +138,8 @@ export const useStore = create<State>()(
         // The stops may have changed again since.
         if (get().stops !== stops) return;
         set(change);
-        if (change.selection?.saved) await saved.update(change.selection.saved, describe(change.selection.track, stops));
+        const { saved: id, track } = change.selection ?? {};
+        if (id && track) await saved.update(id, describe(track, stops));
       };
       const change = (stops: LonLat[]) => {
         set({ past: [...get().past, get().stops] });
@@ -139,25 +148,37 @@ export const useStore = create<State>()(
 
       /** The point of a trail for a touched place. */
       const snap = async (point: LonLat) => {
-        set({ busy: "loadingTrails", notice: null });
+        if (get().stops.some((stop) => isSame(stop, point))) return point;
+        set({ notice: null });
         try {
-          const found = await rating.snap(point);
-          set({ busy: null, notice: found ? null : "noTrailNear" });
+          const found = await during(rating.snap(point));
+          set({ notice: found ? null : "noTrailNear" });
           return found?.at;
         } catch {
-          set({ busy: null, notice: "trailsFailed" });
+          set({ notice: "trailsFailed" });
         }
       };
 
-      const show = async (rated: Promise<Track>, about: Pick<Selection, "name" | "id" | "saved">) => {
-        set({ busy: "analysing", notice: null });
+      const show: State["show"] = async (about, lines, full, sketch) => {
+        const shown = boundsOf(lines.flat());
+        set({ selection: { ...about, lines }, notice: null, preview: null, pointed: [], stops: [], legs: [], past: [], cursor: null, focus: { bounds: shown, above: true } });
+        // Something else may have been opened since.
+        const current = () => get().selection?.lines === lines;
+        const rate = (track: Track, rough: boolean) => {
+          const { selection } = get();
+          if (!selection || !current() || (rough && selection.track)) return;
+          const bounds = boundsOf(track.points);
+          // The tiles around only hold a part of a long hike.
+          const wider = !selection.track && (bounds[0] < shown[0] || bounds[1] < shown[1] || bounds[2] > shown[2] || bounds[3] > shown[3]);
+          set({ selection: { ...selection, track, rough }, cursor: null, ...(wider && { focus: { bounds, above: true } }) });
+        };
+        // When only the sketch fails, the rest still comes.
+        sketch?.then(({ track }) => rate(track, true), () => {});
         try {
-          const track = await rated;
-          set({ selection: { ...about, track }, preview: null, pointed: [], stops: [], legs: [], past: [], cursor: null, focus: { bounds: boundsOf(track.points), above: true } });
+          rate(await during(full), false);
         } catch {
-          set({ notice: "analysisFailed" });
+          if (current()) set({ selection: null, notice: "analysisFailed" });
         }
-        set({ busy: null });
       };
 
       return {
@@ -183,7 +204,6 @@ export const useStore = create<State>()(
         preview: null,
         cursor: null,
         focus: null,
-        busy: null,
         notice: null,
 
         setRange: (change) => {
@@ -231,22 +251,26 @@ export const useStore = create<State>()(
           plan(past.at(-1) ?? []);
         },
 
-        openHike: ({ id, name }) => show(rating.rateHike(id), { id, name }),
+        show,
+
+        openHike: ({ id, name, lines }, sketch) =>
+          show({ id, name }, lines.map(({ points }) => points), rating.rateHike(id), sketch ? Promise.resolve({ track: sketch }) : rating.sketchHike(id)),
 
         openGpx: async (file) => {
           const { name, line } = parseGpx(new DOMParser().parseFromString(await file.text(), "application/xml"));
-          if (line.length > 1) await show(rating.rateLine(line), { name: name ?? file.name.replace(/\.gpx$/i, "") });
+          if (line.length > 1) await show({ name: name ?? file.name.replace(/\.gpx$/i, "") }, [line], rating.rateLine(line));
           else set({ notice: "gpxFailed" });
         },
 
         openSaved: async ({ id, name, line, stops }) => {
-          await show(rating.rateLine(unpackLine(line)), { name, saved: id });
+          const points = unpackLine(line);
+          await show({ name, saved: id }, [points], rating.rateLine(points));
           if (get().selection?.saved === id && stops.length) await plan(stops);
         },
 
         toggleSaved: async (name) => {
           const { selection, stops } = get();
-          if (!selection) return;
+          if (!selection?.track || selection.rough) return;
           const { saved: known, track } = selection;
           const id = known ? undefined : crypto.randomUUID();
           set({ selection: { ...selection, name, saved: id } });
@@ -261,7 +285,7 @@ export const useStore = create<State>()(
           saved.update(selection.saved, { name });
         },
 
-        close: () => set({ selection: null, preview: null, stops: [], legs: [], past: [], cursor: null, notice: null, busy: null }),
+        close: () => set({ selection: null, preview: null, stops: [], legs: [], past: [], cursor: null, notice: null }),
       };
     },
     { name: "hikairn", partialize: ({ basemap, flat, reception, colour, range, list, weight }) => ({ basemap, flat, reception, colour, range, list, weight }) },

@@ -11,7 +11,7 @@ export default {
   noPlace: "Nenhum lugar encontrado.",
   searchFailed: "A pesquisa não responde. Tenta de novo daqui a pouco.",
 
-  loadingTrails: "A carregar os trilhos",
+  loading: "A carregar",
   trailsFailed: "Não foi possível carregar os trilhos. Move o mapa para tentar de novo.",
   hikesFailed: "Não foi possível carregar as caminhadas. Move o mapa para tentar de novo.",
   firstOpening: "Na primeira vez, o mapa precisa de internet. Depois, também abre sem rede.",
@@ -70,7 +70,6 @@ export default {
   importGpx: "Importar um GPX",
   exportGpx: "Descarregar o GPX",
   gpxFailed: "Este ficheiro não contém nenhum percurso legível.",
-  analysing: "A avaliar o percurso",
   analysisFailed: "Não foi possível carregar o relevo, por isso este percurso não está avaliado. Tenta de novo daqui a pouco.",
 
   startHere: "Partir daqui",
@@ -81,6 +80,7 @@ export default {
   clear: "Apagar o percurso",
   stop: (place) => `Ponto ${place}`,
   removeStop: "Retirar este ponto",
+  comeBack: "Voltar aqui",
   start: "Partida",
   finish: "Chegada",
   closeLoop: "Voltar à partida",
@@ -134,10 +134,9 @@ export default {
   profileHint: "Desliza sobre o perfil para seguir o percurso no mapa.",
 
   weather: "Meteorologia",
-  weatherStart: "Partida",
+  details: "Detalhes",
   weatherTop: "Ponto mais alto",
   weatherFailed: "Não foi possível carregar a previsão. As condições são desconhecidas.",
-  weatherLoading: "A carregar a previsão",
   day: "Dia",
   temperature: "Temperatura, °C",
   rain: "Chuva e neve, mm",

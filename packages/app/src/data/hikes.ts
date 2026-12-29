@@ -116,12 +116,12 @@ function follow(ways: Way[]) {
 const flatten = (part: RoutePart): Way[] =>
   (isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten));
 
-const loadLine = once((id: number) => queue(async () => {
+const loadLine = once(async (id: number) => {
   const { route } = await getJson<{ route: Part & { length: number } }>(`${API}/details/relation/${id}`);
   return { ...follow(flatten(route)), long: route.length > LONG };
-}));
+});
 
-/** Rates a hike, either in full or as a quick outline for a list. */
+/** Rates a hike, either in full or as a quick outline. */
 export async function loadHike(id: number, outline: boolean): Promise<Track> {
   const { line, mapped, long } = await loadLine(id);
   if (line.length < 2) throw new Error(`Hike ${id} has no line`);

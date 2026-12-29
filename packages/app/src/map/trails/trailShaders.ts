@@ -68,10 +68,10 @@ const float VEIL = 0.4;
  * Share of the way to the eye by which a trail comes forward, so that the ground under it does not hide it. It lies on the ground at
  * its points, but not between them nor on its sides, and the lower a slope is seen, the more ground such an error hides. Behind a ridge, a trail stays hidden.
  */
-float forward(vec2 place, float height, float distance, vec3 normal) {
+float forward(vec2 place, float height, float distance, vec3 normal, float width) {
   vec3 ray = normalize(vec3((place - u_eyePlace) * metresAt(place), height - u_eyeHeight));
   float facing = -dot(ray, normal);
-  float error = pixelMetres(place, 0) * exp2(floor(levelFrom(distance)));
+  float error = pixelMetres(place, 0) * exp2(floor(levelFrom(distance))) + 0.5 * width * distance / u_eyeReach;
   float hidden = error * normal.z / max(facing, 0.05) * smoothstep(-0.05, 0.02, facing);
   return clamp(hidden / distance, 0.01, 0.3);
 }
@@ -79,14 +79,14 @@ float forward(vec2 place, float height, float distance, vec3 normal) {
 vec4 onScreen(vec2 place, float height) { return screenOf(pointAt(place, height)); }
 
 /** Lights a point, and brings it forward. */
-void settle(vec2 place, float share, float away) {
+void settle(vec2 place, float share, float away, float width) {
   float distance = max(away * u_reach * u_metres, 1.0);
   vec4 ground = mix(a_groundFrom, a_groundTo, share);
   v_light = mix(vec3(1.0), lightOf(mix(a_receivedFrom, a_receivedTo, share), ground.x, sunAt(place)), SHADE);
   Air air = airBefore(pointAt(place, ground.x));
   v_clear = mix(vec3(1.0), air.clear, VEIL);
   v_added = air.light * VEIL;
-  gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw))) - 1.0);
+  gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw), width)) - 1.0);
 }`;
 
 /** The same on the flat map, where everything is at the same height and in the same light. */
@@ -95,7 +95,7 @@ const vec4 a_groundBefore = vec4(0.0), a_groundFrom = vec4(0.0), a_groundTo = ve
 const vec2 a_receivedFrom = vec2(1.0), a_receivedTo = vec2(1.0);
 uniform mat4 u_toScreen;
 vec4 onScreen(vec2 place, float height) { return u_toScreen * vec4(place, 0.0, 1.0); }
-void settle(vec2 place, float share, float away) {}`;
+void settle(vec2 place, float share, float away, float width) {}`;
 
 /** Draws each segment as a ribbon of constant width on the screen. */
 export const vertexShader = (flat: boolean) => `#version 300 es
@@ -111,14 +111,15 @@ in float a_levels;
 
 uniform vec3 u_tile;
 
+/** Distance from the eye to the centre of the view, in pixels. */
+uniform float u_eyeReach;
 uniform vec2 u_viewport;
 uniform float u_width;
 uniform int u_shift;
 uniform bool u_edge;
+uniform bool u_glow;
 uniform float u_shown;
 uniform float u_opacity;
-/** Distance from the eye to the centre of the view, in pixels. */
-uniform float u_eyeReach;
 uniform vec3 u_ramp[7];
 uniform vec3 u_ink;
 
@@ -155,11 +156,11 @@ void main() {
   along = size > 0.001 ? along / size : vec2(1.0, 0.0);
   vec2 normal = vec2(-along.y, along.x);
 
-  // Both segments of a gentle bend share its corner, so that nothing overlaps.
+  // Both segments of a gentle bend share its corner, so that nothing overlaps. Glows may overlap, and round ends join them better.
   bool shared = false;
   vec3 beside = atEnd ? a_after : a_before;
   vec4 neighbour = seenAt(beside, atEnd ? a_groundAfter : a_groundBefore);
-  if (beside.z == a_from.z && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
+  if (!u_glow && beside.z == a_from.z && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
     vec2 step = atEnd ? toScreen(neighbour) - toScreen(last) : toScreen(first) - toScreen(neighbour);
     if (length(step) > 0.001) {
       vec2 bisector = along + normalize(step);
@@ -186,7 +187,7 @@ void main() {
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
   gl_Position = position;
-  settle(placeOf(mix(a_from, a_to, share)), share, away);
+  settle(placeOf(mix(a_from, a_to, share)), share, away, width);
 
   float opacity = u_shown * u_opacity * (1.0 - smoothstep(fades.x, fades.y, away));
   vec3 own = band ? u_ink : mix(u_ramp[0], u_ramp[level], known);
@@ -205,6 +206,13 @@ vec3 seen(vec3 colour) { return coloursOf(pow(colour, vec3(2.2)) / u_exposed * v
 const asInTheLegend = `
 vec3 seen(vec3 colour) { return colour; }`;
 
+/** Lays a colour over the screen, whose opacity then holds how strongly. */
+export const glowShader = `#version 300 es
+precision highp float;
+uniform vec3 u_ink;
+out vec4 colour;
+void main() { colour = vec4(u_ink, 1.0); }`;
+
 export const fragmentShader = (flat: boolean) => `#version 300 es
 precision highp float;
 
@@ -214,6 +222,8 @@ in vec3 v_along;
 flat in vec4 v_colour;
 
 uniform vec4 u_clip;
+/** Whether it fades from its middle to its sides, rather than on its last pixel. */
+uniform bool u_glow;
 
 out vec4 colour;
 ${flat ? asInTheLegend : inTheScene}
@@ -223,6 +233,6 @@ void main() {
   vec2 across = v_across.xy / v_across.z;
   vec2 along = v_along.xy / v_along.z;
   float outside = length(vec2(across.x, max(max(-along.x, along.x - along.y), 0.0)));
-  float opacity = v_colour.a * clamp(across.y + 0.5 - outside, 0.0, 1.0);
-  colour = vec4(seen(v_colour.rgb), 1.0) * opacity;
+  float opacity = v_colour.a * smoothstep(0.0, u_glow ? across.y + 0.5 : 1.0, across.y + 0.5 - outside);
+  colour = vec4(u_glow ? vec3(0.0) : seen(v_colour.rgb), 1.0) * opacity;
 }`;

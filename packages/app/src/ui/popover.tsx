@@ -24,7 +24,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={12}
         className={cn(
-          "floating z-10 max-h-(--radix-popover-content-available-height) w-(--panel) max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-4 text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "floating z-10 max-h-(--radix-popover-content-available-height) w-(--panel) max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-5 text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
           className
         )}
         {...props}

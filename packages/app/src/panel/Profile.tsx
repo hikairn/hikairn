@@ -34,7 +34,7 @@ export function Profile({ track }: { track: Track }) {
   ].join(", ");
 
   return (
-    <section className="grid gap-1">
+    <section className="grid gap-2">
       <div
         className="h-24 cursor-crosshair touch-pan-y"
         role="slider" tabIndex={0} aria-label={t.profile}

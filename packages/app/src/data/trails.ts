@@ -1,9 +1,10 @@
 import { analyse, boundsOf, distancesOf, fromTile, type LonLat, readTags, SPACING, type Tags, toTile, type Trail } from "@hikairn/engine";
 import CheapRuler from "cheap-ruler";
+import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
 import { levelAt, runs } from "../colours.ts";
 import { once } from "./fetch.ts";
-import { listHikes } from "./hikes.ts";
+import type { Hike } from "./hikes.ts";
 import { layOut, type Line, waysOf } from "./lines.ts";
 import { reliefAt } from "./relief.ts";
 import { HIKE_TILES_ZOOM, TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
@@ -61,18 +62,24 @@ const readRest = once(async (x: number, y: number): Promise<Way[]> => {
   return [...tracks, ...ofClass(ROADS)];
 }, KEPT);
 
+type ListHikes = (x: number, y: number) => Promise<Hike[]>;
+
 /** Parts of the marked hikes of a tile that no trail covers. They follow tracks and roads, which the trail tiles leave out. */
-async function readHikes(zoom: number, x: number, y: number): Promise<Way[]> {
+async function readHikes(zoom: number, x: number, y: number, listHikes: ListHikes): Promise<Way[]> {
   const [down, up] = [Math.max(HIKE_TILES_ZOOM - zoom, 0), Math.max(zoom - HIKE_TILES_ZOOM, 0)];
   const side = Array.from({ length: 2 ** down }, (_, i) => i);
   const tiles = side.flatMap((column) => side.map((row) => listHikes(((x << down) >> up) + column, ((y << down) >> up) + row)));
   const [trails, hikes] = await Promise.all([readTrails(zoom, x, y), Promise.all(tiles)]);
   const ruler = new CheapRuler(fromTile([x, y], zoom)[1], "meters");
   const same = SAME_WAY * 2 ** (TRAIL_TILES_ZOOM - zoom);
-  const shown = trails.filter(isTrail).map(({ line }) => ({ line, bounds: ruler.bufferBBox(boundsOf(line), same) }));
+  const shown = trails.filter(isTrail);
+  // It cannot be empty.
+  const index = shown.length ? new Flatbush(shown.length) : null;
+  for (const { line } of shown) index!.add(...ruler.bufferBBox(boundsOf(line), same));
+  index?.finish();
   const covered = ([lonA, latA]: LonLat, [lonB, latB]: LonLat) => {
     const middle: LonLat = [(lonA + lonB) / 2, (latA + latB) / 2];
-    return shown.some(({ line, bounds }) => ruler.insideBBox(middle, bounds) && ruler.distance(ruler.pointOnLine(line, middle).point, middle) < same);
+    return !!index?.search(...middle, ...middle).some((i) => ruler.distance(ruler.pointOnLine(shown[i].line, middle).point, middle) < same);
   };
   return waysOf(hikes.flat())
     .flatMap((way) => clipPolyline(way.map((point) => { const [px, py] = toTile(point, zoom); return [px - x, py - y]; }), [0, 0, 1, 1]))
@@ -122,12 +129,12 @@ const sets = {
   /** The same with their ratings, which take longer. */
   rated: async (zoom: number, x: number, y: number) => ratedLines(await rateTrails(zoom, x, y)),
   /** What marked hikes add to them. */
-  hikes: async (zoom: number, x: number, y: number) => ratedLines(await rate(await readHikes(zoom, x, y), zoom)),
+  hikes: async (zoom: number, x: number, y: number, listHikes: ListHikes) => ratedLines(await rate(await readHikes(zoom, x, y, listHikes), zoom)),
 };
 export type TrailSet = keyof typeof sets;
 
 /** Trails of a tile, ready to be drawn. */
-export const trailLines = async (set: TrailSet, zoom: number, x: number, y: number) => layOut(await sets[set](zoom, x, y), zoom, x, y);
+export const trailLines = async (set: TrailSet, zoom: number, x: number, y: number, listHikes: ListHikes) => layOut(await sets[set](zoom, x, y, listHikes), zoom, x, y);
 
 export async function rateAlong(line: LonLat[]): Promise<Trail[]> {
   const tiles = new Map(line.map((point) => {

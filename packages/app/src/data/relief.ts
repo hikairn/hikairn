@@ -7,8 +7,8 @@ import { RELIEF_TILES, tileUrl } from "./sources.ts";
 /** Heights written as colours, or `null` where the relief is not that fine. */
 export const loadColours = (z: number, x: number, y: number, options?: RequestInit) => loadPicture(tileUrl(RELIEF_TILES, z, x, y), options);
 
-/** Tiles remembered, 1 MB each: enough for the trails of a few places at once. */
-const KEPT = 96;
+/** Tiles remembered by each worker, 1 MB each: enough for the trails of a few places at once. */
+const KEPT = 48;
 /** Nothing that is worked out from the relief should keep the picture of the ground waiting. */
 const loadLater = once(async (z: number, x: number, y: number) => {
   const colours = await loadColours(z, x, y, { priority: "low" });

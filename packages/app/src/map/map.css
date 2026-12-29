@@ -28,7 +28,7 @@
   .maplibregl-ctrl-group .maplibregl-ctrl-zoom-out + button { border-top: 0; }
 }
 
-.maplibregl-popup-content { padding: 1rem; border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); font: inherit; }
+.maplibregl-popup-content { padding: var(--spacing-edge); border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); font: inherit; }
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--background); }
 .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--background); }
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--background); }

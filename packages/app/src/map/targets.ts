@@ -8,6 +8,8 @@ import type { TrailLayer } from "./trails/TrailLayer.ts";
 
 /** How close the pointer must be, in pixels. A finger is less precise. */
 const CLOSE = matchMedia("(pointer: coarse)").matches ? 20 : 10;
+/** Radius of the disc of a stop, whose edge attracts from as far as the rest. */
+const STOP = 14;
 /** Hikes this close to a place pass by it, in metres. */
 const PASSING = 60;
 
@@ -17,10 +19,21 @@ export interface Target {
   place?: { name?: string; kind: string; altitude?: number };
   /** Those that pass there. */
   hikes: Hike[];
+  /** Whether it is a stop of the route, to come back to. */
+  stop?: boolean;
 }
 
 /** Title of a place, or of its kind when it has no name. */
 export const titleOf = ({ name, kind }: NonNullable<Target["place"]>, t: Strings) => name ?? t.places[kind as keyof Strings["places"]];
+
+/** The closest of some stops, when the pointer is on it or beside it. */
+export function stopAt(map: MapLibre, { x, y }: { x: number; y: number }, stops: LonLat[]) {
+  const away = (stop: LonLat) => {
+    const seen = map.project(stop);
+    return Math.hypot(seen.x - x, seen.y - y);
+  };
+  return stops.filter((stop) => away(stop) < STOP + CLOSE).sort((a, b) => away(a) - away(b))[0];
+}
 
 /** The leg of a route that is touched, or -1. */
 export function legAt(map: MapLibre, { x, y }: { x: number; y: number }, legs: Track[]) {
@@ -32,8 +45,11 @@ export function legAt(map: MapLibre, { x, y }: { x: number; y: number }, legs: T
   });
 }
 
-/** The closest thing to a point of the screen, for all that points at the map or touches it. Places come first, as trails lead to them. */
-export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, trails: TrailLayer, hikes: Hike[], locale: string): Target | null {
+/** The closest thing to a point of the screen, for all that points at the map or touches it. Stops come first, then places, as trails lead to them. */
+export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, trails: TrailLayer, hikes: Hike[], stops: LonLat[], locale: string): Target | null {
+  // The route is already at its last stop.
+  const stop = stopAt(map, { x, y }, stops.filter((stop) => stop.join() !== stops.at(-1)!.join()));
+  if (stop) return { at: stop, hikes: [], stop: true };
   const [pointer, beside] = [x, x + CLOSE].map((column) => map.unproject([column, y]).toArray() as LonLat);
   const ruler = new CheapRuler(pointer[1], "meters");
   const reach = ruler.distance(pointer, beside);

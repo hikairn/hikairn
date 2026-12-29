@@ -23,12 +23,12 @@ export function Limits() {
           ))}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="grid gap-4" aria-label={t.limits}>
+      <PopoverContent className="grid gap-6" aria-label={t.limits}>
         {scales.map(([key, scale]) => {
           const [first, last] = EVERYTHING[key];
           const [least, most] = range[key];
           return (
-            <div key={key} className="grid gap-1">
+            <div key={key} className="grid gap-2">
               <span className="font-semibold">{t[key]}</span>
               <Slider
                 aria-label={t[key]} min={first} max={last} step={1} value={[least, most]}
@@ -43,7 +43,7 @@ export function Limits() {
             </div>
           );
         })}
-        <p className="border-t pt-4 text-xs text-muted-foreground">{t.ratingLimits}</p>
+        <p className="border-t pt-5 text-xs text-muted-foreground">{t.ratingLimits}</p>
       </PopoverContent>
     </Popover>
   );

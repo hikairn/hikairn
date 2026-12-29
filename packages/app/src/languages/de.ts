@@ -11,7 +11,7 @@ export default {
   noPlace: "Kein Ort gefunden.",
   searchFailed: "Die Suche antwortet nicht. Versuch es gleich noch einmal.",
 
-  loadingTrails: "Wege werden geladen",
+  loading: "Wird geladen",
   trailsFailed: "Die Wege konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   hikesFailed: "Die Touren konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   firstOpening: "Beim ersten Mal braucht die Karte Internet. Danach öffnet sie sich auch ohne Netz.",
@@ -70,7 +70,6 @@ export default {
   importGpx: "GPX importieren",
   exportGpx: "GPX herunterladen",
   gpxFailed: "Diese Datei enthält keinen lesbaren Track.",
-  analysing: "Route wird bewertet",
   analysisFailed: "Das Relief konnte nicht geladen werden, daher ist diese Route nicht bewertet. Versuch es gleich noch einmal.",
 
   startHere: "Route hier beginnen",
@@ -81,6 +80,7 @@ export default {
   clear: "Route löschen",
   stop: (place) => `Punkt ${place}`,
   removeStop: "Diesen Punkt entfernen",
+  comeBack: "Hierher zurück",
   start: "Start",
   finish: "Ziel",
   closeLoop: "Zurück zum Start",
@@ -134,10 +134,9 @@ export default {
   profileHint: "Fahre über das Profil, um der Route auf der Karte zu folgen.",
 
   weather: "Wetter",
-  weatherStart: "Start",
+  details: "Einzelheiten",
   weatherTop: "Höchster Punkt",
   weatherFailed: "Die Vorhersage konnte nicht geladen werden. Die Bedingungen sind unbekannt.",
-  weatherLoading: "Vorhersage wird geladen",
   day: "Tag",
   temperature: "Temperatur, °C",
   rain: "Regen und Schnee, mm",

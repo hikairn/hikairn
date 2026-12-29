@@ -2,7 +2,7 @@ import { fromTile, type LonLat, modulo, toTile, worldMetres } from "@hikairn/eng
 import { type Place, Tiles } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
-import { rating } from "../../data/rating.ts";
+import { mapTrails } from "../../data/rating.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import type { TrailSet } from "../../data/trails.ts";
 import { HIKE_ZOOM } from "../../store.ts";
@@ -41,7 +41,7 @@ export class TrailTiles {
     [this.mapped, this.rated, this.hikes] = (["mapped", "rated", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Trails>({
       atOnce: ASKED,
       load: async ({ zoom, x, y }) => {
-        const points = await rating.trailLines(set, zoom, x, y);
+        const points = await mapTrails.trailLines(set, zoom, x, y);
         return { points, shape: { data: points, buffers: [], count: 0 } };
       },
       free: ({ shape }) => shapes.free(shape),

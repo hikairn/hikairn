@@ -9,7 +9,7 @@ const en = {
   noPlace: "No place found.",
   searchFailed: "Search is not answering. Try again in a moment.",
 
-  loadingTrails: "Loading trails",
+  loading: "Loading",
   trailsFailed: "The trails could not be loaded. Move the map to try again.",
   hikesFailed: "The hikes could not be loaded. Move the map to try again.",
   firstOpening: "The first time, the map needs the internet. After that, it also opens without a network.",
@@ -68,7 +68,6 @@ const en = {
   importGpx: "Import a GPX file",
   exportGpx: "Download GPX",
   gpxFailed: "This file has no readable track.",
-  analysing: "Rating the route",
   analysisFailed: "The relief could not be loaded, so this route is not rated. Try again in a moment.",
 
   startHere: "Start a route here",
@@ -79,6 +78,7 @@ const en = {
   clear: "Clear the route",
   stop: (place: number) => `Point ${place}`,
   removeStop: "Remove this point",
+  comeBack: "Come back here",
   start: "Start",
   finish: "Finish",
   closeLoop: "Back to the start",
@@ -133,10 +133,9 @@ const en = {
   profileHint: "Slide along the profile to follow the route on the map.",
 
   weather: "Weather",
-  weatherStart: "Start",
+  details: "Details",
   weatherTop: "Highest point",
   weatherFailed: "The forecast could not be loaded. Conditions are unknown.",
-  weatherLoading: "Loading the forecast",
   day: "Day",
   temperature: "Temperature, °C",
   rain: "Rain and snow, mm",

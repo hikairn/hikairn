@@ -11,7 +11,7 @@ export default {
   noPlace: "Nessun luogo trovato.",
   searchFailed: "La ricerca non risponde. Riprova tra un momento.",
 
-  loadingTrails: "Caricamento dei sentieri",
+  loading: "Caricamento",
   trailsFailed: "Non è stato possibile caricare i sentieri. Sposta la mappa per riprovare.",
   hikesFailed: "Non è stato possibile caricare le escursioni. Sposta la mappa per riprovare.",
   firstOpening: "La prima volta la mappa ha bisogno di internet. Poi si apre anche senza rete.",
@@ -70,7 +70,6 @@ export default {
   importGpx: "Importa un GPX",
   exportGpx: "Scarica il GPX",
   gpxFailed: "Questo file non contiene una traccia leggibile.",
-  analysing: "Valutazione del percorso",
   analysisFailed: "Non è stato possibile caricare il rilievo, quindi questo percorso non è valutato. Riprova tra un momento.",
 
   startHere: "Parti da qui",
@@ -81,6 +80,7 @@ export default {
   clear: "Cancella il percorso",
   stop: (place) => `Punto ${place}`,
   removeStop: "Togli questo punto",
+  comeBack: "Torna qui",
   start: "Partenza",
   finish: "Arrivo",
   closeLoop: "Torna alla partenza",
@@ -134,10 +134,9 @@ export default {
   profileHint: "Scorri sul profilo per seguire il percorso sulla mappa.",
 
   weather: "Meteo",
-  weatherStart: "Partenza",
+  details: "Dettagli",
   weatherTop: "Punto più alto",
   weatherFailed: "Non è stato possibile caricare la previsione. Le condizioni sono sconosciute.",
-  weatherLoading: "Caricamento della previsione",
   day: "Giorno",
   temperature: "Temperatura, °C",
   rain: "Pioggia e neve, mm",

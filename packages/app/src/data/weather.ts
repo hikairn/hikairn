@@ -8,17 +8,15 @@ const FORECAST = [
 
 export type Hourly = Record<(typeof FORECAST)[number], (number | null)[]> & { time: string[] };
 
-/** Hourly forecast at the altitude of each point, for a week. */
-export async function loadForecast(points: Point[]): Promise<Hourly[]> {
-  const list = (values: number[], digits: number) => values.map((value) => value.toFixed(digits)).join();
+/** Hourly forecast at the altitude of a point, for a week. */
+export async function loadForecast([lon, lat, altitude]: Point): Promise<Hourly> {
   const parameters = new URLSearchParams({
-    latitude: list(points.map((point) => point[1]), 4),
-    longitude: list(points.map((point) => point[0]), 4),
-    elevation: list(points.map((point) => point[2]), 0),
+    latitude: lat.toFixed(4),
+    longitude: lon.toFixed(4),
+    elevation: altitude.toFixed(0),
     hourly: FORECAST.join(),
     timezone: "auto",
     forecast_days: "7",
   });
-  const places = await getJson<{ hourly: Hourly }[]>(`https://api.open-meteo.com/v1/forecast?${parameters}`);
-  return places.map(({ hourly }) => hourly);
+  return (await getJson<{ hourly: Hourly }>(`https://api.open-meteo.com/v1/forecast?${parameters}`)).hourly;
 }
