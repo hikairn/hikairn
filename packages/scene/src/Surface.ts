@@ -5,7 +5,7 @@ import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 
 /** Squares across a tile of relief, and pixels that MapLibre expects around them. */
-export const SQUARES = 128;
+export const SQUARES = 64;
 export const BORDER = 2;
 /** The same for MapLibre, which only looks for what hides names. */
 const COARSE = 32;
@@ -118,6 +118,9 @@ export class Surface {
     if (this.terrain === terrain) return;
     this.terrain = terrain;
     terrain.meshSize = COARSE;
+    // It keeps the meshes that it made for its first picture.
+    for (const mesh of Object.values(terrain._meshCache)) mesh.destroy();
+    terrain._meshCache = {};
     // MapLibre draws the tiles of this list on the relief, once it has painted them. The list stays empty.
     Object.defineProperty(this.map.painter.renderToTexture, "_rttTiles", { get: () => [], set: () => {} });
     const usual = terrain.getTerrainData.bind(terrain);
