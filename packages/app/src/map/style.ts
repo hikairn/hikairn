@@ -21,7 +21,7 @@ export const palettes = {
   },
   /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed and shows until they come. */
   satellite: {
-    air: 1, bare: "#7d7a68", ice: "#e9eef2", building: "#8d867b", contour: "#f4f1ea",
+    air: 1, bare: "#7d7a68", ice: "#f7f7f6", building: "#8d867b", contour: "#f4f1ea",
     ink: "#ffffff", halo: "#1c1e1d", waterInk: "#cfe6f0",
   },
 };

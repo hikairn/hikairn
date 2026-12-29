@@ -1,3 +1,4 @@
+import { modulo } from "@rando/engine";
 import * as twgl from "twgl.js";
 import { buildingFragmentShader, BUILDINGS_FAR, buildingVertexShader } from "./buildingShaders.ts";
 import { createProgram } from "./programs.ts";
@@ -39,7 +40,7 @@ export class Buildings {
     gl.depthMask(true);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
-    twgl.setUniforms(this.program, { ...ground, ...uniforms, u_depthRange: depthRange, u_eye: uniforms.u_eyeFlat });
+    twgl.setUniforms(this.program, { ...ground, ...uniforms, u_depthRange: depthRange });
     for (const { key, x, y } of wanted) {
       const tile = tiles.get(key);
       if (!tile) {
@@ -71,7 +72,7 @@ export class Buildings {
     const across = 2 ** BUILDINGS_ZOOM;
     if (y < 0 || y >= across) return;
     try {
-      const shapes = await this.source.buildings(((x % across) + across) % across, y);
+      const shapes = await this.source.buildings(modulo(x, across), y);
       if (!shapes || this.tiles.get(key) !== tile) return;
       tile.drawn = this.upload(shapes);
       ready();

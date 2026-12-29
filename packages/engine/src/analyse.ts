@@ -67,13 +67,12 @@ function estimateGrade(slope: number, exposure: number) {
 
 /**
  * Rates every stretch of a line from the relief and from what the map says about each segment.
- * `origin` links the segments of the result to those of `line`.
  */
 export async function analyse(
   line: LonLat[],
   relief: Relief,
   describe: (segment: number, middle: LonLat) => Mapped | undefined = () => undefined,
-): Promise<{ track: Track; origin: number[] }> {
+): Promise<Track> {
   const ruler = new CheapRuler(line[0][1], "meters");
   const { points, origin } = densify(line, ruler);
   const heights = await relief.near(points, EXPOSURE_MARGIN);
@@ -115,5 +114,5 @@ export async function analyse(
     track.visibility += visibility ?? (wide ? 1 : UNKNOWN);
     track.equipped += equipped ? 1 : 0;
   });
-  return { track, origin };
+  return track;
 }

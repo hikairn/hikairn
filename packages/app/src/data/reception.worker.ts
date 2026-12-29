@@ -1,5 +1,5 @@
 import { ANTENNAS, PAD, Painter, REACH, SIZE, ZOOM } from "@rando/coverage";
-import { fromTile, worldMetres } from "@rando/engine";
+import { fromTile, modulo, worldMetres } from "@rando/engine";
 import { expose, transfer } from "comlink";
 import { find, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
@@ -10,7 +10,6 @@ const KEPT = 48;
 /** Pictures and files of antennas across the world. */
 const PICTURES = 2 ** ZOOM;
 const FILES = PICTURES / 2;
-const wrapped = (x: number, across: number) => ((x % across) + across) % across;
 
 /** A tile of relief, or `null` at sea. Its colours are heights, so nothing may change them. */
 const loadRelief = once(async (x: number, y: number) => {
@@ -30,7 +29,7 @@ async function antennasAround(x: number, y: number, reach: number) {
   const files: Promise<{ west: number; north: number; places: Uint16Array }>[] = [];
   for (let column = left; column <= right; column++) {
     for (let row = Math.max(top, 0); row <= Math.min(bottom, FILES - 1); row++) {
-      files.push(loadAntennas(wrapped(column, FILES), row).then((places) => ({ west: (2 * column - x) * SIZE, north: (2 * row - y) * SIZE, places })));
+      files.push(loadAntennas(modulo(column, FILES), row).then((places) => ({ west: (2 * column - x) * SIZE, north: (2 * row - y) * SIZE, places })));
     }
   }
   const loaded = await Promise.all(files);
@@ -58,7 +57,7 @@ const api = {
     if (!antennas.length) return null;
     const around = Math.ceil(reach / SIZE);
     const across = 2 * around + 1;
-    const relief = await Promise.all(Array.from({ length: across * across }, (_, i) => loadRelief(wrapped(x - around + (i % across), PICTURES), y - around + Math.floor(i / across))));
+    const relief = await Promise.all(Array.from({ length: across * across }, (_, i) => loadRelief(modulo(x - around + (i % across), PICTURES), y - around + Math.floor(i / across))));
     const painted = last.then(() => {
       if (!painter || painter.gl.isContextLost()) painter = new Painter();
       return painter.paint({ metres, around, relief }, antennas);

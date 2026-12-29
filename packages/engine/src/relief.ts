@@ -15,6 +15,9 @@ export const WORLD_ZOOM = 12;
 /** Returns the elevations of a tile, row by row, or `null` when the tile does not exist. */
 export type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | null>;
 
+/** The remainder, never below 0. */
+export const modulo = (value: number, by: number) => ((value % by) + by) % by;
+
 export function toTile([lon, lat]: LonLat, zoom: number): [x: number, y: number] {
   const scale = 2 ** zoom;
   const y = Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI;

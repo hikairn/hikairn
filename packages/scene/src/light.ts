@@ -53,6 +53,4 @@ vec2 receivedBy(Ground ground, vec3 sun) {
 }
 
 /** Light of these shares, 1 being open flat ground in the usual light. */
-vec3 lightOf(vec2 received, float height, vec3 sun) { return sunLight(height, sun) * received.x + skyLight(height, sun) * received.y; }
-
-vec3 lightOn(Ground ground, float height, vec3 sun) { return lightOf(receivedBy(ground, sun), height, sun); }`;
+vec3 lightOf(vec2 received, float height, vec3 sun) { return sunLight(height, sun) * received.x + skyLight(height, sun) * received.y; }`;

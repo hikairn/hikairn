@@ -10,6 +10,9 @@ import { around, useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
+/** Space for the bars and the buttons around the map, in pixels. */
+const CLEAR = { top: 72, right: 64, bottom: 72, left: 8 };
+
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
 export function PointPopup({ map, target: { at: point, place, hikes }, onClose }: { map: MapLibre; target: Target; onClose: () => void }) {
   const { t, format } = useI18n();
@@ -21,7 +24,7 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
   const altitude = place?.altitude ?? ground?.altitude;
 
   useEffect(() => {
-    const popup = new Popup({ closeButton: false, maxWidth: "18rem" }).setLngLat(point).setDOMContent(content).addTo(map);
+    const popup = new Popup({ closeButton: false, maxWidth: "18rem", padding: CLEAR }).setLngLat(point).setDOMContent(content).addTo(map);
     popup.on("close", onClose);
     rating.measure(point).then(setGround, () => {});
     rate(around(point));

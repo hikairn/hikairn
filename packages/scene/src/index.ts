@@ -1,7 +1,7 @@
 export { Ground } from "./Ground.ts";
 export { type Look, toRgb } from "./look.ts";
 export { Scene } from "./Scene.ts";
-export type { CoverSource, GroundSource, Sun } from "./source.ts";
+export { type CoverSource, type GroundSource, RETRY, type Sun } from "./source.ts";
 
 // For a layer that draws on the ground of the scene, and for what moves the camera.
 export { groundUnder, reachOf, worldSize } from "./camera.ts";

@@ -27,8 +27,7 @@ const api = {
 
   async rateLine(line: LonLat[]) {
     const trails = new TrailIndex(await rateAlong(line));
-    const { track } = await analyse(line, relief, (_, middle): Mapped | undefined => trails.describe(middle));
-    return track;
+    return analyse(line, relief, (_, middle): Mapped | undefined => trails.describe(middle));
   },
 
   async measure(point: LonLat) {

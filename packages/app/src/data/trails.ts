@@ -78,7 +78,7 @@ const rateTile = once(async (x: number, y: number): Promise<(Trail & Pick<Way, "
   const ways = await readWays(x, y);
   return Promise.all(ways.map(async ({ id, tags, line, minor }) => {
     const mapped = readTags(tags);
-    const { track } = await analyse(line, relief, () => mapped);
+    const track = await analyse(line, relief, () => mapped);
     return { id, name: tags.name, kind: mapped.kind, minor, ...track };
   }));
 }, KEPT);

@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@rando/engine";
+import { modulo, TILE_SIZE } from "@rando/engine";
 import pLimit from "p-limit";
 import { AROUND, AROUND_SIZE, LEVELS, SPAN } from "./groundShaders.ts";
 import type { Work } from "./Lighting.ts";
@@ -43,8 +43,6 @@ export interface Piece {
 
 const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false, lit: {} });
 
-/** The remainder, never below 0. */
-export const modulo = (value: number, by: number) => ((value % by) + by) % by;
 const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
 
 /**

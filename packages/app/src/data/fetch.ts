@@ -25,6 +25,3 @@ export function once<Args extends unknown[], T>(load: (...args: Args) => Promise
     return answer;
   };
 }
-
-/** Waiting time before a failed tile is asked again, in milliseconds. */
-export const RETRY = 5000;

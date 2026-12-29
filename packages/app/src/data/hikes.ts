@@ -1,11 +1,12 @@
-import { analyse, type Bounds, boundsOf, type LonLat, type Mapped, readTags, type Tags, type Track } from "@rando/engine";
+import { analyse, type Bounds, boundsOf, fromTile, type LonLat, type Mapped, readTags, type Tags, toTile, type Track } from "@rando/engine";
 import CheapRuler from "cheap-ruler";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
 
 const API = "https://hiking.waymarkedtrails.org/api/v1";
-const MERCATOR = 20037508.34;
+/** Width of the world for the service, which counts from its centre. */
+const WORLD = 2 * 20037508.34;
 /** International hikes cross whole countries and weigh several megabytes each. */
 const TOO_LONG = "INT";
 /** Hikes that the service names at once, at most, starting with the longest ones. */
@@ -31,7 +32,6 @@ export interface Hike {
   lines: { points: LonLat[]; bounds: Bounds }[];
 }
 
-type Box = [west: number, south: number, east: number, north: number];
 interface Name {
   id: number;
   name?: string;
@@ -55,25 +55,24 @@ type RoutePart = Way | Part;
 
 const isWay = (part: RoutePart): part is Way => part.route_type === "base";
 
-function toMercator([lon, lat]: LonLat): [number, number] {
-  return [(lon * MERCATOR) / 180, (Math.log(Math.tan(((90 + lat) * Math.PI) / 360)) / Math.PI) * MERCATOR];
+function toMetres(point: LonLat): [number, number] {
+  const [x, y] = toTile(point, 0);
+  return [(x - 0.5) * WORLD, (0.5 - y) * WORLD];
 }
-function toLonLat([x, y]: [number, number]): LonLat {
-  return [(x * 180) / MERCATOR, (Math.atan(Math.sinh((y / MERCATOR) * Math.PI)) * 180) / Math.PI];
-}
+const toLonLat = ([x, y]: [number, number]) => fromTile([x / WORLD + 0.5, 0.5 - y / WORLD], 0);
 
 /** Names of the hikes of an area. When there are too many for one answer, each quarter is asked for. */
-async function namesIn([west, south, east, north]: Box): Promise<Name[]> {
+async function namesIn([west, south, east, north]: Bounds): Promise<Name[]> {
   const { results } = await queue(() => getJson<{ results: Name[] }>(`${API}/list/by_area?bbox=${[west, south, east, north].map(Math.round)}&limit=${MOST}`));
   if (results.length < MOST || east - west < SMALLEST) return results;
   const [middle, centre] = [(west + east) / 2, (south + north) / 2];
-  const quarters: Box[] = [[west, south, middle, centre], [middle, south, east, centre], [west, centre, middle, north], [middle, centre, east, north]];
+  const quarters: Bounds[] = [[west, south, middle, centre], [middle, south, east, centre], [west, centre, middle, north], [middle, centre, east, north]];
   return (await Promise.all(quarters.map(namesIn))).flat();
 }
 
 /** Marked hikes of an area, with their outlines there. */
 export const listHikes = once(async ([west, south, east, north]: Bounds): Promise<Hike[]> => {
-  const box: Box = [...toMercator([west, south]), ...toMercator([east, north])];
+  const box: Bounds = [...toMetres([west, south]), ...toMetres([east, north])];
   const names = new Map((await namesIn(box)).filter(({ name, ref, group }) => group !== TOO_LONG && /\p{L}/u.test(name ?? ref ?? "")).map((name) => [name.id, name]));
   const ids = [...names.keys()];
   const groups = Array.from({ length: Math.ceil(ids.length / TOGETHER) }, (_, i) => ids.slice(i * TOGETHER, (i + 1) * TOGETHER));
@@ -126,5 +125,5 @@ export async function loadHike(id: number, outline: boolean): Promise<Track> {
   const { line, mapped, long } = await loadLine(id);
   if (line.length < 2) throw new Error(`Hike ${id} has no line`);
   const [light, full] = long ? [distantRelief, roughRelief] : [roughRelief, relief];
-  return (await analyse(line, outline ? light : full, (segment) => mapped[segment])).track;
+  return analyse(line, outline ? light : full, (segment) => mapped[segment]);
 }

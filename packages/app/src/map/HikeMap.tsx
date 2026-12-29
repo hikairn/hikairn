@@ -12,7 +12,7 @@ import { contourTiles, createMap } from "./createMap.ts";
 import { looks } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
-import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
+import { cursorFeature, showOverlay, stopFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionCover } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
@@ -82,7 +82,6 @@ export function HikeMap() {
   useEffect(() => trails.setLook(colour, palettes[palette].ink), [trails, colour, palette]);
 
   const track = selection?.track ?? preview ?? undefined;
-  useEffect(() => showOverlay(map, "track", trackFeatures(track, colour)), [map, track, colour]);
   useEffect(() => trails.setTrack(track), [trails, track]);
   useEffect(() => trails.setHikes(hikes ?? []), [trails, hikes]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);

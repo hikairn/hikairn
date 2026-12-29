@@ -3,12 +3,11 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } f
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
 import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
-import { RETRY } from "../data/fetch.ts";
 import { hasExposure, LAST_ZOOM, layOut, type Levels, type Line, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import type { Hike } from "../data/hikes.ts";
 import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
-import { createProgram, type Ground, reachOf, sightOf, toRgb, viewOf, worldSize } from "@rando/scene";
+import { createProgram, type Ground, reachOf, RETRY, sightOf, toRgb, viewOf, worldSize } from "@rando/scene";
 import { GONE, workedOutUpTo } from "./distance.ts";
 import { EDGES_GONE, fragmentShader, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
@@ -178,7 +177,7 @@ export class TrailLayer implements CustomLayerInterface {
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const zoom = this.map.getZoom();
-    if (zoom < TRAIL_ZOOM || !this.ground.ready) return;
+    if ((zoom < TRAIL_ZOOM && !this.track) || !this.ground.ready) return;
     const { fov, nearZ, farZ } = input;
     const view = viewOf(this.map, input);
     const { origin, uniforms } = view;
@@ -208,7 +207,7 @@ export class TrailLayer implements CustomLayerInterface {
       // A power of two, so that dashes stay in place while zooming.
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),
       // They come in little by little from the zoom where they are loaded.
-      u_shown: Math.min(1, zoom - TRAIL_ZOOM),
+      u_shown: Math.min(1, Math.max(0, zoom - TRAIL_ZOOM)),
       u_minor: Math.min(1, Math.max(0, zoom - RATING_ZOOM) / 1.5),
     });
 

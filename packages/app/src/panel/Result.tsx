@@ -111,7 +111,7 @@ export function Result({ name, track, needs }: Selection) {
           {exposure.level === 0 && <p>{t.exposureNone}</p>}
           {!!exposure.level && (
             <p>
-              {t.exposureReason(format.length(exposure.lengths[exposure.level]), format.length(exposure.longest!.length), at(exposure.longest!))}
+              {t.exposureReason(format.length(exposure.length), format.length(exposure.longest!.length), at(exposure.longest!))}
               {" "}{exposure.side && t.sides[exposure.side]} {passageButton(exposure.longest!)}
             </p>
           )}

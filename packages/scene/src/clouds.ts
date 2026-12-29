@@ -1,7 +1,7 @@
 import type { ProgramInfo } from "twgl.js";
-import { aimAt } from "./pictures.ts";
+import { createTable, fillTable } from "./pictures.ts";
 import { randomShader } from "./random.ts";
-import { createSquareProgram, drawSquare } from "./square.ts";
+import { createSquareProgram } from "./square.ts";
 
 /** Size of the pattern of clouds compared to the world. It repeats, so that it stays precise anywhere. */
 const PATTERN = 2 ** 8;
@@ -73,23 +73,14 @@ vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
 export const createCloudProgram = (gl: WebGL2RenderingContext) => createSquareProgram(gl, patternShader);
 
 export function drawClouds(gl: WebGL2RenderingContext, program: ProgramInfo) {
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texStorage2D(gl.TEXTURE_2D, Math.log2(PIXELS) + 1, gl.R8, PIXELS, PIXELS);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const table = createTable(gl, [PIXELS, PIXELS], { format: gl.R8, levels: Math.log2(PIXELS) + 1, wrap: gl.REPEAT });
+  fillTable(gl, table, program, {});
   // Clouds near the horizon are seen from the side.
   const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  gl.bindTexture(gl.TEXTURE_2D, table.texture);
   if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  const target = gl.createFramebuffer();
-  aimAt(gl, { framebuffer: target, size: [PIXELS, PIXELS] });
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  drawSquare(gl, program, {});
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
-  gl.deleteFramebuffer(target);
-  return texture;
+  return table.texture;
 }
 
 /** Where the pattern is, computed in double precision. */

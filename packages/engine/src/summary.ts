@@ -34,8 +34,8 @@ export interface Summary {
     mapped: number | null;
     longest: Passage | null;
     side: "left" | "right" | "both" | null;
-    /** Length at each level, E0 to E4. */
-    lengths: number[];
+    /** Length at that level. */
+    length: number;
     unknown: number;
     /** Whether part of the way could be more exposed than what the relief shows. */
     atLeast: boolean;
@@ -122,7 +122,7 @@ export function summarise(track: Track): Summary {
       mapped: highestOf(track.mapped),
       longest: exposure === null ? null : longest((i) => exposureAt(track, i) === exposure),
       side: exposed("left") && exposed("right") ? "both" : exposed("left") ? "left" : exposed("right") ? "right" : null,
-      lengths: [0, 1, 2, 3, 4].map((level) => lengthOf((i) => exposureAt(track, i) === level)),
+      length: lengthOf((i) => exposureAt(track, i) === exposure),
       unknown: lengthOf((i) => exposureAt(track, i) === null),
       atLeast: track.coarse.includes("1"),
     },

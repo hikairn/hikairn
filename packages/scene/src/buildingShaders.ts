@@ -16,14 +16,14 @@ layout(location = 0) in vec4 a_place;
 layout(location = 1) in vec3 a_shape;
 /** North west corner of the tile, and its width. */
 uniform vec3 u_tile;
-uniform vec3 u_eye;
+uniform vec3 u_eyeFlat;
 out vec2 v_depth;
 flat out vec2 v_side;
 
 void main() {
   vec4 places = u_tile.xyxy + a_place / ${BUILDINGS_GRID.toFixed(1)} * u_tile.z;
   // Far buildings sink into the ground, so none appears at once.
-  float shown = 1.0 - smoothstep(0.7, 1.0, length((places.zw - u_eye.xy) * metresAt(places.zw)) / ${BUILDINGS_FAR.toFixed(1)});
+  float shown = 1.0 - smoothstep(0.7, 1.0, length((places.zw - u_eyeFlat.xy) * metresAt(places.zw)) / ${BUILDINGS_FAR.toFixed(1)});
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   if (shown == 0.0) return;
   float ground = groundHeight(places.xy, 0);

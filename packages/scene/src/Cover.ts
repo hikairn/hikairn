@@ -1,5 +1,5 @@
+import { modulo } from "@rando/engine";
 import pLimit from "p-limit";
-import { modulo } from "./Pieces.ts";
 import type { CoverSource } from "./source.ts";
 import type { View } from "./view.ts";
 

@@ -1,4 +1,4 @@
-import { fromTile, TILE_SIZE } from "@rando/engine";
+import { fromTile, modulo, TILE_SIZE } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
@@ -6,7 +6,7 @@ import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { type Look, toRgb, usualOf } from "./look.ts";
 import { FINER } from "./facets.ts";
-import { modulo, type Piece, Pieces } from "./Pieces.ts";
+import { type Piece, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
