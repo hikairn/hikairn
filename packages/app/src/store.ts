@@ -48,8 +48,7 @@ interface State {
   selection: Selection | null;
   /** Marked hikes around the place that is looked at, or `null` while they are not known. */
   hikes: Hike[] | null;
-  /** Those that the list shows, then those under the pointer. */
-  listed: Hike[];
+  /** Those under the pointer. */
   pointed: Hike[];
   /** Hike pointed at in the list. */
   preview: Track | null;
@@ -77,7 +76,7 @@ interface State {
 /** Zoom from which trails are drawn. */
 export const TRAIL_ZOOM = 9;
 /** Zoom from which every visible trail can be rated without too many downloads. The phone reception shows from there too. */
-export const RATING_ZOOM = 13;
+export const RATING_ZOOM = 12;
 /** Zoom from which the hikes of the visible area are known. */
 export const HIKE_ZOOM = 11;
 /** Furthest a touch can be from a trail, in metres. */
@@ -133,7 +132,6 @@ export const useStore = create<State>()(
         stops: [],
         selection: null,
         hikes: null,
-        listed: [],
         pointed: [],
         preview: null,
         cursor: null,

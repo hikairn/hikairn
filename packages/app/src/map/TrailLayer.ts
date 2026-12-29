@@ -7,7 +7,7 @@ import { RETRY } from "../data/fetch.ts";
 import { hasExposure, layOut, type Levels, type Line, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
 import type { Hike } from "../data/hikes.ts";
-import { EVERYTHING, type Range, RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
+import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
 import { createProgram, type Ground, reachOf, toRgb, viewOf, worldSize } from "@rando/scene";
 import { EDGES_GONE, fragmentShader, GONE, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
@@ -84,9 +84,9 @@ export class TrailLayer implements CustomLayerInterface {
   private tiles = new Map<string, Tile>();
   private wanted = new Set<string>();
   private queue = pLimit(8);
-  private look: { colour: ColourMode; range: Range; ink: string } = { colour: "grade", range: EVERYTHING, ink: "#000000" };
+  private look: { colour: ColourMode; ink: string } = { colour: "grade", ink: "#000000" };
   private track: Place | null = null;
-  private listed: Place | null = null;
+  private hikes: Place | null = null;
   private pointed: Place | null = null;
   private pictures = 0;
 
@@ -105,8 +105,8 @@ export class TrailLayer implements CustomLayerInterface {
     this.tiles.clear();
   }
 
-  setLook(colour: ColourMode, range: Range, ink: string) {
-    this.look = { colour, range, ink };
+  setLook(colour: ColourMode, ink: string) {
+    this.look = { colour, ink };
     this.map?.triggerRepaint();
   }
 
@@ -119,9 +119,9 @@ export class TrailLayer implements CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
-  /** Shows the hikes of the list, then more strongly those under the pointer. */
-  setHikes(listed: Hike[], pointed: Hike[]) {
-    [this.listed, this.pointed] = [listed, pointed].map((hikes) => placeOf(hikes.flatMap(({ lines }) => lines.map(({ points }): Line => ({ points, levels: () => BAND })))));
+  /** Shows which trails belong to a hike, then more strongly those under the pointer. */
+  setHikes(all: Hike[], pointed: Hike[]) {
+    [this.hikes, this.pointed] = [all, pointed].map((hikes) => placeOf(hikes.flatMap(({ lines }) => lines.map(({ points }): Line => ({ points, levels: () => BAND })))));
     this.map?.triggerRepaint();
   }
 
@@ -148,7 +148,7 @@ export class TrailLayer implements CustomLayerInterface {
     const context = gl as unknown as WebGLRenderingContext;
     const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera, u_eyeReach: reach };
 
-    this.readGround(gl, [...places, ...[this.listed, this.pointed, this.track].filter((place) => place !== null)]);
+    this.readGround(gl, [...places, ...[this.hikes, this.pointed, this.track].filter((place) => place !== null)]);
     gl.useProgram(this.program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -171,8 +171,7 @@ export class TrailLayer implements CustomLayerInterface {
       twgl.setBuffersAndAttributes(context, this.program, shape.segments);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
-    const drawAll = (shown: Place[], { grade, exposure }: Range, edge: number, line: number) => {
-      twgl.setUniforms(this.program, { u_wanted: [...grade, ...exposure] });
+    const drawAll = (shown: Place[], edge: number, line: number) => {
       for (const [width, isEdge] of [[edge, true], [line, false]] as const) {
         if (!width) continue;
         twgl.setUniforms(this.program, { u_width: width * pixelRatio, u_edge: isEdge });
@@ -180,12 +179,12 @@ export class TrailLayer implements CustomLayerInterface {
       }
     };
     const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
-    if (this.listed) drawAll([this.listed], EVERYTHING, 0, grow(3, 8));
-    if (this.pointed) drawAll([this.pointed], EVERYTHING, 0, grow(6, 14));
-    drawAll(places, this.look.range, grow(1.6, 5.5), grow(0.8, 3));
+    if (this.hikes) drawAll([this.hikes], 0, grow(2.2, 7.5));
+    if (this.pointed) drawAll([this.pointed], 0, grow(6, 14));
+    drawAll(places, grow(1.6, 5.5), grow(0.8, 3));
     if (this.track) {
       twgl.setUniforms(this.program, { u_shown: 1 });
-      drawAll([this.track], EVERYTHING, 9, 5.5);
+      drawAll([this.track], 9, 5.5);
     }
 
     gl.bindVertexArray(null);

@@ -70,8 +70,6 @@ uniform float u_width;
 /** Part of the depth in the matrix that does not grow with distance. */
 uniform float u_depth;
 uniform int u_shift;
-/** Easiest and hardest grades that are wanted, then exposures. */
-uniform vec4 u_wanted;
 uniform bool u_edge;
 uniform float u_minor;
 uniform float u_shown;
@@ -181,15 +179,11 @@ void main() {
   gl_Position = position;
   gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw))) - 1.0);
 
-  int grade = levels & 7;
-  int exposure = (levels >> 3) & 7;
-  // What is not known stays.
-  bool allowed = (grade == 0 || clamp(float(grade), u_wanted.x, u_wanted.y) == float(grade)) && (exposure == 0 || clamp(float(exposure - 1), u_wanted.z, u_wanted.w) == float(exposure - 1));
   float opacity = presence * (1.0 - smoothstep(fades.x, fades.y, away));
   vec3 own = band ? u_ink : road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
   // The edge is a darker shade of the trail. From afar it would only blur the map.
-  v_colour = u_edge ? vec4(own * 0.35, (allowed && !unknown ? 0.55 : 0.0) * opacity) : vec4(own, opacity * (allowed ? 1.0 : 0.35) * (road ? 0.85 : 1.0));
-  bool unsure = (u_shift == 0 && (levels & 512) != 0) || (u_shift == 3 && exposure > 0 && (levels & 1024) != 0);
+  v_colour = u_edge ? vec4(own * 0.35, (unknown ? 0.0 : 0.55) * opacity) : vec4(own, opacity * (road ? 0.85 : 1.0));
+  bool unsure = (u_shift == 0 && (levels & 512) != 0) || (u_shift == 3 && ((levels >> 3) & 7) > 0 && (levels & 1024) != 0);
   v_dashed = !u_edge && unsure ? 1.0 : 0.0;
 }`;
 

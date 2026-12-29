@@ -76,7 +76,7 @@ function useRatedHikes(count: number) {
   return { hikes, wanted, ratings };
 }
 
-/** Marked hikes in view that suit the user. The map shows the same ones. */
+/** Marked hikes in view that suit the user. */
 export function Hikes() {
   const { t, format } = useI18n();
   const { range, zoom, toggleList } = useParts("range", "zoom", "toggleList");
@@ -92,10 +92,6 @@ export function Hikes() {
     const [least, most] = range.grade;
     return rated.filter(({ summary }) => summary.grade.level >= least && summary.grade.level <= most).sort((a, b) => orders[order](a.summary, b.summary));
   }, [rated, range, order]);
-  useEffect(() => {
-    useStore.setState({ listed: matching.map(({ hike }) => hike) });
-    return () => useStore.setState({ listed: [] }) as void;
-  }, [matching]);
   const pending = wanted ? wanted.filter(({ id }) => !ratings.has(id)).length : 3;
 
   const far = zoom < HIKE_ZOOM;

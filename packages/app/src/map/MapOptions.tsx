@@ -2,6 +2,7 @@ import { Map, Satellite } from "lucide-react";
 import { type ColourMode, inkOn, ramp, unknownColour } from "../colours.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
+import { Centred } from "../ui/centred.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 
@@ -18,9 +19,9 @@ function Legend({ colour }: { colour: ColourMode }) {
   return (
     <ul className="flex h-6 w-64 overflow-hidden rounded-sm text-xs font-semibold">
       {levels[colour].map(([label, meaning], i) => (
-        <li key={label} title={meaning} className="grid flex-1 place-items-center" style={{ background: ramp[i], color: inkOn(i) }}>{label}</li>
+        <li key={label} title={meaning} className="grid flex-1" style={{ background: ramp[i], color: inkOn(i) }}><Centred>{label}</Centred></li>
       ))}
-      <li title={t.unknown} className="grid w-8 place-items-center text-white" style={{ background: unknownColour }}>?</li>
+      <li title={t.unknown} className="grid w-8 text-white" style={{ background: unknownColour }}><Centred>?</Centred></li>
     </ul>
   );
 }
