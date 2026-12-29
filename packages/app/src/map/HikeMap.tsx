@@ -56,9 +56,12 @@ export function HikeMap() {
     instance.on("idle", () => useStore.setState({ exposureKnown: trails.exposureKnown() }));
     instance.on("click", ({ lngLat, point: onScreen }) => {
       const point: LonLat = [lngLat.lng, lngLat.lat];
-      const { stops, addStop, hikes } = useStore.getState();
-      if (stops.length) addStop(point);
-      else setTouched({ point, hikes: hikesAt(instance, hikes ?? [], onScreen) });
+      const { stops, addStop, hikes, selection, openHike } = useStore.getState();
+      if (stops.length) return void addStop(point);
+      const here = hikesAt(instance, hikes ?? [], onScreen);
+      // Several hikes leave a choice, and the one that is already open leaves the point itself.
+      if (here.length === 1 && here[0].id !== selection?.id) openHike(here[0]);
+      else setTouched({ point, hikes: here });
     });
     return () => instance.remove();
   }, []);

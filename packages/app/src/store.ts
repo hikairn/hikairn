@@ -10,6 +10,8 @@ export type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachab
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {
+  /** Set for a marked hike. */
+  id?: number;
   name?: string;
   track: Track;
   needs?: Limits;
@@ -104,11 +106,11 @@ export const useStore = create<State>()(
         if (bounds && zoom >= RATING_ZOOM && stops.length) await rate(bounds);
       };
 
-      const show = async (rated: Promise<Track>, name?: string) => {
+      const show = async (rated: Promise<Track>, name?: string, id?: number) => {
         set({ busy: "analysing", notice: null });
         try {
           const track = await rated;
-          set({ selection: { name, track }, preview: null, pointed: [], stops: [], cursor: null, focus: boundsOf(track.points) });
+          set({ selection: { id, name, track }, preview: null, pointed: [], stops: [], cursor: null, focus: boundsOf(track.points) });
         } catch {
           set({ notice: "analysisFailed" });
         }
@@ -188,7 +190,7 @@ export const useStore = create<State>()(
 
         undoStop: () => setStops(get().stops.slice(0, -1)),
 
-        openHike: ({ id, name }) => show(rating.rateHike(id), name),
+        openHike: ({ id, name }) => show(rating.rateHike(id), name, id),
 
         openGpx: async (file) => {
           const { name, line } = parseGpx(new DOMParser().parseFromString(await file.text(), "application/xml"));
