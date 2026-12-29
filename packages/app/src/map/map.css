@@ -16,16 +16,19 @@
 .maplibregl-ctrl-bottom-right { right: .75rem; bottom: .75rem; display: flex; align-items: center; gap: .5rem; }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0; }
 .maplibregl-ctrl-scale, .maplibregl-ctrl-attrib.maplibregl-compact { box-sizing: border-box; height: 1.5rem; background: var(--background); color: var(--foreground); font-size: var(--text-xs); }
-.maplibregl-ctrl-scale { border-color: var(--foreground); line-height: 1.25rem; text-align: center; }
+.maplibregl-ctrl-scale { border-color: var(--foreground); padding: 0; line-height: 1.25rem; text-align: center; }
 .maplibregl-ctrl-attrib.maplibregl-compact { width: 1.5rem; min-height: 0; padding: 0; border-radius: 50%; }
 .maplibregl-ctrl-attrib-button { background-color: transparent !important; }
 .maplibregl-ctrl-attrib-inner {
-  position: absolute; right: 0; bottom: 2rem; width: max-content; max-width: 18rem; padding: .5rem .75rem;
+  position: absolute; right: 0; bottom: 2.5rem; width: max-content; max-width: 18rem; padding: .5rem .75rem;
   border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); line-height: 1.4;
 }
 .maplibregl-ctrl-attrib a { color: inherit; }
-/* Above the options, which take the whole width of a phone. */
-@media (width < 64rem) { .maplibregl-ctrl-bottom-right { bottom: 7.5rem; } }
+/* Fingers zoom by themselves. */
+@media (pointer: coarse) {
+  .maplibregl-ctrl-group :is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) { display: none; }
+  .maplibregl-ctrl-group .maplibregl-ctrl-zoom-out + button { border-top: 0; }
+}
 
 .maplibregl-popup-content { padding: 1rem; border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); font: inherit; }
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--background); }

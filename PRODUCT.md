@@ -40,7 +40,7 @@ These come before any feature. A feature that breaks them is not added.
 - Clean, short, easy to maintain and to read without comments. Everything is in English: names, files, comments, commits, documents. Only the texts shown to users are translated.
 - The general rule rather than the exception. When an exception seems needed, the rule is probably wrong.
 - Well-known, maintained libraries rather than code written again.
-- The calculations (`engine`) know nothing of the map or the screen, and MapLibre does all the drawing.
+- The hiking calculations are independent of the screen. The landscape renderer has its own entry point in `engine`.
 - No dead code, no option that nobody uses.
 
 ### 2.4 Fast
@@ -72,12 +72,12 @@ The goal is a sober map, so beautiful that one wants to go there, and as smooth 
 | LOOK-2 | Show a round Earth from afar | Done |
 | LOOK-3 | Have a sky and a horizon that follow the time | Done |
 | LOOK-4 | Cast the real shadows of the mountains for a chosen date and time | Done |
-| LOOK-5 | Have a default light that gives volume: sun and shadows | Done |
-| LOOK-6 | Give depth with a haze far away | Done, by MapLibre |
+| LOOK-5 | Have a default light that gives volume: sun, deep and slightly blue shadows, darker hollows | Done |
+| LOOK-6 | Give depth with a haze far away, tied to true distance | Done, from the camera to each visible slope |
 | LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief, but coarse photos and cliffs stay soft |
 | LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels and flights, but the edge of a flight can still show inside a photo |
 | LOOK-9 | Draw trails that belong to the ground instead of lying on it | Done |
-| LOOK-10 | Make water alive: reflected sky, glint of the sun | Dropped, water is a flat colour |
+| LOOK-10 | Make water alive: reflected sky, glint of the sun | Partial, water reflects the sky |
 | LOOK-11 | Show the clouds of the day without hiding what one is looking for | To do |
 | LOOK-12 | Show the seasons | Dropped, no suitable source |
 | LOOK-13 | Need no setting to be fast | Done |
@@ -85,7 +85,7 @@ The goal is a sober map, so beautiful that one wants to go there, and as smooth 
 
 Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
-MapLibre draws the whole map. An engine of our own was written before, with light bouncing between slopes, real air and reflections. It was beautiful and far too slow on a phone, and it loaded the relief a second time. It is kept in the branch `old-engine`.
+The landscape, contour lines and paths share the same relief. The sky and the air in front of each slope share the same sun direction and exposure.
 
 The light comes from a real place in the sky. Unless a time is chosen, the sun is where it stands two hours before noon in summer at that latitude, so mountains are lit from the south east in Europe and from the north east in New Zealand.
 
@@ -267,7 +267,7 @@ Photos of Esri are sharper, but every visit would use a shared quota. They are k
 
 ## 13. Architecture
 
-- `packages/engine`: difficulty, exposure, routes. No link with the screen.
+- `packages/engine`: difficulty, exposure, routes and a separate landscape renderer.
 - `packages/coverage`: antennas and phone reception.
 - `packages/app`: the whole interface, written once in React.
 - `apps/web`: Astro, which publishes the interface on the web.

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { usualSun } from "../src/data/sun.ts";
+import { usualSun } from "../../engine/src/scene/sun.ts";
 
 test("the usual sun lights mountains from the east and from the equator", () => {
   const [alps, cook] = [usualSun(46), usualSun(-43.6)];

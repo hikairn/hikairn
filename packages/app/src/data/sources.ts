@@ -3,8 +3,8 @@ export const tileUrl = (tiles: string, z: number, x: number, y: number) =>
 
 /** Tiles that cover the whole world. Each need has a single source. */
 export const MAP_TILES = "https://tiles.openfreemap.org/planet";
+/** Zooms of their finest tiles. Any smaller place is a part of one. */
+export const [MAP_TILES_ZOOM, TRAIL_TILES_ZOOM] = [14, 14];
 export const TRAIL_TILES = "https://tiles.openstreetmap.us/vector/trails/{z}/{x}/{y}.mvt";
-/** Zoom of the finest tiles of trails, which show at any closer zoom. */
-export const LAST_ZOOM = 14;
 export const RELIEF_TILES = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp";

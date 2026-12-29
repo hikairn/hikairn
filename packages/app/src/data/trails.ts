@@ -1,9 +1,11 @@
-import { analyse, type Bounds, fromTile, linkTrails, type LonLat, readTags, type Tags, toTile, type Trail } from "@rando/engine";
+import { analyse, type Bounds, distancesOf, fromTile, linkTrails, type LonLat, readTags, type Tags, toTile, type Trail } from "@rando/engine";
 import CheapRuler from "cheap-ruler";
 import { clipPolyline } from "lineclip";
+import { levelAt } from "../colours.ts";
 import { once } from "./fetch.ts";
+import { layOut, type Line } from "./lines.ts";
 import { reliefAt } from "./relief.ts";
-import { LAST_ZOOM, TRAIL_TILES } from "./sources.ts";
+import { TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
 import { mapTiles, readLayers } from "./vectorTiles.ts";
 
 /** Roads one can walk on to get from a trail to another. */
@@ -43,7 +45,7 @@ const isTrail = ({ tags }: Way) => readTags(tags).kind !== "road";
 /** Ways of a tile one can walk on, before any rating. Only the finest tiles of the base map have the tracks and roads that lead to trails. */
 const readWays = once(async (zoom: number, x: number, y: number): Promise<Way[]> => {
   const trails = (await readTile(TRAIL_TILES, "trail", zoom, x, y)).filter(walkable);
-  if (zoom < LAST_ZOOM) return trails;
+  if (zoom < TRAIL_TILES_ZOOM) return trails;
   const roads = await readTile(await mapTiles(), "transportation", zoom, x, y);
   const ofClass = (classes: string[]) => roads.filter(({ tags }) => classes.includes(tags.class ?? ""))
     .map((way): Way => ({ ...way, tags: { highway: way.tags.class, access: way.tags.access } })).filter(walkable);
@@ -57,8 +59,8 @@ const readWays = once(async (zoom: number, x: number, y: number): Promise<Way[]>
 }, KEPT);
 
 /** Stretches of road in a tile that lead from a trail to another. */
-export async function readLinks(zoom: number, x: number, y: number): Promise<LonLat[][]> {
-  if (zoom < LAST_ZOOM || (await readWays(zoom, x, y)).every(isTrail)) return [];
+async function readLinks(zoom: number, x: number, y: number): Promise<LonLat[][]> {
+  if (zoom < TRAIL_TILES_ZOOM || (await readWays(zoom, x, y)).every(isTrail)) return [];
   const around = await Promise.all(Array.from({ length: 9 }, (_, i) => readWays(zoom, x - 1 + (i % 3), y - 1 + Math.floor(i / 3))));
   const [trails, roads] = [isTrail, (way: Way) => !isTrail(way)].map((test) => around.flat().filter(test).map(({ line }) => line));
   const [west, north] = fromTile([x, y], zoom);
@@ -67,7 +69,7 @@ export async function readLinks(zoom: number, x: number, y: number): Promise<Lon
 }
 
 /** Rates the trails of a tile, and the roads that connect them, from the relief of the same zoom. */
-export const rateTile = once(async (zoom: number, x: number, y: number): Promise<Trail[]> => {
+const rateTile = once(async (zoom: number, x: number, y: number): Promise<Trail[]> => {
   const ways = await readWays(zoom, x, y);
   return Promise.all(ways.map(async ({ id, tags, line }) => {
     const mapped = readTags(tags);
@@ -76,22 +78,44 @@ export const rateTile = once(async (zoom: number, x: number, y: number): Promise
   }));
 }, KEPT);
 
-/** Trails of a tile with the grade that they have on the map, or none. Nothing is worked out. */
-export const mappedTrails = async (zoom: number, x: number, y: number) =>
-  (await readTile(TRAIL_TILES, "trail", zoom, x, y)).filter(walkable).map(({ tags, line }) => ({ line, ...readTags(tags) })).filter(({ kind }) => kind !== "road");
+const UNRATED = { exposure: -1, slope: -1 };
+const ROAD = { grade: -1, ...UNRATED, road: true };
+
+/** Trails of a tile as they are mapped, or rated, which takes longer. */
+export async function trailLines(zoom: number, x: number, y: number, rated: boolean) {
+  if (!rated) {
+    const ways = (await readTile(TRAIL_TILES, "trail", zoom, x, y)).filter(walkable).map(({ tags, line }) => ({ line, ...readTags(tags) }));
+    const lines = ways.filter(({ kind }) => kind !== "road").map(({ line, kind, grade = kind === "track" ? 1 : 0 }): Line => {
+      const levels = { grade: grade - 1, ...UNRATED };
+      return { points: line, levels: () => levels };
+    });
+    return layOut(lines, zoom, x, y);
+  }
+  const [ways, links] = await Promise.all([rateTile(zoom, x, y), readLinks(zoom, x, y)]);
+  const roads = links.map((points): Line => ({ points, levels: () => ROAD }));
+  const trails = ways.filter(({ kind }) => kind !== "road");
+  return layOut([...roads, ...trails.map((trail): Line => {
+    const distances = distancesOf(trail);
+    const level = (i: number, mode: "grade" | "exposure" | "slope") => levelAt(trail, i, mode, distances);
+    return {
+      points: trail.points, distances,
+      levels: (i) => ({ grade: level(i, "grade"), exposure: level(i, "exposure"), slope: level(i, "slope"), estimated: trail.source[i] === "e", coarse: trail.coarse[i] === "1" }),
+    };
+  })], zoom, x, y);
+}
 
 export async function rateArea([west, south, east, north]: Bounds): Promise<Trail[]> {
-  const [left, top] = toTile([west, north], LAST_ZOOM).map(Math.floor);
-  const [right, bottom] = toTile([east, south], LAST_ZOOM).map(Math.floor);
+  const [left, top] = toTile([west, north], TRAIL_TILES_ZOOM).map(Math.floor);
+  const [right, bottom] = toTile([east, south], TRAIL_TILES_ZOOM).map(Math.floor);
   const tiles: Promise<Trail[]>[] = [];
-  for (let x = left; x <= right; x++) for (let y = top; y <= bottom; y++) tiles.push(rateTile(LAST_ZOOM, x, y));
+  for (let x = left; x <= right; x++) for (let y = top; y <= bottom; y++) tiles.push(rateTile(TRAIL_TILES_ZOOM, x, y));
   return (await Promise.all(tiles)).flat();
 }
 
 export async function rateAlong(line: LonLat[]): Promise<Trail[]> {
   const tiles = new Map(line.map((point) => {
-    const [x, y] = toTile(point, LAST_ZOOM).map(Math.floor);
+    const [x, y] = toTile(point, TRAIL_TILES_ZOOM).map(Math.floor);
     return [`${x}/${y}`, [x, y]];
   }));
-  return (await Promise.all([...tiles.values()].map(([x, y]) => rateTile(LAST_ZOOM, x, y)))).flat();
+  return (await Promise.all([...tiles.values()].map(([x, y]) => rateTile(TRAIL_TILES_ZOOM, x, y)))).flat();
 }

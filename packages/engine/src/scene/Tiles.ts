@@ -1,0 +1,99 @@
+import { modulo } from "@rando/engine";
+import pLimit from "p-limit";
+
+/** Waiting time before what failed is asked again, in milliseconds. */
+const RETRY = 5000;
+
+/** A tile of the usual web maps. */
+export interface Place {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+/** A number for each tile, shared by the copies of the world side by side. */
+const keyOf = ({ zoom, x, y }: Place) => (y * 2 ** zoom + modulo(x, 2 ** zoom)) * 32 + zoom;
+
+interface Settings<T> {
+  /** Loads a tile, or `null` where there is nothing. */
+  load: (place: Place) => Promise<T | null>;
+  /** Called when something more is there. */
+  ready: () => void;
+  free?: (value: T) => void;
+  /** Tiles loaded at the same time. */
+  atOnce: number;
+  /** Most tiles kept. Without it, as many stay out of view as there are in view. */
+  room?: number;
+}
+
+/** Loads tiles as long as they are in view, asks again for those that failed, and forgets those left the longest ago. */
+export class Tiles<T> {
+  private held = new Map<number, T | null>();
+  private wanted = new Map<number, Place>();
+  private coming = new Set<number>();
+  private queue: ReturnType<typeof pLimit>;
+  private settings: Settings<T>;
+
+  constructor(settings: Settings<T>) {
+    this.settings = settings;
+    this.queue = pLimit(settings.atOnce);
+  }
+
+  /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */
+  get(place: Place) {
+    return this.held.get(keyOf(place));
+  }
+
+  get inView() {
+    return [...this.wanted.keys()].flatMap((key) => this.held.get(key) ?? []);
+  }
+
+  /** Says which tiles are in view, the first ones to load first. */
+  want(places: Place[]) {
+    this.wanted = new Map(places.map((place) => [keyOf(place), place]));
+    for (const [key, place] of this.wanted) {
+      const value = this.held.get(key);
+      if (value === undefined) {
+        this.load(key, place);
+        continue;
+      }
+      this.held.delete(key);
+      this.held.set(key, value);
+    }
+    this.forget();
+  }
+
+  clear() {
+    this.wanted.clear();
+    this.forget(0);
+  }
+
+  private forget(room = this.settings.room ?? 2 * this.wanted.size) {
+    let held = [...this.held.values()].filter((value) => value !== null).length;
+    for (const [key, value] of this.held) {
+      if (held <= room) return;
+      if (this.wanted.has(key)) continue;
+      this.held.delete(key);
+      if (value === null) continue;
+      held--;
+      this.settings.free?.(value);
+    }
+  }
+
+  private async load(key: number, { zoom, x, y }: Place) {
+    if (this.coming.has(key)) return;
+    this.coming.add(key);
+    while (this.wanted.has(key) && !this.held.has(key)) {
+      try {
+        const value = await this.queue(() => (this.wanted.has(key) ? this.settings.load({ zoom, x: modulo(x, 2 ** zoom), y }) : undefined));
+        if (value === undefined) continue;
+        this.held.set(key, value);
+        this.forget();
+        this.settings.ready();
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, RETRY));
+      }
+    }
+    this.coming.delete(key);
+  }
+}

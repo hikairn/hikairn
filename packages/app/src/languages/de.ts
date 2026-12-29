@@ -20,6 +20,7 @@ export default {
   noHikes: "Keine markierte Tour hier. Du kannst deine eigene Route zeichnen.",
   exposureLater: "Die Ausgesetztheit wird beim Öffnen einer Tour berechnet.",
 
+  mapOptions: "Kartenoptionen",
   basemap: "Hintergrund",
   map: "Karte",
   satellite: "Satellit",

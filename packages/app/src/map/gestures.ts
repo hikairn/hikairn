@@ -1,5 +1,6 @@
-import { fromTile, TILE_SIZE, toTile, worldMetres } from "@rando/engine";
+import { fromTile, toTile, worldMetres } from "@rando/engine";
 import type { CameraUpdateTransformFunction, Map as MapLibre } from "maplibre-gl";
+import { groundUnder, reachOf, worldSize } from "@rando/engine/scene";
 
 interface Gestures {
   _terrainGesture: { inFlight: boolean };
@@ -28,19 +29,12 @@ const CLEARANCE = 0.12;
 
 type Pose = Pick<Parameters<CameraUpdateTransformFunction>[0], "center" | "zoom" | "bearing" | "pitch" | "elevation">;
 
-/** Distance from the camera to the centre of the view, the world being 1 wide. */
-const reachOf = (map: MapLibre, zoom: number) =>
-  map.getContainer().clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360) / (TILE_SIZE * 2 ** zoom);
-
 /** Metres by which a camera is too low over the ground, below 0 when it is high enough or when that ground is not known yet. */
 function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: Pose) {
-  const away = reachOf(map, zoom);
-  const [turn, tilt] = [bearing, pitch].map((angle) => (angle * Math.PI) / 180);
-  const back = away * Math.sin(tilt);
-  const [x, y] = toTile([center.lng, center.lat], 0);
+  const away = reachOf(map, (map.getVerticalFieldOfView() * Math.PI) / 180) / worldSize(zoom);
   const metres = away * worldMetres(center.lat);
-  const under = map.queryTerrainElevation(fromTile([x - back * Math.sin(turn), y + back * Math.cos(turn)], 0)) ?? -Infinity;
-  return under + metres * CLEARANCE - (elevation + metres * Math.cos(tilt));
+  const under = map.queryTerrainElevation(fromTile(groundUnder({ centre: toTile([center.lng, center.lat], 0), away, bearing, pitch }), 0)) ?? -Infinity;
+  return under + metres * CLEARANCE - (elevation + metres * Math.cos((pitch * Math.PI) / 180));
 }
 
 /**

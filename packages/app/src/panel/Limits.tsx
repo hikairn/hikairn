@@ -16,10 +16,10 @@ export function Limits() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="floating" aria-label={t.limits} title={t.limits}>
-          <SlidersHorizontal className="max-sm:hidden" />
+        <Button variant="floating" className="max-md:px-2!" aria-label={t.limits} title={t.limits}>
+          <SlidersHorizontal className="max-md:hidden" />
           {scales.map(([key, scale]) => (
-            <span key={key} className="flex items-center gap-0.5"><Level scale={scale} level={range[key][0]} /><span className="max-sm:hidden">–</span><Level scale={scale} level={range[key][1]} /></span>
+            <span key={key} className="flex items-center gap-0.5"><Level scale={scale} level={range[key][0]} /><span className="max-md:hidden">–</span><Level scale={scale} level={range[key][1]} /></span>
           ))}
         </Button>
       </PopoverTrigger>

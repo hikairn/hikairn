@@ -20,6 +20,7 @@ export default {
   noHikes: "No hay ninguna ruta señalizada aquí. Puedes trazar tu propio itinerario.",
   exposureLater: "La exposición se calcula al abrir una ruta.",
 
+  mapOptions: "Opciones del mapa",
   basemap: "Fondo",
   map: "Mapa",
   satellite: "Satélite",

@@ -20,6 +20,7 @@ export default {
   noHikes: "Geen gemarkeerde tocht hier. Je kunt je eigen route tekenen.",
   exposureLater: "De blootstelling wordt berekend als je een tocht opent.",
 
+  mapOptions: "Kaartopties",
   basemap: "Achtergrond",
   map: "Kaart",
   satellite: "Satelliet",

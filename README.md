@@ -29,7 +29,7 @@ tailscale serve --bg --http=80 http://localhost:4321
 
 | Folder | Content |
 |---|---|
-| `packages/engine` | Technique, exposure, summaries, routing, GPX. Knows nothing of the map or the screen. |
+| `packages/engine` | Technique, exposure, summaries, routing and GPX. The separate `@rando/engine/scene` entry point draws the landscape. |
 | `packages/coverage` | Antennas and phone reception. `cut.ts` prepares the antennas, the rest works out the reception in the browser. |
 | `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
@@ -41,7 +41,7 @@ A phone app will reuse `packages/app` in a thin Expo shell.
 1. `data/trails.ts` reads the trails of a tile, in a worker, and joins those separated by a short road.
 2. `data/relief.ts` gives the heights along and beside each trail.
 3. `engine` keeps the mapped technique grade, or estimates one up to T4, then follows the slope on both sides to find how far a fall would go.
-4. `data/trailTile.ts` writes the result as a vector tile, which the map draws like any other.
+4. `data/lines.ts` lays the result out for the graphics card, and `map/TrailLayer.ts` draws it on the ground.
 
 An estimate is always shown as one, and a missing value is shown as unknown.
 
@@ -67,22 +67,20 @@ npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
 
 ## How a picture is made
 
-[MapLibre](https://maplibre.org) draws everything: the relief, the map, the photos, the sky, the haze, the contour lines, the trails and the buildings. The app only gives it a style and some tiles, so there is no rendering code to maintain. Before writing any, look for what MapLibre already does.
+[MapLibre](https://maplibre.org) handles the camera, map tiles, labels and controls. The app supplies heights, water and buildings through `packages/app/src/data/ground.ts`. The landscape renderer lives in `packages/engine/src/scene`.
 
-| File in `packages/app/src` | Role |
+| Renderer files | Role |
 |---|---|
-| `map/style.ts` | Every layer and every colour |
-| `map/protocols.ts` | Tiles worked out in the browser, in the background: light, rated trails, reception, photos with even tones |
-| `data/light.ts` | The light on a tile of relief at a given time, with the shadows of the mountains |
-| `map/light.ts` | The sky, and the change from an hour to the next |
-| `map/overlay.ts` | What the user looks at: hikes, route, stops, cursor |
-| `map/createMap.ts` | The map with its controls |
-| `map/gestures.ts`, `map/names.ts` | How the camera moves and stays above the ground, names without a fade |
-| `map/HikeMap.tsx` | Ties it all to the interface |
+| `Tiles.ts` | Loads the tiles in view and forgets the others, for the relief, the buildings, the trails and the reception |
+| `Ground.ts`, `Pieces.ts` | Keep the relief around the camera and load what casts shadows into the view |
+| `view.ts` | Places everything on the globe, at any zoom, in metres from the centre of the view |
+| `Pace.ts` | Shares out the work of each picture, and draws fewer pixels when the device falls behind |
+| `Lighting.ts`, `shadeShaders.ts` | Trace rays towards the sun and gather light from the sky and neighbouring slopes |
+| `air.ts`, `airShaders.ts` | Compute sky colour and the light scattered between the camera and the ground |
+| `Surface.ts`, `contourShader.ts` | Draw the relief and its contour lines |
+| `Scene.ts`, `sceneShaders.ts`, `tone.ts` | Combine the light, surface colours and atmosphere before applying exposure |
 
-Shadows are found in one pass over a tile, from the side of the sun on: the shadow of a pixel is that of the one before, or of its ground when that is higher, brought down by the slope of the light. What comes in from outside is read in the tile two zooms wider, worked out in the same way.
-
-In `data`, a file named `....worker.ts` runs in the background.
+The app draws trails with `map/TrailLayer.ts` and `map/trailShaders.ts`. They use the same terrain and camera as the landscape. Their width is measured on the screen.
 
 ## Sources
 

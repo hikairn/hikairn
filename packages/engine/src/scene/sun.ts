@@ -1,14 +1,9 @@
 import type { LonLat } from "@rando/engine";
 import { getPosition } from "suncalc";
-
-/** Position of the sun in degrees, the azimuth being clockwise from north. */
-export interface Sun {
-  azimuth: number;
-  altitude: number;
-}
+import type { Sun } from "./source.ts";
 
 /** Altitude of the sun in the usual light, in degrees: that of most mountains in the morning. It is the same everywhere, or the map would darken towards the poles. */
-const USUAL_ALTITUDE = 50;
+export const USUAL_ALTITUDE = 50;
 /** Hours from noon, by the sun, of the usual light. */
 const BEFORE_NOON = 2;
 /** Furthest that the sun goes from the equator in the usual season, in degrees, and latitude from which it does. */

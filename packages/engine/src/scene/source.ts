@@ -1,0 +1,53 @@
+/** What the scene asks about the world, and how it wants the answers. Places are tiles of the usual web maps. */
+export interface GroundSource {
+  /** The relief of a tile and its water, or `null` where the relief is not that fine. */
+  ground(zoom: number, x: number, y: number): Promise<GroundTile | null>;
+  /** Zoom of the tiles of buildings. */
+  buildingsZoom: number;
+  /** Buildings of one of these tiles, or `null` where there are none. */
+  buildings(x: number, y: number): Promise<BuildingShapes | null>;
+}
+
+/** What a tile of `TILE_SIZE` pixels says of the ground, row by row. */
+export interface GroundTile {
+  /** In metres. */
+  heights: Float32Array;
+  /** Lowest and highest of them. */
+  low: number;
+  high: number;
+  /** Share of each pixel that water covers, up to 255. */
+  water: Uint8Array;
+}
+
+/** A colour to lay on the ground, from pictures that say how much of it each place gets, by their opacity. */
+export interface CoverSource {
+  /** Red, green and blue from 0 to 1. */
+  colour: readonly number[];
+  /** Zoom of the pictures, and pixels across each of them. */
+  zoom: number;
+  size: number;
+  /** How far it shows at a zoom of the map, the centre of the view being at 1. */
+  reach: (zoom: number) => number;
+  picture(x: number, y: number): Promise<ImageBitmap | null>;
+}
+
+/** Units across a tile of buildings. */
+export const BUILDINGS_GRID = 2 ** 14;
+/** Numbers that describe a corner of a building. */
+export const CORNER_SIZE = 8;
+
+/** Walls and roofs, as triangles. */
+export interface BuildingShapes {
+  /**
+   * For each corner: x and y in the tile, x and y of the middle of its building, height over the ground there in decimetres (0 for the
+   * foot of a wall), side that the wall faces, east and south, in parts of 32767 (0 for a roof), then 0.
+   */
+  corners: Int16Array;
+  triangles: Uint32Array;
+}
+
+/** Position of the sun in degrees, the azimuth being clockwise from north. */
+export interface Sun {
+  azimuth: number;
+  altitude: number;
+}

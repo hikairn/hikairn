@@ -1,1 +1,23 @@
-{"name":"@rando/engine","version":"0.0.0","private":true,"type":"module","exports":"./src/index.ts","dependencies":{"@tmcw/togeojson":"^7.1.4","cheap-ruler":"^4.1.1","flatqueue":"^3.1.0","kdbush":"^4.1.0","ngraph.graph":"^20.1.2","ngraph.path":"^1.6.1"}}
+{
+  "name": "@rando/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./scene": "./src/scene/index.ts",
+    "./scene/source": "./src/scene/source.ts"
+  },
+  "dependencies": {
+    "@tmcw/togeojson": "^7.1.4",
+    "cheap-ruler": "^4.1.1",
+    "flatqueue": "^3.1.0",
+    "kdbush": "^4.1.0",
+    "ngraph.graph": "^20.1.2",
+    "ngraph.path": "^1.6.1",
+    "maplibre-gl": "6.23.1",
+    "p-limit": "^7.3.3",
+    "suncalc": "^2.1.4",
+    "twgl.js": "^7.0.6"
+  }
+}

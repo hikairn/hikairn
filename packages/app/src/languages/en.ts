@@ -18,6 +18,7 @@ const en = {
   noHikes: "No marked hike here. You can draw your own route.",
   exposureLater: "Exposure is worked out when you open a hike.",
 
+  mapOptions: "Map options",
   basemap: "Background",
   map: "Map",
   satellite: "Satellite",

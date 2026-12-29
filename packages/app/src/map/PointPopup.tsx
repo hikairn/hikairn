@@ -11,7 +11,7 @@ import { Button } from "../ui/button.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
 /** Space for the bars and the buttons around the map, in pixels. */
-const CLEAR = { top: 72, right: 64, bottom: 72, left: 8 };
+const CLEAR = { top: 72, right: 72, bottom: 80, left: 24 };
 
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
 export function PointPopup({ map, target: { at: point, place, hikes }, onClose }: { map: MapLibre; target: Target; onClose: () => void }) {
@@ -24,14 +24,26 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
   const altitude = place?.altitude ?? ground?.altitude;
 
   useEffect(() => {
-    const popup = new Popup({ closeButton: false, maxWidth: "18rem", padding: CLEAR }).setLngLat(point).setDOMContent(content).addTo(map);
-    popup.on("close", onClose);
+    const popup = new Popup({ closeOnClick: false, closeButton: false, maxWidth: "18rem", padding: CLEAR }).setLngLat(point).setDOMContent(content).addTo(map);
+    // The bars would cover its end where the screen is short.
+    const resized = new ResizeObserver(() => {
+      const [box, { width, height }] = [content.getBoundingClientRect(), map.getContainer().getBoundingClientRect()];
+      const missing = (start: number, end: number, least: number, most: number) => Math.min(start - least, 0) || Math.max(end - most, 0);
+      const move = [missing(box.left, box.right, CLEAR.left, width - CLEAR.right), missing(box.top, box.bottom, CLEAR.top, height - CLEAR.bottom)] as [number, number];
+      if (move.some(Boolean)) map.panBy(move);
+    });
+    resized.observe(content);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", escape);
     rating.measure(point).then(setGround, () => {});
     rate(around(point));
     show(hikes);
     return () => {
       show([]);
-      popup.off("close", onClose);
+      document.removeEventListener("keydown", escape);
+      resized.disconnect();
       popup.remove();
     };
   }, []);

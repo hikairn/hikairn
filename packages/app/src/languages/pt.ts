@@ -20,6 +20,7 @@ export default {
   noHikes: "Nenhuma caminhada sinalizada aqui. Podes traçar o teu próprio percurso.",
   exposureLater: "A exposição é calculada quando abres uma caminhada.",
 
+  mapOptions: "Opções do mapa",
   basemap: "Fundo",
   map: "Mapa",
   satellite: "Satélite",

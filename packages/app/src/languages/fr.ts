@@ -20,6 +20,7 @@ export default {
   noHikes: "Aucune rando balisée ici. Tu peux tracer ton itinéraire.",
   exposureLater: "L'exposition est calculée à l'ouverture d'une rando.",
 
+  mapOptions: "Options de la carte",
   basemap: "Fond de carte",
   map: "Carte",
   satellite: "Satellite",

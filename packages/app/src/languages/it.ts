@@ -20,6 +20,7 @@ export default {
   noHikes: "Nessuna escursione segnalata qui. Puoi tracciare il tuo percorso.",
   exposureLater: "L'esposizione viene calcolata quando apri un'escursione.",
 
+  mapOptions: "Opzioni della mappa",
   basemap: "Sfondo",
   map: "Mappa",
   satellite: "Satellite",

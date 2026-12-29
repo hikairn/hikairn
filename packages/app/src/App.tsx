@@ -15,15 +15,15 @@ function Toolbar() {
   const { t } = useI18n();
   const { listOpen, selection, toggleList } = useParts("listOpen", "selection", "toggleList");
   return (
-    <div className="flex shrink-0 gap-2">
-      <Button variant="floating" aria-pressed={listOpen && !selection} onClick={toggleList}><List />{t.hikes}</Button>
+    <div className="flex flex-wrap gap-2">
+      <Button variant="floating" aria-pressed={listOpen && !selection} onClick={toggleList}><List className="max-md:hidden" />{t.hikes}</Button>
       <Limits />
       <GpxImport />
     </div>
   );
 }
 
-/** What the map is doing or waiting for. It keeps one place, whatever opens, and pushes nothing when it comes or goes. */
+/** What the map is doing or waiting for. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
   const { busy, notice, colour, reception, zoom, exposureKnown, stops, undoStop, close } = useParts(
@@ -33,7 +33,7 @@ function Status() {
   const tooCoarse = colour === "exposure" && zoom >= RATING_ZOOM && !exposureKnown;
   const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar || (tooCoarse ? t.exposureUnknown : null);
   return (
-    <div role="status" className="h-10 min-w-0">
+    <div role="status" className="min-w-0">
       {message && (
         <div className="floating flex min-h-10 w-fit flex-wrap items-center gap-2 px-4 py-1">
           {message}
@@ -56,7 +56,7 @@ function Panel() {
   return (
     <aside
       key={selection ? "result" : "hikes"}
-      className="floating max-h-full overflow-y-auto [scrollbar-width:thin] max-lg:max-h-[50dvh] max-lg:w-full lg:w-(--panel)"
+      className="floating max-h-full overflow-y-auto overscroll-contain [scrollbar-width:thin] max-md:max-h-[50dvh]"
     >
       {selection ? <Result {...selection} /> : <Hikes />}
     </aside>
@@ -72,13 +72,10 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
       <div className="relative h-dvh overflow-hidden">
         <HikeMap />
         <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
-          <div className="mr-12 flex gap-2 max-lg:flex-col lg:items-start">
+          <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
             <Search />
-            <Toolbar />
-            <Status />
-          </div>
-          <div className="flex min-h-0 flex-1 max-lg:items-end">
-            <Panel />
+            <div className="mr-12 flex flex-wrap content-start gap-2 md:row-span-2"><Toolbar /><Status /></div>
+            <div className="flex min-h-0 flex-col max-md:justify-end"><Panel /></div>
           </div>
           <MapOptions />
         </div>

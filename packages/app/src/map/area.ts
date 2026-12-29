@@ -2,9 +2,7 @@ import type { LonLat } from "@rando/engine";
 import CheapRuler from "cheap-ruler";
 import type { Map as MapLibre, PointLike } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
-
-/** How much further than the centre of the view a place can be and still be looked at. A tilted view goes on up to the horizon. */
-const FAR = 2.5;
+import { LOOKED_AT } from "./distance.ts";
 
 /** The part of the ground that is looked at: its corners, in turn. */
 export function areaOf(map: MapLibre): LonLat[] {
@@ -12,7 +10,7 @@ export function areaOf(map: MapLibre): LonLat[] {
   const pitch = (map.getPitch() * Math.PI) / 180;
   const focal = height / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
   // How high over the centre of the screen the ground is that far.
-  const over = Math.min(Math.acos(Math.cos(pitch) / FAR) - pitch, Math.PI / 3);
+  const over = Math.min(Math.acos(Math.cos(pitch) / LOOKED_AT) - pitch, Math.PI / 3);
   const top = Math.max(height / 2 - focal * Math.tan(over), 0);
   return [[0, top], [width, top], [width, height], [0, height]].map((corner) => map.unproject(corner as PointLike).toArray() as LonLat);
 }

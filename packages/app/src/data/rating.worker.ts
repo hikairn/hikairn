@@ -2,8 +2,7 @@ import { analyse, type LonLat, type Mapped, summarise, TrailIndex } from "@rando
 import { expose, transfer } from "comlink";
 import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
-import { rateAlong, rateArea } from "./trails.ts";
-import { trailTile } from "./trailTile.ts";
+import { rateAlong, rateArea, trailLines } from "./trails.ts";
 
 /** Distance between the points compared to get the slope, in metres. */
 const SPAN = 10;
@@ -13,9 +12,9 @@ const api = {
   rateArea,
   listHikes,
 
-  async trailTile(zoom: number, x: number, y: number) {
-    const tile = await trailTile(zoom, x, y);
-    return transfer(tile, [tile.buffer]);
+  async trailLines(zoom: number, x: number, y: number, rated: boolean) {
+    const lines = await trailLines(zoom, x, y, rated);
+    return transfer(lines, [lines.buffer]);
   },
 
   /** Rates a hike quickly for a list, without its exposure. */

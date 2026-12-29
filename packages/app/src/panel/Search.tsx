@@ -40,7 +40,7 @@ export function Search() {
 
   return (
     <form
-      className="floating relative lg:w-(--panel)" role="search"
+      className="floating relative max-md:mr-12" role="search"
       onSubmit={(event) => {
         event.preventDefault();
         if (places?.length) open(places[0]);
@@ -48,7 +48,7 @@ export function Search() {
       onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
     >
       <SearchIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
-      <Input type="search" className="border-0 pl-9" value={query} placeholder={t.search} aria-label={t.search} onChange={(event) => setQuery(event.target.value)} />
+      <Input type="search" className="border-0 pl-9 text-ellipsis" value={query} placeholder={t.search} aria-label={t.search} onChange={(event) => setQuery(event.target.value)} />
       {(message || !!places?.length) && (
         <div className="floating absolute inset-x-0 top-11 z-2 border p-1">
           {message && <p className="p-2 text-muted-foreground">{message}</p>}

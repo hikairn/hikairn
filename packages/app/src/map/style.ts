@@ -1,30 +1,27 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { type ColourMode, ramp, unknownColour } from "../colours.ts";
 import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
-import { RATING_ZOOM } from "../store.ts";
-import { skyAt } from "./light.ts";
-import { lightTiles, photoSource, receptionSource, trailSource } from "./protocols.ts";
+import { PHOTOS } from "./photos.ts";
 
 export type Theme = "light" | "dark";
 
-/** Few colours, all flat: the light on the relief says the rest. */
+/** Few colours, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
   light: {
-    bare: "#d6d0bf", sand: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
+    air: 1, bare: "#d6d0bf", sand: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
     water: "#6a93ad", building: "#a3998b", road: "#f4f1ea", roadEdge: "#9d9587", contour: "#7a5f42",
     ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78",
   },
   dark: {
-    bare: "#3b3b37", sand: "#4a4336", ice: "#727b80", wood: "#2e3a32", grass: "#3b4338", rock: "#454540", town: "#4a4944",
+    air: 0.15, bare: "#3b3b37", sand: "#4a4336", ice: "#727b80", wood: "#2e3a32", grass: "#3b4338", rock: "#454540", town: "#4a4944",
     water: "#2c4b58", building: "#5e5c57", road: "#7d7b75", roadEdge: "#262724", contour: "#9a8867",
     ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2",
   },
-  /** Photos cover the ground, so `bare` only shows until they come. */
+  /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed and shows until they come. */
   satellite: {
-    bare: "#7d7a68", ice: "#f7f7f6", building: "#8d867b", contour: "#f4f1ea",
+    air: 1, bare: "#7d7a68", ice: "#f7f7f6", building: "#8d867b", contour: "#f4f1ea",
     ink: "#ffffff", halo: "#1c1e1d", waterInk: "#cfe6f0",
   },
 };
@@ -42,8 +39,8 @@ const relief: SourceSpecification = {
 export const MAX_PITCH = 78;
 /** Tilt of the view in relief when it is asked for. */
 export const USUAL_PITCH = 60;
-/** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to two thirds, by steps, as all is painted again then. */
-export const thicknessAt = (pitch: number) => 1 - Math.max(0, Math.round(pitch / 10) - 4) / 12;
+/** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half, by steps, as all is painted again then. */
+export const thicknessAt = (pitch: number) => 1 - Math.max(0, Math.round(pitch / 10) - 4) / 8;
 export const thin = (width: number | ExpressionSpecification): ExpressionSpecification => ["*", width, ["global-state", "thickness"]];
 
 /** Line width that grows with the zoom, given as pairs of zoom and width. */
@@ -88,35 +85,6 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
   ];
 }
 
-/** Colour of each stretch of trail. */
-const colourBy = (mode: ColourMode) =>
-  ["case", ["get", "road"], "#edebe3", ["match", ["get", mode], ...ramp.flatMap((colour, level) => [level, colour]), unknownColour]] as unknown as ExpressionSpecification;
-/** What tells that a level is not sure, for the scales that say so. */
-const UNSURE: Partial<Record<ColourMode, string>> = { grade: "estimated", exposure: "coarse" };
-const dashesOf = (mode: ColourMode): ExpressionSpecification =>
-  ["case", ["to-boolean", ["get", UNSURE[mode] ?? "none"]], ["literal", [2, 1]], ["literal", [1, 0]]];
-
-/** Trails and what the user looks at, painted on the ground. */
-function trailLayers(colour: ColourMode, { ink, halo }: Pick<(typeof palettes)[Palette], "ink" | "halo">): LayerSpecification[] {
-  const layout = { "line-cap": "round", "line-join": "round" } as const;
-  const trails = { type: "line", source: "trails", "source-layer": "trails" } as const;
-  const circle = (id: string, radius: number, fill: string, ring: string): LayerSpecification => ({
-    id, type: "circle", source: id,
-    paint: { "circle-radius": radius, "circle-color": fill, "circle-stroke-color": ring, "circle-stroke-width": 3, "circle-pitch-alignment": "map" },
-  });
-  return [
-    // Hikes are a band of ink under the trails that they follow.
-    { id: "hikes", type: "line", source: "hikes", layout, paint: { "line-color": ink, "line-width": byZoom(10, 3, 15, 9) } },
-    { id: "pointed", type: "line", source: "pointed", layout, paint: { "line-color": ink, "line-width": byZoom(10, 6, 15, 15) } },
-    { ...trails, id: "trail-edges", layout, paint: { "line-color": halo, "line-opacity": 0.5, "line-width": byZoom(9, 1.6, 15, 6) } },
-    { ...trails, id: "trails", layout: { "line-join": "round" }, paint: { "line-color": colourBy(colour), "line-width": byZoom(9, 1, 15, 3.8), "line-dasharray": dashesOf(colour) } },
-    { id: "track-edge", type: "line", source: "track", layout, paint: { "line-color": halo, "line-width": byZoom(9, 6, 15, 11) } },
-    { id: "track", type: "line", source: "track", layout, paint: { "line-color": colourBy(colour), "line-width": byZoom(9, 3.5, 15, 7) } },
-    circle("stops", 6, "#ffffff", "#1c1e1d"),
-    circle("cursor", 7, "#1c1e1d", "#ffffff"),
-  ];
-}
-
 /** Layers of the places that one can point at. */
 export const PLACE_LAYERS = ["peak", "hut", "lake-name", "place"];
 
@@ -125,15 +93,10 @@ export interface StyleOptions {
   locale: Locale;
   contourTiles: string;
   pitch: number;
-  colour: ColourMode;
-  reception: boolean;
-  /** Time that lights the map, or nothing for the usual morning. */
-  moment: number | null;
-  centre: [number, number];
 }
 
-export function createStyle({ palette, locale, contourTiles, pitch, colour, reception, moment, centre }: StyleOptions): StyleSpecification {
-  const { bare, ink, halo, waterInk, building, contour } = palettes[palette];
+export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
+  const { bare, ink, halo, waterInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
   const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
@@ -143,20 +106,16 @@ export function createStyle({ palette, locale, contourTiles, pitch, colour, rece
     // Colours change at once, like the light on them.
     transition: { duration: 0 },
     state: { thickness: { default: thicknessAt(pitch) } },
-    // A globe, which flattens between zooms 11 and 12: any closer, its positions are not precise enough for graphics cards.
-    projection: { type: "globe" },
+    // A globe at any zoom, as a flat map has another horizon.
+    projection: { type: "vertical-perspective" },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
     // Always on: switching the relief with the tilt makes the camera jump.
     terrain: { source: "terrain" },
-    sky: skyAt(palette, moment, centre),
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(palette === "satellite" ? { photos: photoSource } : {}),
-      light: { type: "raster", tiles: lightTiles(moment), tileSize: 512, maxzoom: 14 },
-      reception: receptionSource,
-      trails: trailSource,
+      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: 13 } as const } : {}),
       contours: { type: "vector", tiles: [contourTiles], minzoom: 11, maxzoom: 15 },
     },
     layers: [
@@ -166,20 +125,6 @@ export function createStyle({ palette, locale, contourTiles, pitch, colour, rece
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
-      },
-      {
-        id: "reception", type: "raster", source: "reception", minzoom: RATING_ZOOM,
-        layout: { visibility: reception ? "visible" : "none" }, paint: { "raster-fade-duration": 0 },
-      },
-      { id: "light", type: "raster", source: "light", paint: { "raster-fade-duration": 0 } },
-      {
-        id: "contours", type: "line", source: "contours", "source-layer": "contours",
-        paint: { "line-color": contour, "line-opacity": 0.55, "line-width": ["match", ["get", "level"], 1, 1.2, 0.6] },
-      },
-      ...trailLayers(colour, { ink, halo }),
-      {
-        ...base, id: "buildings", type: "fill-extrusion", "source-layer": "building", minzoom: 14,
-        paint: { "fill-extrusion-color": building, "fill-extrusion-height": ["coalesce", ["get", "render_height"], 5], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0] },
       },
       // Every label comes after the ground, which would otherwise be painted once more for each interruption.
       {
