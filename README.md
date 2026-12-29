@@ -60,10 +60,10 @@ It is an estimate, and the app says so. OpenCelliD only gives the antennas that 
 
 ## Publish it
 
-`.github/workflows/publish.yml` publishes the site on Cloudflare Pages at each change of `main`, and once a month with new antennas. It needs three secrets in the repository: `OPENCELLID_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. By hand, after `npm run build`:
+The site is at https://rando-4fn.pages.dev. `.github/workflows/publish.yml` publishes it on Cloudflare Pages at each change of `main`, and once a month with new antennas. It needs three secrets in the repository: `OPENCELLID_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. By hand, after `npm run build`:
 
 ```sh
-npx wrangler pages deploy apps/web/dist --project-name=rando
+npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
 ```
 
 ## How a picture is made

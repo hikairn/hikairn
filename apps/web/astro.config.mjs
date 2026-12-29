@@ -5,7 +5,7 @@ import { locales } from "@rando/app/i18n";
 import { defineConfig, fontProviders } from "astro/config";
 
 export default defineConfig({
-  site: "https://rando.example",
+  site: "https://rando-4fn.pages.dev",
   devToolbar: { enabled: false },
   // Lets the other devices of a Tailscale network open the site.
   server: { allowedHosts: [".ts.net"] },
