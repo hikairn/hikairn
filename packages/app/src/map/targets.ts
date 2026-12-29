@@ -4,7 +4,6 @@ import type { Map as MapLibre } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
 import type { Strings } from "../i18n.ts";
 import { PLACE_LAYERS } from "./style.ts";
-import type { TrailLayer } from "./TrailLayer.ts";
 
 /** How close the pointer must be, in pixels. A finger is less precise. */
 const CLOSE = matchMedia("(pointer: coarse)").matches ? 20 : 10;
@@ -23,7 +22,7 @@ export interface Target {
 export const titleOf = ({ name, kind }: NonNullable<Target["place"]>, t: Strings) => name ?? t.places[kind as keyof Strings["places"]];
 
 /** The closest thing to a point of the screen, for all that points at the map or touches it. Places come first, as trails lead to them. */
-export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, trails: TrailLayer, hikes: Hike[], locale: string): Target | null {
+export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, hikes: Hike[], locale: string): Target | null {
   const [pointer, beside] = [x, x + CLOSE].map((column) => map.unproject([column, y]).toArray() as LonLat);
   const ruler = new CheapRuler(pointer[1], "meters");
   const reach = ruler.distance(pointer, beside);
@@ -37,7 +36,8 @@ export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, trai
     return points.length ? [{ hike, points }] : [];
   });
 
-  const [found] = map.queryRenderedFeatures([[x - CLOSE, y - CLOSE], [x + CLOSE, y + CLOSE]], { layers: PLACE_LAYERS });
+  const around = (layers: string[]) => map.queryRenderedFeatures([[x - CLOSE, y - CLOSE], [x + CLOSE, y + CLOSE]], { layers });
+  const [found] = around(PLACE_LAYERS);
   if (found) {
     const { geometry, properties } = found;
     const at = geometry.type === "Point" ? geometry.coordinates as LonLat : pointer;
@@ -48,8 +48,9 @@ export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, trai
   // On a tilted view, the same length on the screen is longer on the ground ahead than on the sides.
   const ahead = reach / Math.cos((map.getPitch() * Math.PI) / 180);
   const near = passing(pointer, ahead).map(({ hike, points }) => ({ hike, points: points.filter((point) => away(point) < CLOSE) })).filter(({ points }) => points.length);
-  const trail = trails.nearest(pointer, ahead);
-  const points = [...near.flatMap(({ points }) => points), ...(trail && away(trail) < CLOSE ? [trail] : [])];
+  const trails = around(["trails"]).flatMap(({ geometry }) => (geometry.type === "LineString" ? [geometry.coordinates] : geometry.type === "MultiLineString" ? geometry.coordinates : []))
+    .map((line) => ruler.pointOnLine(line as LonLat[], pointer).point as LonLat).filter((point) => away(point) < CLOSE);
+  const points = [...near.flatMap(({ points }) => points), ...trails];
   if (!points.length) return null;
   return { at: points.reduce((closest, point) => (away(point) < away(closest) ? point : closest)), hikes: near.map(({ hike }) => hike) };
 }

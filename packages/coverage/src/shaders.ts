@@ -1,5 +1,5 @@
 import { AT_ONE_METRE, BENT_RADIUS, BEST, FADING, HAND, MAST, REACH, UNSURE, WAVE, WORST } from "./model.ts";
-import { PAD, SHOWN, SIZE } from "./tiles.ts";
+import { COLOUR, PAD, SHOWN, SIZE } from "./tiles.ts";
 
 /** Pixels across what is worked out, then across the squares whose weakest signal is known. */
 export const WHOLE = SIZE + 2 * PAD;
@@ -128,5 +128,5 @@ void main() {
       sum += weight * vec2(texelFetch(u_known, here + ivec2(column, row), 0).r, 1.0);
     }
   }
-  colour = vec4(${number(SHOWN)} * sum.x / sum.y);
+  colour = ${number(SHOWN)} * sum.x / sum.y * vec4(${COLOUR.map((value) => number(value / 255))}, 1.0);
 }`;

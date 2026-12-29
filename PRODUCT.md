@@ -40,7 +40,7 @@ These come before any feature. A feature that breaks them is not added.
 - Clean, short, easy to maintain and to read without comments. Everything is in English: names, files, comments, commits, documents. Only the texts shown to users are translated.
 - The general rule rather than the exception. When an exception seems needed, the rule is probably wrong.
 - Well-known, maintained libraries rather than code written again.
-- The calculations (`engine`) know nothing of the map or the screen, and the rendering (`scene`) knows nothing of hiking.
+- The calculations (`engine`) know nothing of the map or the screen, and MapLibre does all the drawing.
 - No dead code, no option that nobody uses.
 
 ### 2.4 Fast
@@ -64,7 +64,7 @@ These come before any feature. A feature that breaks them is not added.
 
 ## 3. Beauty
 
-The goal is to come close to what an engine like Unreal Engine shows, in a browser: mountains so beautiful that one wants to go there. Strava is the minimum acceptable level.
+The goal is a sober map, so beautiful that one wants to go there, and as smooth on a phone as on a computer. Strava is the minimum acceptable level. Speed comes first: an effect that slows the map down on a phone is not worth having.
 
 | No. | The map must | State |
 |---|---|---|
@@ -72,50 +72,26 @@ The goal is to come close to what an engine like Unreal Engine shows, in a brows
 | LOOK-2 | Show a round Earth from afar | Done |
 | LOOK-3 | Have a sky and a horizon that follow the time | Done |
 | LOOK-4 | Cast the real shadows of the mountains for a chosen date and time | Done |
-| LOOK-5 | Have a default light that gives volume: sun, soft shadows, darker hollows | Done |
-| LOOK-6 | Give the depth of real air, tied to true distance and stable when the view moves | Done |
-| LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief, trees and contact shadows, but coarse photos and cliffs stay soft |
+| LOOK-5 | Have a default light that gives volume: sun and shadows | Done |
+| LOOK-6 | Give depth with a haze far away | Done, by MapLibre |
+| LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief, but coarse photos and cliffs stay soft |
 | LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels and flights, but the edge of a flight can still show inside a photo |
 | LOOK-9 | Draw trails that belong to the ground instead of lying on it | Done |
-| LOOK-10 | Make water alive: reflected sky, glint of the sun | Done |
-| LOOK-11 | Show the clouds of the day without hiding what one is looking for | Partly: thin clouds of fair weather, always the same, not those of the day |
+| LOOK-10 | Make water alive: reflected sky, glint of the sun | Dropped, water is a flat colour |
+| LOOK-11 | Show the clouds of the day without hiding what one is looking for | To do |
 | LOOK-12 | Show the seasons | Dropped, no suitable source |
-| LOOK-13 | Let one turn off the costly effects, next to the choice of background, without a second look to maintain | Done |
-| LOOK-14 | Look like a real photo: bright sunlight, deep shadows, an exposure that follows the scene as a camera does | Partly: close to real photos of the Matterhorn, but some flights of Esri are brighter than others, so the same rock can look paler from one region to the next |
+| LOOK-13 | Need no setting to be fast | Done |
+| LOOK-14 | Look like a real photo | Dropped, too heavy for phones |
 
 Limits: nothing excessive, trails always readable, the same effects on the map and on the photos, and no effect that changes how data reads. A detail added for beauty must never pass for information, and no rating depends on it.
 
-The ground sends back as much light as the real one, about 10 % for grass, 20 % for rock and most of it for snow. Photos and maps are published brighter than that, with rock almost as pale as ice, which looked like painted plaster whatever the light. The map takes this back first, then lights the ground, and only the exposure adapts, as in a camera.
-
-Shade is not even. Each place looks once around it, from its own slope up to the sky, and gets the light that the ground in view sends back: a lot under a glacier in the sun, little at the bottom of a dark valley. This is worked out once per place and per time, not at each frame, so it stays light without ray tracing.
+MapLibre draws the whole map. An engine of our own was written before, with light bouncing between slopes, real air and reflections. It was beautiful and far too slow on a phone, and it loaded the relief a second time. It is kept in the branch `old-engine`.
 
 The light comes from a real place in the sky. Unless a time is chosen, the sun is where it stands two hours before noon in summer at that latitude, so mountains are lit from the south east in Europe and from the north east in New Zealand.
 
-Photos already hold the light they were taken in. The map finds where the sun was from the relief: the right place is the one that explains best which slopes are bright and which are dark. It then divides the photo by that light, and lights the ground again as it does on the drawn map. Where the relief explains nothing, as in a plain, the photo stays as it is. This only reads the photos that the map shows, so it uses no more of the quota than a few tiles to find the sun.
-
-The ground, its light, the trees and the trails share one relief. Finer relief replaces the coarser one everywhere at the same time, without any fade, so nothing floats and nothing opens.
-
 The camera follows one rule: the ground is solid. When the camera would come too close, the ground pushes it straight up, and it never turns it nor changes the zoom.
 
-A photo of water often shows clouds, ice or the glint of the sun. What sends back much light in every colour says nothing of the water, so the water then takes its usual colour, and the scene adds its own reflections.
-
-The map times its own pictures while it moves. When a device is too slow to keep the movement smooth, it draws fewer pixels until it is, down to one for each point of the screen. No list of devices has to be kept.
-
-The sea is at altitude 0 wherever the map says that there is sea. The measures of its surface have errors as high as hills, which showed near some coasts.
-
-What is far away has less detail, but it is not blurred. A pixel there holds many slopes, some in the sun and some in the shade, and shows the mean of the light they send back. The map lights each of them first and takes the mean after, in that order.
-
-The first haze was removed because it depended on the view: the same place got hazier as one came closer. The air now follows one rule: it only depends on the way that light travels through it, never on the zoom or on the angle of the camera. On photos, it has the strength of real air. A drawn map is paler or darker than any real ground, so there it follows a part of that difference, to stay as visible.
-
-The exposure is the one thing that follows the view, as in a camera: snow and pale rock lower it, while woods and shade hardly raise it, so that shade stays shade. It makes up for half of the difference, in about a second, so that nothing flashes. It never changes the colours of trails, which only take a part of the shade and of the haze, so that they can always be told apart.
-
-Light and sky are tuned beside real photos taken from the same place at the same time, not by eye alone.
-
-Trees stand where the worldwide map of tree heights of Meta and the World Resources Institute sees one, about 1 m per pixel, so hedges, groves and single trees are in their place, on the map as on the photos. The map sees trees too low: on six woods of the French mountains, laser measures were 1.2 to 2 times higher, and one correction for the world brings both close. Where nobody measured them, trees of about 15 m stand in the woods of OpenStreetMap. There is at most one tree for each square of about 7 m in the Alps, and its kind is a guess from the altitude. They stand whatever the side they are seen from, also from straight above. Further than about 2 km, too many would have to be drawn, so each pixel looks for the tree that its line of sight meets, among the same trees at the same places. A tree is either drawn or looked for, never half of each. Once a pixel holds many trees, it shows their mean.
-
-Buildings stand up to 4 km from the eye, with the outline and the height that OpenStreetMap gives, or 5 m where it gives none. Their roofs are flat and take the colours that the map shows from above. Nothing tells the colour of walls, so they all have the same.
-
-Everything that stands on the relief is placed with the same radius of the Earth as the map itself. A difference of 0.1 % would already bury trails by 5 m at the top of Mont Blanc.
+Each zoom of the photos only adds the details that the one before could not show, and its broad tones stay those of the zoom before. Nothing in this rule knows who gives the photos.
 
 ## 4. Difficulty and exposure, the heart of the product
 
@@ -273,13 +249,13 @@ A website cannot record with the screen off, so this part only exists in the app
 | Base map | OpenStreetMap through OpenFreeMap | No key |
 | Trails | OpenStreetMap through OpenStreetMap US | No key, low-volume non-commercial use: to replace with our own tiles before a real launch |
 | Relief | Mapterhorn | No key, hosting offered by Cloudflare |
-| Photos | Esri World Imagery | One key for the app, 2,000,000 free tiles a month, never saved offline |
-| Height of trees | Canopy Height Maps v2 by Meta and the World Resources Institute, on Source Cooperative | No key, CC BY 4.0. A free host with no promise of service: copy the files needed before a real launch |
+| Photos | Mapterhorn, about 10 m per pixel everywhere | No key |
+| Antennas | OpenCelliD, February 2021 | No key, CC BY-SA 4.0, kept with the site |
 | Marked hikes | Waymarked Trails | No key, terms to check before publication |
 | Search | Photon | No key, reasonable use |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
-Photos come from Esri, chosen after seeing the alternatives side by side: it is the only source found that is sharp nearly everywhere. Its relief was tried too and dropped: it is coarser in the French mountains, has steps that look like cliffs in Banff and Scotland, and its use outside Esri's own tools is not clearly granted. One rule keeps the same colours from the whole Earth down to a valley, whoever gives the photos: each zoom only adds the details that the one before could not show, and its broad tones stay those of the zoom before. Nothing in it knows Esri, its zooms or its flights. A colour darker than woods says little, so it counts less, and a step can remain where one zoom is much darker than the next, as between zooms 10 and 11 in the Alps.
+Photos of Esri are sharper, but every visit would use a shared quota. They are kept in the branch `esri-photos`.
 
 ## 12. Interface
 
@@ -292,7 +268,7 @@ Photos come from Esri, chosen after seeing the alternatives side by side: it is 
 ## 13. Architecture
 
 - `packages/engine`: difficulty, exposure, routes. No link with the screen.
-- `packages/scene`: the rendering of the landscape, which any MapLibre map can use.
+- `packages/coverage`: antennas and phone reception.
 - `packages/app`: the whole interface, written once in React.
 - `apps/web`: Astro, which publishes the interface on the web.
 - `apps/mobile`: later, a thin Expo shell that adds GPS with the screen off, recording and offline use.
@@ -312,13 +288,9 @@ Photos come from Esri, chosen after seeing the alternatives side by side: it is 
 
 What is not good enough yet, and what is known about it. Each entry stays until the real answer is found.
 
-- **Sharp photos for many users.** The free tiles of Esri are shared by all users, and a very active visit took about 1,800 of them when it was measured, or about 1,100 such visits a month. Keeping the same colours at every zoom has since added about 30 %. Each visit must take fewer, or another source must be found. Open photos of the whole world are still 10 m per pixel in most countries.
+- **Sharp photos for many users.** Open photos of the whole world are 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
-- **Shadows in the photos.** Most of the light that a photo holds is now taken out. The relief and the photo do not match to the metre, so a thin line can remain at the edge of a shadow, and what a photo shows as black has no colour to give back.
-- **Clouds in the photos.** Some photos of Esri hold clouds, such as by the Danube near Donaustauf. Nothing under them can be shown.
-- **Limits between photos of the sea.** Two photos of Esri side by side can still show a line on the water.
-- **Cliffs.** A photo is taken from above, so it holds almost nothing of a steep face and stretches over it. The streaks are replaced by the mean of what the photo knows, which is true but soft. How steep a face must be before this starts is a chosen limit. Measuring the streaks in the photo itself was tried twice to do without it, and a rule that grows with the slope once. All three left more of them. Rock made up by the computer was tried and removed: it looked like cloth and hid the real one.
-- **Phones.** The scene has only been measured on a desktop graphics card. It keeps about 225 MB of relief and light there, which is probably too much for a phone.
+- **Cliffs.** Everything is painted on the ground from above, so lines and photos stretch on a steep face.
 - **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
 
 ## 16. Decided

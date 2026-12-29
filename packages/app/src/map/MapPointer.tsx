@@ -3,13 +3,12 @@ import { useEffect, useState } from "react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { type Target, targetAt, titleOf } from "./targets.ts";
-import type { TrailLayer } from "./TrailLayer.ts";
 
 /** Names that are written, at most. */
 const NAMED = 5;
 
 /** Shows what a touch would hold on to: its exact point, its name, and the hikes that pass there. */
-export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer }) {
+export function MapPointer({ map }: { map: MapLibre }) {
   const { t, locale } = useI18n();
   const hikes = useStore((state) => state.hikes);
   const [found, setFound] = useState<(Target & { x: number; y: number }) | null>(null);
@@ -28,7 +27,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
     const move = ({ point }: MapMouseEvent) => {
       cancelAnimationFrame(waiting);
       // The ground under the pointer takes long to find, so it waits for the map to rest.
-      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, trails, hikes ?? [], locale)); });
+      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, hikes ?? [], locale)); });
     };
     map.on("mousemove", move);
     map.on("mouseout", leave);
@@ -39,7 +38,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
       map.off("movestart", leave);
       leave();
     };
-  }, [map, trails, hikes, locale]);
+  }, [map, hikes, locale]);
 
   if (!found) return null;
   const { place } = found;

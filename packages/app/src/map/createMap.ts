@@ -1,31 +1,23 @@
 import type { LonLat } from "@rando/engine";
 import contour from "maplibre-contour";
-import {
-  addProtocol, AttributionControl, type CustomLayerInterface, GeolocateControl, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
-  type StyleSpecification,
-} from "maplibre-gl";
+import { addProtocol, AttributionControl, GeolocateControl, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
-import { keepDetail, paintLittle } from "./detail.ts";
 import { dragEvenly, stayAbove } from "./gestures.ts";
 import { showNamesAtOnce } from "./names.ts";
-import { drawPhoto } from "./photos.ts";
-import { prepareProjections } from "./projections.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
-import { chooseTiles } from "./tiles.ts";
 
 setWorkerUrl(workerUrl);
 
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });
-addProtocol("photo", drawPhoto);
-/** Address of the heights written on contour lines, worked out from the relief. The scene draws the lines themselves. */
+/** Address of the contour lines, worked out from the relief. */
 export const contourTiles = contours.contourProtocolUrl({ thresholds: CONTOURS });
 
 /** View on the first visit. The address then remembers the last one. */
-const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
+export const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
 
 /** Sources that are not layers of the map. */
 const CREDITS = [
@@ -41,16 +33,12 @@ const CREDITS_TIME = 5000;
 interface Settings {
   container: HTMLElement;
   style: StyleSpecification;
-  /** Layers of our own, each with the one it goes under. */
-  layers: (readonly [layer: CustomLayerInterface, next: string])[];
-  /** Whether the first picture is there. */
-  shows: () => boolean;
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
 }
 
 /** The map with its controls and gestures. It knows nothing of the rest of the interface. */
-export function createMap({ container, style, layers, shows, buttons }: Settings) {
+export function createMap({ container, style, buttons }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
@@ -59,23 +47,8 @@ export function createMap({ container, style, layers, shows, buttons }: Settings
   });
   dragEvenly(map);
   stayAbove(map);
-  prepareProjections(map, shows);
-  chooseTiles(map);
-  paintLittle(map);
   showNamesAtOnce(map);
-  // The scene has its own sky, and these would be drawn for nothing, over the whole screen.
-  map.painter.drawFunctions = { ...map.painter.drawFunctions, sky: () => {}, atmosphere: () => {} };
 
-  map.on("styledata", () => {
-    // A new style drops the layers it does not know, or puts its own above them.
-    for (const [layer, next] of layers) {
-      const order = map.getLayersOrder();
-      if (!order.includes(next)) break;
-      if (!order.includes(layer.id)) map.addLayer(layer, next);
-      else if (order[order.indexOf(next) - 1] !== layer.id) map.moveLayer(layer.id, next);
-    }
-    keepDetail(map);
-  });
   const thinLines = () => map.setGlobalStateProperty("thickness", thicknessAt(map.getPitch()));
   map.once("style.load", thinLines);
   map.on("pitchend", thinLines);

@@ -12,15 +12,14 @@
   "dependencies": {
     "@jsquash/webp": "^1.5.0",
     "@mapbox/vector-tile": "^3.0.0",
+    "@maplibre/vt-pbf": "^4.3.5",
     "@photostructure/tz-lookup": "^11.8.0",
     "@rando/coverage": "^0.0.0",
     "@rando/engine": "^0.0.0",
-    "@rando/scene": "^0.0.0",
     "cheap-ruler": "^4.1.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "comlink": "^4.4.2",
-    "earcut": "^3.2.5",
     "lineclip": "^2.0.0",
     "lucide-react": "^1.96.0",
     "maplibre-contour": "^0.2.0",
@@ -33,7 +32,6 @@
     "suncalc": "^2.1.4",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
-    "twgl.js": "^7.0.6",
     "zustand": "^5.1.1"
   }
 }
