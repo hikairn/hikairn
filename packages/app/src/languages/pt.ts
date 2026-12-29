@@ -14,6 +14,7 @@ export default {
   loadingTrails: "A carregar os trilhos",
   trailsFailed: "Não foi possível carregar os trilhos. Move o mapa para tentar de novo.",
   hikesFailed: "Não foi possível carregar as caminhadas. Move o mapa para tentar de novo.",
+  zoomForReception: "Aproxima para ver a cobertura.",
   zoomIn: "Aproxima para colorir todos os trilhos.",
   zoomForHikes: "Aproxima o mapa para ver as caminhadas.",
   noHikes: "Nenhuma caminhada sinalizada aqui. Podes traçar o teu próprio percurso.",

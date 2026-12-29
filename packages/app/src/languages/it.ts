@@ -14,6 +14,7 @@ export default {
   loadingTrails: "Caricamento dei sentieri",
   trailsFailed: "Non è stato possibile caricare i sentieri. Sposta la mappa per riprovare.",
   hikesFailed: "Non è stato possibile caricare le escursioni. Sposta la mappa per riprovare.",
+  zoomForReception: "Ingrandisci per vedere la copertura.",
   zoomIn: "Ingrandisci per colorare tutti i sentieri.",
   zoomForHikes: "Ingrandisci la mappa per vedere le escursioni.",
   noHikes: "Nessuna escursione segnalata qui. Puoi tracciare il tuo percorso.",

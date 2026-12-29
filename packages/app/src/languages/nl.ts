@@ -14,6 +14,7 @@ export default {
   loadingTrails: "Paden laden",
   trailsFailed: "De paden konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   hikesFailed: "De tochten konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
+  zoomForReception: "Zoom in om het bereik te zien.",
   zoomIn: "Zoom in om alle paden te kleuren.",
   zoomForHikes: "Zoom in op de kaart om de tochten te zien.",
   noHikes: "Geen gemarkeerde tocht hier. Je kunt je eigen route tekenen.",

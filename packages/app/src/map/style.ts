@@ -1,9 +1,10 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { FIRST, LAST, SIZE } from "@rando/coverage";
+import { SIZE, ZOOM } from "@rando/coverage";
 import { MAP_TILES, PHOTO_TILES, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
+import { RATING_ZOOM } from "../store.ts";
 import { RECEPTION_TILES } from "./reception.ts";
 
 export type Theme = "light" | "dark";
@@ -125,7 +126,7 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
       ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const } : { southEdge }),
       ...(reception && {
         reception: {
-          type: "raster", tiles: [RECEPTION_TILES], tileSize: SIZE, minzoom: FIRST, maxzoom: LAST,
+          type: "raster", tiles: [RECEPTION_TILES], tileSize: SIZE, minzoom: ZOOM, maxzoom: ZOOM,
           attribution: '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
         } as const,
       }),
@@ -135,7 +136,7 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
       // It leaves no hole in the ground, through which the slope behind would show.
       { id: "bare", type: "background", paint: { "background-color": bare } },
       ...(palette === "satellite" ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const] : drawnGround(palettes[palette])),
-      ...(reception ? [{ id: "reception", type: "raster", source: "reception", paint: { "raster-fade-duration": 0, "raster-opacity": RECEPTION_SHOWN } } as const] : []),
+      ...(reception ? [{ id: "reception", type: "raster", source: "reception", minzoom: RATING_ZOOM, paint: { "raster-fade-duration": 0, "raster-opacity": RECEPTION_SHOWN } } as const] : []),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },

@@ -74,7 +74,7 @@ interface State {
 
 /** Zoom from which trails are drawn. */
 export const TRAIL_ZOOM = 9;
-/** Zoom from which every visible trail can be rated without too many downloads. */
+/** Zoom from which every visible trail can be rated without too many downloads. The phone reception shows from there too. */
 export const RATING_ZOOM = 13;
 /** Zoom from which the hikes of the visible area are known. */
 export const HIKE_ZOOM = 11;

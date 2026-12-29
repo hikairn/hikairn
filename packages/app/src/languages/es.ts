@@ -14,6 +14,7 @@ export default {
   loadingTrails: "Cargando los senderos",
   trailsFailed: "No se han podido cargar los senderos. Mueve el mapa para volver a intentarlo.",
   hikesFailed: "No se han podido cargar las rutas. Mueve el mapa para volver a intentarlo.",
+  zoomForReception: "Acércate para ver la cobertura.",
   zoomIn: "Acércate para colorear todos los senderos.",
   zoomForHikes: "Acércate en el mapa para ver las rutas.",
   noHikes: "No hay ninguna ruta señalizada aquí. Puedes trazar tu propio itinerario.",

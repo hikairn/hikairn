@@ -14,6 +14,7 @@ export default {
   loadingTrails: "Wege werden geladen",
   trailsFailed: "Die Wege konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   hikesFailed: "Die Touren konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
+  zoomForReception: "Zoome hinein, um den Empfang zu sehen.",
   zoomIn: "Zoome hinein, um alle Wege einzufärben.",
   zoomForHikes: "Zoome in die Karte, um die Touren zu sehen.",
   noHikes: "Keine markierte Tour hier. Du kannst deine eigene Route zeichnen.",

@@ -12,6 +12,7 @@ const en = {
   loadingTrails: "Loading trails",
   trailsFailed: "The trails could not be loaded. Move the map to try again.",
   hikesFailed: "The hikes could not be loaded. Move the map to try again.",
+  zoomForReception: "Zoom in to see the reception.",
   zoomIn: "Zoom in to colour every trail.",
   zoomForHikes: "Zoom in on the map to see the hikes.",
   noHikes: "No marked hike here. You can draw your own route.",

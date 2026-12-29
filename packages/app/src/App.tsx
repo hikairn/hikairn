@@ -26,12 +26,12 @@ function Toolbar() {
 /** What the map is doing or waiting for. It keeps one place, whatever opens, and pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { busy, notice, colour, zoom, exposureKnown, stops, undoStop, close } = useParts(
-    "busy", "notice", "colour", "zoom", "exposureKnown", "stops", "undoStop", "close",
+  const { busy, notice, colour, reception, zoom, exposureKnown, stops, undoStop, close } = useParts(
+    "busy", "notice", "colour", "reception", "zoom", "exposureKnown", "stops", "undoStop", "close",
   );
-  const tooFar = zoom >= TRAIL_ZOOM && zoom < RATING_ZOOM;
+  const tooFar = zoom < RATING_ZOOM && (reception ? t.zoomForReception : zoom >= TRAIL_ZOOM ? t.zoomIn : null);
   const tooCoarse = colour === "exposure" && zoom >= RATING_ZOOM && !exposureKnown;
-  const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar ? t.zoomIn : tooCoarse ? t.exposureUnknown : null;
+  const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar || (tooCoarse ? t.exposureUnknown : null);
   return (
     <div role="status" className="h-10 min-w-0">
       {message && (

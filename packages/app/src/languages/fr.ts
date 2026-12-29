@@ -14,6 +14,7 @@ export default {
   loadingTrails: "Chargement des sentiers",
   trailsFailed: "Les sentiers n'ont pas pu être chargés. Déplace la carte pour réessayer.",
   hikesFailed: "Les randos n'ont pas pu être chargées. Déplace la carte pour réessayer.",
+  zoomForReception: "Zoome pour voir la réception.",
   zoomIn: "Zoome pour colorer tous les sentiers.",
   zoomForHikes: "Zoome sur la carte pour voir les randos.",
   noHikes: "Aucune rando balisée ici. Tu peux tracer ton itinéraire.",

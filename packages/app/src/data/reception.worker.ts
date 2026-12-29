@@ -1,4 +1,4 @@
-import { ANTENNAS, PAD, Painter, REACH, SIZE } from "@rando/coverage";
+import { ANTENNAS, PAD, Painter, REACH, SIZE, ZOOM } from "@rando/coverage";
 import { fromTile, worldMetres } from "@rando/engine";
 import { expose, transfer } from "comlink";
 import { find, once } from "./fetch.ts";
@@ -7,27 +7,30 @@ import { RELIEF_TILES, tileUrl } from "./sources.ts";
 /** Tiles of relief that neighbouring pictures share. */
 const KEPT = 48;
 
-const wrapped = (x: number, z: number) => ((x % 2 ** z) + 2 ** z) % 2 ** z;
+/** Pictures and files of antennas across the world. */
+const PICTURES = 2 ** ZOOM;
+const FILES = PICTURES / 2;
+const wrapped = (x: number, across: number) => ((x % across) + across) % across;
 
 /** A tile of relief, or `null` at sea. Its colours are heights, so nothing may change them. */
-const loadRelief = once(async (z: number, x: number, y: number) => {
-  const response = y >= 0 && y < 2 ** z ? await find(tileUrl(RELIEF_TILES, z, x, y)) : null;
+const loadRelief = once(async (x: number, y: number) => {
+  const response = y >= 0 && y < PICTURES ? await find(tileUrl(RELIEF_TILES, ZOOM, x, y)) : null;
   return response && createImageBitmap(await response.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
 }, KEPT);
 
-const loadAntennas = once(async (z: number, x: number, y: number) => {
-  const response = await find(location.origin + tileUrl(ANTENNAS, z, x, y));
+const loadAntennas = once(async (x: number, y: number) => {
+  const response = await find(location.origin + tileUrl(ANTENNAS, ZOOM - 1, x, y));
   return new Uint16Array(response ? await response.arrayBuffer() : []);
 }, KEPT);
 
 /** Antennas that reach a picture, by their column and row from its corner. Those of every file take turns, so that they stay mixed. */
-async function antennasAround(z: number, x: number, y: number, reach: number) {
+async function antennasAround(x: number, y: number, reach: number) {
   const [left, right] = [x - reach / SIZE, x + 1 + reach / SIZE].map((value) => Math.floor(value / 2));
   const [top, bottom] = [y - reach / SIZE, y + 1 + reach / SIZE].map((value) => Math.floor(value / 2));
   const files: Promise<{ west: number; north: number; places: Uint16Array }>[] = [];
   for (let column = left; column <= right; column++) {
-    for (let row = Math.max(top, 0); row <= Math.min(bottom, 2 ** (z - 1) - 1); row++) {
-      files.push(loadAntennas(z - 1, wrapped(column, z - 1), row).then((places) => ({ west: (2 * column - x) * SIZE, north: (2 * row - y) * SIZE, places })));
+    for (let row = Math.max(top, 0); row <= Math.min(bottom, FILES - 1); row++) {
+      files.push(loadAntennas(wrapped(column, FILES), row).then((places) => ({ west: (2 * column - x) * SIZE, north: (2 * row - y) * SIZE, places })));
     }
   }
   const loaded = await Promise.all(files);
@@ -48,14 +51,14 @@ let last: Promise<unknown> = Promise.resolve();
 
 const api = {
   /** Picture of where phones find a network, or `null` when no antenna is near. */
-  async paint(z: number, x: number, y: number) {
-    const metres = worldMetres(fromTile([x, y + 0.5], z)[1]) / 2 ** z / SIZE;
+  async paint(x: number, y: number) {
+    const metres = worldMetres(fromTile([x, y + 0.5], ZOOM)[1]) / PICTURES / SIZE;
     const reach = REACH / metres + PAD;
-    const antennas = await antennasAround(z, x, y, reach);
+    const antennas = await antennasAround(x, y, reach);
     if (!antennas.length) return null;
     const around = Math.ceil(reach / SIZE);
     const across = 2 * around + 1;
-    const relief = await Promise.all(Array.from({ length: across * across }, (_, i) => loadRelief(z, wrapped(x - around + (i % across), z), y - around + Math.floor(i / across))));
+    const relief = await Promise.all(Array.from({ length: across * across }, (_, i) => loadRelief(wrapped(x - around + (i % across), PICTURES), y - around + Math.floor(i / across))));
     const painted = last.then(() => {
       if (!painter || painter.gl.isContextLost()) painter = new Painter();
       return painter.paint({ metres, around, relief }, antennas);
