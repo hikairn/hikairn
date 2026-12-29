@@ -5,6 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { ColourMode } from "./colours.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
+import type { Measure, Span } from "./data/activities.ts";
 import { describe, type Saved, saved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
@@ -42,6 +43,8 @@ export interface State {
   moment: number | null;
   /** The list that is open: marked hikes around, or those of the user. */
   list: "nearby" | "saved" | null;
+  /** What the list of the user shows: hikes to do or walks, then the statistics of these. Without a moment, they are those of now. */
+  log: { part: "kept" | "walked"; span: Span; at: number | null; measure: Measure };
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
@@ -74,6 +77,7 @@ export interface State {
 
   setRange: (range: Partial<Range>) => void;
   point: (hikes: Hike[]) => void;
+  setLog: (log: Partial<State["log"]>) => void;
   /** Opens a list, leaving the hike being looked at, or closes it. */
   toggleList: (list: NonNullable<State["list"]>) => void;
   moveTo: (area: LonLat[], zoom: number) => void;
@@ -136,6 +140,7 @@ export const useStore = create<State>()(
         range: USUAL,
         moment: null,
         list: null,
+        log: { part: "kept", span: "year", at: null, measure: "distance" },
         units: usualUnits(),
         weight: 70,
         area: [],
@@ -202,6 +207,8 @@ export const useStore = create<State>()(
           set({ selection: { ...selection, name } });
           saved.update(selection.saved, { name });
         },
+
+        setLog: (change) => set({ log: { ...get().log, ...change } }),
 
         close: () => set(CLOSED),
       };

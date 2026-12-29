@@ -54,6 +54,12 @@ export function formatter(locale: Locale, units: Units) {
     clock: (seconds: number) => [seconds / 3600, (seconds / 60) % 60, seconds % 60].map((part, i) => String(Math.floor(part)).padStart(i && 2, "0")).join(":"),
     percent: (share: number) => share.toLocaleString(locale, { style: "percent" }),
     date: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
+    /** The day, month or year of a moment, by the clock of the device. */
+    moment: (time: number, part: "day" | "month" | "year" | "all") => new Date(time).toLocaleDateString(locale, {
+      year: "numeric", ...(part === "month" && { month: "long" }), ...(part === "day" && { month: "short", day: "numeric" }),
+    }),
+    /** First letter of a month. */
+    initial: (time: number) => new Date(time).toLocaleDateString(locale, { month: "narrow" }),
     weekday: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "short" }).replace(".", ""),
     day: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric" }),
   };

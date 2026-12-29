@@ -1,0 +1,14 @@
+import type { Saved } from "../data/saved.ts";
+import { useI18n } from "../i18n.ts";
+import { useStore } from "../store.ts";
+import { HikeRow } from "./HikeRow.tsx";
+
+/** A hike kept on this device, with its day when it was walked. */
+export function SavedRow({ hike }: { hike: Saved }) {
+  const { format } = useI18n();
+  return (
+    <HikeRow heading={hike.name} walk={{ ...hike.summary, level: hike.summary.grade }} onClick={() => useStore.getState().openSaved(hike)}>
+      {hike.outing && <span className="caption">{format.moment(hike.made, "day")}</span>}
+    </HikeRow>
+  );
+}

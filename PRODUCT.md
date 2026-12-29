@@ -244,7 +244,7 @@ A website cannot record with the screen off, so this part only exists in the app
 | OFF-8 | Give the local emergency number and the exact position offline | To do |
 | PRI-1 | Work without an account | Done |
 | PRI-2 | Keep data on the device by default | Done |
-| PRI-3 | Sync phone and site, only when turned on | To decide with the question of accounts |
+| PRI-3 | Sync phone and site | Dropped: everything stays on the device, and hikes move from one to the other as GPX files |
 | PRI-4 | Export and delete everything easily | To do, with the history |
 | PRI-5 | Contain neither advertising nor tracking | Done |
 
@@ -311,7 +311,3 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 | WIN-2 | Rate them on their own scales, never with the summer grades | To do |
 | WIN-3 | Show the slopes where avalanches start, from 30°, and the ground below them | To do |
 | WIN-4 | Put the official avalanche bulletin first, and never replace it by a computed value | To do |
-
-## 17. To decide
-
-- Accounts, or everything on the device?
