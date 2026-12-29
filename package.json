@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @rando/web",
-    "antennas": "gh release download antennas --pattern antennas.tar.gz --output - | tar -xzf - -C apps/web/public",
+    "antennas": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download antennas --pattern antennas.tar.gz --output - | tar -xzf - -C apps/web/public",
     "build": "npm run build -w @rando/web",
     "check": "tsc --noEmit -p packages && npm run check -w @rando/web",
     "test": "vitest run"
