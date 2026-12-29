@@ -3,6 +3,7 @@ import { centreOf } from "@hikairn/engine";
 import { Signal } from "lucide-react";
 import { useRef } from "react";
 import { useI18n } from "../i18n.ts";
+import { Notes } from "../panel/Notes.tsx";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
@@ -70,7 +71,8 @@ export function ReceptionControl() {
             ))}
           </div>
         </div>
-        <p className="caption">{t.receptionLimits}</p>
+        <p className="caption">{t.receptionSafety}</p>
+        <Notes>{[t.receptionLimits]}</Notes>
     </MapPopover>
   );
 }
