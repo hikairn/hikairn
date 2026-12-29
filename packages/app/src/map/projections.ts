@@ -24,8 +24,10 @@ interface Used {
 function drawRareKinds(map: MapLibre) {
   const { lng, lat } = map.getCenter();
   const first = map.getLayersOrder().find((id) => map.getLayer(id)?.type === "symbol");
+  // Beside the other lines, or all the ground would be painted in two parts.
+  const lines = map.getLayersOrder().find((id) => map.getLayer(id)?.type === "custom") ?? first;
   map.addSource("rare", { type: "geojson", data: { type: "LineString", coordinates: [[lng, lat], [lng + 0.01, lat]] } });
-  map.addLayer({ id: "rare-line", source: "rare", type: "line", paint: { "line-dasharray": [5, 3], "line-opacity": 0.001 } }, first);
+  map.addLayer({ id: "rare-line", source: "rare", type: "line", paint: { "line-dasharray": [5, 3], "line-opacity": 0.001 } }, lines);
   map.addLayer({ id: "rare-icon", source: "rare", type: "symbol", layout: { "icon-image": "parking_11", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": 0.001 } }, first);
 }
 

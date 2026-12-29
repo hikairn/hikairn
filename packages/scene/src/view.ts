@@ -36,6 +36,8 @@ uniform float u_metres;
 uniform float u_reach;
 /** Level that suits the centre of the view. */
 uniform float u_level;
+uniform vec3 u_eyeFlat;
+uniform vec3 u_eyeRound;
 
 /** The map itself blends both projections this way. */
 vec4 screenOf(vec2 place, float height) {
@@ -44,59 +46,25 @@ vec4 screenOf(vec2 place, float height) {
   return mix(screen, u_toRound * vec4(axesAt(place)[2] * (1.0 + height / EARTH_RADIUS), 1.0), u_round);
 }
 
+/** Way from the eye to a place in metres: east, south and up as they are felt at \`there\`. */
+vec3 wayTo(vec2 place, float height, vec2 there) {
+  vec3 way = (vec3(place, height / u_metres) - u_eyeFlat) * u_metres;
+  if (u_round == 0.0) return way;
+  return mix(way, (axesAt(place)[2] * (1.0 + height / EARTH_RADIUS) - u_eyeRound) * axesAt(there) * EARTH_RADIUS, u_round);
+}
+
 /** Level of the relief that suits a distance in metres. Its pixels are about two on the screen. */
 float levelFrom(float distance) { return max(u_level + log2(distance / u_metres / u_reach), 0.0); }`;
 
-/** Finds what each pixel of the screen shows. */
-export const viewShader = `
-${projectShader}
-/** From the screen to the way from the eye, as single precision is too coarse for places seen from the centre of the Earth. */
-uniform mat4 u_fromFlat;
-uniform mat4 u_fromRound;
-uniform vec3 u_eyeFlat;
-uniform vec3 u_eyeRound;
-/** Height of the eye over the globe, in metres. */
-uniform float u_roundHeight;
-/** Angle of a pixel of the screen. */
-uniform float u_pixelAngle;
-
-struct Seen {
-  vec2 place;
-  float height;
-  /** Way from the eye in metres: east, south and up as felt at the place. */
-  vec3 path;
-};
-
-vec2 placeOnGlobe(vec3 point) {
-  // A flat map has no end towards the poles, so it stops just before them.
-  float stretched = asinh(abs(point.y) / max(length(point.xz), 1e-6));
-  return vec2(atan(point.x, point.z) / (2.0 * PI), 0.5 - u_origin - sign(point.y) * stretched / (2.0 * PI));
-}
-
-Seen lookAt(vec3 screen) {
-  vec4 point = u_fromFlat * vec4(screen, 1.0);
-  vec3 way = point.xyz / point.w;
-  Seen seen = Seen(u_eyeFlat.xy + way.xy, (u_eyeFlat.z + way.z) * u_metres, way * u_metres);
-  if (u_round == 0.0) return seen;
-  point = u_fromRound * vec4(screen, 1.0);
-  way = point.xyz / point.w;
-  vec2 place = placeOnGlobe(u_eyeRound + way);
-  // How much further from the centre of the Earth than the eye, without taking a large number from another.
-  float eye = 1.0 + u_roundHeight / EARTH_RADIUS;
-  float more = 2.0 * dot(way, u_eyeRound) + dot(way, way);
-  float height = u_roundHeight + more / (sqrt(eye * eye + more) + eye) * EARTH_RADIUS;
-  return Seen(mix(seen.place, place, u_round), mix(seen.height, height, u_round), mix(seen.path, way * axesAt(place) * EARTH_RADIUS, u_round));
-}`;
-
 const { m4, v3 } = twgl;
 /**
- * What a matrix to the screen tells of the eye: where it is, as every line of sight meets there, the way back from the screen, and the same
- * from the eye. All in double precision, as single precision makes the ground shake.
+ * What a matrix to the screen tells of the eye: where it is, as every line of sight meets there, and the way back from the screen. All in
+ * double precision, as single precision makes the ground shake.
  */
 function eyeOf(toScreen: number[]) {
   const back = m4.inverse(toScreen, Array(16)) as number[];
   const at = [8, 9, 10].map((i) => back[i] / back[11]);
-  return { at, back, fromEye: m4.multiply(m4.translation(at.map((value) => -value), Array(16)), back, Array(16)) as number[] };
+  return { at, back };
 }
 type Eye = ReturnType<typeof eyeOf>;
 
@@ -130,14 +98,6 @@ function eyeOver(origin: number[], flat: Eye, round: Eye, share: number, metres:
   return { place: seen.place.map((value, i) => blend(value, place[i])), height: blend(seen.height, (away - 1) * EARTH_RADIUS), rays: seen.rays.map((value, i) => blend(value, rays[i])) };
 }
 
-/** Inverse of three axes, given one after the other. */
-function inverse3(axes: number[]) {
-  const [a, b, c] = [0, 3, 6].map((i) => axes.slice(i, i + 3));
-  const across = [v3.cross(b, c, Array(3)), v3.cross(c, a, Array(3)), v3.cross(a, b, Array(3))] as number[][];
-  const size = v3.dot(a, across[0]);
-  return [0, 1, 2].flatMap((i) => across.map((axis) => axis[i] / size));
-}
-
 export type View = ReturnType<typeof viewOf>;
 
 /** Metres above and below the centre of the view between which the ground may be, and by which what stands in a square may leave it. */
@@ -156,17 +116,6 @@ export function sightOf({ origin, uniforms: { u_toFlat: matrix, u_metres: metres
     const [east, south] = corner.map((place, axis) => place + 0.5 * size - origin[axis]);
     const radius = size * Math.SQRT1_2 + OUTSIDE / metres;
     return !sides.some(([a, b, c, d]) => [-RELIEF, RELIEF].every((rise) => a * east + b * south + (c * (height + rise)) / metres + d < -radius));
-  };
-}
-
-/** Tells how far from the eye a square of the world starts and ends, at most, the centre of the view being at 1. */
-export function reachesOf({ origin, uniforms: { u_eyePlace: eye, u_eyeHeight: top, u_groundHeight: height, u_metres: metres, u_reach: reach } }: View) {
-  const drop = Math.abs(top - height);
-  return (corner: readonly number[], size: number) => {
-    const sides = corner.map((place, axis) => place - origin[axis] - eye[axis]);
-    const near = Math.hypot(...sides.map((side) => Math.max(side, -side - size, 0)));
-    const far = Math.hypot(...sides.map((side) => Math.max(Math.abs(side), Math.abs(side + size))));
-    return [Math.hypot(near, Math.max(drop - RELIEF, 0) / metres), Math.hypot(far, (drop + RELIEF) / metres)].map((away) => away / reach);
   };
 }
 
@@ -197,14 +146,12 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
   const round = projectionTransition ? eyeOf(toRound) : flat;
   const metres = worldMetres(map.getCenter().lat);
   const eye = eyeOver(origin, flat, round, projectionTransition, metres);
-  // Metres ahead of the eye for one unit of depth in the matrix.
-  const unit = Math.hypot(...(m4.transformPoint(flat.fromEye, [0, 0, 0], Array(3)) as number[])) * flat.back[15] * metres;
   return {
     origin,
     uniforms: {
       u_toFlat: toFlat, u_toRound: toRound, u_round: projectionTransition,
-      u_fromFlat: flat.fromEye, u_eyeFlat: flat.at, u_fromRound: round.fromEye, u_eyeRound: round.at, u_roundHeight: (Math.hypot(...round.at) - 1) * EARTH_RADIUS,
-      u_rays: eye.rays, u_toScreen: inverse3(eye.rays), u_ahead: [flat.back[11] / unit, flat.back[15] / unit], u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
+      u_eyeFlat: flat.at, u_eyeRound: round.at,
+      u_rays: eye.rays, u_eyePlace: eye.place, u_eyeHeight: eye.height, u_groundHeight: map.getCenterElevation(),
       u_metres: metres, u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
     },

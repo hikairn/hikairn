@@ -13,45 +13,41 @@ interface Tile {
   drawn?: { vertices: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number };
 }
 
-/** Buildings in relief, drawn over the map before the scene is lit. */
+/** Buildings in relief. */
 export class Buildings {
   private gl: WebGL2RenderingContext;
   private source: GroundSource;
   private program: twgl.ProgramInfo;
   private tiles = new Map<string, Tile>();
+  /** To call when more of them are there. */
+  private ready: () => void;
 
-  constructor(gl: WebGL2RenderingContext, source: GroundSource) {
+  constructor(gl: WebGL2RenderingContext, source: GroundSource, ready: () => void) {
+    this.ready = ready;
     this.gl = gl;
     this.source = source;
     this.program = createProgram(gl, [buildingVertexShader, buildingFragmentShader]);
   }
 
-  /** Draws over the map, and says whether there was anything to draw. Calls back when more buildings are there. */
-  draw(view: View, ground: object, depthRange: number, ready: () => void) {
+  draw(view: View, all: object) {
     const { gl, tiles } = this;
     const { origin, uniforms } = view;
-    if (uniforms.u_round || uniforms.u_reach * uniforms.u_metres > 2 * BUILDINGS_FAR) return false;
-    let some = false;
+    if (uniforms.u_round || uniforms.u_reach * uniforms.u_metres > 2 * BUILDINGS_FAR) return;
     const size = 1 / 2 ** BUILDINGS_ZOOM;
     const wanted = squaresInView(view, size, BUILDINGS_FAR).map(([x, y]) => ({ key: `${x}/${y}`, x, y }));
     gl.useProgram(this.program.program);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.depthMask(true);
     gl.disable(gl.CULL_FACE);
-    gl.disable(gl.BLEND);
-    twgl.setUniforms(this.program, { ...ground, ...uniforms, u_depthRange: depthRange });
+    twgl.setUniforms(this.program, all as Record<string, unknown>);
     for (const { key, x, y } of wanted) {
       const tile = tiles.get(key);
       if (!tile) {
-        this.ask(key, x, y, ready);
+        this.ask(key, x, y);
         continue;
       }
       // The last ones used are the last to be forgotten.
       tiles.delete(key);
       tiles.set(key, tile);
       if (!tile.drawn) continue;
-      some = true;
       twgl.setUniforms(this.program, { u_tile: [x * size - origin[0], y * size - origin[1], size] });
       gl.bindVertexArray(tile.drawn.vertices);
       gl.drawElements(gl.TRIANGLES, tile.drawn.count, gl.UNSIGNED_INT, 0);
@@ -63,10 +59,9 @@ export class Buildings {
       gl.deleteVertexArray(drawn.vertices);
       for (const buffer of drawn.buffers) gl.deleteBuffer(buffer);
     }
-    return some;
   }
 
-  private async ask(key: string, x: number, y: number, ready: () => void) {
+  private async ask(key: string, x: number, y: number) {
     const tile: Tile = {};
     this.tiles.set(key, tile);
     const across = 2 ** BUILDINGS_ZOOM;
@@ -75,7 +70,7 @@ export class Buildings {
       const shapes = await this.source.buildings(modulo(x, across), y);
       if (!shapes || this.tiles.get(key) !== tile) return;
       tile.drawn = this.upload(shapes);
-      ready();
+      this.ready();
     } catch {
       setTimeout(() => this.tiles.get(key) === tile && this.tiles.delete(key), RETRY);
     }

@@ -193,7 +193,7 @@ export class TrailLayer implements CustomLayerInterface {
     const pixelRatio = this.map.getPixelRatio();
     const metresPerPixel = worldMetres(this.map.getCenter().lat) / worldSize(this.map.getZoom());
     const context = gl as unknown as WebGLRenderingContext;
-    const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera, u_eyeReach: reach };
+    const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.sky, u_eyeReach: reach };
 
     this.readGround(gl, [...places, ...[this.hikes, this.pointed, this.track].filter((place) => place !== null)]);
     gl.useProgram(this.program.program);

@@ -163,7 +163,6 @@ void main() {
   position.xy += offset * 2.0 / u_viewport * position.w;
 
   float share = atEnd ? stop : start;
-  vec4 middle = atEnd ? last : first;
   v_place = mix(a_from.xy, a_to.xy, share);
   v_distance = mix(a_from.z, a_to.z, share);
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
@@ -172,10 +171,9 @@ void main() {
   vec4 ground = mix(a_groundFrom, a_groundTo, share);
   float distance = max(away * u_reach * u_metres, 1.0);
   v_light = mix(vec3(1.0), lightOf(mix(a_receivedFrom, a_receivedTo, share), ground.x, sunAt(place)), SHADE);
-  vec2 screen = clamp(middle.xy / middle.w * 0.5 + 0.5, 0.0, 1.0);
-  vec3 added = throughAir(vec3(0.0), screen, distance);
-  v_clear = mix(vec3(1.0), throughAir(vec3(1.0), screen, distance) - added, VEIL);
-  v_added = added * VEIL;
+  Air air = airBefore(place, ground.x);
+  v_clear = mix(vec3(1.0), air.clear, VEIL);
+  v_added = air.light * VEIL;
   gl_Position = position;
   gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw))) - 1.0);
 
@@ -221,5 +219,5 @@ void main() {
     opacity *= mix(mix(0.25, 1.0, dash), 0.7, smoothstep(0.2, 0.5, blur));
   }
   // In the light and the air of the ground. The exposure is taken back, for the colours to stay those of the legend.
-  colour = vec4(coloursOf(pow(v_colour.rgb, vec3(2.2)) / exposed() * v_light * v_clear + v_added), 1.0) * opacity;
+  colour = vec4(coloursOf(pow(v_colour.rgb, vec3(2.2)) / u_exposed * v_light * v_clear + v_added), 1.0) * opacity;
 }`;

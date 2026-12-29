@@ -18,8 +18,8 @@ export interface Look {
   contours?: { colour: string; at: (zoom: number) => readonly [every: number, strong: number] | undefined };
 }
 
-/** Share of the light that bare ground sends back, and how long to expose it so that it shows in its own colour. */
-export function usualOf({ bare }: Look) {
+/** How long to expose the picture for bare ground to show in its own colour. */
+export function exposureOf({ bare }: Look) {
   const reflected = brightness(toRgb(bare).map((value) => value ** 2.2));
-  return { reflected, exposed: (GREY / reflected) * (reflected / GREY) ** (1 / CONTRAST ** 2) };
+  return (GREY / reflected) * (reflected / GREY) ** (1 / CONTRAST ** 2);
 }

@@ -17,7 +17,7 @@ ${groundShader}
 ${waterTableShader}
 ${sunShader}
 
-vec3 sunHere(vec2 place) { return u_usualSun == vec3(0.0) ? sunAt(place) : normalize(mix(u_usualSun, u_southernSun, v_place.y)); }`;
+vec3 sunHere(vec2 place) { return u_usualSun == vec3(0.0) ? sunAt(place) : normalize(mix(u_usualSun, u_southernSun, (place.y - u_tile.y) / u_tile.z)); }`;
 
 /**
  * Looks all around for the light of the sky and of the slopes in view, which is what fills the shade: a slope in the sun or a glacier in front
@@ -121,8 +121,8 @@ struct Around {
   vec4 ground;
 };
 
-Around aroundHere() {
-  vec2 place = v_place * ${AROUND_SIZE.toFixed(1)} - 0.5;
+Around aroundHere(vec2 inside) {
+  vec2 place = inside * ${AROUND_SIZE.toFixed(1)} - 0.5;
   ivec2 corner = ivec2(floor(place));
   Around around = Around(vec4(0.0), vec4(0.0));
   for (int i = 0; i < 4; i++) {
@@ -181,7 +181,9 @@ float outOfHollows(vec2 place, float height, vec3 normal) {
 }
 
 void main() {
-  vec2 place = u_tile.xy + v_place * u_tile.z;
+  // The first and the last pixels are on the sides, so two pieces get the same light where they meet.
+  vec2 inside = (gl_FragCoord.xy - 0.5) / ${(TILE_SIZE - 1).toFixed(1)};
+  vec2 place = u_tile.xy + inside * u_tile.z;
   float height = groundHeight(place, u_ownLevel);
   float water = waterIn(place, u_ownLevel);
   vec3 normal = normalAt(place, u_ownLevel);
@@ -191,8 +193,9 @@ void main() {
   vec3 sun = sunHere(place);
   float facing = max(dot(normal, sun), 0.0);
   if (facing > 0.0) facing *= sunReaching(place, height, sun);
-  Around around = aroundHere();
+  Around around = aroundHere(inside);
   vec2 received = vec2(facing, 0.0) + open * vec2(gotFrom(around.ground, normal), gotFrom(around.sky, normal));
+  if (!measuredAt(place)) received = vec2(max(sun.z, 0.0), 1.0);
   // As square roots, so that the shade keeps as many steps as the light.
   light = vec4(sqrt(received / ${MOST.toFixed(1)}), water, 1.0);
 }`;

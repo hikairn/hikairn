@@ -1,19 +1,16 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
-import type { ProgramInfo } from "twgl.js";
+import * as twgl from "twgl.js";
 import { Buildings } from "./Buildings.ts";
 import { cloudUniforms, createCloudProgram, drawClouds } from "./clouds.ts";
-import { Contact } from "./contact.ts";
 import { Cover } from "./Cover.ts";
-import { ADAPTED, Exposure } from "./exposure.ts";
+import { Drape } from "./Drape.ts";
 import type { Ground } from "./Ground.ts";
-import { Lens } from "./lens.ts";
-import { aimAt, createFrame, deleteFrame, type Frame, type Target } from "./pictures.ts";
-import { sceneShader, screenShader } from "./sceneShaders.ts";
+import { createProgram } from "./programs.ts";
+import { skyFragmentShader, skyVertexShader } from "./sceneShaders.ts";
 import type { CoverSource } from "./source.ts";
-import { createSquareProgram, drawSquare } from "./square.ts";
 import { viewOf } from "./view.ts";
 
-/** Draws everything between the map and its trails: buildings, light, water and sky. */
+/** Draws the ground, what stands on it, then the sky where nothing hides it. Each pixel gets its final colour at once. */
 export class Scene implements CustomLayerInterface {
   readonly id = "scene";
   readonly type = "custom";
@@ -21,22 +18,16 @@ export class Scene implements CustomLayerInterface {
 
   private map!: MapLibre;
   private gl?: WebGL2RenderingContext;
-  private program!: ProgramInfo;
-  private screen!: ProgramInfo;
-  private cloudProgram!: ProgramInfo;
+  private drape!: Drape;
+  private buildings!: Buildings;
+  private sky!: twgl.ProgramInfo;
+  /** The sky reads no corner. */
+  private nothing!: WebGLVertexArrayObject;
+  private cloudProgram!: twgl.ProgramInfo;
   private clouds?: WebGLTexture;
-  private contact!: Contact;
-  private exposure!: Exposure;
-  private lens!: Lens;
   private cover?: Cover;
   private covering: CoverSource | null = null;
-  private frame?: Frame;
-  /** When the map last changed. */
-  private changed = 0;
   private ground: Ground;
-  private buildings!: Buildings;
-  /** Share of the depth given to the ground, which depends on the number of layers. Asking for it stops the graphics card. */
-  private depthRange = 0;
 
   constructor(ground: Ground) {
     this.ground = ground;
@@ -48,92 +39,48 @@ export class Scene implements CustomLayerInterface {
     this.cover?.lay(source);
   }
 
+  /** A new style takes the layer away and puts it back, so what it made lasts as long as the map. */
   onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
     this.map = map;
     this.ground.start(map, gl);
-    if (this.gl !== gl) this.start(gl);
-    map.on("styledata", this.forgetDepth);
-    map.on("move", this.noteChange);
-    map.on("data", this.noteChange);
-  }
-
-  /** A new style takes the layer away and puts it back, so what it made lasts as long as the map. */
-  private start(gl: WebGL2RenderingContext) {
+    if (this.gl === gl) return;
     this.gl = gl;
-    this.program = createSquareProgram(gl, sceneShader);
-    this.screen = createSquareProgram(gl, screenShader);
-    this.buildings = new Buildings(gl, this.ground.source);
-    this.contact = new Contact(gl);
-    this.exposure = new Exposure(gl);
-    this.lens = new Lens(gl);
-    this.cover = new Cover(gl, () => this.map.triggerRepaint());
+    const repaint = () => map.triggerRepaint();
+    this.drape = new Drape(map, gl, this.ground);
+    this.buildings = new Buildings(gl, this.ground.source, repaint);
+    this.sky = createProgram(gl, [skyVertexShader, skyFragmentShader]);
+    this.nothing = gl.createVertexArray();
+    this.cover = new Cover(gl, repaint);
     this.cover.lay(this.covering);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
-    this.frame = undefined;
-    this.map.getCanvas().style.opacity = "0";
-  }
-
-  private forgetDepth = () => void (this.depthRange = 0);
-  private noteChange = () => void (this.changed = performance.now());
-  private refresh = () => {
-    this.noteChange();
-    this.map.triggerRepaint();
-  };
-
-  onRemove(map: MapLibre) {
-    map.off("styledata", this.forgetDepth);
-    map.off("move", this.noteChange);
-    map.off("data", this.noteChange);
+    map.getCanvas().style.opacity = "0";
   }
 
   prerender(_: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     this.ground.update(input);
+    if (this.ground.ready) this.clouds ??= drawClouds(this.gl!, this.cloudProgram);
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
-    if (!this.ground.ready) return;
-    this.clouds ??= drawClouds(gl, this.cloudProgram);
-    this.map.getCanvas().style.opacity = "";
-    this.depthRange ||= gl.getParameter(gl.DEPTH_RANGE)[1];
-    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
-    const size = this.frame?.drawn.size;
-    if (size?.[0] !== width || size[1] !== height) {
-      if (this.frame) deleteFrame(gl, this.frame);
-      this.frame = createFrame(gl, width, height);
-      this.contact.resize(width, height);
-      this.lens.resize(width, height);
-    }
-    const { drawn, lit } = this.frame!;
-    const screen: Target = { framebuffer: null, size: [width, height] };
-    const now = performance.now();
-    // From the picture before, which is still there.
-    const exposure = this.exposure.follow(lit.colours, this.ground.usual(), this.ground.closeness(), now);
-    const view = viewOf(this.map, input);
-    const ground = this.ground.uniforms(view.origin);
-    gl.colorMask(true, true, true, true);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawn.framebuffer);
-    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    aimAt(gl, drawn);
-    // A copy goes to all the pictures of a target, so the one that says what stands on the ground is only emptied now.
-    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
-    // They stay out of the depth of the map: only the ground may hide a trail.
-    const standing = this.buildings.draw(view, ground, this.depthRange, this.refresh);
-
-    const air = this.ground.air.look(view, ground);
-    const contact = standing ? this.contact.look(view, drawn.depths, drawn.shapes!, this.depthRange, ground.u_sunSide) : this.contact.last();
-    this.ground.camera = { ...air, ...exposure };
-    aimAt(gl, lit);
-    drawSquare(gl, this.program, {
-      ...ground, ...view.uniforms, ...this.ground.camera, ...contact, ...this.cover!.look(view, this.map.getZoom()), ...cloudUniforms(view.origin, this.clouds),
-      u_colours: drawn.colours, u_depths: drawn.depths, u_shapes: drawn.shapes, u_depthRange: this.depthRange, u_standing: standing,
-    });
-    const spread = this.lens.look(lit.colours);
-    aimAt(gl, screen);
-    drawSquare(gl, this.screen, { u_lit: lit.colours, u_depths: drawn.depths, u_depthRange: this.depthRange, u_ahead: view.uniforms.u_ahead, ...spread });
-
-    // The map stops drawing once it is still, which would freeze the exposure on its way.
-    if (now - Math.max(this.changed, this.ground.changed) < ADAPTED) this.map.triggerRepaint();
+    const { map, ground } = this;
+    if (!ground.ready) return;
+    map.getCanvas().style.opacity = "";
+    const view = viewOf(map, input);
+    const uniforms = { ...ground.uniforms(view.origin), ...view.uniforms, ...ground.sky };
+    // MapLibre leaves the picture of a tile as the target when it has just painted one.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.BLEND);
+    this.drape.draw(view, { ...uniforms, ...this.cover!.look(view, map.getZoom()) });
+    this.buildings.draw(view, uniforms);
+    gl.useProgram(this.sky.program);
+    gl.bindVertexArray(this.nothing);
+    gl.depthMask(false);
+    twgl.setUniforms(this.sky, { ...uniforms, ...cloudUniforms(view.origin, this.clouds!) });
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    gl.depthMask(true);
+    gl.enable(gl.BLEND);
   }
 }

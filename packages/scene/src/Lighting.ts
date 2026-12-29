@@ -93,6 +93,7 @@ export class Lighting {
       fillTable(gl, this.surroundings, this.around, all);
       pieces.aim(piece, pieces.lights);
       drawSquare(gl, this.received, { ...all, u_around: this.surroundings.texture });
+      pieces.shrink(piece);
       piece.lit = { count: this.aroundOf(piece, finest).count, moment, at: this.pictures };
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

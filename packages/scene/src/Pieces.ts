@@ -10,12 +10,20 @@ const ARRIVALS = 8;
 /** Answers waited for at once. The rest is asked for later, and only if it is still in view: a long flight crosses many places. */
 const ASKED = 32;
 
-function createStack(gl: WebGL2RenderingContext, format: number, filter: number) {
+/** Sizes of the light of a piece, each half as wide as the one before. */
+const SIZES = 4;
+
+function createStack(gl: WebGL2RenderingContext, format: number, filter: number, sizes = 1) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, TILE_SIZE, TILE_SIZE, PIECES);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, sizes, format, TILE_SIZE, TILE_SIZE, PIECES);
   for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
   for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, gl.CLAMP_TO_EDGE);
+  if (sizes > 1) {
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (sharp) gl.texParameteri(gl.TEXTURE_2D_ARRAY, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  }
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   return texture;
 }
@@ -34,7 +42,7 @@ export interface Piece {
 
 const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false });
 
-const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
+export const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
 
 /**
  * What is known of the ground around the camera, kept on the graphics card. Each piece belongs to a fixed place of the world, and stays
@@ -54,6 +62,7 @@ export class Pieces {
   private answered = false;
   private queue = pLimit(ASKED);
   private target: WebGLFramebuffer;
+  private smaller: WebGLFramebuffer;
   private gl: WebGL2RenderingContext;
   private source: GroundSource;
   private repaint: () => void;
@@ -63,9 +72,10 @@ export class Pieces {
     this.source = source;
     this.repaint = repaint;
     this.heights = createStack(gl, gl.R32F, gl.NEAREST);
-    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR);
+    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, SIZES);
     this.water = createStack(gl, gl.R8, gl.LINEAR);
     this.target = gl.createFramebuffer();
+    this.smaller = gl.createFramebuffer();
   }
 
   at(zoom: number, x: number, y: number): Piece | undefined {
@@ -143,5 +153,19 @@ export class Pieces {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, stack, 0, indexOf(zoom, x, y));
     gl.viewport(0, 0, TILE_SIZE, TILE_SIZE);
+  }
+
+  /** Makes the smaller pictures of a light that was just drawn. */
+  shrink({ zoom, x, y }: Piece) {
+    const { gl } = this;
+    const layer = indexOf(zoom, x, y);
+    for (let size = 1; size < SIZES; size++) {
+      for (const [where, framebuffer, from] of [[gl.READ_FRAMEBUFFER, this.target, size - 1], [gl.DRAW_FRAMEBUFFER, this.smaller, size]] as const) {
+        gl.bindFramebuffer(where, framebuffer);
+        gl.framebufferTextureLayer(where, gl.COLOR_ATTACHMENT0, this.lights, from, layer);
+      }
+      const [large, small] = [TILE_SIZE >> (size - 1), TILE_SIZE >> size];
+      gl.blitFramebuffer(0, 0, large, large, 0, 0, small, small, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    }
   }
 }

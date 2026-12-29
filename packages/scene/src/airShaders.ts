@@ -6,9 +6,6 @@ export const CLEAR = [256, 64] as const;
 export const GLOW = [32, 32] as const;
 export const SKY_LIGHT = [64, 32] as const;
 export const SKY = [192, 256] as const;
-/** The air in front of the ground is kept in a box of cells: across the screen, then away from the eye. */
-export const SIDE = 16;
-export const SLICES = 32;
 
 /** Altitudes of the sun in the table of the light of the sky, in degrees. Below, it is night. */
 export const LOWEST = -18;
@@ -277,13 +274,7 @@ vec2 airEnds(float height, float rise) {
   return vec2(entry, max(closest - sqrt(max(inside, 0.0)), entry + 1.0));
 }
 
-/** The air between the eye and the ground, up to a distance. */
-Air airUpTo(float to, vec3 ray, vec3 sun, int steps) {
-  float height = max(u_eyeHeight, 0.0);
-  // The colours of a map are those seen from straight above, so only the rest of the way counts.
-  float rise = ((EARTH_RADIUS + height) * ray.z + to) / (EARTH_RADIUS + heightAlong(height, ray.z, to));
-  return airAlong(height, ray.z, airEnds(height, ray.z).x, to, steps, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
-}`;
+`;
 
 /** The sky by direction, seen from the eye in the lower half and from the ground in the upper one. */
 export const skyShader = `${target}
@@ -311,31 +302,10 @@ void main() {
   colour = vec4(airAlong(height, rise, from, to, 32, 1.0, towards, sun).light, 1.0);
 }`;
 
-/** The air between the eye and the ground, cell by cell: its light in the lower half, and what gets through it in the upper one. */
-export const boxShader = `${target}
-${placeShader}
-${airShader}
-${eyeShader}
-${sunShader}
-float sunInAir(float away, float height) { return 1.0; }
-
-void main() {
-  ivec2 pixel = ivec2(gl_FragCoord.xy);
-  vec2 screen = vec2(pixel % ${SIDE}) / ${float(SIDE - 1)};
-  bool light = pixel.y < ${SIDE};
-  int slice = pixel.x / ${SIDE};
-  vec3 ray = normalize(u_rays * vec3(screen * 2.0 - 1.0, 1.0));
-  vec2 ends = airEnds(max(u_eyeHeight, 0.0), ray.z);
-  float part = float(slice + 1) / ${float(SLICES)};
-  Air air = airUpTo(mix(ends.x, ends.y, part * part), ray, sunAt(u_eyePlace), 6 + slice / 2);
-  colour = vec4(light ? air.light : air.clear, 1.0);
-}`;
-
-/** Reads the tables of the view. */
+/** Reads the sky of the view, and works out the air in front of a place. */
 export const skyAndAirShader = `
 ${eyeShader}
 uniform sampler2D u_sky;
-uniform sampler2D u_air;
 /** Light of the sky and of the haze, 1 being that of the day. */
 uniform float u_airShown;
 float sunInAir(float away, float height) { return 1.0; }
@@ -354,25 +324,25 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
   return (light + MOONLIGHT * exp(-u_eyeHeight / THINNING.x)) * inside * u_airShown;
 }
 
-/** Adds the air between the eye and what it sees at some distance. */
-vec3 throughAir(vec3 light, vec2 screen, float distance) {
-  vec3 ray = normalize(u_rays * vec3(screen * 2.0 - 1.0, 1.0));
-  vec2 ends = airEnds(max(u_eyeHeight, 0.0), ray.z);
-  // From space, the air changes too fast at the edge of the Earth for the cells.
-  if (u_eyeHeight > TOP) {
-    Air air = airUpTo(clamp(distance, ends.x, ends.y), ray, sunAt(u_eyePlace), 16);
-    return light * air.clear + air.light * u_sunOutside * u_exposure * PI * u_airShown;
-  }
-  float cell = sqrt(clamp((distance - ends.x) / (ends.y - ends.x), 0.0, 1.0)) * ${float(SLICES)} - 1.0;
-  float first = floor(cell);
-  vec2 place = (screen * ${float(SIDE - 1)} + 0.5) / ${float(SIDE)};
-  vec2 near = vec2((place.x + max(first, 0.0)) / ${float(SLICES)}, place.y);
-  vec2 far = vec2((place.x + min(first + 1.0, ${float(SLICES - 1)})) / ${float(SLICES)}, place.y);
-  const vec2 LIGHT = vec2(1.0, 0.5);
-  const vec2 CLEAR = vec2(0.0, 0.5);
-  // Before the first cell, there is no air yet.
-  float some = first < 0.0 ? 0.0 : 1.0;
-  vec3 added = mix(textureLod(u_air, near * LIGHT, 0.0).rgb * some, textureLod(u_air, far * LIGHT, 0.0).rgb, cell - first);
-  vec3 clear = mix(mix(vec3(1.0), textureLod(u_air, near * LIGHT + CLEAR, 0.0).rgb, some), textureLod(u_air, far * LIGHT + CLEAR, 0.0).rgb, cell - first);
-  return light * clear + added * u_sunOutside * u_exposure * PI * u_airShown;
+/** Share of the ground at some distance that the curve of the Earth would hide. A flat map goes on beyond the horizon. */
+float beyondHorizon(float distance, float height) {
+  return (1.0 - u_round) * smoothstep(0.6, 1.0, distance / (toHorizon(max(u_eyeHeight, 1.0)) + toHorizon(max(height, 1.0))));
+}
+
+/** The air between the eye and a place: the light that it adds, and the share of that of the place that gets through. */
+Air airBefore(vec2 place, float height) {
+  vec3 way = wayTo(place, height, u_eyePlace);
+  float distance = max(length(way), 1.0);
+  vec3 ray = way / distance;
+  vec3 sun = sunAt(u_eyePlace);
+  float eye = max(u_eyeHeight, 0.0);
+  vec2 ends = airEnds(eye, ray.z);
+  float to = clamp(distance, ends.x, ends.y);
+  // The colours of a map are those seen from straight above, so only the rest of the way counts.
+  float rise = ((EARTH_RADIUS + eye) * ray.z + to) / (EARTH_RADIUS + heightAlong(eye, ray.z, to));
+  Air air = airAlong(eye, ray.z, ends.x, to, 3, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
+  air.light *= u_sunOutside * u_exposure * PI * u_airShown;
+  float beyond = beyondHorizon(distance, height);
+  if (beyond > 0.0) air = Air(mix(air.light, skySeen(ray, sun, true), beyond), air.clear * (1.0 - beyond));
+  return air;
 }`;

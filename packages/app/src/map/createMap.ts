@@ -54,6 +54,8 @@ export function createMap({ container, style, layers, shows, buttons }: Settings
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
+    // The graphics card smooths the edges of the relief by itself.
+    canvasContextAttributes: { antialias: true },
   });
   dragEvenly(map);
   stayAbove(map);

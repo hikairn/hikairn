@@ -1,5 +1,5 @@
 /**
- * Contour lines, drawn where the measured ground passes a round height. The triangles that the map draws change with the zoom, and would move them. Their width is counted on the screen, so no slope stretches them.
+ * Contour lines, drawn where the measured ground passes a round height. The triangles of the ground change with the zoom, and would move them. Their width is counted on the screen, so no slope stretches them.
  * They get thinner as if they were painted on the ground: with the distance, where it is seen from the side, and where they get close to each
  * other, so that all of them together never darken a slope more than those of a gentle one.
  */
@@ -23,11 +23,9 @@ float lineAt(float height, float change, float every, float width) {
   return min(width / reach, 1.0) * (1.0 - smoothstep(0.0, reach, away));
 }
 
-float contourAt(Seen seen, float height) {
-  if (u_contours.x == 0.0) return 0.0;
-  float distance = length(seen.path);
+float contourAt(float height, vec3 way, float distance) {
   float change = max(length(vec2(dFdx(height), dFdy(height))), 1e-4);
   // The distance of the centre of the view, over that of this place, then half as wide on ground seen from its side as from above.
-  float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * seen.path.z / distance);
+  float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * way.z / distance);
   return max(0.5 * lineAt(height, change, u_contours.x, 0.7 * width), 0.85 * lineAt(height, change, u_contours.y, width));
 }`;

@@ -34,8 +34,6 @@ uniform vec4 u_windows[LEVELS];
 uniform float u_known[LEVELS * INNER * INNER];
 uniform float u_pixels;
 uniform int u_finest;
-/** From 0 for a view of the Earth to 1 for a view of a place. */
-uniform float u_local;
 
 /** Whether the relief was measured at a place. Beyond, up to the poles, the ground is flat and open. */
 bool measuredAt(vec2 place) { return abs(u_origin + place.y - 0.5) < 0.5 - ${EDGE}; }
@@ -139,13 +137,6 @@ vec3 normalAt(vec2 place, int level) {
     slope += side * groundHeight(place + side * pixel / metresAt(place), level);
   }
   return normalize(vec3(-slope * raised(pixel) / (2.0 * pixel), 1.0));
-}
-
-/** The part after the comma blends a level with the next. */
-float heightAt(vec2 place, float level) {
-  float wanted = min(level, float(LEVELS - 1));
-  int first = int(wanted);
-  return mix(quickHeight(place, first), quickHeight(place, min(first + 1, LEVELS - 1)), fract(wanted));
 }`;
 
 export const waterTableShader = `
@@ -165,25 +156,22 @@ float waterIn(vec2 place, int from) {
 export const MOST = 1.6;
 
 /** Reads what the ground receives, once it is worked out. */
-export const receivedShader = `
+export const receivedInShader = `
 uniform mediump sampler2DArray u_lights;
 
-/** Shares of the sun and of the sky that the ground receives, with what slopes send to each other, then share that water covers. */
+/** What is kept, as shares: those of the sun and of the sky that the ground receives, with what slopes send to each other, then that of water. */
+vec3 receivedIn(vec4 light) { return vec3(light.rg * light.rg * ${MOST.toFixed(1)}, light.b); }`;
+
+/** The same at a place, from the finest level that holds it. */
+export const receivedShader = `
+${receivedInShader}
 vec3 receivedFrom(vec2 place, int from, vec3 sun) {
-  vec3 open = vec3(max(sun.z, 0.0), 1.0, 0.0);
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
     vec4 light = textureLod(u_lights, onLevel(place, level), 0.0);
-    if (light.a > 0.99) return measuredAt(place) ? vec3(light.rg * light.rg * ${MOST.toFixed(1)}, light.b) : vec3(open.rg, light.b);
+    if (light.a > 0.99) return receivedIn(light);
   }
-  return open;
-}
-
-/** The part after the comma blends a level with the next. */
-vec3 receivedAt(vec2 place, float level, vec3 sun) {
-  float wanted = clamp(level, 0.0, float(LEVELS - 1));
-  int first = int(wanted);
-  return mix(receivedFrom(place, first, sun), receivedFrom(place, min(first + 1, LEVELS - 1), sun), fract(wanted));
+  return vec3(max(sun.z, 0.0), 1.0, 0.0);
 }`;
 
 export const sunShader = `

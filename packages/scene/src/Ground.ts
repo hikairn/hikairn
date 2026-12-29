@@ -4,15 +4,14 @@ import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
 import { INNER, LEVELS, SPAN } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
-import { type Look, toRgb, usualOf } from "./look.ts";
-import { FINER } from "./facets.ts";
+import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
-import { type Piece, Pieces } from "./Pieces.ts";
+import { indexOf, type Piece, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
-import { reachesOf, sightOf, type View, viewOf } from "./view.ts";
+import { sightOf, viewOf } from "./view.ts";
 
 /** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
 const FINEST = 17;
@@ -35,7 +34,6 @@ export class Ground {
   /** Whether some light is about to be worked out between two pictures, and what tells that the graphics card is done with the last one. */
   private waiting = false;
   private working: WebGLSync | null = null;
-  private view!: View;
   /** Whether some light may have to be worked out. */
   private stale = true;
   /** When the ground last changed, and how many times it did, for those who keep what they read of it. */
@@ -45,10 +43,10 @@ export class Ground {
   private origins: [x: number, y: number][] = [];
   /** For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not. */
   private corners: number[] = [];
-  private surface!: Surface;
-  air!: Air;
-  /** What the scene has just worked out for its view, for the trails drawn on it: the air, and how the camera renders light. */
-  camera: object = {};
+  surface!: Surface;
+  private air!: Air;
+  /** What shaders need to read the sky of the view. */
+  sky: object = {};
   /** When the programs were prepared, or 0. */
   private prepared = 0;
   /** Whether there is something to draw: all that the view shows is lit, or too late. */
@@ -100,11 +98,12 @@ export class Ground {
     const camera = cameraGround(map, input.fov).map((from, i) => centre[i] + (from - centre[i]) * close);
     const before = `${this.finest}/${this.origins}`;
     this.finest = Math.min(FINEST, Math.ceil(map.getZoom()));
-    const ahead = centre.map((to, i) => (to - camera[i]) * 2 ** this.finest);
-    const kept = Math.min(1, AHEAD / Math.max(...ahead.map(Math.abs), AHEAD));
     this.origins = [];
     for (let level = LEVELS - 1; level >= 0; level--) {
       const zoom = this.finest - level;
+      // The way to the centre gets short on coarse levels, so there is always one that holds the ground under the camera.
+      const ahead = centre.map((to, i) => (to - camera[i]) * 2 ** zoom);
+      const kept = AHEAD / Math.max(...ahead.map(Math.abs), AHEAD);
       const [west, north] = camera.map((from, i) => Math.round(from * 2 ** zoom + ahead[i] * kept - SPAN / 2));
       this.origins[level] = [west, north];
     }
@@ -112,9 +111,9 @@ export class Ground {
     if (moved) {
       this.version++;
       // What the view shows first, and before it the ground that stands in for the rest.
-      const reads = this.readBy(viewOf(map, input));
+      const inSight = sightOf(viewOf(map, input));
       const held = this.origins.flatMap(([west, north], level) => Array.from({ length: SPAN * SPAN }, (_, i) => ({ zoom: this.finest - level, x: west + (i % SPAN), y: north + Math.floor(i / SPAN) })));
-      const turnOf = (place: (typeof held)[number]) => (reads(place) ? 0 : 1);
+      const turnOf = (place: (typeof held)[number]) => (inSight([place.x / 2 ** place.zoom, place.y / 2 ** place.zoom], 1 / 2 ** place.zoom) ? 0 : 1);
       for (const { zoom, x, y } of held.sort((a, b) => turnOf(a) - turnOf(b))) if (pieces.hold(zoom, x, y)) this.stale = true;
     }
     const received = pieces.receive(map.isMoving() && !this.pace!.spare);
@@ -129,22 +128,24 @@ export class Ground {
       this.air.start(USUAL_ALTITUDE);
       this.prepared = performance.now();
     }
-    this.view = viewOf(map, input);
     if (this.stale && this.pace!.spare && !(this.pace!.late && map.isMoving())) {
       if (this.light(false).shown) this.noteChange();
       if (this.stale) map.triggerRepaint();
     } else if (this.stale && !map.isMoving()) this.lightBetween();
     if (!this.ready) {
-      const reads = this.readBy(this.view);
-      this.ready = performance.now() - this.prepared > PATIENCE || pieces.all.every((piece) => piece.lit || (piece.asked && !piece.known) || !reads(piece));
+      const shown = [...this.shown()];
+      this.ready = performance.now() - this.prepared > PATIENCE || (shown.length > 0 && shown.every(({ lit }) => lit));
       if (!this.ready) return map.triggerRepaint();
     }
     this.surface.draw({ finest: this.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
+    const view = viewOf(map, input);
+    this.sky = this.air.look(view, this.uniforms(view.origin));
   }
 
   private light(sparing: boolean) {
     const { finest, moment } = this;
-    const result = this.lighting.work({ late: this.pace!.late, sparing, finest, moment, reads: this.readBy(this.view), uniforms: this.uniformsOf });
+    const shown = this.shown();
+    const result = this.lighting.work({ late: this.pace!.late, sparing, finest, moment, reads: (piece) => shown.has(piece), uniforms: this.uniformsOf });
     this.stale = result.left > 0;
     return result;
   }
@@ -212,27 +213,42 @@ export class Ground {
     return known ? state : null;
   };
 
-  /** How the usual ground is exposed. */
-  usual = () => usualOf(this.look);
-
   /** From 0 for a view of the Earth to 1 for a view of a place. */
-  closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
+  private closeness = () => Math.min(1, Math.max(0, this.map.getZoom() - 9));
 
   /** Finest level that shows something new at a distance, the centre of the view being at 1. */
   levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
 
-  /** Tells whether a view reads a piece: it is in sight, and no other level is read there instead. */
-  private readBy(view: View) {
-    const [inSight, reaches] = [sightOf(view), reachesOf(view)];
-    return ({ zoom, x, y }: Pick<Piece, "zoom" | "x" | "y">) => {
-      const [corner, size] = [[x / 2 ** zoom, y / 2 ** zoom], 1 / 2 ** zoom];
-      if (!inSight(corner, size)) return false;
-      const [first, last] = reaches(corner, size).map(this.levelAt);
-      const level = this.finest - zoom;
-      if (level < first - Math.ceil(FINER)) return false;
-      // Coarser levels stand in for those that are not there.
-      return level <= last || [0, 1, 2, 3].some((i) => !this.pieces!.at(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1))?.known);
-    };
+  /** Pieces that hold a square of the world, given by its zoom, column and row, the finest first. */
+  private *holding(zoom: number, x: number, y: number) {
+    for (let level = Math.min(zoom, this.finest); level > this.finest - LEVELS && level >= 0; level--) {
+      const piece = this.pieces!.at(level, Math.floor(x / 2 ** (zoom - level)), Math.floor(y / 2 ** (zoom - level)));
+      if (piece) yield piece;
+    }
+  }
+
+  /** Pieces that light the tiles of the map: for each quarter of them the finest one, and those that stand in for it until it is there. */
+  private shown() {
+    const found = new Set<Piece>();
+    for (const { zoom, x, y } of this.surface.tiles()) {
+      for (let quarter = 0; quarter < 4; quarter++) {
+        for (const piece of this.holding(zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1))) {
+          if (piece.known || !piece.asked) found.add(piece);
+          if (piece.known) break;
+        }
+      }
+    }
+    return found;
+  }
+
+  /** Where a tile is in the piece that lights one of its quarters: its corner, its width, then the picture of the piece, or -1 without any. */
+  lightOf(zoom: number, x: number, y: number, quarter: number) {
+    for (const piece of this.holding(zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1))) {
+      if (!piece.lit) continue;
+      const size = 2 ** (piece.zoom - zoom);
+      return [x * size - piece.x, y * size - piece.y, size, indexOf(piece.zoom, piece.x, piece.y)];
+    }
+    return [0, 0, 1, -1];
   }
 
   private sunAt(place: readonly [number, number]): Sun {
@@ -264,7 +280,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),
       // The whole Earth shows both day and night, and no eye gets used to both.
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_local: this.closeness(),
+      u_exposure: this.air.exposureAt(sun.altitude) ** this.closeness(), u_exposed: exposureOf(look),
       u_airShown: look.air, u_ice: toRgb(look.ice), u_wall: toRgb(look.wall),
       u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };

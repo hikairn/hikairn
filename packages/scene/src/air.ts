@@ -1,5 +1,5 @@
 import type { ProgramInfo } from "twgl.js";
-import { boxShader, CLEAR, clearShader, GLOW, glowShader, HIGHEST, LOWEST, SIDE, SKY, SKY_LIGHT, skyLightShader, skyShader, SLICES, SUMMIT } from "./airShaders.ts";
+import { CLEAR, clearShader, GLOW, glowShader, HIGHEST, LOWEST, SKY, SKY_LIGHT, skyLightShader, skyShader, SUMMIT } from "./airShaders.ts";
 import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 import type { View } from "./view.ts";
@@ -18,13 +18,11 @@ export class Air {
   private glow: Table;
   private skyLight: Table;
   private sky: Table;
-  private box: Table;
   /** Tables that never change, by the name under which shaders read them. */
   private fixed: { name: string; table: Table; program: ProgramInfo }[];
   /** What the sky was last drawn for. */
   private skyState = "";
   private skyProgram: ProgramInfo;
-  private boxProgram: ProgramInfo;
   /** Light of open flat ground, by altitude of the sun. */
   private flat: number[][] = [];
   /** Light of the sun before it crosses the air, so that open flat ground gets 1 in the usual light. */
@@ -37,14 +35,12 @@ export class Air {
     this.glow = createTable(gl, GLOW);
     this.skyLight = createTable(gl, SKY_LIGHT);
     this.sky = createTable(gl, SKY);
-    this.box = createTable(gl, [SIDE * SLICES, SIDE * 2]);
     this.fixed = [
       { name: "u_clearTable", table: this.clear, program: createSquareProgram(gl, clearShader) },
       { name: "u_glowTable", table: this.glow, program: createSquareProgram(gl, glowShader) },
       { name: "u_skyLightTable", table: this.skyLight, program: createSquareProgram(gl, skyLightShader) },
     ];
     this.skyProgram = createSquareProgram(gl, skyShader);
-    this.boxProgram = createSquareProgram(gl, boxShader);
   }
 
   /** Fills the tables that never change, once their shaders are compiled. Each one reads those before it. */
@@ -78,15 +74,13 @@ export class Air {
   /** What shaders need to know of the light, whatever the view. */
   uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
 
-  /** Works out the sky of a view, with the haze in front of the ground, and gives what shaders need to read them. */
+  /** Works out the sky of a view, and gives what shaders need to read it. */
   look({ uniforms }: View, ground: { u_sunSide: number[] }) {
-    const all = { ...ground, ...uniforms };
     // The sky is the same in all directions of the screen, and a step of a hundredth in height does not show.
     const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) => Math.round(100 * Math.log(Math.max(height, 0) + 100)));
     const state = [...heights, ...ground.u_sunSide.map((value) => value.toFixed(3))].join();
-    if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, all);
+    if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, { ...ground, ...uniforms });
     this.skyState = state;
-    fillTable(this.gl, this.box, this.boxProgram, all);
-    return { u_sky: this.sky.texture, u_air: this.box.texture };
+    return { u_sky: this.sky.texture };
   }
 }
