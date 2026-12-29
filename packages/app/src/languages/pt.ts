@@ -37,8 +37,6 @@ export default {
   sunHours: (rise, set) => `Sol das ${rise} às ${set}`,
   usualLight: "Voltar à luz habitual",
   limits: "Os meus limites",
-  maxGrade: "Técnica até",
-  maxExposure: "Exposição até",
   withinLimits: "Dentro dos teus limites.",
   withinKnownLimits: "Dentro dos teus limites, tanto quanto se sabe.",
   beyondLimits: "Acima dos teus limites.",
@@ -58,6 +56,7 @@ export default {
   unknown: "desconhecida",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "caminhada" : "caminhadas"} dentro dos teus limites`,
+  hikesHere: "Percursos que passam aqui",
   loadingHikes: "A procurar caminhadas",
   hikesBeyond: (count) => `Caminhadas aqui acima dos teus limites: ${count}.`,
   sortBy: "Ordenar por",

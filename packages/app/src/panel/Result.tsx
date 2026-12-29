@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type Hourly, loadForecast } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { type Selection, useParts, useStore } from "../store.ts";
+import { limitsOf, type Selection, useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { daysOf, judge } from "./conditions.ts";
 import { Profile } from "./Profile.tsx";
@@ -31,7 +31,7 @@ function download(name: string, content: string) {
 /** Answers whether a hike suits the user, then explains each rating. */
 export function Result({ name, track, needs }: Selection) {
   const { t, format } = useI18n();
-  const { limits } = useParts("limits");
+  const limits = limitsOf(useParts("range").range);
   const title = name ?? t.route;
   const summary = useMemo(() => summarise(track), [track]);
   const distances = useMemo(() => distancesOf(track), [track]);

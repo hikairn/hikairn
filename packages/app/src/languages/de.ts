@@ -37,8 +37,6 @@ export default {
   sunHours: (rise, set) => `Sonne von ${rise} bis ${set}`,
   usualLight: "Zurück zum üblichen Licht",
   limits: "Meine Grenzen",
-  maxGrade: "Technik bis",
-  maxExposure: "Ausgesetztheit bis",
   withinLimits: "Innerhalb deiner Grenzen.",
   withinKnownLimits: "Innerhalb deiner Grenzen, soweit bekannt.",
   beyondLimits: "Über deinen Grenzen.",
@@ -58,6 +56,7 @@ export default {
   unknown: "unbekannt",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "Tour" : "Touren"} innerhalb deiner Grenzen`,
+  hikesHere: "Wanderungen, die hier vorbeiführen",
   loadingHikes: "Touren werden gesucht",
   hikesBeyond: (count) => `Touren hier über deinen Grenzen: ${count}.`,
   sortBy: "Sortieren nach",

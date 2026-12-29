@@ -35,8 +35,6 @@ const en = {
   sunHours: (rise: string, set: string) => `Sun from ${rise} to ${set}`,
   usualLight: "Back to the usual light",
   limits: "My limits",
-  maxGrade: "Technique up to",
-  maxExposure: "Exposure up to",
   withinLimits: "Within your limits.",
   withinKnownLimits: "Within your limits, as far as is known.",
   beyondLimits: "Beyond your limits.",
@@ -56,6 +54,7 @@ const en = {
   unknown: "unknown",
 
   hikesWithin: (count: number) => `${count} ${count === 1 ? "hike" : "hikes"} within your limits`,
+  hikesHere: "Hikes through here",
   loadingHikes: "Looking for hikes",
   hikesBeyond: (count: string) => `Hikes here beyond your limits: ${count}.`,
   sortBy: "Sort by",

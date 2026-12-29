@@ -6,15 +6,16 @@ import { createPortal } from "react-dom";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
+import type { Hike } from "../data/hikes.ts";
 import { around, useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 
-/** What is known about a touched point, with the option to start a route from it. */
-export function PointPopup({ map, point, onClose }: { map: MapLibre; point: LonLat; onClose: () => void }) {
+/** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
+export function PointPopup({ map, point, hikes, onClose }: { map: MapLibre; point: LonLat; hikes: Hike[]; onClose: () => void }) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const [ground, setGround] = useState<{ altitude: number; slope: number } | null>(null);
-  const { index, rate, addStop } = useParts("index", "rate", "addStop");
+  const { index, rate, addStop, openHike, point: show } = useParts("index", "rate", "addStop", "openHike", "point");
   const near = index?.nearest(point, 60);
 
   useEffect(() => {
@@ -22,7 +23,9 @@ export function PointPopup({ map, point, onClose }: { map: MapLibre; point: LonL
     popup.on("close", onClose);
     rating.measure(point).then(setGround, () => {});
     rate(around(point));
+    show(hikes);
     return () => {
+      show([]);
       popup.off("close", onClose);
       popup.remove();
     };
@@ -46,6 +49,23 @@ export function PointPopup({ map, point, onClose }: { map: MapLibre; point: LonL
           </>
         )}
       </dl>
+      {hikes.length > 0 && (
+        <div className="grid gap-1 border-t pt-3">
+          <h3 className="text-muted-foreground">{t.hikesHere}</h3>
+          <ul className="-mx-2 max-h-48 overflow-y-auto [scrollbar-width:thin]">
+            {hikes.map((hike) => (
+              <li key={hike.id}>
+                <Button
+                  variant="ghost" className="h-auto w-full justify-start px-2 text-left whitespace-normal"
+                  onClick={() => { openHike(hike); onClose(); }} onPointerEnter={() => show([hike])} onPointerLeave={() => show(hikes)}
+                >
+                  {hike.name}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Button onClick={() => { addStop(point); onClose(); }}><Route />{t.startHere}</Button>
     </div>,
     content,

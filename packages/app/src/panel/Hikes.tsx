@@ -1,12 +1,13 @@
-import type { Summary, Track } from "@rando/engine";
+import type { LonLat, Summary, Track } from "@rando/engine";
 import { Clock, MoveHorizontal, TrendingDown, TrendingUp, X } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
-import { type HikeName, listHikes } from "../data/hikes.ts";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import type { Hike } from "../data/hikes.ts";
 import { rating } from "../data/rating.ts";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { useParts, useStore } from "../store.ts";
+import { distanceTo, isSeen } from "../map/area.ts";
+import { HIKE_ZOOM, useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
@@ -14,10 +15,6 @@ import { Skeleton } from "../ui/skeleton.tsx";
 const PAGE = 30;
 /** Shorter routes are links between signposts, not hikes. In metres. */
 const SHORTEST = 1000;
-/** Zoom from which the hikes of the visible area are listed. */
-const LIST_ZOOM = 9;
-/** Time without movement before asking for hikes, in milliseconds. */
-const PAUSE = 500;
 
 type Rated = { track: Track; summary: Summary } | "failed";
 
@@ -31,15 +28,16 @@ type Order = keyof typeof orders;
 const Fact = ({ icon, children }: { icon: ReactNode; children: ReactNode }) =>
   <span className="flex items-center gap-1 [&_svg]:size-4">{icon}{children}</span>;
 
-function HikeRow({ hike, track, summary }: { hike: HikeName; track: Track; summary: Summary }) {
+function HikeRow({ hike, track, summary }: { hike: Hike; track: Track; summary: Summary }) {
   const { format } = useI18n();
   const { colour, openHike } = useParts("colour", "openHike");
+  const pointed = useStore((state) => state.pointed.some(({ id }) => id === hike.id));
   const show = () => useStore.setState({ preview: track });
   const hide = () => useStore.setState({ preview: null });
   const { grade, hours, distance, ascent, descent } = summary;
   return (
     <button
-      className="grid w-full gap-2 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:bg-accent"
+      className="grid w-full gap-2 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:bg-accent data-pointed:bg-accent" data-pointed={pointed || undefined}
       onClick={() => openHike(hike)} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
     >
       <span className="flex items-start justify-between gap-3">
@@ -56,54 +54,51 @@ function HikeRow({ hike, track, summary }: { hike: HikeName; track: Track; summa
   );
 }
 
-/** Marked hikes of the visible area, rated one after the other. */
-function useHikes(count: number) {
-  const { bounds, zoom } = useParts("bounds", "zoom");
-  const [hikes, setHikes] = useState<HikeName[] | null>(null);
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/** Marked hikes with a part in view, from the centre outwards, the first ones being rated one after the other. */
+function useRatedHikes(count: number) {
+  const { hikes: known, area, zoom } = useParts("hikes", "area", "zoom");
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());
-
-  useEffect(() => {
-    if (!bounds || zoom < LIST_ZOOM) {
-      setHikes([]);
-      return;
-    }
-    let current = true;
-    const timer = setTimeout(() => {
-      listHikes(bounds).then((found) => { if (current) setHikes(found); }, () => useStore.setState({ notice: "hikesFailed" }));
-    }, PAUSE);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [bounds, zoom]);
-
-  const wanted = hikes?.slice(0, count);
+  const hikes = useMemo(() => {
+    if (zoom < HIKE_ZOOM) return [];
+    const middle: LonLat = [mean(area.map(([lon]) => lon)), mean(area.map(([, lat]) => lat))];
+    return known?.filter((hike) => isSeen(hike, area)).map((hike) => ({ hike, away: distanceTo(hike, middle) })).sort((a, b) => a.away - b.away).map(({ hike }) => hike) ?? null;
+  }, [known, area, zoom]);
+  const wanted = useMemo(() => hikes?.slice(0, count), [hikes, count]);
   useEffect(() => {
     for (const { id } of wanted ?? []) {
       if (ratings.has(id)) continue;
       const keep = (rated: Rated) => setRatings((known) => (known.has(id) ? known : new Map(known).set(id, rated)));
       rating.sketchHike(id).then(keep, () => keep("failed"));
     }
-  }, [hikes, count]);
+  }, [wanted]);
   return { hikes, wanted, ratings };
 }
 
-/** Marked hikes of the visible area that suit the user. Nothing is downloaded for it while it is closed. */
+/** Marked hikes in view that suit the user. The map shows the same ones. */
 export function Hikes() {
   const { t, format } = useI18n();
-  const { limits, zoom, toggleList } = useParts("limits", "zoom", "toggleList");
+  const { range, zoom, toggleList } = useParts("range", "zoom", "toggleList");
   const [order, setOrder] = useState<Order>("difficulty");
   const [count, setCount] = useState(PAGE);
-  const { hikes, wanted, ratings } = useHikes(count);
+  const { hikes, wanted, ratings } = useRatedHikes(count);
 
-  const rated = (wanted ?? []).flatMap((hike) => {
+  const rated = useMemo(() => (wanted ?? []).flatMap((hike) => {
     const found = ratings.get(hike.id);
     return found && found !== "failed" && found.summary.distance >= SHORTEST ? [{ hike, ...found }] : [];
-  });
-  const matching = rated.filter(({ summary }) => summary.grade.level <= limits.grade).sort((a, b) => orders[order](a.summary, b.summary));
+  }), [wanted, ratings]);
+  const matching = useMemo(() => {
+    const [least, most] = range.grade;
+    return rated.filter(({ summary }) => summary.grade.level >= least && summary.grade.level <= most).sort((a, b) => orders[order](a.summary, b.summary));
+  }, [rated, range, order]);
+  useEffect(() => {
+    useStore.setState({ listed: matching.map(({ hike }) => hike) });
+    return () => useStore.setState({ listed: [] }) as void;
+  }, [matching]);
   const pending = wanted ? wanted.filter(({ id }) => !ratings.has(id)).length : 3;
 
-  const far = zoom < LIST_ZOOM;
+  const far = zoom < HIKE_ZOOM;
   const title = far ? t.zoomForHikes : pending && !matching.length ? t.loadingHikes : t.hikesWithin(matching.length);
   return (
     <section>

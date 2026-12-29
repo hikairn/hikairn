@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import type { ColourMode } from "./colours.ts";
-import type { HikeName } from "./data/hikes.ts";
+import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 
 export type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed";
@@ -15,6 +15,13 @@ export interface Selection {
   needs?: Limits;
 }
 
+/** Easiest and hardest levels that are wanted, on each scale. */
+export type Range = Record<keyof Limits, [least: number, most: number]>;
+/** Every level. */
+export const EVERYTHING: Range = { grade: [1, 6], exposure: [0, 4] };
+/** The hardest levels. Easier passages never close a way. */
+export const limitsOf = ({ grade, exposure }: Range): Limits => ({ grade: grade[1], exposure: exposure[1] });
+
 interface State {
   basemap: "map" | "satellite";
   /** Whether the map is only seen straight from above. */
@@ -22,11 +29,13 @@ interface State {
   /** Whether the map shows where phones find a network. */
   reception: boolean;
   colour: ColourMode;
-  limits: Limits;
+  range: Range;
   /** Time that lights the map, or `null` for the usual shading. */
   moment: number | null;
   /** Whether the list of hikes is shown. */
   listOpen: boolean;
+  /** Corners of the ground that is looked at, then the box around it. */
+  area: LonLat[];
   bounds: Bounds | null;
   zoom: number;
   /** Whether the relief is fine enough to judge the drop beside any visible trail. */
@@ -35,6 +44,11 @@ interface State {
   index: TrailIndex | null;
   stops: Stop[];
   selection: Selection | null;
+  /** Marked hikes around the place that is looked at, or `null` while they are not known. */
+  hikes: Hike[] | null;
+  /** Those that the list shows, then those under the pointer. */
+  listed: Hike[];
+  pointed: Hike[];
   /** Hike pointed at in the list. */
   preview: Track | null;
   /** Point of the selected track under the pointer. */
@@ -44,15 +58,16 @@ interface State {
   busy: "loadingTrails" | "analysing" | null;
   notice: Notice | null;
 
-  setLimits: (limits: Partial<Limits>) => void;
+  setRange: (range: Partial<Range>) => void;
+  point: (hikes: Hike[]) => void;
   /** Opens the list, leaving the hike being looked at, or closes it. */
   toggleList: () => void;
-  moveTo: (bounds: Bounds, zoom: number) => void;
+  moveTo: (area: LonLat[], zoom: number) => void;
   /** Rates the trails of an area, in addition to those already rated. */
   rate: (area: Bounds) => Promise<void>;
   addStop: (point: LonLat) => Promise<void>;
   undoStop: () => void;
-  openHike: (hike: HikeName) => Promise<void>;
+  openHike: (hike: Hike) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
   close: () => void;
 }
@@ -61,6 +76,8 @@ interface State {
 export const TRAIL_ZOOM = 9;
 /** Zoom from which every visible trail can be rated without too many downloads. */
 export const RATING_ZOOM = 13;
+/** Zoom from which the hikes of the visible area are known. */
+export const HIKE_ZOOM = 11;
 /** Furthest a touch can be from a trail, in metres. */
 const SNAP = 300;
 /** Half the size of the area rated around a touched point, in degrees. */
@@ -68,9 +85,9 @@ const AROUND = 0.004;
 
 export const around = ([lon, lat]: LonLat, reach = AROUND): Bounds => [lon - reach, lat - reach, lon + reach, lat + reach];
 
-function planRoute({ index, stops, limits }: Pick<State, "index" | "stops" | "limits">): Partial<State> {
+function planRoute({ index, stops, range }: Pick<State, "index" | "stops" | "range">): Partial<State> {
   if (!index || stops.length < 2) return { selection: null, cursor: null };
-  const result = findRoute(index, stops, limits);
+  const result = findRoute(index, stops, limitsOf(range));
   if (result.status === "unreachable") return { selection: null, cursor: null, notice: "unreachable" };
   const needs = result.status === "blocked" ? result.needs : undefined;
   return { selection: { track: result.track, needs }, cursor: null };
@@ -91,7 +108,7 @@ export const useStore = create<State>()(
         set({ busy: "analysing", notice: null });
         try {
           const track = await rated;
-          set({ selection: { name, track }, preview: null, stops: [], cursor: null, focus: boundsOf(track.points) });
+          set({ selection: { name, track }, preview: null, pointed: [], stops: [], cursor: null, focus: boundsOf(track.points) });
         } catch {
           set({ notice: "analysisFailed" });
         }
@@ -103,24 +120,33 @@ export const useStore = create<State>()(
         flat: false,
         reception: false,
         colour: "grade",
-        limits: { grade: 3, exposure: 3 },
+        range: { grade: [1, 3], exposure: [0, 3] },
         moment: null,
         listOpen: false,
+        area: [],
         bounds: null,
         zoom: 0,
         exposureKnown: true,
         index: null,
         stops: [],
         selection: null,
+        hikes: null,
+        listed: [],
+        pointed: [],
         preview: null,
         cursor: null,
         focus: null,
         busy: null,
         notice: null,
 
-        setLimits: (change) => {
-          const limits = { ...get().limits, ...change };
-          set({ limits, ...(get().stops.length > 1 && planRoute({ ...get(), limits })) });
+        setRange: (change) => {
+          const range = { ...get().range, ...change };
+          set({ range, ...(get().stops.length > 1 && planRoute({ ...get(), range })) });
+        },
+
+        point: (pointed) => {
+          // The pointer moves all the time over the same ones.
+          if (pointed.map(({ id }) => id).join() !== get().pointed.map(({ id }) => id).join()) set({ pointed });
         },
 
         toggleList: () => {
@@ -129,8 +155,8 @@ export const useStore = create<State>()(
           set({ listOpen: !!selection || !listOpen, preview: null });
         },
 
-        moveTo: (bounds, zoom) => {
-          set({ bounds, zoom });
+        moveTo: (area, zoom) => {
+          set({ area, bounds: boundsOf(area), zoom });
           rateView();
         },
 
@@ -173,7 +199,7 @@ export const useStore = create<State>()(
         close: () => set({ selection: null, preview: null, stops: [], cursor: null, notice: null }),
       };
     },
-    { name: "rando", partialize: ({ basemap, flat, reception, colour, limits, listOpen }) => ({ basemap, flat, reception, colour, limits, listOpen }) },
+    { name: "rando", partialize: ({ basemap, flat, reception, colour, range, listOpen }) => ({ basemap, flat, reception, colour, range, listOpen }) },
   ),
 );
 

@@ -1,12 +1,13 @@
-import { distancesOf, type Limits, type Track, toTile, worldMetres } from "@rando/engine";
+import { distancesOf, type Track, toTile, worldMetres } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
 import { type ColourMode, levelAt, ramp, unknownColour } from "../colours.ts";
 import { RETRY } from "../data/fetch.ts";
-import { hasExposure, layOut, POINT_SIZE } from "../data/lines.ts";
+import { hasExposure, layOut, type Levels, type Line, POINT_SIZE } from "../data/lines.ts";
 import { rating } from "../data/rating.ts";
-import { RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
+import type { Hike } from "../data/hikes.ts";
+import { EVERYTHING, type Range, RATING_ZOOM, TRAIL_ZOOM } from "../store.ts";
 import { createProgram, type Ground, reachOf, toRgb, viewOf, worldSize } from "@rando/scene";
 import { EDGES_GONE, fragmentShader, GONE, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
@@ -16,6 +17,8 @@ const LAST_ZOOM = 14;
 /** Tiles kept once out of view. */
 const KEPT = 250;
 const FLOATS = 4;
+/** Hikes are a band of ink under the trails that they follow. */
+const BAND: Levels = { grade: -1, exposure: -1, slope: -1, band: true };
 /** Tiles whose ground is read again in a picture, at most. It changes at each picture while the relief comes in. */
 const READ_AGAIN = 4;
 /** Metres above and below the centre of the view between which the ground may be. */
@@ -54,6 +57,14 @@ interface Place {
 type Distance = (zoom: number, x: number, y: number) => number;
 
 const WHOLE: Place["clip"] = [-Infinity, -Infinity, Infinity, Infinity];
+/** Lines that belong to no tile. */
+function placeOf(lines: Line[]): Place | null {
+  if (!lines.length) return null;
+  const [[lon, lat]] = lines[0].points;
+  const [x, y] = toTile([lon, lat], LAST_ZOOM).map(Math.floor);
+  return { zoom: LAST_ZOOM, x, y, clip: WHOLE, away: 0, shape: { data: layOut(lines, LAST_ZOOM, x, y), buffers: [], count: 0 } };
+}
+
 const keyOf = (zoom: number, x: number, y: number) => `${zoom}/${x}/${y}`;
 
 /**
@@ -73,8 +84,10 @@ export class TrailLayer implements CustomLayerInterface {
   private tiles = new Map<string, Tile>();
   private wanted = new Set<string>();
   private queue = pLimit(8);
-  private look: { colour: ColourMode; limits: Limits } = { colour: "grade", limits: { grade: 6, exposure: 4 } };
+  private look: { colour: ColourMode; range: Range; ink: string } = { colour: "grade", range: EVERYTHING, ink: "#000000" };
   private track: Place | null = null;
+  private listed: Place | null = null;
+  private pointed: Place | null = null;
   private pictures = 0;
 
   constructor(ground: Ground) {
@@ -92,22 +105,23 @@ export class TrailLayer implements CustomLayerInterface {
     this.tiles.clear();
   }
 
-  setLook(colour: ColourMode, limits: Limits) {
-    this.look = { colour, limits };
+  setLook(colour: ColourMode, range: Range, ink: string) {
+    this.look = { colour, range, ink };
     this.map?.triggerRepaint();
   }
 
   /** Shows a route above the other trails. */
   setTrack(track?: Track) {
-    if (track) {
-      const [x, y] = toTile([track.points[0][0], track.points[0][1]], LAST_ZOOM).map(Math.floor);
-      const distances = distancesOf(track);
-      const levels = (i: number) => ({
-        grade: levelAt(track, i, "grade", distances), exposure: levelAt(track, i, "exposure", distances), slope: levelAt(track, i, "slope", distances),
-      });
-      const data = layOut([{ points: track.points, distances, levels }], LAST_ZOOM, x, y);
-      this.track = { zoom: LAST_ZOOM, x, y, clip: WHOLE, away: 0, shape: { data, buffers: [], count: 0 } };
-    } else this.track = null;
+    const distances = track && distancesOf(track);
+    this.track = track ? placeOf([{ points: track.points, distances, levels: (i) => ({
+      grade: levelAt(track, i, "grade", distances!), exposure: levelAt(track, i, "exposure", distances!), slope: levelAt(track, i, "slope", distances!),
+    }) }]) : null;
+    this.map?.triggerRepaint();
+  }
+
+  /** Shows the hikes of the list, then more strongly those under the pointer. */
+  setHikes(listed: Hike[], pointed: Hike[]) {
+    [this.listed, this.pointed] = [listed, pointed].map((hikes) => placeOf(hikes.flatMap(({ lines }) => lines.map(({ points }): Line => ({ points, levels: () => BAND })))));
     this.map?.triggerRepaint();
   }
 
@@ -134,7 +148,7 @@ export class TrailLayer implements CustomLayerInterface {
     const context = gl as unknown as WebGLRenderingContext;
     const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.camera, u_eyeReach: reach };
 
-    this.readGround(gl, this.track ? [...places, this.track] : places);
+    this.readGround(gl, [...places, ...[this.listed, this.pointed, this.track].filter((place) => place !== null)]);
     gl.useProgram(this.program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -142,7 +156,7 @@ export class TrailLayer implements CustomLayerInterface {
       ...seen,
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
-      u_ramp: COLOURS, u_shift: SHIFTS[this.look.colour],
+      u_ramp: COLOURS, u_ink: toRgb(this.look.ink), u_shift: SHIFTS[this.look.colour],
       // A power of two, so that dashes stay in place while zooming.
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),
       // They come in little by little from the zoom where they are loaded.
@@ -157,18 +171,21 @@ export class TrailLayer implements CustomLayerInterface {
       twgl.setBuffersAndAttributes(context, this.program, shape.segments);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
-    const drawAll = (shown: Place[], limits: Limits, edge: number, line: number) => {
-      twgl.setUniforms(this.program, { u_limits: [limits.grade, limits.exposure] });
+    const drawAll = (shown: Place[], { grade, exposure }: Range, edge: number, line: number) => {
+      twgl.setUniforms(this.program, { u_wanted: [...grade, ...exposure] });
       for (const [width, isEdge] of [[edge, true], [line, false]] as const) {
+        if (!width) continue;
         twgl.setUniforms(this.program, { u_width: width * pixelRatio, u_edge: isEdge });
         for (const place of shown) if (place.away < (isEdge ? EDGES_GONE : GONE)) draw(place);
       }
     };
     const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
-    drawAll(places, this.look.limits, grow(1.6, 5.5), grow(0.8, 3));
+    if (this.listed) drawAll([this.listed], EVERYTHING, 0, grow(3, 8));
+    if (this.pointed) drawAll([this.pointed], EVERYTHING, 0, grow(6, 14));
+    drawAll(places, this.look.range, grow(1.6, 5.5), grow(0.8, 3));
     if (this.track) {
       twgl.setUniforms(this.program, { u_shown: 1 });
-      drawAll([this.track], { grade: 6, exposure: 4 }, 9, 5.5);
+      drawAll([this.track], EVERYTHING, 9, 5.5);
     }
 
     gl.bindVertexArray(null);

@@ -1,6 +1,6 @@
 import { analyse, type LonLat, type Mapped, summarise, TrailIndex } from "@rando/engine";
 import { expose, transfer } from "comlink";
-import { loadHike } from "./hikes.ts";
+import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
 import { rateAlong, rateArea, trailLines } from "./trails.ts";
 
@@ -10,6 +10,7 @@ const SPAN = 10;
 /** Work on the relief, kept away from the page so that the map stays smooth. */
 const api = {
   rateArea,
+  listHikes,
 
   async trailLines(zoom: number, x: number, y: number, rated: boolean) {
     const lines = await trailLines(zoom, x, y, rated);

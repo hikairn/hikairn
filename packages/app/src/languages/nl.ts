@@ -37,8 +37,6 @@ export default {
   sunHours: (rise, set) => `Zon van ${rise} tot ${set}`,
   usualLight: "Terug naar het gewone licht",
   limits: "Mijn grenzen",
-  maxGrade: "Techniek tot",
-  maxExposure: "Blootstelling tot",
   withinLimits: "Binnen je grenzen.",
   withinKnownLimits: "Binnen je grenzen, voor zover bekend.",
   beyondLimits: "Boven je grenzen.",
@@ -58,6 +56,7 @@ export default {
   unknown: "onbekend",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "tocht" : "tochten"} binnen je grenzen`,
+  hikesHere: "Wandelingen langs dit punt",
   loadingHikes: "Tochten zoeken",
   hikesBeyond: (count) => `Tochten hier boven je grenzen: ${count}.`,
   sortBy: "Sorteren op",

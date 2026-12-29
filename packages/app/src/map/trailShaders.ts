@@ -70,13 +70,15 @@ uniform float u_width;
 /** Part of the depth in the matrix that does not grow with distance. */
 uniform float u_depth;
 uniform int u_shift;
-uniform vec2 u_limits;
+/** Easiest and hardest grades that are wanted, then exposures. */
+uniform vec4 u_wanted;
 uniform bool u_edge;
 uniform float u_minor;
 uniform float u_shown;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
 uniform vec3 u_ramp[7];
+uniform vec3 u_ink;
 
 out vec2 v_place;
 out float v_distance;
@@ -151,7 +153,8 @@ void main() {
   }
 
   bool road = (levels & 2048) != 0;
-  bool unknown = !road && ((levels >> u_shift) & 7) == 0;
+  bool band = (levels & 8192) != 0;
+  bool unknown = !road && !band && ((levels >> u_shift) & 7) == 0;
   vec4 position = atEnd ? last : first;
   float away = position.w / u_eyeReach;
   float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0) * mix(0.5, 1.0, presence);
@@ -180,9 +183,10 @@ void main() {
 
   int grade = levels & 7;
   int exposure = (levels >> 3) & 7;
-  bool allowed = float(grade) <= u_limits.x && float(exposure - 1) <= u_limits.y;
+  // What is not known stays.
+  bool allowed = (grade == 0 || clamp(float(grade), u_wanted.x, u_wanted.y) == float(grade)) && (exposure == 0 || clamp(float(exposure - 1), u_wanted.z, u_wanted.w) == float(exposure - 1));
   float opacity = presence * (1.0 - smoothstep(fades.x, fades.y, away));
-  vec3 own = road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
+  vec3 own = band ? u_ink : road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
   // The edge is a darker shade of the trail. From afar it would only blur the map.
   v_colour = u_edge ? vec4(own * 0.35, (allowed && !unknown ? 0.55 : 0.0) * opacity) : vec4(own, opacity * (allowed ? 1.0 : 0.35) * (road ? 0.85 : 1.0));
   bool unsure = (u_shift == 0 && (levels & 512) != 0) || (u_shift == 3 && exposure > 0 && (levels & 1024) != 0);

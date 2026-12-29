@@ -1,37 +1,48 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { useParts } from "../store.ts";
+import { EVERYTHING, useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
-import { Picker } from "../ui/picker.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
+import { Slider } from "../ui/slider.tsx";
 
-/** The hardest technique and exposure the user accepts, with what each level means. */
+const scales = [["grade", "T"], ["exposure", "E"]] as const;
+
+/** The easiest and hardest technique and exposure that the user wants, with what the hardest one means. */
 export function Limits() {
   const { t } = useI18n();
-  const { limits, setLimits } = useParts("limits", "setLimits");
-  const menu = (scale: "T" | "E", names: string[], first: number) => names.map((name, i) => ({
-    value: String(first + i), label: <><Level scale={scale} level={first + i} />{name}</>,
-  }));
+  const { range, setRange } = useParts("range", "setRange");
+  const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings };
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="floating" aria-label={t.limits} title={t.limits}>
           <SlidersHorizontal className="max-sm:hidden" />
-          <Level scale="T" level={limits.grade} /><Level scale="E" level={limits.exposure} />
+          {scales.map(([key, scale]) => (
+            <span key={key} className="flex items-center gap-0.5"><Level scale={scale} level={range[key][0]} />–<Level scale={scale} level={range[key][1]} /></span>
+          ))}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="grid gap-4" aria-label={t.limits}>
-        {([
-          ["grade", t.maxGrade, menu("T", t.grades.slice(1), 1), t.gradeMeanings[limits.grade]],
-          ["exposure", t.maxExposure, menu("E", t.exposures, 0), t.exposureMeanings[limits.exposure]],
-        ] as const).map(([key, label, options, meaning]) => (
-          <div key={key} className="grid gap-2">
-            <span className="font-semibold">{label}</span>
-            <Picker className="w-full" label={label} value={String(limits[key])} options={options} onChange={(value) => setLimits({ [key]: +value })} />
-            <p className="text-muted-foreground">{meaning}</p>
-          </div>
-        ))}
+        {scales.map(([key, scale]) => {
+          const [first, last] = EVERYTHING[key];
+          const [least, most] = range[key];
+          return (
+            <div key={key} className="grid gap-1">
+              <span className="font-semibold">{t[key]}</span>
+              <Slider
+                aria-label={t[key]} min={first} max={last} step={1} value={[least, most]}
+                onValueChange={([from, to]) => setRange({ [key]: [from, to] })}
+              />
+              <div className="flex justify-between">
+                {Array.from({ length: last - first + 1 }, (_, i) => first + i).map((level) => (
+                  <span key={level} className={level < least || level > most ? "opacity-30" : undefined}><Level scale={scale} level={level} /></span>
+                ))}
+              </div>
+              <p className="mt-1 text-muted-foreground">{meanings[key][most]}</p>
+            </div>
+          );
+        })}
         <p className="border-t pt-4 text-xs text-muted-foreground">{t.ratingLimits}</p>
       </PopoverContent>
     </Popover>

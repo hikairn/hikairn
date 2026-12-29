@@ -5,15 +5,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
 import { groundSource } from "../data/ground.ts";
+import type { Hike } from "../data/hikes.ts";
 import { useParts, useStore } from "../store.ts";
+import { useHikes } from "../useHikes.ts";
 import { useTheme } from "../useTheme.ts";
+import { areaOf, hikesAt } from "./area.ts";
 import { contourTiles, createMap } from "./createMap.ts";
+import { HikePointer } from "./HikePointer.tsx";
 import { looks } from "./looks.ts";
 import "./map.css";
 import { cursorFeature, showOverlay, stopFeatures, trackFeatures, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { ReceptionControl } from "./ReceptionControl.tsx";
-import { createStyle, MAX_PITCH, USUAL_PITCH } from "./style.ts";
+import { createStyle, MAX_PITCH, palettes, USUAL_PITCH } from "./style.ts";
 import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./TrailLayer.ts";
@@ -34,29 +38,27 @@ export function HikeMap() {
     return { trails: new TrailLayer(ground), ground, scene: new Scene(ground) };
   });
   const buttons = useMemo(() => document.createElement("div"), []);
-  const [touched, setTouched] = useState<LonLat | null>(null);
-  const { basemap, flat, reception, colour, limits, stops, selection, preview, cursor, focus, moment } = useParts(
-    "basemap", "flat", "reception", "colour", "limits", "stops", "selection", "preview", "cursor", "focus", "moment",
+  const [touched, setTouched] = useState<{ point: LonLat; hikes: Hike[] } | null>(null);
+  const { basemap, flat, reception, colour, range, stops, listed, pointed, selection, preview, cursor, focus, moment } = useParts(
+    "basemap", "flat", "reception", "colour", "range", "stops", "listed", "pointed", "selection", "preview", "cursor", "focus", "moment",
   );
   const palette = basemap === "satellite" ? "satellite" : theme;
   const style = () => createStyle({ palette, reception, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
   useEffect(() => {
     const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], buttons });
-    const report = () => {
-      const [[west, south], [east, north]] = instance.getBounds().toArray();
-      useStore.getState().moveTo([west, south, east, north], instance.getZoom());
-    };
+    const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     instance.once("style.load", () => {
       setMap(instance);
       report();
     });
     instance.on("moveend", report);
     instance.on("idle", () => useStore.setState({ exposureKnown: trails.exposureKnown() }));
-    instance.on("click", ({ lngLat }) => {
+    instance.on("click", ({ lngLat, point: onScreen }) => {
       const point: LonLat = [lngLat.lng, lngLat.lat];
-      if (useStore.getState().stops.length) useStore.getState().addStop(point);
-      else setTouched(point);
+      const { stops, addStop, hikes } = useStore.getState();
+      if (stops.length) addStop(point);
+      else setTouched({ point, hikes: hikesAt(instance, hikes ?? [], onScreen) });
     });
     return () => instance.remove();
   }, []);
@@ -73,11 +75,13 @@ export function HikeMap() {
     return () => void map.off("moveend", lock);
   }, [map, flat]);
   useEffect(() => ground.set(moment, looks[palette]), [ground, moment, palette]);
-  useEffect(() => trails.setLook(colour, limits), [trails, colour, limits]);
+  useEffect(() => trails.setLook(colour, range, palettes[palette].ink), [trails, colour, range, palette]);
 
   const track = selection?.track ?? preview ?? undefined;
   useEffect(() => showOverlay(map, "track", trackFeatures(track, colour)), [map, track, colour]);
   useEffect(() => trails.setTrack(track), [trails, track]);
+  useEffect(() => trails.setHikes(selection ? [] : listed, pointed), [trails, selection, listed, pointed]);
+  useHikes();
   useEffect(() => showOverlay(map, "stops", stopFeatures(stops)), [map, stops]);
   useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
 
@@ -89,7 +93,8 @@ export function HikeMap() {
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
       {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
-      {map && touched && <PointPopup key={touched.join()} map={map} point={touched} onClose={() => setTouched(null)} />}
+      {map && !touched && <HikePointer map={map} />}
+      {map && touched && <PointPopup key={touched.point.join()} map={map} {...touched} onClose={() => setTouched(null)} />}
     </>
   );
 }
