@@ -3,6 +3,11 @@ name: Publish
 on:
   push:
     branches: [main]
+  # New antennas only reach the site when it is published again.
+  workflow_run:
+    workflows: [Antennas]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 concurrency: publish

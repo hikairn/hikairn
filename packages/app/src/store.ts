@@ -8,6 +8,7 @@ import { rating } from "./data/rating.ts";
 import { describe, type Saved, saved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
+import { type Networks, USUAL_NETWORKS } from "./networks.ts";
 import { createPlanning } from "./planning.ts";
 import { type Units, usualUnits } from "./units.ts";
 
@@ -34,6 +35,7 @@ export interface State {
   flat: boolean;
   /** Whether the map shows where phones find a network. */
   reception: boolean;
+  networks: Networks;
   colour: ColourMode;
   range: Range;
   /** Time that lights the map, or `null` for the usual shading. */
@@ -129,6 +131,7 @@ export const useStore = create<State>()(
         basemap: "map",
         flat: false,
         reception: false,
+        networks: USUAL_NETWORKS,
         colour: "grade",
         range: USUAL,
         moment: null,
@@ -205,7 +208,7 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, colour, range, list, units, weight }) => ({ basemap, flat, reception, colour, range, list, units, weight }),
+      partialize: ({ basemap, flat, reception, networks, colour, range, list, units, weight }) => ({ basemap, flat, reception, networks, colour, range, list, units, weight }),
       // What was kept before a scale existed says nothing of it.
       merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),
     },

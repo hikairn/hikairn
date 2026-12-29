@@ -1,11 +1,14 @@
-import { ANTENNAS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
+import { ANTENNAS, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
 import { fromTile, modulo, squareOf, worldMetres } from "@hikairn/engine";
 import { expose, transfer } from "comlink";
-import { find, findBitmap, once } from "./fetch.ts";
+import type { Networks } from "../networks.ts";
+import { find, findBitmap, getJson, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Tiles of relief that neighbouring pictures share. */
 const KEPT = 48;
+/** Pictures whose antennas are remembered, so that another choice of networks shows sooner. */
+const PICTURES_KEPT = 12;
 
 /** Pictures and files of antennas across the world. */
 const PICTURES = 2 ** ZOOM;
@@ -20,26 +23,49 @@ const loadAntennas = once(async (x: number, y: number) => {
   return new Uint16Array(response ? await response.arrayBuffer() : []);
 }, KEPT);
 
+const loadOperators = once(() => getJson<string[]>(location.origin + OPERATORS));
+
+interface Antenna {
+  column: number;
+  row: number;
+  kind: number;
+}
+
+/** Metres across a pixel of a picture, then how many of them antennas reach. */
+function scaleOf(y: number) {
+  const metres = worldMetres(fromTile([0, y + 0.5], ZOOM)[1]) / PICTURES / SIZE;
+  return { metres, reach: REACH / metres + PAD };
+}
+
 /** Antennas that reach a picture, by their column and row from its corner. Those of every file take turns, so that they stay mixed. */
-async function antennasAround(x: number, y: number, reach: number) {
+const antennasAround = once(async (x: number, y: number) => {
+  const { reach } = scaleOf(y);
   const [left, right] = [x - reach / SIZE, x + 1 + reach / SIZE].map((value) => Math.floor(value / 2));
   const [top, bottom] = [y - reach / SIZE, y + 1 + reach / SIZE].map((value) => Math.floor(value / 2));
-  const files: Promise<{ west: number; north: number; places: Uint16Array }>[] = [];
+  const files: Promise<{ west: number; north: number; antennas: Uint16Array }>[] = [];
   for (let column = left; column <= right; column++) {
     for (let row = Math.max(top, 0); row <= Math.min(bottom, FILES - 1); row++) {
-      files.push(loadAntennas(modulo(column, FILES), row).then((places) => ({ west: (2 * column - x) * SIZE, north: (2 * row - y) * SIZE, places })));
+      files.push(loadAntennas(modulo(column, FILES), row).then((antennas) => ({ west: (2 * column - x) * SIZE, north: (2 * row - y) * SIZE, antennas })));
     }
   }
   const loaded = await Promise.all(files);
-  const found: number[] = [];
+  const found: Antenna[] = [];
   const near = (value: number) => value >= -reach && value < SIZE + reach;
-  for (let i = 0; i < Math.max(...loaded.map(({ places }) => places.length)); i += 2) {
-    for (const { west, north, places } of loaded) {
-      const [column, row] = [west + places[i], north + places[i + 1]];
-      if (near(column) && near(row)) found.push(column, row);
+  for (let i = 0; i < Math.max(...loaded.map(({ antennas }) => antennas.length)); i += 3) {
+    for (const { west, north, antennas } of loaded) {
+      const [column, row] = [west + antennas[i], north + antennas[i + 1]];
+      if (near(column) && near(row)) found.push({ column, row, kind: antennas[i + 2] });
     }
   }
-  return new Int16Array(found);
+  return found;
+}, PICTURES_KEPT);
+
+/** Places of the antennas that count, one after the other. Several on the same pixel are worth one. */
+async function placesOf(antennas: Antenna[], { least, operators }: Networks) {
+  const names = operators.length ? await loadOperators() : [];
+  const counts = ({ kind }: Antenna) => generationOf(kind) >= least && (!operators.length || operators.includes(names[operatorOf(kind)]));
+  const places = new Map(antennas.filter(counts).map(({ column, row }) => [`${column}/${row}`, [column, row]]));
+  return new Int16Array([...places.values()].flat());
 }
 
 let painter: Painter | undefined;
@@ -47,11 +73,10 @@ let painter: Painter | undefined;
 let last: Promise<unknown> = Promise.resolve();
 
 const api = {
-  /** Picture of where phones find a network, or `null` when no antenna is near. */
-  async paint(x: number, y: number) {
-    const metres = worldMetres(fromTile([x, y + 0.5], ZOOM)[1]) / PICTURES / SIZE;
-    const reach = REACH / metres + PAD;
-    const antennas = await antennasAround(x, y, reach);
+  /** Picture of where phones find one of these networks, or `null` when no antenna is near. */
+  async paint(x: number, y: number, networks: Networks) {
+    const { metres, reach } = scaleOf(y);
+    const antennas = await placesOf(await antennasAround(x, y), networks);
     if (!antennas.length) return null;
     const around = Math.ceil(reach / SIZE);
     const relief = await Promise.all(squareOf(x - around, y - around, 2 * around + 1).map(([column, row]) => loadRelief(modulo(column, PICTURES), row)));
@@ -62,6 +87,14 @@ const api = {
     last = painted.catch(() => {});
     const picture = await painted;
     return transfer(picture, [picture]);
+  },
+
+  /** Operators whose antennas reach a picture, those that have the most first. */
+  async listOperators(x: number, y: number) {
+    const [antennas, names] = await Promise.all([antennasAround(x, y), loadOperators()]);
+    const counts = new Map<string, number>();
+    for (const { kind } of antennas) counts.set(names[operatorOf(kind)], (counts.get(names[operatorOf(kind)]) ?? 0) + 1);
+    return [...counts].sort(([, a], [, b]) => b - a).map(([name]) => name);
   },
 };
 

@@ -2,8 +2,10 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { fromTile, modulo, squareOf, toTile, worldMetres } from "@hikairn/engine";
-import { ANTENNAS, SIZE, ZOOM } from "./tiles.ts";
+import { toTile } from "@hikairn/engine";
+import names from "mcc-mnc-list";
+import { GENERATIONS, kindOf, MOST_OPERATORS } from "./networks.ts";
+import { ANTENNAS, OPERATORS, SIZE, ZOOM } from "./tiles.ts";
 
 /** Where the site finds them. */
 const PUBLIC = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
@@ -13,11 +15,6 @@ const WITHIN = 2 * SIZE;
 const MAPPED = 85;
 /** Fewer antennas than this mean a broken copy, which must not empty the map. */
 const FEWEST = 10_000_000;
-/**
- * OpenCelliD places an antenna at the mean of where phones heard it, which can be a kilometre away from its mast. A mast mostly holds several
- * antennas, so one that stands alone is likely to be misplaced. It only counts when there is another one this close, in metres.
- */
-const CONFIRMS = 500;
 /** Files across the world. */
 const FILES = 2 ** (ZOOM - 1);
 
@@ -30,54 +27,50 @@ function mix(values: number[]) {
   return values;
 }
 
-/** Pixels of the antennas of each file, one after the other. */
-const files = new Map<number, number[]>();
-const fileAt = (column: number, row: number) => files.get(row * FILES + modulo(column, FILES)) ?? [];
+/** Names of the networks by their country and their number. A number can have been used twice: the network that still runs comes last. */
+const brands = new Map(names.all()
+  .sort((a, b) => Number(a.status === "Operational") - Number(b.status === "Operational"))
+  .map(({ mcc, mnc, brand, operator }) => [`${mcc}-${Number(mnc)}`, brand || operator]));
+
+/** Place of each operator in the list. One that has several networks, or several countries, is there once. A network without a name keeps its number. */
+const operators = new Map<string, number>();
+const operatorOf = (network: string) => {
+  const name = brands.get(network) || network;
+  if (!operators.has(name)) operators.set(name, operators.size);
+  return operators.get(name)!;
+};
+
+/** Antennas of each file: the pixel, then what the antenna is, in one number. */
+const PIXELS = WITHIN * WITHIN;
+const files = new Map<number, Set<number>>();
 let count = 0;
-// The longitude and the latitude of an antenna on each line.
+// The technology, the country, the network, the longitude and the latitude of an antenna on each line.
 for await (const line of createInterface({ input: process.stdin })) {
-  const [lon, lat] = line.split(",").map(Number);
-  if (!(Math.abs(lat) < MAPPED && Math.abs(lon) < 180)) continue;
+  const [technology, country, network, lon, lat] = line.replaceAll('"', "").split(",");
+  const generation = GENERATIONS[technology];
+  if (!generation || !(Math.abs(+lat) < MAPPED && Math.abs(+lon) < 180)) continue;
   count++;
-  const [x, y] = toTile([lon, lat], ZOOM - 1);
+  const [x, y] = toTile([+lon, +lat], ZOOM - 1);
   const [column, row] = [Math.floor(x), Math.floor(y)];
   const key = row * FILES + column;
   let file = files.get(key);
-  if (!file) files.set(key, (file = []));
-  file.push(Math.floor((y - row) * WITHIN) * WITHIN + Math.floor((x - column) * WITHIN));
+  if (!file) files.set(key, (file = new Set()));
+  file.add(kindOf(operatorOf(`${country}-${network}`), generation) * PIXELS + Math.floor((y - row) * WITHIN) * WITHIN + Math.floor((x - column) * WITHIN));
 }
 if (count < FEWEST) throw new Error(`Only ${count} antennas.`);
+if (operators.size > MOST_OPERATORS) throw new Error(`${operators.size} operators do not fit.`);
 
 rmSync(`${PUBLIC}/${ANTENNAS.split("/")[1]}`, { recursive: true, force: true });
 let kept = 0;
-for (const key of files.keys()) {
-  const [column, row] = [key % FILES, Math.floor(key / FILES)];
-  const metres = worldMetres(fromTile([column, row + 0.5], ZOOM - 1)[1]) / FILES / WITHIN;
-  const near = Math.ceil(CONFIRMS / metres);
-  // Antennas of each pixel of the file, and of those around it.
-  const across = WITHIN + 2 * near;
-  const counts = new Uint16Array(across * across);
-  for (const [aside, below] of squareOf(-1, -1, 3)) {
-    for (const pixel of fileAt(column + aside, row + below)) {
-      const [px, py] = [(pixel % WITHIN) + aside * WITHIN + near, Math.floor(pixel / WITHIN) + below * WITHIN + near];
-      if (px >= 0 && py >= 0 && px < across && py < across) counts[py * across + px]++;
-    }
-  }
-  const confirmed = (pixel: number) => {
-    const [px, py] = [(pixel % WITHIN) + near, Math.floor(pixel / WITHIN) + near];
-    let found = 0;
-    for (let down = -near; down <= near; down++) {
-      for (let right = -near; right <= near; right++) if (Math.hypot(down, right) * metres <= CONFIRMS) found += counts[(py + down) * across + px + right];
-      if (found > 1) return true;
-    }
-    return false;
-  };
-  const pixels = [...new Set(fileAt(column, row))].filter(confirmed);
-  if (!pixels.length) continue;
-  const name = PUBLIC + ANTENNAS.replace("{x}", `${column}`).replace("{y}", `${row}`);
+for (const [key, file] of files) {
+  const name = PUBLIC + ANTENNAS.replace("{x}", `${key % FILES}`).replace("{y}", `${Math.floor(key / FILES)}`);
   mkdirSync(dirname(name), { recursive: true });
   // Mixed, the first ones cover most of a town, and the browser skips the others.
-  writeFileSync(name, new Uint16Array(mix(pixels).flatMap((pixel) => [pixel % WITHIN, Math.floor(pixel / WITHIN)])));
-  kept += pixels.length;
+  writeFileSync(name, new Uint16Array(mix([...file]).flatMap((antenna) => {
+    const pixel = antenna % PIXELS;
+    return [pixel % WITHIN, Math.floor(pixel / WITHIN), Math.floor(antenna / PIXELS)];
+  })));
+  kept += file.size;
 }
-console.log(`${count} antennas, kept on ${kept} pixels`);
+writeFileSync(PUBLIC + OPERATORS, JSON.stringify([...operators.keys()]));
+console.log(`${count} antennas, ${kept} in ${files.size} files, ${operators.size} operators`);

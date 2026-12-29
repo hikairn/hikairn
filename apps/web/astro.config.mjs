@@ -14,7 +14,9 @@ const KEPT = { map: 3000, trails: 3000, relief: 5000, hikes: 2000 };
 const HEAVIEST = 5e6;
 /** Without the antennas on this computer, those of the published site stand in while developing. */
 const ANTENNAS = "/antennas";
-const proxy = existsSync(new URL(`public${ANTENNAS}`, import.meta.url)) ? {} : { [ANTENNAS]: { target: SITE, changeOrigin: true } };
+const proxy = {
+  [ANTENNAS]: { target: SITE, changeOrigin: true, bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined) },
+};
 
 /** Shows at once what was seen before, then asks for it again, within the time that each service lets it be kept. Without a network, the rest of the map stays. */
 const seen = ([name, server]) => ({

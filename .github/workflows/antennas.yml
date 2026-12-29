@@ -5,7 +5,7 @@ name: Antennas
 on:
   workflow_dispatch:
   push:
-    paths: [.github/workflows/antennas.yml, packages/coverage/src/cut.ts, packages/coverage/src/tiles.ts]
+    paths: [.github/workflows/antennas.yml, packages/coverage/src/cut.ts, packages/coverage/src/networks.ts, packages/coverage/src/tiles.ts]
 
 concurrency: antennas
 
@@ -31,8 +31,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      # The seventh and eighth columns are the longitude and the latitude.
-      - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=7,8 | npm run cut -w @hikairn/coverage
+      # The technology, the country, the network, the longitude and the latitude.
+      - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=1,2,3,7,8 | npm run cut -w @hikairn/coverage
       - run: tar --create --gzip --file=antennas.tar.gz --directory=apps/web/public antennas
       - run: |
           gh release view antennas || gh release create antennas --title Antennas --notes "Antennas of OpenCelliD, cut for the site. CC BY-SA 4.0."

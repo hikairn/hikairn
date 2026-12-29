@@ -56,7 +56,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 2. `data/reception.worker.ts` loads the antennas and the relief around a place once the map is close enough.
 3. `packages/coverage` works out the signal on the graphics card: how it fades with distance (Hata, open country, 800 MHz), then what crests take away (Bullington's method, ITU-R P.526).
 
-It is an estimate, and the app says so. The antennas are those of [OpenCelliD](https://opencellid.org) in February 2021, all of them since its beginning, as [ClickHouse](https://clickhouse.com/docs/getting-started/example-datasets/cell-towers) publishes them. The site of OpenCelliD itself only gives the last 18 months, which leaves many valleys empty. In the Alps, the older copy covers 99 % of what the recent one does, and much more. A mast can have been taken down or put up since. OpenCelliD places an antenna at the mean of where phones heard it, so one that stands alone, with no other within 500 m, is left out: it is often misplaced.
+It is an estimate, and the app says so. The antennas are those of [OpenCelliD](https://opencellid.org) in February 2021, all of them since its beginning, as [ClickHouse](https://clickhouse.com/docs/getting-started/example-datasets/cell-towers) publishes them. The site of OpenCelliD itself only gives the last 18 months, which leaves many valleys empty. In the Alps, the older copy covers 99 % of what the recent one does, and much more. A mast can have been taken down or put up since. OpenCelliD places an antenna at the mean of where phones heard it, so one that few phones heard is often misplaced. All of them are kept, with their operator and their technology, and the user chooses those that count: 4G and later at first.
 
 ## Publish it
 
@@ -89,6 +89,7 @@ The app chooses the trails with `map/trails/TrailTiles.ts`, puts them on the gra
 | Photos | [Mapterhorn](https://mapterhorn.com), about 10 m per pixel everywhere |
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
 | Antennas | [OpenCelliD](https://opencellid.org), CC BY-SA 4.0, copied by [ClickHouse](https://clickhouse.com) |
+| Names of operators | [mcc-mnc-list](https://www.npmjs.com/package/mcc-mnc-list), MIT |
 | Search | [Photon](https://photon.komoot.io) |
 | Weather | [Open-Meteo](https://open-meteo.com) |
 

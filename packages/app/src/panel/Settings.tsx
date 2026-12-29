@@ -1,10 +1,10 @@
 import { Moon, Settings as Gear, Sun } from "lucide-react";
-import type { ReactNode } from "react";
 import { type Locale, locales, nameOf, useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
 import { setTheme, type Theme, useTheme } from "../theme.ts";
 import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
+import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Input } from "../ui/input.tsx";
 import { Picker } from "../ui/picker.tsx";
@@ -19,15 +19,6 @@ function openIn(locale: Locale) {
   location.assign((locale === locales[0] ? "/" : `/${locale}/`) + location.hash);
 }
 
-function Setting({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-1.5">
-      <div><span className="font-semibold">{label}</span>{note && <p className="caption">{note}</p>}</div>
-      {children}
-    </div>
-  );
-}
-
 /** All that the user chooses once, whatever the map shows. */
 export function Settings() {
   const { locale, t } = useI18n();
@@ -36,14 +27,14 @@ export function Settings() {
   const { unit, size } = measuresOf(units).weight;
   return (
     <Flyout label={t.settings} side="left" button={<Button variant="floating" size="icon"><Gear /></Button>}>
-      <Setting label={t.language}><Picker className="w-full" label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} /></Setting>
-      <Setting label={t.theme}>
+      <Field label={t.language}><Picker className="w-full" label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} /></Field>
+      <Field label={t.theme}>
         <Choice<Theme> label={t.theme} value={theme} onChange={setTheme} options={[["light", <><Sun />{t.light}</>], ["dark", <><Moon />{t.dark}</>]]} />
-      </Setting>
-      <Setting label={t.units}>
+      </Field>
+      <Field label={t.units}>
         <Choice<Units> label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />
-      </Setting>
-      <Setting label={t.weight} note={t.weightUse}>
+      </Field>
+      <Field label={t.weight} note={t.weightUse}>
         <span className="flex items-center gap-2">
           <Input
             key={units} type="number" inputMode="numeric" aria-label={`${t.weight}, ${unit}`}
@@ -52,7 +43,7 @@ export function Settings() {
           />
           {unit}
         </span>
-      </Setting>
+      </Field>
     </Flyout>
   );
 }

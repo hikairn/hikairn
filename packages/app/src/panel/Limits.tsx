@@ -5,6 +5,7 @@ import { Level } from "../Level.tsx";
 import { EVERYTHING, isEverything, type Range, type Scale, STEPS } from "../limits.ts";
 import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
+import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Slider } from "../ui/slider.tsx";
 import { Notes } from "./Notes.tsx";
@@ -29,22 +30,12 @@ function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; ch
   const { range, setRange } = useParts("range", "setRange");
   const [first, last] = EVERYTHING[scale];
   return (
-    <div>
-      <div className="flex items-center gap-2">
-        <span className="mr-auto font-semibold">{t[scale]}</span>
-        <span className="flex items-center gap-1 text-muted-foreground tabular-nums">{children}</span>
-        <Button
-          variant="ghost" className="h-8 px-2 aria-pressed:bg-selected" aria-label={`${t[scale]}: ${t.everything}`} aria-pressed={isEverything(scale, range)}
-          onClick={() => setRange({ [scale]: EVERYTHING[scale] })}
-        >
-          {t.everything}
-        </Button>
-      </div>
+    <Field className="gap-0" label={t[scale]} chosen={children} all={[isEverything(scale, range), () => setRange({ [scale]: EVERYTHING[scale] })]}>
       <Slider
         aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={scale === "distance" ? format.measures.distance.size : STEPS[scale]} value={range[scale]}
         onValueChange={([least, most]) => setRange({ [scale]: [least, most] })}
       />
-    </div>
+    </Field>
   );
 }
 

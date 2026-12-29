@@ -16,7 +16,7 @@ import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
 import { cursorFeature, drawArrow, showOverlay, wayFeature, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
-import { receptionCover } from "./reception.ts";
+import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { RouteMarkers } from "./RouteMarkers.tsx";
 import { createStyle, MAX_PITCH, USUAL_PITCH } from "./style.ts";
@@ -48,8 +48,8 @@ export function HikeMap() {
   });
   const buttons = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<Target | null>(null);
-  const { basemap, flat, reception, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment, list, outing, units } = useParts(
-    "basemap", "flat", "reception", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment", "list", "outing", "units",
+  const { basemap, flat, reception, networks, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment, list, outing, units } = useParts(
+    "basemap", "flat", "reception", "networks", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment", "list", "outing", "units",
   );
   /** Whether the map has no relief. It only loses it once it is seen straight from above, and gets it back before it tilts. */
   const [level, setLevel] = useState(flat);
@@ -108,7 +108,7 @@ export function HikeMap() {
     return () => void map.off("moveend", lock);
   }, [map, flat, level]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
-  useEffect(() => scene.setCover(reception ? receptionCover : null), [scene, reception]);
+  useEffect(() => scene.setCover(reception ? receptionOf(networks) : null), [scene, reception, networks]);
   useEffect(() => trails.setColour(colour), [trails, colour]);
 
   const track = selection?.track ?? preview ?? undefined;

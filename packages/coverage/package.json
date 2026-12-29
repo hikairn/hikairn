@@ -12,5 +12,8 @@
   },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "mcc-mnc-list": "^1.1.11"
   }
 }
