@@ -1,4 +1,4 @@
-import { ramp } from "../../colours.ts";
+import { CLOSED, COLOURS } from "../../colours.ts";
 import { BAND_BIT, LEVEL_BITS } from "../../data/lines.ts";
 import { groundShader, lightShader, projectShader, skyAndAirShader, surfaceShader, toneShader } from "@hikairn/engine/scene";
 
@@ -122,7 +122,7 @@ uniform bool u_glow;
 /** Distances where trails start to fade, then are gone, the centre of the view being at 1. */
 uniform vec2 u_fades;
 uniform float u_opacity;
-uniform vec3 u_ramp[${ramp.length + 1}];
+uniform vec3 u_ramp[${COLOURS.length}];
 uniform vec3 u_ink;
 
 out vec2 v_place;
@@ -142,6 +142,10 @@ const float UNKNOWN_WIDTH = 0.7;
 const float GENTLE = 0.6;
 /** Shade and opacity of the edge. */
 const vec2 EDGE_LOOK = vec2(0.35, 0.55);
+/** The same for closed ways, as a dark one would not show around them. */
+const vec2 CLOSED_LOOK = vec2(1.0, 0.9);
+/** What the levels hold for them, which are shifted by one. */
+const int CLOSED = ${CLOSED + 1};
 
 vec2 placeOf(vec3 point) { return u_tile.xy + point.xy * u_tile.z; }
 vec4 seenAt(vec3 point, vec4 ground) { return onScreen(placeOf(point), ground.x); }
@@ -205,7 +209,9 @@ void main() {
   float opacity = u_opacity * (1.0 - smoothstep(u_fades.x, u_fades.y, away));
   vec3 own = band ? u_ink : mix(u_ramp[0], u_ramp[level], known);
   // The edge is a darker shade of the trail. From afar it would only blur the map.
-  v_colour = u_edge ? vec4(own * EDGE_LOOK.x, EDGE_LOOK.y * known * opacity) : vec4(own, opacity);
+  bool closed = !band && level == CLOSED;
+  vec4 edge = closed ? vec4(vec3(CLOSED_LOOK.x), CLOSED_LOOK.y) : vec4(own * EDGE_LOOK.x, EDGE_LOOK.y);
+  v_colour = u_edge ? vec4(edge.rgb, edge.a * known * opacity) : vec4(own, opacity);
 }`;
 
 const inTheScene = `

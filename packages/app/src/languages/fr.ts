@@ -69,6 +69,7 @@ export default {
   ratingLimits: "La technique suit l'échelle du Club alpin suisse, sur terrain sec. L'exposition est calculée et n'a pas encore été vérifiée sur le terrain. Les arbres peuvent cacher le vide. Le signe ≥ veut dire que la note vient du relief seul : le passage peut être plus dur ou plus exposé, et les glaciers ne sont pas comptés. De loin, la carte lit un relief plus grossier et peut manquer un vide : approche-toi ou ouvre une randonnée pour le voir.",
   slopes: ["Moins de 15 %", "15 à 30 %", "30 à 45 %", "Plus de 45 %"],
   unknown: "inconnue",
+  closed: "interdit ou privé",
 
   hikesWithin: (count) => `${count} ${count < 2 ? "rando" : "randos"} dans tes limites`,
   hikesHere: "Randonnées qui passent ici",
@@ -87,7 +88,8 @@ export default {
   startHere: "Partir d'ici",
   places: { alpine_hut: "Refuge", wilderness_hut: "Refuge non gardé", shelter: "Abri", drinking_water: "Eau potable", parking: "Parking" },
   altitude: "Altitude",
-  nextStop: "Touche la carte pour ajouter un point. Glisse un point pour le déplacer.",
+  nextStop: "Touche la carte pour ajouter un point.",
+  moveStop: "Glisse un point pour le déplacer.",
   undo: "Annuler",
   clear: "Effacer l'itinéraire",
   stop: (place) => `Point ${place}`,

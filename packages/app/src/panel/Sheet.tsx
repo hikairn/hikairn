@@ -5,17 +5,17 @@ import { useI18n } from "../i18n.ts";
 
 /** Heights that it settles at on phones, as shares of the room under the search: its head alone, whatever that takes, enough to read along with the map, or all. */
 const STOPS = [0, 0.45, 1];
-const USUAL = 1;
+const [HEAD, USUAL] = [0, 1];
 /** Pixels under which a finger only touched the handle. */
 const STILL = 5;
 
 const closestTo = (share: number) => STOPS.reduce((best, stop, i) => (Math.abs(stop - share) < Math.abs(STOPS[best] - share) ? i : best), 0);
 
-/** What is open over the map: a column on wide screens, and at the bottom of phones a sheet that a handle makes higher or lower. */
-export function Sheet({ name, children }: { name: string; children: ReactNode }) {
+/** What is open over the map: a column on wide screens, and at the bottom of phones a sheet that a handle makes higher or lower. It opens `low` when the map matters more. */
+export function Sheet({ name, low, children }: { name: string; low: boolean; children: ReactNode }) {
   const { t } = useI18n();
   const sheet = useRef<HTMLElement>(null);
-  const [stop, setStop] = useState(USUAL);
+  const [stop, setStop] = useState(low ? HEAD : USUAL);
   const [pulled, setPulled] = useState<number | null>(null);
   const [head, setHead] = useState(0);
   const pull = useRef({ from: 0, share: 0, moved: false });

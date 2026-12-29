@@ -53,18 +53,18 @@ function Loading() {
 /** What the map is waiting for. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { notice, reception, zoom, stops, past, undo, close } = useParts(
-    "notice", "reception", "zoom", "stops", "past", "undo", "close",
+  const { notice, reception, zoom, stops, legs, past, undo, close } = useParts(
+    "notice", "reception", "zoom", "stops", "legs", "past", "undo", "close",
   );
   const tooFar = reception && zoom < FIRST_ZOOM;
-  const message = notice ? t[notice] : stops.length || past.length ? t.nextStop : tooFar ? t.zoomForReception : null;
+  const message = notice ? t[notice] : stops.length || past.length ? (legs.length ? t.moveStop : t.nextStop) : tooFar ? t.zoomForReception : null;
   return (
     <div role="status" className="min-w-0">
       {message && (
-        <div className="floating flex min-h-10 w-fit flex-wrap items-center gap-2 px-4 py-1">
-          {message}
+        <div className="floating flex min-h-10 w-fit items-center gap-2 py-1 pr-2 pl-4 leading-snug">
+          <span className="py-1 pr-2">{message}</span>
           {(stops.length > 0 || past.length > 0) && (
-            <div className="flex">
+            <div className="flex shrink-0">
               <IconButton label={t.undo} disabled={!past.length} onClick={undo}><Undo2 /></IconButton>
               <IconButton label={t.clear} onClick={close}><Trash2 /></IconButton>
             </div>
@@ -77,9 +77,10 @@ function Status() {
 
 /** What is open beside the map. It only opens on demand. */
 function Panel() {
-  const { selection, list } = useParts("selection", "list");
+  const { selection, list, stops } = useParts("selection", "list", "stops");
   if (!selection && !list) return null;
-  return <Sheet name={selection ? "result" : list!}>{selection ? <Result {...selection} /> : list === "saved" ? <Saved /> : <Hikes />}</Sheet>;
+  // The route goes on being drawn under it.
+  return <Sheet name={selection ? "result" : list!} low={stops.length > 0}>{selection ? <Result {...selection} /> : list === "saved" ? <Saved /> : <Hikes />}</Sheet>;
 }
 
 /** A map with everything else floating over it. On phones, what one does most is under it. A walk being recorded leaves nothing else. */

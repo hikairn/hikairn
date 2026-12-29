@@ -67,6 +67,7 @@ const en = {
   ratingLimits: "Technique follows the Swiss Alpine Club scale, on dry ground. Exposure is computed and has not been checked on the ground yet. Trees can hide a drop. The sign ≥ means that the rating comes from the relief alone: the way may be harder or more exposed, and glaciers are not counted. From afar, the map reads a coarser relief and can miss a drop: come closer or open a hike to see it.",
   slopes: ["Under 15%", "15 to 30%", "30 to 45%", "Over 45%"],
   unknown: "unknown",
+  closed: "closed or private",
 
   hikesWithin: (count: number) => `${count} ${count === 1 ? "hike" : "hikes"} within your limits`,
   hikesHere: "Hikes through here",
@@ -85,7 +86,8 @@ const en = {
   startHere: "Start a route here",
   places: { alpine_hut: "Mountain hut", wilderness_hut: "Unstaffed hut", shelter: "Shelter", drinking_water: "Drinking water", parking: "Car park" },
   altitude: "Altitude",
-  nextStop: "Touch the map to add a point. Drag a point to move it.",
+  nextStop: "Touch the map to add a point.",
+  moveStop: "Drag a point to move it.",
   undo: "Undo",
   clear: "Clear the route",
   stop: (place: number) => `Point ${place}`,

@@ -33,6 +33,8 @@ const NONE: LonLat[][] = [];
 const BESIDE_COLUMN = { top: 80, right: 80, bottom: 90, left: 440 };
 const [OVER_SHEET, SHEET] = [{ top: 120, right: 70, left: 30 }, 0.5];
 const clearance = () => (matchMedia("(width >= 48rem)").matches ? BESIDE_COLUMN : { ...OVER_SHEET, bottom: innerHeight * SHEET });
+/** Whether something points at the map before it touches it. A finger does not. */
+const HOVERS = matchMedia("(hover: hover)").matches;
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
@@ -133,7 +135,7 @@ export function HikeMap() {
       <div className="absolute! inset-0 isolate" ref={container} />
       {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
       {map && <RouteMarkers map={map} />}
-      {map && !touched && <MapPointer map={map} trails={trails} />}
+      {map && !touched && HOVERS && <MapPointer map={map} trails={trails} />}
       {map && touched && <PointPopup key={touched.at.join()} map={map} target={touched} onClose={() => setTouched(null)} />}
     </>
   );

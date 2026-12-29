@@ -5,6 +5,8 @@ export type ColourMode = "grade" | "exposure" | "slope";
 /** Gets darker with difficulty, so the order survives colour blindness and greyscale. */
 export const ramp = ["#d9a200", "#dd7012", "#c93a28", "#932160", "#5a1a6b", "#24123a"];
 export const unknownColour = "#7d858f";
+/** Step after the ramp, for ways where one may not walk. */
+export const CLOSED = ramp.length;
 /** For what is drawn on the map at any time of the day, one on the other. */
 export const [INK, PAPER] = ["#1c1e1d", "#ffffff"];
 /** What belongs to the user: what was walked, and where the phone points to. */
@@ -23,7 +25,9 @@ export function levelAt(track: Track, segment: number, mode: ColourMode, distanc
   return stepOf(rise / (distances[segment + 1] - distances[segment] || 1), SLOPE_LIMITS);
 }
 
-export const colourOf = (level: number) => ramp[level] ?? unknownColour;
+export const colourOf = (level: number) => (level === CLOSED ? INK : ramp[level] ?? unknownColour);
+/** Colours by step, from the unknown one to that of closed ways. */
+export const COLOURS = [unknownColour, ...ramp, INK];
 /** Text colour that stays readable on a step of the ramp. */
 export const inkOn = (level: number) => (level >= 0 && level < LIGHT_STEPS ? INK : PAPER);
 

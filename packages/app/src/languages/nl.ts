@@ -69,6 +69,7 @@ export default {
   ratingLimits: "De techniek volgt de schaal van de Zwitserse Alpenclub, op droge grond. De blootstelling is berekend en nog niet in het terrein gecontroleerd. Bomen kunnen een afgrond verbergen. Het teken ≥ betekent dat de beoordeling alleen uit het reliëf komt: de weg kan moeilijker of meer blootgesteld zijn, en gletsjers tellen niet mee. Van veraf leest de kaart een grover reliëf en kan ze een afgrond missen: kom dichterbij of open een wandeling om die te zien.",
   slopes: ["Minder dan 15%", "15 tot 30%", "30 tot 45%", "Meer dan 45%"],
   unknown: "onbekend",
+  closed: "verboden of privé",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "tocht" : "tochten"} binnen je grenzen`,
   hikesHere: "Wandelingen langs dit punt",
@@ -87,7 +88,8 @@ export default {
   startHere: "Begin hier een route",
   places: { alpine_hut: "Berghut", wilderness_hut: "Onbemande hut", shelter: "Schuilplaats", drinking_water: "Drinkwater", parking: "Parkeerplaats" },
   altitude: "Hoogte",
-  nextStop: "Tik op de kaart om een punt toe te voegen. Sleep een punt om het te verplaatsen.",
+  nextStop: "Tik op de kaart om een punt toe te voegen.",
+  moveStop: "Sleep een punt om het te verplaatsen.",
   undo: "Ongedaan maken",
   clear: "Route wissen",
   stop: (place) => `Punt ${place}`,

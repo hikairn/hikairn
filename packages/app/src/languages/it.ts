@@ -69,6 +69,7 @@ export default {
   ratingLimits: "La tecnica segue la scala del Club Alpino Svizzero, su terreno asciutto. L'esposizione è calcolata e non è ancora stata verificata sul terreno. Gli alberi possono nascondere il vuoto. Il segno ≥ significa che la valutazione viene solo dal rilievo: il passaggio può essere più difficile o più esposto, e i ghiacciai non sono considerati. Da lontano la mappa legge un rilievo più grossolano e può non mostrare il vuoto: avvicinati o apri un'escursione per vederlo.",
   slopes: ["Meno del 15%", "Dal 15 al 30%", "Dal 30 al 45%", "Oltre il 45%"],
   unknown: "sconosciuta",
+  closed: "vietato o privato",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "escursione" : "escursioni"} entro i tuoi limiti`,
   hikesHere: "Escursioni che passano di qui",
@@ -87,7 +88,8 @@ export default {
   startHere: "Parti da qui",
   places: { alpine_hut: "Rifugio", wilderness_hut: "Bivacco", shelter: "Riparo", drinking_water: "Acqua potabile", parking: "Parcheggio" },
   altitude: "Altitudine",
-  nextStop: "Tocca la mappa per aggiungere un punto. Trascina un punto per spostarlo.",
+  nextStop: "Tocca la mappa per aggiungere un punto.",
+  moveStop: "Trascina un punto per spostarlo.",
   undo: "Annulla",
   clear: "Cancella il percorso",
   stop: (place) => `Punto ${place}`,

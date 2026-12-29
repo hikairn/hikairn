@@ -36,6 +36,8 @@ export class TrailIndex {
   private ruler: CheapRuler;
   private stops: Stop[];
   private tree: KDBush;
+  private pairs?: [Stop, Stop][];
+  private links?: Map<Trail, Trail[]>;
 
   constructor(trails: Trail[]) {
     this.trails = trails;
@@ -67,6 +69,41 @@ export class TrailIndex {
     return this.around(point, within)[0]?.stop;
   }
 
+  /** The closest trail from which one can go further than this distance, rather than one cut off from the others. If all are, the closest. */
+  nearestWayOut(point: LonLat, within: number): Stop | undefined {
+    const stops = this.around(point, within).map(({ stop }) => stop);
+    return stops.find(({ trail }) => this.leaves(trail, point, within)) ?? stops[0];
+  }
+
+  /** Whether trails that touch each other lead from one of them out of a circle. */
+  private leaves(first: Trail, centre: LonLat, within: number) {
+    const [x, y] = this.toMetres(centre);
+    const seen = new Set([first]);
+    for (const trail of seen) {
+      for (const point of trail.points) {
+        const [px, py] = this.toMetres(point);
+        if (Math.hypot(px - x, py - y) > within) return true;
+      }
+      for (const next of this.linked.get(trail) ?? []) seen.add(next);
+    }
+    return false;
+  }
+
+  /** Trails that one can step to from each trail. */
+  private get linked() {
+    if (!this.links) {
+      this.links = new Map();
+      for (const [{ trail: a }, { trail: b }] of this.junctions()) {
+        for (const [from, to] of [[a, b], [b, a]]) {
+          const known = this.links.get(from);
+          if (known) known.push(to);
+          else this.links.set(from, [to]);
+        }
+      }
+    }
+    return this.links;
+  }
+
   /** What the map says at a point, taken from the closest trail. */
   describe(point: LonLat, within = BESIDE): Mapped | undefined {
     const stop = this.nearest(point, within);
@@ -83,6 +120,10 @@ export class TrailIndex {
 
   /** Pairs of stops where one can step from a trail to another: at the ends of trails, and at the points they share. */
   junctions(): [Stop, Stop][] {
+    return (this.pairs ??= this.findJunctions());
+  }
+
+  private findJunctions() {
     const pairs: [Stop, Stop][] = [];
     for (const trail of this.trails) for (const index of [0, trail.points.length - 1]) {
       for (const { stop } of this.around(trail.points[index], SAME_PLACE)) {

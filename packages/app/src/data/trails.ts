@@ -1,10 +1,10 @@
-import { analyse, boundsOf, distanceToLine, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, toTile, type Trail } from "@hikairn/engine";
+import { analyse, boundsOf, distanceToLine, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMetres } from "@hikairn/engine";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
 import { runs } from "../colours.ts";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
-import { layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
+import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
 import { reliefAt } from "./relief.ts";
 import { HIKE_TILES_ZOOM, TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
@@ -43,7 +43,20 @@ const walkable = ({ tags }: Way) => !!tags.highway && !["no", "private"].include
 
 const isTrail = ({ tags }: Way) => readTags(tags).kind !== "road";
 
-const readTrails = once(async (zoom: number, x: number, y: number) => (await readTile(TRAIL_TILES, "trail", zoom, x, y)).filter(walkable), KEPT);
+const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y), KEPT);
+const readTrails = async (zoom: number, x: number, y: number) => (await readAll(zoom, x, y)).filter(walkable);
+/** Dashes and the gaps between them, in pixels of a tile. */
+const [DASH, GAP] = [6, 6];
+function dashesOf(line: LonLat[], zoom: number): LonLat[][] {
+  const ruler = rulerAt(line[0]);
+  const pixel = worldMetres(line[0][1]) / 2 ** zoom / TILE_SIZE;
+  const [dash, step] = [DASH * pixel, (DASH + GAP) * pixel];
+  return Array.from({ length: Math.ceil(ruler.lineDistance(line) / step) }, (_, i) => ruler.lineSliceAlong(i * step, i * step + dash, line));
+}
+
+/** Trails where the map says that nobody may walk. Routes never take them. */
+const closedLines = async (zoom: number, x: number, y: number) =>
+  (await readAll(zoom, x, y)).filter((way) => !walkable(way) && isTrail(way)).flatMap(({ line }) => dashesOf(line, zoom)).map((points): Line => ({ points, levels: () => FORBIDDEN }));
 
 /** Tracks that the trail tiles leave out, and roads. Only the finest tiles of the base map have them. */
 const readRest = once(async (x: number, y: number): Promise<Way[]> => {
@@ -123,9 +136,9 @@ const mappedLines = (ways: Way[]) =>
   });
 
 const sets = {
-  mapped: async (zoom: number, x: number, y: number) => mappedLines((await readTrails(zoom, x, y)).filter(isTrail)),
+  mapped: async (zoom: number, x: number, y: number) => [...mappedLines((await readTrails(zoom, x, y)).filter(isTrail)), ...await closedLines(zoom, x, y)],
   /** The same with their ratings, which take longer. */
-  rated: async (zoom: number, x: number, y: number) => ratedLines(await rateTrails(zoom, x, y)),
+  rated: async (zoom: number, x: number, y: number) => [...ratedLines(await rateTrails(zoom, x, y)), ...await closedLines(zoom, x, y)],
   /** What marked hikes add to them. */
   hikes: async (zoom: number, x: number, y: number, listHikes: ListHikes) => ratedLines(await rate(await readHikes(zoom, x, y, listHikes), zoom)),
 };

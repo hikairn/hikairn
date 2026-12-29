@@ -69,6 +69,7 @@ export default {
   ratingLimits: "La técnica sigue la escala del Club Alpino Suizo, en terreno seco. La exposición está calculada y aún no se ha comprobado sobre el terreno. Los árboles pueden ocultar el vacío. El signo ≥ significa que la valoración viene solo del relieve: el paso puede ser más difícil o más expuesto, y los glaciares no se tienen en cuenta. De lejos, el mapa lee un relieve más basto y puede no mostrar el vacío: acércate o abre una ruta para verlo.",
   slopes: ["Menos del 15 %", "Del 15 al 30 %", "Del 30 al 45 %", "Más del 45 %"],
   unknown: "desconocida",
+  closed: "prohibido o privado",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "ruta" : "rutas"} dentro de tus límites`,
   hikesHere: "Rutas que pasan por aquí",
@@ -87,7 +88,8 @@ export default {
   startHere: "Salir desde aquí",
   places: { alpine_hut: "Refugio de montaña", wilderness_hut: "Refugio libre", shelter: "Abrigo", drinking_water: "Agua potable", parking: "Aparcamiento" },
   altitude: "Altitud",
-  nextStop: "Toca el mapa para añadir un punto. Arrastra un punto para moverlo.",
+  nextStop: "Toca el mapa para añadir un punto.",
+  moveStop: "Arrastra un punto para moverlo.",
   undo: "Deshacer",
   clear: "Borrar el itinerario",
   stop: (place) => `Punto ${place}`,

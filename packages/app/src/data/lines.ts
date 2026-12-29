@@ -1,5 +1,5 @@
 import { distancesOf, type LonLat, mix, TILE_SIZE, toTile, type Track } from "@hikairn/engine";
-import { type ColourMode, levelAt } from "../colours.ts";
+import { CLOSED, type ColourMode, levelAt } from "../colours.ts";
 import simplify from "simplify-js";
 import type { Hike } from "./hikes.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
@@ -40,6 +40,9 @@ export function waysOf(hikes: Hike[]): LonLat[][] {
 
 /** A line whose ratings are not known. */
 export const UNRATED: Levels = { grade: -1, exposure: -1, slope: -1 };
+
+/** One where nobody may walk, whatever its ratings. */
+export const FORBIDDEN: Levels = { grade: CLOSED, exposure: CLOSED, slope: CLOSED };
 
 /** A track with its ratings. */
 export function ratedLine(track: Track): Line {

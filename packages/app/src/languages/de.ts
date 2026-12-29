@@ -69,6 +69,7 @@ export default {
   ratingLimits: "Die Technik folgt der Skala des Schweizer Alpen-Clubs, bei trockenem Boden. Die Ausgesetztheit ist berechnet und wurde noch nicht im Gelände geprüft. Bäume können einen Abgrund verdecken. Das Zeichen ≥ bedeutet, dass die Bewertung nur aus dem Relief stammt: Der Weg kann schwieriger oder ausgesetzter sein, und Gletscher sind nicht berücksichtigt. Von weitem liest die Karte ein gröberes Relief und kann einen Abgrund übersehen: Geh näher heran oder öffne eine Wanderung, um ihn zu sehen.",
   slopes: ["Unter 15 %", "15 bis 30 %", "30 bis 45 %", "Über 45 %"],
   unknown: "unbekannt",
+  closed: "gesperrt oder privat",
 
   hikesWithin: (count) => `${count} ${count === 1 ? "Tour" : "Touren"} innerhalb deiner Grenzen`,
   hikesHere: "Wanderungen, die hier vorbeiführen",
@@ -87,7 +88,8 @@ export default {
   startHere: "Route hier beginnen",
   places: { alpine_hut: "Berghütte", wilderness_hut: "Unbewirtschaftete Hütte", shelter: "Unterstand", drinking_water: "Trinkwasser", parking: "Parkplatz" },
   altitude: "Höhe",
-  nextStop: "Tippe auf die Karte, um einen Punkt hinzuzufügen. Ziehe einen Punkt, um ihn zu verschieben.",
+  nextStop: "Tippe auf die Karte, um einen Punkt hinzuzufügen.",
+  moveStop: "Ziehe einen Punkt, um ihn zu verschieben.",
   undo: "Rückgängig",
   clear: "Route löschen",
   stop: (place) => `Punkt ${place}`,

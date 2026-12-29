@@ -1,7 +1,7 @@
 import { clamp, cornerFrom, type LonLat, mix, type Track, toTile } from "@hikairn/engine";
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { type ColourMode, OWN_COLOUR, PAPER, ramp, unknownColour } from "../../colours.ts";
+import { type ColourMode, COLOURS, OWN_COLOUR, PAPER } from "../../colours.ts";
 import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
@@ -26,7 +26,7 @@ const EVERYWHERE = [1e6, 1e7] as const;
 const NOWHERE = [0, 0] as const;
 /** Coarsest zoom that they are laid out for. */
 const OWN_ZOOM = 10;
-const COLOURS = [unknownColour, ...ramp].flatMap(toRgb);
+const RAMP = COLOURS.flatMap(toRgb);
 
 /** Lines that belong to no tile, with their shape for the zoom where they were last seen. */
 interface Own {
@@ -188,7 +188,7 @@ export class TrailLayer extends GroundLayer {
       ...uniforms, u_eyeReach: reachOf(this.map, fov),
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
-      u_ramp: COLOURS, u_ink: toRgb(OWN_COLOUR), u_shift: SHIFTS[this.colour],
+      u_ramp: RAMP, u_ink: toRgb(OWN_COLOUR), u_shift: SHIFTS[this.colour],
       u_fades: fades,
     });
 

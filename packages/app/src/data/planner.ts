@@ -44,10 +44,10 @@ function tilesAlong(line: LonLat[], within: number) {
   return tiles;
 }
 
-/** The closest point of a trail, with what is known of it there. */
-export async function snap(point: LonLat, within = SNAP) {
+/** The closest point of a trail, with what is known of it there. A route needs one that leads somewhere. */
+export async function snap(point: LonLat, within = SNAP, forRoute = false) {
   await learn([point], within);
-  const stop = index.nearest(point, within);
+  const stop = forRoute ? index.nearestWayOut(point, within) : index.nearest(point, within);
   if (!stop) return null;
   const { trail } = stop;
   const segment = segmentAt(trail, stop.index);

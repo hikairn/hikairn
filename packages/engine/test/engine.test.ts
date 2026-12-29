@@ -145,6 +145,16 @@ describe("routing", () => {
     expect(points.at(-1)).toEqual(direct.points[0]);
   });
 
+  it("starts from a way that leads somewhere, rather than from a closer one that is cut off", () => {
+    const yard = trail("yard", [at(0, 5), at(60, 5)], 1);
+    const road = trail("road", [at(0, 40), at(400, 40), at(900, 40)], 1);
+    const alley = trail("alley", [at(0, 40), at(0, 20)], 1);
+    const nearest = (...trails: Trail[]) => new TrailIndex(trails).nearestWayOut(at(0, 0), 300)?.trail.id;
+    expect(nearest(yard, road)).toBe("road");
+    expect(nearest(yard, road, alley)).toBe("alley");
+    expect(nearest(yard)).toBe("yard");
+  });
+
   it("reports trails that are not connected", () => {
     const island = trail("island", [at(900, 0), at(900, 50)], 1);
     const result = findRoute(new TrailIndex([direct, detour, island]), [stops[0], { trail: island, index: 0 }], anything);
