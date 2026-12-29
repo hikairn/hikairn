@@ -85,15 +85,14 @@ void main() {
   float beyond = depth < 1.0 ? beyondHorizon(distance, height) : 0.0;
   // Asked for once, as each place that asks makes the shader longer to prepare.
   vec3 behind = depth == 1.0 || beyond > 0.0 ? skyBehind() : vec3(0.0);
+  vec3 sun = sunAt(seen.place);
+  vec3 found = receivedInPixel(seen, distance, sun);
   if (depth < 1.0) {
-    vec3 sun = sunAt(seen.place);
-    Ground ground = groundAt(seen.place, level);
     vec4 side = textureLod(u_shapes, v_place, 0.0);
-    // Whatever covers the ground is under the building.
-    ground.water *= 1.0 - side.a;
-    vec2 contact = u_standing ? contactAt(v_place, dot(seen.path, u_rays[2])) : vec2(1.0);
-    vec2 received = receivedByFacets(seen, ground, distance, Standing(side, contact), sun);
-    float water = smoothstep(0.35, 0.65, ground.water);
+    float water = smoothstep(0.35, 0.65, found.z * (1.0 - side.a));
+    vec2 received = found.xy;
+    if (side.a > 0.0) received = mix(received, receivedByWall(received, normalize(side.rgb * 2.0 / side.a - 1.0), sun), side.a);
+    if (u_standing) received *= contactAt(v_place, dot(seen.path, u_rays[2]));
     vec3 painted = u_origin + seen.place.y > MAPS_END ? u_ice : textureLod(u_colours, v_place, 0.0).rgb;
     vec3 own = reflectedBy(covered(painted, seen.place, distance));
     own = mix(own, reflectedBy(u_contour), contour * (1.0 - water) * (1.0 - side.a));

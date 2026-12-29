@@ -35,9 +35,9 @@ void main() {
   p_ground = vec4(0.0, 0.0, 0.0, 1.0);
   p_received = vec2(-1.0);
   if (!findHeight(place, u_ownLevel, height)) return;
-  Ground ground = groundAt(place, float(max(u_ownLevel, 1)));
-  p_ground = vec4(height, ground.normal);
-  p_received = receivedBy(ground, sunAt(place));
+  int level = max(u_ownLevel, 1);
+  p_ground = vec4(height, normalAt(place, level));
+  p_received = receivedFrom(place, level, sunAt(place)).xy;
 }`;
 
 /** Points only fill a buffer. */

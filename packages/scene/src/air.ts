@@ -21,6 +21,8 @@ export class Air {
   private box: Table;
   /** Tables that never change, by the name under which shaders read them. */
   private fixed: { name: string; table: Table; program: ProgramInfo }[];
+  /** What the sky was last drawn for. */
+  private skyState = "";
   private skyProgram: ProgramInfo;
   private boxProgram: ProgramInfo;
   /** Light of open flat ground, by altitude of the sun. */
@@ -77,9 +79,13 @@ export class Air {
   uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
 
   /** Works out the sky of a view, with the haze in front of the ground, and gives what shaders need to read them. */
-  look({ uniforms }: View, ground: object) {
+  look({ uniforms }: View, ground: { u_sunSide: number[] }) {
     const all = { ...ground, ...uniforms };
-    fillTable(this.gl, this.sky, this.skyProgram, all);
+    // The sky is the same in all directions of the screen, and a step of a hundredth in height does not show.
+    const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) => Math.round(100 * Math.log(Math.max(height, 0) + 100)));
+    const state = [...heights, ...ground.u_sunSide.map((value) => value.toFixed(3))].join();
+    if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, all);
+    this.skyState = state;
     fillTable(this.gl, this.box, this.boxProgram, all);
     return { u_sky: this.sky.texture, u_air: this.box.texture };
   }

@@ -8,6 +8,8 @@ const IN_A_ROW = 3;
 const COARSEST = 1;
 /** Pixels for a point that are won back after a movement that kept up. */
 const STEP = 0.25;
+/** Time after such pictures during which the card is left alone, in milliseconds. */
+const RECOVERY = 1000;
 /** Time without any movement after which the picture is drawn with all its pixels, in milliseconds. A finger often comes back sooner. */
 const REST = 150;
 
@@ -24,6 +26,7 @@ export class Pace {
   private done: WebGLSync[] = [];
   private last = 0;
   private slow: number[] = [];
+  private strained = -Infinity;
   /** Pixels for a point of the screen: all of them, then as many as the card can draw in a movement. */
   private readonly finest: number;
   private possible: number;
@@ -55,11 +58,14 @@ export class Pace {
       rest = setTimeout(() => {
         this.moving = false;
         if (this.keptUp) this.possible = Math.min(this.possible + STEP, this.finest);
-        if (map.getPixelRatio() !== this.finest) map.triggerRepaint();
+        map.triggerRepaint();
       }, REST);
     });
     map.once("remove", () => clearTimeout(rest));
   }
+
+  /** Whether the card has time for more than drawing the map. */
+  get spare() { return this.possible === this.finest && performance.now() - this.strained > RECOVERY; }
 
   /** To call before each picture. */
   private look() {
@@ -69,10 +75,11 @@ export class Pace {
     this.late = !!before && gl.getSyncParameter(before, gl.SYNC_STATUS) !== gl.SIGNALED;
     gl.deleteSync(before);
     const between = this.last - last;
-    this.slow = this.moving && this.late && between > SMOOTH ? [...this.slow, between] : [];
+    this.slow = this.late && between > SMOOTH ? [...this.slow, between] : [];
     if (this.slow.length < IN_A_ROW) return;
     // The time that a picture takes goes with its number of pixels.
-    this.possible = Math.max(COARSEST, this.map.getPixelRatio() * Math.sqrt(SMOOTH / Math.min(...this.slow)));
+    if (this.moving) this.possible = Math.max(COARSEST, this.map.getPixelRatio() * Math.sqrt(SMOOTH / Math.min(...this.slow)));
+    this.strained = this.last;
     this.slow = [];
     this.keptUp = false;
   }

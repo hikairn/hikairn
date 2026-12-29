@@ -1,51 +1,48 @@
 import type { ProgramInfo } from "twgl.js";
 import { LEVELS } from "./groundShaders.ts";
-import type { Piece, Pieces, Stack } from "./Pieces.ts";
-import { aroundLightShader, opennessShader, shadowShader } from "./shadeShaders.ts";
-import { createSquareProgram, drawSquare, type Mask } from "./square.ts";
+import type { Piece, Pieces } from "./Pieces.ts";
+import { createTable, fillTable, type Table } from "./pictures.ts";
+import { AROUND_SIZE, aroundLightShader, receivedShader } from "./shadeShaders.ts";
+import { createSquareProgram, drawSquare } from "./square.ts";
 
-/** Shadows, view of the sky, and light from all around. */
-export type Work = "shadow" | "sky" | "around";
+/** Levels above its own that a piece waits for. Mountains further away seldom change its light, and then it is lit again. */
+const WAITED = 3;
 
 interface Task {
-  moving: boolean;
   /** Whether the graphics card does not keep up. */
   late: boolean;
+  /** Whether to light one piece only. */
+  sparing: boolean;
   /** Zoom of the finest level. */
   finest: number;
   /** Time chosen for the light, or nothing for the usual one. */
   moment: number | null;
   /** Whether the view shows the light of a piece. */
   reads: (piece: Piece) => boolean;
-  /** What the shaders need to read the ground around a place of the world. */
-  uniforms: (origin: readonly [number, number]) => object;
+  /** What the shaders need to light a piece. */
+  uniforms: (piece: Piece) => object;
 }
 
-/** Pictures after which all that a view at rest shows is up to date, at most, on a card that keeps up. */
-const SOON = 8;
-
-/** Works out the light that each piece of ground gets, once per place, so that it stays the same when the camera moves. */
+/** Works out the light that each piece of ground gets, once per place and per time, so that it stays the same when the camera moves. */
 export class Lighting {
   private gl: WebGL2RenderingContext;
   private pieces: Pieces;
-  /** How each kind of light is drawn, where, and the time that it takes compared to the others. */
-  private works: Record<Work, { program: ProgramInfo; stack: Stack; mask?: Mask; cost: number }>;
-  /** How much is worked out in a picture. */
+  /** What is around the piece that is being lit. */
+  private surroundings: Table;
+  private around: ProgramInfo;
+  private received: ProgramInfo;
+  /** How many pieces are lit in a picture. */
   private share = 0;
   private pictures = 0;
-  /** The least to work out in a picture, until all that the view shows is up to date. */
-  private due = 0;
   /** What is known around each piece, as long as nothing changes. */
   private known = { state: "", around: new Map<Piece, ReturnType<Lighting["count"]>>() };
 
   constructor(gl: WebGL2RenderingContext, pieces: Pieces) {
     this.gl = gl;
     this.pieces = pieces;
-    this.works = {
-      shadow: { program: createSquareProgram(gl, shadowShader), stack: pieces.lights, mask: [true, false, false, false], cost: 2 },
-      sky: { program: createSquareProgram(gl, opennessShader), stack: pieces.lights, mask: [false, true, true, true], cost: 3 },
-      around: { program: createSquareProgram(gl, aroundLightShader), stack: pieces.around, cost: 1 },
-    };
+    this.surroundings = createTable(gl, [AROUND_SIZE, AROUND_SIZE], { format: gl.RGBA32UI, filter: gl.NEAREST });
+    this.around = createSquareProgram(gl, aroundLightShader);
+    this.received = createSquareProgram(gl, receivedShader);
   }
 
   /**
@@ -60,13 +57,13 @@ export class Lighting {
       for (let i = 0; i < 9; i++) {
         const piece = this.pieces.at(level, column - 1 + (i % 3), row - 1 + Math.floor(i / 3));
         count += Number(piece?.known ?? false);
-        coming ||= piece?.asked === false;
+        coming ||= zoom - level <= WAITED && piece?.asked === false;
       }
     }
     return { count, coming };
   }
 
-  private around(piece: Piece, finest: number) {
+  private aroundOf(piece: Piece, finest: number) {
     const state = `${this.pieces.version}/${finest}`;
     if (this.known.state !== state) this.known = { state, around: new Map() };
     const { around } = this.known;
@@ -75,49 +72,30 @@ export class Lighting {
   }
 
   /**
-   * Works out some pieces at each picture, those on the screen before the others: those without any light, the finest first, with what is
-   * known so far, then once more when all that is around them is there or when the time changes, the oldest first. What slopes send to each
-   * other comes last, as it reads their light. While the map moves, a card that is late only draws, and coarser ground stands in. Says whether
-   * there was anything to do.
+   * Lights some pieces: those that the view shows before the others, then those without any light, the finest first, then the oldest. Each one
+   * waits for all that is around it, so it is lit once and for good. Says how many of those that the view shows were lit, and what is left.
    */
-  work({ moving, late, finest, moment, reads, uniforms }: Task) {
+  work({ late, sparing, finest, moment, reads, uniforms }: Task) {
     const { gl, pieces } = this;
-    const shown = pieces.all
-      .filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS)
-      .map((piece) => ({ piece, ...this.around(piece, finest), seen: reads(piece) }))
-      .sort((a, b) => b.piece.zoom - a.piece.zoom);
-    // The sky is as open at any time.
-    const moments = { shadow: moment, sky: null, around: moment };
-    const waiting = (work: Work) => shown
-      .map((one) => ({ ...one, work, before: one.piece.lit[work] }))
-      .filter(({ before, count, coming }) => before?.moment !== moments[work] || (before.count < count && !coming));
-    // A piece shows once its view of the sky is known, so its shadows come first.
-    const direct = [...waiting("shadow"), ...waiting("sky")];
-    const again = direct.filter(({ before }) => before).sort((a, b) => a.before!.at - b.before!.at);
-    const inOrder = [...direct.filter(({ before }) => !before), ...again, ...waiting("around")];
-    const queue = [...inOrder.filter(({ seen }) => seen), ...inOrder.filter(({ seen }) => !seen)];
-    if (!queue.some(({ seen }) => seen)) this.due = 0;
-    if (!queue.length) return false;
+    const queue = pieces.all.filter(({ known, zoom }) => known && zoom <= finest && zoom > finest - LEVELS).filter((piece) => {
+      const { count, coming } = this.aroundOf(piece, finest);
+      return piece.lit ? piece.lit.moment !== moment || (piece.lit.count < count && !coming) : !coming;
+    }).map((piece) => ({ piece, seen: reads(piece) }))
+      .sort((a, b) => Number(b.seen) - Number(a.seen) || (a.piece.lit?.at ?? 0) - (b.piece.lit?.at ?? 0) || b.piece.zoom - a.piece.zoom);
     // Twice what was done last as long as the card keeps up, and half as much when it is late. So it suits any card and any screen.
-    this.share = late ? this.share / 2 : 2 * this.share + 1;
-    if (late && moving) return true;
-
+    this.share = Math.min(Math.max(late ? this.share / 2 : 2 * this.share, 1), Math.max(queue.length, 1));
+    const now = queue.splice(0, sparing ? 1 : Math.round(this.share));
     this.pictures++;
-    const costOf = (some: typeof queue) => some.reduce((sum, { work }) => sum + this.works[work].cost, 0);
-    this.due = moving || late ? 0 : Math.max(this.due, costOf(queue.filter(({ seen }) => seen)) / SOON);
-    let left = Math.max(this.share, this.due);
-    for (const { work, piece, count } of queue) {
-      const { program, stack, mask, cost } = this.works[work];
+    for (const { piece } of now) {
       const size = 1 / 2 ** piece.zoom;
-      pieces.aim(piece, stack);
       // Relative to the piece itself, as positions in the whole world are too large for the graphics card.
-      drawSquare(gl, program, { ...uniforms([piece.x * size, piece.y * size]), u_tile: [0, 0, size], u_ownLevel: finest - piece.zoom }, mask);
-      piece.lit[work] = { count, moment: moments[work], at: this.pictures };
-      left -= cost;
-      if (left <= 0) break;
+      const all = { ...uniforms(piece), u_tile: [0, 0, size], u_ownLevel: finest - piece.zoom };
+      fillTable(gl, this.surroundings, this.around, all);
+      pieces.aim(piece, pieces.lights);
+      drawSquare(gl, this.received, { ...all, u_around: this.surroundings.texture });
+      piece.lit = { count: this.aroundOf(piece, finest).count, moment, at: this.pictures };
     }
-    this.share = Math.max(this.share - Math.max(left, 0), 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return true;
+    return { shown: now.filter(({ seen }) => seen).length, left: queue.length, leftInSight: queue.filter(({ seen }) => seen).length };
   }
 }

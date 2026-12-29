@@ -1,4 +1,4 @@
-import { aroundShader, groundShader, sunShader } from "./groundShaders.ts";
+import { sunShader } from "./groundShaders.ts";
 import { placeShader } from "./view.ts";
 
 /** Sizes of the tables, in pixels. */
@@ -7,7 +7,7 @@ export const GLOW = [32, 32] as const;
 export const SKY_LIGHT = [64, 32] as const;
 export const SKY = [192, 256] as const;
 /** The air in front of the ground is kept in a box of cells: across the screen, then away from the eye. */
-export const SIDE = 32;
+export const SIDE = 16;
 export const SLICES = 32;
 
 /** Altitudes of the sun in the table of the light of the sky, in degrees. Below, it is night. */
@@ -311,31 +311,20 @@ void main() {
   colour = vec4(airAlong(height, rise, from, to, 32, 1.0, towards, sun).light, 1.0);
 }`;
 
-/** The air between the eye and the ground, cell by cell: its light in the lower half, and what gets through it in the upper one. Mountains keep the sun from the air behind them. */
+/** The air between the eye and the ground, cell by cell: its light in the lower half, and what gets through it in the upper one. */
 export const boxShader = `${target}
-${groundShader}
-${aroundShader}
+${placeShader}
 ${airShader}
 ${eyeShader}
 ${sunShader}
-uniform float u_level;
-uniform float u_metres;
-uniform float u_reach;
-vec3 ray;
-
-float sunInAir(float away, float height) {
-  if (u_local == 0.0) return 1.0;
-  float level = max(u_level + log2(max(away, 1.0) / u_metres / u_reach), 0.0);
-  float shaded = height - ceilingAt(u_eyePlace + ray.xy * away / u_metres, int(level));
-  return mix(1.0, smoothstep(-150.0, 150.0, shaded), u_local);
-}
+float sunInAir(float away, float height) { return 1.0; }
 
 void main() {
   ivec2 pixel = ivec2(gl_FragCoord.xy);
   vec2 screen = vec2(pixel % ${SIDE}) / ${float(SIDE - 1)};
   bool light = pixel.y < ${SIDE};
   int slice = pixel.x / ${SIDE};
-  ray = normalize(u_rays * vec3(screen * 2.0 - 1.0, 1.0));
+  vec3 ray = normalize(u_rays * vec3(screen * 2.0 - 1.0, 1.0));
   vec2 ends = airEnds(max(u_eyeHeight, 0.0), ray.z);
   float part = float(slice + 1) / ${float(SLICES)};
   Air air = airUpTo(mix(ends.x, ends.y, part * part), ray, sunAt(u_eyePlace), 6 + slice / 2);

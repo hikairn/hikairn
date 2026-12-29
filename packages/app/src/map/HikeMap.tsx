@@ -46,7 +46,7 @@ export function HikeMap() {
   const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
 
   useEffect(() => {
-    const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], buttons });
+    const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], shows: () => ground.ready, buttons });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     instance.once("style.load", () => {
       setMap(instance);

@@ -1,32 +1,23 @@
 import { modulo, TILE_SIZE } from "@rando/engine";
 import pLimit from "p-limit";
-import { AROUND, AROUND_SIZE, LEVELS, SPAN } from "./groundShaders.ts";
-import type { Work } from "./Lighting.ts";
+import { LEVELS, PIECES, SPAN } from "./groundShaders.ts";
 import { type GroundSource, type GroundTile, RETRY } from "./source.ts";
 
 /** Height of what is not known. */
 const NOTHING = -99_999;
-/** Pieces of relief sent to the graphics card in a frame. */
-const ARRIVALS = 4;
+/** Pieces of relief sent in a picture, at most. */
+const ARRIVALS = 8;
 /** Answers waited for at once. The rest is asked for later, and only if it is still in view: a long flight crosses many places. */
 const ASKED = 32;
 
-/** Pictures that hold the same thing for every piece: one for each level, or a few when there is more to say. */
-export interface Stack {
-  texture: WebGLTexture;
-  /** Pixels across a piece. */
-  size: number;
-  /** Pictures of each level. */
-  pictures: number;
-}
-
-function createStack(gl: WebGL2RenderingContext, format: number, filter: number, size: number, pictures = 1): Stack {
+function createStack(gl: WebGL2RenderingContext, format: number, filter: number) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, SPAN * size, SPAN * size, LEVELS * pictures);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, TILE_SIZE, TILE_SIZE, PIECES);
   for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
+  for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, gl.CLAMP_TO_EDGE);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-  return { texture, size, pictures };
+  return texture;
 }
 
 /** A tile of the ground, with what is known of it and how far its light was worked out. */
@@ -34,14 +25,14 @@ export interface Piece {
   zoom: number;
   x: number;
   y: number;
-  /** Whether its ground was answered, even by nothing. */
+  /** Whether its ground was answered and is in place, or there is none. */
   asked: boolean;
   known: boolean;
-  /** For each kind of light, how much of the ground around was known when it was worked out, for which time, and in which picture. */
-  lit: Partial<Record<Work, { count: number; moment: number | null; at: number }>>;
+  /** How much of the ground around was known when it was lit, for which time, and in which picture. */
+  lit?: { count: number; moment: number | null; at: number };
 }
 
-const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false, lit: {} });
+const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false });
 
 const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
 
@@ -50,12 +41,12 @@ const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * 
  * there as long as the camera is around.
  */
 export class Pieces {
-  readonly heights: Stack;
-  readonly lights: Stack;
-  readonly water: Stack;
-  readonly around: Stack;
+  /** Pictures that hold the same thing for every piece, one for each. */
+  readonly heights: WebGLTexture;
+  readonly lights: WebGLTexture;
+  readonly water: WebGLTexture;
   /** None holds a place until it is asked to. */
-  readonly all = Array.from({ length: LEVELS * SPAN * SPAN }, () => createPiece(NaN, 0, 0));
+  readonly all = Array.from({ length: PIECES }, () => createPiece(NaN, 0, 0));
   private arrivals: { piece: Piece; ground: GroundTile }[] = [];
   /** How many times what is known changed. */
   version = 0;
@@ -71,10 +62,9 @@ export class Pieces {
     this.gl = gl;
     this.source = source;
     this.repaint = repaint;
-    this.heights = createStack(gl, gl.R32F, gl.NEAREST, TILE_SIZE);
-    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, TILE_SIZE);
-    this.water = createStack(gl, gl.R8, gl.LINEAR, TILE_SIZE);
-    this.around = createStack(gl, gl.RGBA16F, gl.LINEAR, AROUND_SIZE, AROUND);
+    this.heights = createStack(gl, gl.R32F, gl.NEAREST);
+    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR);
+    this.water = createStack(gl, gl.R8, gl.LINEAR);
     this.target = gl.createFramebuffer();
   }
 
@@ -101,10 +91,9 @@ export class Pieces {
     const held = () => this.at(zoom, piece.x, y) === piece;
     while (held()) {
       const ground = await this.queue(() => (held() ? this.source.ground(zoom, x, y) : null)).catch(() => undefined);
-      piece.asked = true;
-      this.answered = true;
-      this.repaint();
       if (ground) this.arrivals.push({ piece, ground });
+      else piece.asked = this.answered = true;
+      this.repaint();
       if (ground !== undefined) return;
       await new Promise((resolve) => setTimeout(resolve, RETRY));
     }
@@ -113,50 +102,46 @@ export class Pieces {
   /** Takes away what the piece before left in its place. */
   private empty(piece: Piece) {
     const { gl } = this;
-    gl.enable(gl.SCISSOR_TEST);
-    gl.colorMask(true, true, true, true);
-    for (const stack of [this.heights, this.lights, this.water, this.around]) {
-      const value = stack === this.heights ? NOTHING : 0;
-      this.aim(piece, stack);
-      gl.scissor(modulo(piece.x, SPAN) * stack.size, modulo(piece.y, SPAN) * stack.size, stack.size, stack.size);
-      for (let i = 0; i < stack.pictures; i++) gl.clearBufferfv(gl.COLOR, i, [value, 0, 0, 0]);
-    }
     gl.disable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+    for (const stack of [this.heights, this.lights, this.water]) {
+      this.aim(piece, stack);
+      gl.clearBufferfv(gl.COLOR, 0, [stack === this.heights ? NOTHING : 0, 0, 0, 0]);
+    }
   }
 
   /** Puts pixels in the place of a piece. */
-  private send({ texture, size }: Stack, { zoom, x, y }: Piece, content: GroundTile[keyof GroundTile]) {
+  private send(stack: WebGLTexture, { zoom, x, y }: Piece, content: GroundTile[keyof GroundTile]) {
     const { gl } = this;
     const type = content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE;
     for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, modulo(x, SPAN) * size, modulo(y, SPAN) * size, modulo(zoom, LEVELS), size, size, 1, gl.RED, type, content);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, stack);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, indexOf(zoom, x, y), TILE_SIZE, TILE_SIZE, 1, gl.RED, type, content);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   }
 
-  /** Puts a few of the answers in their place. Says whether there was any. */
-  receive() {
+  /** Puts a few of the answers in their place, or a single one while a slow graphics card moves the map. Says whether there was any. */
+  receive(sparing: boolean) {
     const { answered } = this;
     this.answered = false;
     if (answered || this.arrivals.length) this.version++;
     this.arrivals = this.arrivals.filter(({ piece }) => this.at(piece.zoom, piece.x, piece.y) === piece);
     if (!this.arrivals.length) return answered;
-    for (const { piece, ground } of this.arrivals.splice(0, ARRIVALS)) {
+    for (const { piece, ground } of this.arrivals.splice(0, sparing ? 1 : ARRIVALS)) {
       this.send(this.heights, piece, ground.heights);
       this.send(this.water, piece, ground.water);
-      piece.known = true;
+      piece.asked = piece.known = true;
     }
     if (this.arrivals.length) this.repaint();
     return true;
   }
 
   /** Draws the next pixels into the place of a piece. */
-  aim({ zoom, x, y }: Piece, { texture, size, pictures }: Stack) {
+  aim({ zoom, x, y }: Piece, stack: WebGLTexture) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-    for (let i = 0; i < AROUND; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, i < pictures ? texture : null, 0, modulo(zoom, LEVELS) + i * LEVELS);
-    gl.drawBuffers(Array.from({ length: pictures }, (_, i) => gl.COLOR_ATTACHMENT0 + i));
-    gl.viewport(modulo(x, SPAN) * size, modulo(y, SPAN) * size, size, size);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, stack, 0, indexOf(zoom, x, y));
+    gl.viewport(0, 0, TILE_SIZE, TILE_SIZE);
   }
 }

@@ -43,19 +43,21 @@ interface Settings {
   style: StyleSpecification;
   /** Layers of our own, each with the one it goes under. */
   layers: (readonly [layer: CustomLayerInterface, next: string])[];
+  /** Whether the first picture is there. */
+  shows: () => boolean;
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
 }
 
 /** The map with its controls and gestures. It knows nothing of the rest of the interface. */
-export function createMap({ container, style, layers, buttons }: Settings) {
+export function createMap({ container, style, layers, shows, buttons }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
   });
   dragEvenly(map);
   stayAbove(map);
-  prepareProjections(map);
+  prepareProjections(map, shows);
   chooseTiles(map);
   paintLittle(map);
   showNamesAtOnce(map);

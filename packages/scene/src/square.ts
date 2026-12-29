@@ -15,12 +15,8 @@ export const createSquareProgram = (gl: WebGL2RenderingContext, shader: string) 
 
 const empty = new WeakMap<WebGL2RenderingContext, WebGLVertexArrayObject>();
 
-/** Which of red, green, blue and alpha are written. */
-export type Mask = [boolean, boolean, boolean, boolean];
-const ALL: Mask = [true, true, true, true];
-
 /** Fills the current target with a shader, without any test. What comes after it writes every colour. */
-export function drawSquare(gl: WebGL2RenderingContext, program: twgl.ProgramInfo, uniforms: object, mask = ALL) {
+export function drawSquare(gl: WebGL2RenderingContext, program: twgl.ProgramInfo, uniforms: object) {
   gl.useProgram(program.program);
   // The corners read nothing, and the one of the map must stay as it is.
   const vertices = empty.get(gl) ?? gl.createVertexArray();
@@ -28,10 +24,9 @@ export function drawSquare(gl: WebGL2RenderingContext, program: twgl.ProgramInfo
   gl.bindVertexArray(vertices);
   for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST]) gl.disable(test);
   gl.depthMask(false);
-  gl.colorMask(...mask);
+  gl.colorMask(true, true, true, true);
   twgl.setUniforms(program, uniforms as Record<string, unknown>);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.depthMask(true);
-  gl.colorMask(...ALL);
   gl.bindVertexArray(null);
 }

@@ -5,13 +5,11 @@ import { placeShader } from "./view.ts";
 export const LEVELS = 8;
 /** Tiles across the window of a level. */
 export const SPAN = 4;
-export const SIZE = SPAN * TILE_SIZE;
+const SIZE = SPAN * TILE_SIZE;
+/** Pieces held at once. */
+export const PIECES = LEVELS * SPAN * SPAN;
 /** Corners of tiles inside a window, in each direction. */
 export const INNER = SPAN - 1;
-/** Side of the pictures of what is around a place, for each tile. */
-export const AROUND_SIZE = 128;
-/** Pictures of each level that say it: the light of the sky, then that of the ground in view, then the height under which mountains hide the sun, with whether all is known. */
-export const AROUND = 3;
 
 /** Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in the north. */
 const MEASURED = 85;
@@ -21,12 +19,13 @@ const EDGE = 0.5 - Math.asinh(Math.tan((MEASURED * Math.PI) / 180)) / (2 * Math.
 export const groundShader = `
 ${placeShader}
 const int LEVELS = ${LEVELS};
+const int PIECES = ${PIECES};
 const int SIZE = ${SIZE};
 const int SPAN = ${SPAN};
+/** Pixels across a piece. */
+const int ACROSS = ${TILE_SIZE};
 const int INNER = ${INNER};
 uniform highp sampler2DArray u_heights;
-uniform mediump sampler2DArray u_lights;
-uniform mediump sampler2DArray u_waters;
 uniform vec4 u_windows[LEVELS];
 /**
  * For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not.
@@ -41,7 +40,6 @@ uniform float u_local;
 /** Whether the relief was measured at a place. Beyond, up to the poles, the ground is flat and open. */
 bool measuredAt(vec2 place) { return abs(u_origin + place.y - 0.5) < 0.5 - ${EDGE}; }
 
-int layerOf(int level) { return (u_finest + LEVELS - level) % LEVELS; }
 vec2 pixelOf(vec2 place, int level) {
   float scale = u_pixels * exp2(-float(level));
   // From the last pixels that were measured to the pole, the ground goes on as it is.
@@ -49,19 +47,19 @@ vec2 pixelOf(vec2 place, int level) {
   place.y += max(edge - u_origin - place.y, 0.0) - max(u_origin + place.y - 1.0 + edge, 0.0);
   return place * scale + u_windows[level].xy;
 }
-/**
- * Place in the picture that holds a level, whose own pixels each cover some of the usual ones. It stays inside the piece of the place: reading
- * between two pixels would otherwise mix the edge with the next piece, which may hold nothing yet.
- */
-vec3 onLevel(vec2 place, int level, float covered) {
-  const float ACROSS = float(SIZE / SPAN);
-  vec2 pixel = pixelOf(place, level) + u_windows[level].zw;
-  vec2 corner = floor(pixel / ACROSS) * ACROSS;
-  return vec3(clamp(pixel, corner + 0.5 * covered, corner + ACROSS - 0.5 * covered) / float(SIZE), layerOf(level));
+/** Picture that holds the piece of a pixel. */
+int pieceOf(ivec2 pixel, int level) {
+  ivec2 slot = (pixel / ACROSS + ivec2(u_windows[level].zw)) % SPAN;
+  return (((u_finest + LEVELS - level) % LEVELS) * SPAN + slot.y) * SPAN + slot.x;
+}
+/** Place in the pictures of the pieces. Reading between two pixels stops at the side of a piece, as the next one may hold nothing yet. */
+vec3 onLevel(vec2 place, int level) {
+  vec2 pixel = pixelOf(place, level);
+  return vec3(fract(pixel / float(ACROSS)), pieceOf(ivec2(pixel), level));
 }
 bool within(vec2 pixel) { return all(greaterThan(pixel, vec2(2.0))) && all(lessThan(pixel, vec2(SIZE - 2))); }
 float pixelHeight(ivec2 pixel, int level) {
-  return texelFetch(u_heights, ivec3((pixel + ivec2(u_windows[level].zw)) & (SIZE - 1), layerOf(level)), 0).r;
+  return texelFetch(u_heights, ivec3(pixel % ACROSS, pieceOf(pixel, level)), 0).r;
 }
 
 /** Metres on the ground for a pixel. */
@@ -131,38 +129,62 @@ float quickHeight(vec2 place, int from) {
   return 0.0;
 }
 
+/** Side that the ground turns: east, south and up. */
+vec3 normalAt(vec2 place, int level) {
+  float pixel = pixelMetres(place, level);
+  vec2 slope = vec2(0.0);
+  // The ground is read in one place of the program, as each one makes it longer to prepare.
+  for (int i = 0; i < 4; i++) {
+    vec2 side = vec2(i == 0 ? 1.0 : i == 1 ? -1.0 : 0.0, i == 2 ? 1.0 : i == 3 ? -1.0 : 0.0);
+    slope += side * groundHeight(place + side * pixel / metresAt(place), level);
+  }
+  return normalize(vec3(-slope * raised(pixel) / (2.0 * pixel), 1.0));
+}
+
 /** The part after the comma blends a level with the next. */
 float heightAt(vec2 place, float level) {
   float wanted = min(level, float(LEVELS - 1));
   int first = int(wanted);
-  return mix(groundHeight(place, first), groundHeight(place, min(first + 1, LEVELS - 1)), fract(wanted));
+  return mix(quickHeight(place, first), quickHeight(place, min(first + 1, LEVELS - 1)), fract(wanted));
 }`;
 
 export const waterTableShader = `
+uniform mediump sampler2DArray u_waters;
 /** Share of the ground that water covers at a place. */
 float waterIn(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    float found = textureLod(u_waters, onLevel(place, level, 1.0), 0.0).r;
+    float found = textureLod(u_waters, onLevel(place, level), 0.0).r;
     // Tables hold 0 where nothing is known, and all that they tell from half on.
     if (found > 0.45) return clamp(2.0 * found - 1.0, 0.0, 1.0);
   }
   return 0.0;
 }`;
 
-/** Reads the light and the slope of the ground, once they are worked out. */
-export const workedOutShader = `
-/** Share of the sun and of the sky, then slope of the ground. */
-vec4 lightIn(vec2 place, int from) {
-  for (int level = from; level < LEVELS && measuredAt(place); level++) {
+/** Most light that is kept, 1 being that of the sun, or of an open sky, on ground that faces it. */
+export const MOST = 1.6;
+
+/** Reads what the ground receives, once it is worked out. */
+export const receivedShader = `
+uniform mediump sampler2DArray u_lights;
+
+/** Shares of the sun and of the sky that the ground receives, with what slopes send to each other, then share that water covers. */
+vec3 receivedFrom(vec2 place, int from, vec3 sun) {
+  vec3 open = vec3(max(sun.z, 0.0), 1.0, 0.0);
+  for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec4 light = textureLod(u_lights, onLevel(place, level, 1.0), 0.0);
-    if (light.g > 0.015) return light;
+    vec4 light = textureLod(u_lights, onLevel(place, level), 0.0);
+    if (light.a > 0.99) return measuredAt(place) ? vec3(light.rg * light.rg * ${MOST.toFixed(1)}, light.b) : vec3(open.rg, light.b);
   }
-  return vec4(1.0, 1.0, 0.5, 0.5);
+  return open;
 }
 
-vec2 tiltOf(vec4 light) { return (light.ba * 255.0 - 128.0) / 127.0; }`;
+/** The part after the comma blends a level with the next. */
+vec3 receivedAt(vec2 place, float level, vec3 sun) {
+  float wanted = clamp(level, 0.0, float(LEVELS - 1));
+  int first = int(wanted);
+  return mix(receivedFrom(place, first, sun), receivedFrom(place, min(first + 1, LEVELS - 1), sun), fract(wanted));
+}`;
 
 export const sunShader = `
 /** Where the sun is, seen from the centre of the Earth. */
@@ -172,41 +194,3 @@ uniform vec3 u_usualSun;
 
 /** Direction of the sun at a place: east, south and up. */
 vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun; }`;
-
-/** Reads the light that comes from all around. */
-export const aroundShader = `
-uniform highp sampler2DArray u_around;
-const float AROUND_COVERED = ${(TILE_SIZE / AROUND_SIZE).toFixed(1)};
-
-/**
- * Light that comes to a place from all around: the sum of its directions, then how much there is. Light from a whole open sky is
- * (0, 0, 1, 2), and gives 1 to flat ground.
- */
-struct Around {
-  vec4 sky;
-  vec4 ground;
-};
-
-/** From the finest level that knows it. */
-Around aroundAt(vec2 place, int from) {
-  for (int level = from; level < LEVELS && measuredAt(place); level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec3 at = onLevel(place, level, AROUND_COVERED);
-    if (textureLod(u_around, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0).g < 0.99) continue;
-    return Around(textureLod(u_around, at, 0.0), textureLod(u_around, at + vec3(0.0, 0.0, LEVELS), 0.0));
-  }
-  return Around(vec4(0.0, 0.0, 1.0, 2.0), vec4(0.0));
-}
-
-/** Height under which mountains hide the sun. */
-float ceilingAt(vec2 place, int from) {
-  for (int level = from; level < LEVELS; level++) {
-    if (!within(pixelOf(place, level))) continue;
-    vec2 found = textureLod(u_around, onLevel(place, level, AROUND_COVERED) + vec3(0.0, 0.0, 2 * LEVELS), 0.0).rg;
-    if (found.g > 0.99) return found.r;
-  }
-  return -10000.0;
-}
-
-/** What a side gets of it. This is exact for an even light, from everywhere or from half of the directions. */
-float gotFrom(vec4 light, vec3 side) { return max(0.25 * light.w + 0.5 * dot(side, light.xyz), 0.0); }`;

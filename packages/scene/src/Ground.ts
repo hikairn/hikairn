@@ -19,6 +19,9 @@ const FINEST = 17;
 /** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
 const AHEAD = 1;
 
+/** Time that the first picture waits for its light, in milliseconds. On a slow network, the map shows before its relief. */
+const PATIENCE = 2000;
+
 /**
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
  * so its light stays the same when the camera moves, turns or zooms.
@@ -29,6 +32,10 @@ export class Ground {
   private pieces?: Pieces;
   private lighting!: Lighting;
   private pace?: Pace;
+  /** Whether some light is about to be worked out between two pictures, and what tells that the graphics card is done with the last one. */
+  private waiting = false;
+  private working: WebGLSync | null = null;
+  private view!: View;
   /** Whether some light may have to be worked out. */
   private stale = true;
   /** When the ground last changed, and how many times it did, for those who keep what they read of it. */
@@ -42,7 +49,9 @@ export class Ground {
   air!: Air;
   /** What the scene has just worked out for its view, for the trails drawn on it: the air, and how the camera renders light. */
   camera: object = {};
-  /** Whether there is light yet. Until then, nothing can be drawn. */
+  /** When the programs were prepared, or 0. */
+  private prepared = 0;
+  /** Whether there is something to draw: all that the view shows is lit, or too late. */
   ready = false;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
@@ -72,6 +81,7 @@ export class Ground {
     this.map = map;
     this.gl = gl;
     this.ready = false;
+    this.prepared = 0;
     gl.getExtension("EXT_color_buffer_float");
     this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
     this.lighting = new Lighting(gl, this.pieces);
@@ -101,32 +111,69 @@ export class Ground {
     const moved = before !== `${this.finest}/${this.origins}`;
     if (moved) {
       this.version++;
-      // The widest ground first, as it stands in for the rest.
-      for (let level = LEVELS - 1; level >= 0; level--) {
-        const [west, north] = this.origins[level];
-        for (let i = 0; i < SPAN * SPAN; i++) if (pieces.hold(this.finest - level, west + (i % SPAN), north + Math.floor(i / SPAN))) this.stale = true;
-      }
+      // What the view shows first, and before it the ground that stands in for the rest.
+      const reads = this.readBy(viewOf(map, input));
+      const held = this.origins.flatMap(([west, north], level) => Array.from({ length: SPAN * SPAN }, (_, i) => ({ zoom: this.finest - level, x: west + (i % SPAN), y: north + Math.floor(i / SPAN) })));
+      const turnOf = (place: (typeof held)[number]) => (reads(place) ? 0 : 1);
+      for (const { zoom, x, y } of held.sort((a, b) => turnOf(a) - turnOf(b))) if (pieces.hold(zoom, x, y)) this.stale = true;
     }
-    const received = pieces.receive();
+    const received = pieces.receive(map.isMoving() && !this.pace!.spare);
     if (received) {
       this.stale = true;
       this.noteChange();
     }
     if (moved || received) this.corners = this.knownCorners(pieces);
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
-    if (!this.ready && pieces.all.every(({ asked, zoom }) => asked || zoom > Math.max(this.finest - LEVELS + 1, 0)) && allCompiled(gl)) {
+    if (!this.prepared) {
+      if (!allCompiled(gl)) return map.triggerRepaint();
       this.air.start(USUAL_ALTITUDE);
-      this.ready = true;
+      this.prepared = performance.now();
     }
-    if (!this.ready) return map.triggerRepaint();
-    if (this.stale) {
-      this.stale = this.lighting.work({ moving: map.isMoving(), late: this.pace!.late, finest: this.finest, moment: this.moment, reads: this.readBy(viewOf(map, input)), uniforms: (origin) => this.uniforms(origin) });
-      if (this.stale) {
+    this.view = viewOf(map, input);
+    if (this.stale && this.pace!.spare && !(this.pace!.late && map.isMoving())) {
+      if (this.light(false).shown) this.noteChange();
+      if (this.stale) map.triggerRepaint();
+    } else if (this.stale && !map.isMoving()) this.lightBetween();
+    if (!this.ready) {
+      const reads = this.readBy(this.view);
+      this.ready = performance.now() - this.prepared > PATIENCE || pieces.all.every((piece) => piece.lit || (piece.asked && !piece.known) || !reads(piece));
+      if (!this.ready) return map.triggerRepaint();
+    }
+    this.surface.draw({ finest: this.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
+  }
+
+  private light(sparing: boolean) {
+    const { finest, moment } = this;
+    const result = this.lighting.work({ late: this.pace!.late, sparing, finest, moment, reads: this.readBy(this.view), uniforms: this.uniformsOf });
+    this.stale = result.left > 0;
+    return result;
+  }
+
+  /**
+   * Lights the ground between two pictures, for a graphics card without time to spare: one piece at a time, so that it is free as soon as the
+   * map moves. All that the view shows then changes at once.
+   */
+  private lightBetween() {
+    if (this.waiting) return;
+    this.waiting = true;
+    requestAnimationFrame(() => {
+      const { map, working } = this;
+      const gl = this.gl!;
+      this.waiting = false;
+      if (map._removed || map.isMoving()) return;
+      if (this.pace!.spare) return map.triggerRepaint();
+      if (working && gl.getSyncParameter(working, gl.SYNC_STATUS) !== gl.SIGNALED) return this.lightBetween();
+      gl.deleteSync(working);
+      const { shown, leftInSight } = this.light(true);
+      this.working = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      // The map remembers what it has bound.
+      map.painter.context.setDirty();
+      if (shown && !leftInSight) {
         this.noteChange();
         map.triggerRepaint();
       }
-    }
-    this.surface.draw({ finest: this.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
+      if (this.stale) this.lightBetween();
+    });
   }
 
   private knownCorners(pieces: Pieces) {
@@ -177,7 +224,7 @@ export class Ground {
   /** Tells whether a view reads a piece: it is in sight, and no other level is read there instead. */
   private readBy(view: View) {
     const [inSight, reaches] = [sightOf(view), reachesOf(view)];
-    return ({ zoom, x, y }: Piece) => {
+    return ({ zoom, x, y }: Pick<Piece, "zoom" | "x" | "y">) => {
       const [corner, size] = [[x / 2 ** zoom, y / 2 ** zoom], 1 / 2 ** zoom];
       if (!inSight(corner, size)) return false;
       const [first, last] = reaches(corner, size).map(this.levelAt);
@@ -193,21 +240,26 @@ export class Ground {
     return this.moment === null ? usualSun(lonLat[1]) : sunAt(this.moment, lonLat);
   }
 
+  /** What the shaders need to light a piece. */
+  private uniformsOf = ({ zoom, x, y }: Piece) => {
+    const size = 1 / 2 ** zoom;
+    return { ...this.uniforms([x * size, y * size]), u_southernSun: directionOf(this.sunAt([x * size, (y + 1) * size])) };
+  };
+
   /** What the shaders need to read the ground around a place of the world. */
   uniforms([x, y]: readonly [number, number]) {
     const { pieces, look } = this;
-    const [heights, lights, water, around] = [pieces!.heights, pieces!.lights, pieces!.water, pieces!.around].map(({ texture }) => texture);
     const sun = this.sunAt([x, y]);
     const [east, south, up] = directionOf(sun);
     const latitude = Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],
-      u_heights: heights, u_known: this.corners, u_level: this.finest - this.map.getZoom() + 1, u_lights: lights, u_waters: water, u_around: around, u_finest: modulo(this.finest, LEVELS), u_origin: y,
+      u_heights: pieces!.heights, u_known: this.corners, u_level: this.finest - this.map.getZoom() + 1, u_lights: pieces!.lights, u_waters: pieces!.water, u_finest: modulo(this.finest, LEVELS), u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.finest,
       u_windows: this.origins.flatMap(([west, north], level) => {
         const scale = 2 ** (this.finest - level);
-        return [(x * scale - west) * TILE_SIZE, (y * scale - north) * TILE_SIZE, modulo(west, SPAN) * TILE_SIZE, modulo(north, SPAN) * TILE_SIZE];
+        return [(x * scale - west) * TILE_SIZE, (y * scale - north) * TILE_SIZE, modulo(west, SPAN), modulo(north, SPAN)];
       }),
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),

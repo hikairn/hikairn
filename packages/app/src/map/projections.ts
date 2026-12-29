@@ -37,9 +37,10 @@ function forgetRareKinds(map: MapLibre) {
 
 /**
  * MapLibre has each of its programs twice, for its flat map and for its globe, and only compiles the second one once a zoom reaches it, which
- * stops the page for a second. Here the other one is compiled beforehand, in the background, then handed over while the map is still.
+ * stops the page for a second. Here the other one is compiled beforehand, in the background, then handed over while the map is still. It
+ * starts once the map `shows`, as it would hold the first picture back.
  */
-export function prepareProjections(map: MapLibre) {
+export function prepareProjections(map: MapLibre, shows: () => boolean) {
   const { context, programCache } = map.painter;
   const { gl } = context;
   const own = programCache.getProgram.bind(programCache);
@@ -125,8 +126,11 @@ export function prepareProjections(map: MapLibre) {
     working = true;
     setTimeout(work, 100);
   };
-  map.once("idle", () => drawRareKinds(map));
+  let started = false;
   map.on("idle", () => {
+    if (!shows()) return;
+    if (!started) drawRareKinds(map);
+    started = true;
     for (const used of waiting) used.twin ??= compile(used);
     plan();
   });
