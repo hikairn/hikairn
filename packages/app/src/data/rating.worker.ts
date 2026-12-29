@@ -12,8 +12,8 @@ const api = {
   rateArea,
   listHikes,
 
-  async trailLines(zoom: number, x: number, y: number, from: number | null) {
-    const lines = await trailLines(zoom, x, y, from);
+  async trailLines(zoom: number, x: number, y: number, rated: boolean) {
+    const lines = await trailLines(zoom, x, y, rated);
     return transfer(lines, [lines.buffer]);
   },
 

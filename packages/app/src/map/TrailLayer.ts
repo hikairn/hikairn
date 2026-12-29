@@ -41,9 +41,9 @@ interface Shape {
 }
 interface Tile {
   shape: Shape;
-  /** What was asked for: the trails as they are mapped, or rated from the tiles of a zoom. Then what is there. */
-  asked: Set<number | null>;
-  from?: number | null;
+  /** What was asked for: the trails as they are mapped, then with their ratings. */
+  asked: Set<boolean>;
+  rated: boolean;
   /** Its points, to find the one that is pointed at. */
   points?: Float32Array;
   exposed: boolean;
@@ -171,7 +171,7 @@ export class TrailLayer implements CustomLayerInterface {
 
   /** Whether the relief is fine enough to judge the drop beside any visible trail. */
   exposureKnown() {
-    const rated = [...this.wanted].map((key) => this.tiles.get(key)).filter((tile) => tile?.from && tile.shape.count);
+    const rated = [...this.wanted].map((key) => this.tiles.get(key)).filter((tile) => tile?.rated && tile.shape.count);
     return !rated.length || rated.some((tile) => tile!.exposed);
   }
 
@@ -305,23 +305,23 @@ export class TrailLayer implements CustomLayerInterface {
     });
   }
 
-  /** Shows the trails as soon as they are known, then with their ratings where they are wanted. From afar, only a drop needs the finest relief. */
+  /** Shows the trails as soon as they are known, then with their ratings where they are wanted. */
   private load(zoom: number, x: number, y: number, withRatings: boolean) {
     const key = keyOf(zoom, x, y);
-    const tile: Tile = this.tiles.get(key) ?? { shape: { buffers: [], count: 0 }, asked: new Set(), exposed: false };
+    const tile: Tile = this.tiles.get(key) ?? { shape: { buffers: [], count: 0 }, asked: new Set(), rated: false, exposed: false };
     this.tiles.set(key, tile);
-    for (const from of withRatings ? [null, this.look.colour === "exposure" ? LAST_ZOOM : zoom] : [null]) {
-      if (tile.asked.has(from)) continue;
-      tile.asked.add(from);
+    for (const rated of withRatings ? [false, true] : [false]) {
+      if (tile.asked.has(rated)) continue;
+      tile.asked.add(rated);
       this.queue(async () => {
-        if (!this.wanted.has(key)) return void tile.asked.delete(from);
-        const data = await rating.trailLines(zoom, x, y, from);
-        if ((tile.from ?? 0) > (from ?? 0)) return;
+        if (!this.wanted.has(key)) return void tile.asked.delete(rated);
+        const data = await rating.trailLines(zoom, x, y, rated);
+        if (tile.rated) return;
         tile.shape.data = data;
-        Object.assign(tile, { points: data, from, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
+        Object.assign(tile, { points: data, rated, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
         this.map.triggerRepaint();
       }).catch(() => setTimeout(() => {
-        tile.asked.delete(from);
+        tile.asked.delete(rated);
         this.map.triggerRepaint();
       }, RETRY));
     }

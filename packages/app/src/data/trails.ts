@@ -81,9 +81,9 @@ const rateTile = once(async (zoom: number, x: number, y: number): Promise<Trail[
 const UNRATED = { exposure: -1, slope: -1 };
 const ROAD = { grade: -1, ...UNRATED, road: true };
 
-/** Trails of a tile as they are mapped, or rated from the tiles of some zoom, which takes longer. */
-export async function trailLines(zoom: number, x: number, y: number, from: number | null) {
-  if (from === null) {
+/** Trails of a tile as they are mapped, or rated, which takes longer. */
+export async function trailLines(zoom: number, x: number, y: number, rated: boolean) {
+  if (!rated) {
     const ways = (await readTile(TRAIL_TILES, "trail", zoom, x, y)).filter(walkable).map(({ tags, line }) => ({ line, ...readTags(tags) }));
     const lines = ways.filter(({ kind }) => kind !== "road").map(({ line, kind, grade = kind === "track" ? 1 : 0 }): Line => {
       const levels = { grade: grade - 1, ...UNRATED };
@@ -91,11 +91,9 @@ export async function trailLines(zoom: number, x: number, y: number, from: numbe
     });
     return layOut(lines, zoom, x, y);
   }
-  const span = 2 ** (from - zoom);
-  const parts = Array.from({ length: span * span }, (_, i) => rateTile(from, x * span + (i % span), y * span + Math.floor(i / span)));
-  const links = Array.from({ length: span * span }, (_, i) => readLinks(from, x * span + (i % span), y * span + Math.floor(i / span)));
-  const roads = (await Promise.all(links)).flat().map((points): Line => ({ points, levels: () => ROAD }));
-  const trails = (await Promise.all(parts)).flat().filter(({ kind }) => kind !== "road");
+  const [ways, links] = await Promise.all([rateTile(zoom, x, y), readLinks(zoom, x, y)]);
+  const roads = links.map((points): Line => ({ points, levels: () => ROAD }));
+  const trails = ways.filter(({ kind }) => kind !== "road");
   return layOut([...roads, ...trails.map((trail): Line => {
     const distances = distancesOf(trail);
     const level = (i: number, mode: "grade" | "exposure" | "slope") => levelAt(trail, i, mode, distances);
