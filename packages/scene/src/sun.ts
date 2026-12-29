@@ -2,7 +2,7 @@ import type { LonLat } from "@rando/engine";
 import { getPosition } from "suncalc";
 import type { Sun } from "./source.ts";
 
-/** Altitude of the sun in the usual light, in degrees, at the latitudes of most mountains. */
+/** Altitude of the sun in the usual light, in degrees: that of most mountains in the morning. It is the same everywhere, or the map would darken towards the poles. */
 export const USUAL_ALTITUDE = 50;
 /** Hours from noon, by the sun, of the usual light. */
 const BEFORE_NOON = 2;
@@ -10,18 +10,15 @@ const BEFORE_NOON = 2;
 const SUMMER = 15;
 const SEASONS_FROM = 30;
 
-/**
- * Light shown until a time is chosen: ten in the morning, by the sun, in the summer of each hemisphere.
- */
+/** Light shown until a time is chosen, from where the sun is at ten in the morning, in the summer of each hemisphere. */
 export function usualSun(latitude: number): Sun {
   const radians = Math.PI / 180;
   const season = SUMMER * Math.min(1, Math.max(-1, latitude / SEASONS_FROM)) * radians;
   const hour = -BEFORE_NOON * 15 * radians;
   const north = latitude * radians;
-  const up = Math.sin(north) * Math.sin(season) + Math.cos(north) * Math.cos(season) * Math.cos(hour);
   const east = -Math.cos(season) * Math.sin(hour);
   const northward = Math.cos(north) * Math.sin(season) - Math.sin(north) * Math.cos(season) * Math.cos(hour);
-  return { azimuth: (Math.atan2(east, northward) / radians + 360) % 360, altitude: Math.asin(up) / radians };
+  return { azimuth: (Math.atan2(east, northward) / radians + 360) % 360, altitude: USUAL_ALTITUDE };
 }
 
 export const sunAt = (time: number, [lon, lat]: LonLat): Sun => getPosition(new Date(time), lat, lon);

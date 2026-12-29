@@ -40,6 +40,11 @@ const relief: SourceSpecification = {
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 
+/** Edge of the maps in the south. The last row of the map goes on to the pole, and holds some sea under the ice shelves, which would reach it. */
+const southEdge: SourceSpecification = {
+  type: "geojson", data: { type: "Polygon", coordinates: [[[-180, -85.06], [180, -85.06], [180, -84.9], [-180, -84.9], [-180, -85.06]]] },
+};
+
 export const MAX_PITCH = 78;
 /** Tilt of the view in relief when it is asked for. */
 export const USUAL_PITCH = 60;
@@ -78,6 +83,7 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
       paint: { "fill-color": colours.town },
     },
     { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
+    { id: "south-edge", type: "fill", source: "southEdge", paint: { "fill-color": colours.ice } },
     {
       ...base, id: "waterway", type: "line", "source-layer": "waterway",
       paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
@@ -116,7 +122,7 @@ export function createStyle({ palette, reception, locale, contourTiles, pitch }:
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(palette === "satellite" && { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const }),
+      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTO_TILES], tileSize: 512, maxzoom: 13 } as const } : { southEdge }),
       ...(reception && {
         reception: {
           type: "raster", tiles: [RECEPTION_TILES], tileSize: SIZE, minzoom: FIRST, maxzoom: LAST,

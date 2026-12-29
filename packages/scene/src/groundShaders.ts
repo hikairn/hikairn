@@ -49,8 +49,16 @@ vec2 pixelOf(vec2 place, int level) {
   place.y += max(edge - u_origin - place.y, 0.0) - max(u_origin + place.y - 1.0 + edge, 0.0);
   return place * scale + u_windows[level].xy;
 }
-/** Place in the picture that holds a level. */
-vec3 onLevel(vec2 place, int level) { return vec3((pixelOf(place, level) + u_windows[level].zw) / float(SIZE), layerOf(level)); }
+/**
+ * Place in the picture that holds a level, whose own pixels each cover some of the usual ones. It stays inside the piece of the place: reading
+ * between two pixels would otherwise mix the edge with the next piece, which may hold nothing yet.
+ */
+vec3 onLevel(vec2 place, int level, float covered) {
+  const float ACROSS = float(SIZE / SPAN);
+  vec2 pixel = pixelOf(place, level) + u_windows[level].zw;
+  vec2 corner = floor(pixel / ACROSS) * ACROSS;
+  return vec3(clamp(pixel, corner + 0.5 * covered, corner + ACROSS - 0.5 * covered) / float(SIZE), layerOf(level));
+}
 bool within(vec2 pixel) { return all(greaterThan(pixel, vec2(2.0))) && all(lessThan(pixel, vec2(SIZE - 2))); }
 float pixelHeight(ivec2 pixel, int level) {
   return texelFetch(u_heights, ivec3((pixel + ivec2(u_windows[level].zw)) & (SIZE - 1), layerOf(level)), 0).r;
@@ -119,7 +127,7 @@ export const waterTableShader = `
 float waterIn(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    float found = textureLod(u_waters, onLevel(place, level), 0.0).r;
+    float found = textureLod(u_waters, onLevel(place, level, 1.0), 0.0).r;
     // Tables hold 0 where nothing is known, and all that they tell from half on.
     if (found > 0.45) return clamp(2.0 * found - 1.0, 0.0, 1.0);
   }
@@ -132,7 +140,7 @@ export const workedOutShader = `
 vec4 lightIn(vec2 place, int from) {
   for (int level = from; level < LEVELS && measuredAt(place); level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec4 light = textureLod(u_lights, onLevel(place, level), 0.0);
+    vec4 light = textureLod(u_lights, onLevel(place, level, 1.0), 0.0);
     if (light.g > 0.015) return light;
   }
   return vec4(1.0, 1.0, 0.5, 0.5);
@@ -152,6 +160,7 @@ vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(pla
 /** Reads the light that comes from all around. */
 export const aroundShader = `
 uniform highp sampler2DArray u_around;
+const float AROUND_COVERED = ${(TILE_SIZE / AROUND_SIZE).toFixed(1)};
 
 /**
  * Light that comes to a place from all around: the sum of its directions, then how much there is. Light from a whole open sky is
@@ -166,7 +175,7 @@ struct Around {
 Around aroundAt(vec2 place, int from) {
   for (int level = from; level < LEVELS && measuredAt(place); level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec3 at = onLevel(place, level);
+    vec3 at = onLevel(place, level, AROUND_COVERED);
     if (textureLod(u_around, at + vec3(0.0, 0.0, 2 * LEVELS), 0.0).g < 0.99) continue;
     return Around(textureLod(u_around, at, 0.0), textureLod(u_around, at + vec3(0.0, 0.0, LEVELS), 0.0));
   }
@@ -177,7 +186,7 @@ Around aroundAt(vec2 place, int from) {
 float ceilingAt(vec2 place, int from) {
   for (int level = from; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
-    vec2 found = textureLod(u_around, onLevel(place, level) + vec3(0.0, 0.0, 2 * LEVELS), 0.0).rg;
+    vec2 found = textureLod(u_around, onLevel(place, level, AROUND_COVERED) + vec3(0.0, 0.0, 2 * LEVELS), 0.0).rg;
     if (found.g > 0.99) return found.r;
   }
   return -10000.0;

@@ -68,7 +68,9 @@ struct Seen {
 };
 
 vec2 placeOnGlobe(vec3 point) {
-  return vec2(atan(point.x, point.z) / (2.0 * PI), 0.5 - u_origin - atanh(point.y / length(point)) / (2.0 * PI));
+  // A flat map has no end towards the poles, so it stops just before them.
+  float stretched = asinh(abs(point.y) / max(length(point.xz), 1e-6));
+  return vec2(atan(point.x, point.z) / (2.0 * PI), 0.5 - u_origin - sign(point.y) * stretched / (2.0 * PI));
 }
 
 Seen lookAt(vec3 screen) {
