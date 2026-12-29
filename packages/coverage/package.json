@@ -4,11 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node --env-file-if-exists=.env src/build.ts"
+    "cut": "node src/cut.ts"
   },
   "dependencies": {
     "@rando/engine": "^0.0.0",
-    "csv-parse": "^7.0.3",
     "twgl.js": "^7.0.6"
   },
   "exports": {

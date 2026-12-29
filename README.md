@@ -12,7 +12,7 @@ Node 24 or later.
 
 ```sh
 npm install
-npm run antennas # phone antennas, see below
+npm run antennas # phone antennas, see below. Needs the GitHub command line
 npm run dev      # http://localhost:4321, French under /fr/
 npm test         # ratings and sun
 npm run check    # types
@@ -31,7 +31,7 @@ tailscale serve --bg --http=80 http://localhost:4321
 |---|---|
 | `packages/engine` | Technique, exposure, summaries, routing, GPX. Knows nothing of the map or the screen. |
 | [`packages/scene`](packages/scene/README.md) | Lights a MapLibre map as a landscape. Knows nothing of hiking, of the interface or of where the data comes from. |
-| `packages/coverage` | Antennas and phone reception. `build.ts` prepares the antennas, the rest works out the reception in the browser. |
+| `packages/coverage` | Antennas and phone reception. `cut.ts` prepares the antennas, the rest works out the reception in the browser. |
 | `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
 
@@ -52,15 +52,15 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How the phone reception is worked out
 
-1. `npm run antennas` downloads the antennas of [OpenCelliD](https://opencellid.org), at most once a week, and cuts them into small files. It needs a free key, as `OPENCELLID_KEY` in `packages/coverage/.env`. The key never goes further.
+1. `.github/workflows/antennas.yml` cuts the antennas of the whole world into small files, once, and keeps them in a release of the repository. `npm run antennas` puts them in the site.
 2. `data/reception.worker.ts` loads the antennas and the relief around a place once the map is close enough.
 3. `packages/coverage` works out the signal on the graphics card: how it fades with distance (Hata, open country, 800 MHz), then what crests take away (Bullington's method, ITU-R P.526).
 
-It is an estimate, and the app says so. OpenCelliD only gives the antennas that phones reported in the last 18 months.
+It is an estimate, and the app says so. The antennas are those of [OpenCelliD](https://opencellid.org) in February 2021, all of them since its beginning, as [ClickHouse](https://clickhouse.com/docs/getting-started/example-datasets/cell-towers) publishes them. The site of OpenCelliD itself only gives the last 18 months, which leaves many valleys empty. In the Alps, the older copy covers 99 % of what the recent one does, and much more. A mast can have been taken down or put up since.
 
 ## Publish it
 
-The site is at https://rando-4fn.pages.dev. `.github/workflows/publish.yml` publishes it on Cloudflare Pages at each change of `main`, and once a month with new antennas. It needs three secrets in the repository: `OPENCELLID_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. By hand, after `npm run build`:
+The site is at https://rando-4fn.pages.dev. `.github/workflows/publish.yml` publishes it on Cloudflare Pages at each change of `main`. It needs two secrets in the repository: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. By hand, after `npm run build`:
 
 ```sh
 npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
@@ -110,7 +110,7 @@ The air follows [Hillaire 2020](https://sebh.github.io/publications/egsr2020.pdf
 | Relief | [Mapterhorn](https://mapterhorn.com) |
 | Photos | [Mapterhorn](https://mapterhorn.com), about 10 m per pixel everywhere |
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
-| Antennas | [OpenCelliD](https://opencellid.org), CC BY-SA 4.0 |
+| Antennas | [OpenCelliD](https://opencellid.org), CC BY-SA 4.0, copied by [ClickHouse](https://clickhouse.com) |
 | Search | [Photon](https://photon.komoot.io) |
 | Weather | [Open-Meteo](https://open-meteo.com) |
 

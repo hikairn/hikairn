@@ -20,7 +20,10 @@ export const locales = Object.keys(languages) as Locale[];
 export const loadStrings = async (locale: Locale): Promise<Strings> => (await languages[locale]()).default;
 
 /** Name of a language, as its speakers write it. */
-export const nameOf = (locale: Locale) => new Intl.DisplayNames(locale, { type: "language" }).of(locale)!;
+export function nameOf(locale: Locale) {
+  const name = new Intl.DisplayNames(locale, { type: "language" }).of(locale)!;
+  return name[0].toLocaleUpperCase(locale) + name.slice(1);
+}
 
 export function formatter(locale: Locale) {
   const number = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits, signDisplay: "negative" });

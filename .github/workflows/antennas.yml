@@ -1,0 +1,39 @@
+name: Antennas
+
+# Cuts the antennas of the whole world into the small files that the site reads, and keeps them in a release. It runs again when the
+# source or the way to cut it changes.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/antennas.yml, packages/coverage/src/cut.ts, packages/coverage/src/tiles.ts]
+
+concurrency: antennas
+
+permissions:
+  contents: write
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        # A failure anywhere in a chain of commands stops the job.
+        shell: bash
+    env:
+      # OpenCelliD as it was in February 2021, with every antenna reported since its beginning. Its own site only gives the last 18 months.
+      SOURCE: https://datasets.clickhouse.com/cell_towers.csv.xz
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The seventh and eighth columns are the longitude and the latitude.
+      - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=7,8 | npm run cut -w @rando/coverage
+      - run: tar --create --gzip --file=antennas.tar.gz --directory=apps/web/public antennas
+      - run: |
+          gh release view antennas || gh release create antennas --title Antennas --notes "Antennas of OpenCelliD, cut for the site. CC BY-SA 4.0."
+          gh release upload antennas antennas.tar.gz --clobber
