@@ -46,3 +46,19 @@ export function fillTable(gl: WebGL2RenderingContext, table: Table, program: twg
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.bindTexture(gl.TEXTURE_2D, null);
 }
+
+/** A row of whole numbers, four by four, as long as needed. */
+export function createList(gl: WebGL2RenderingContext) {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
+  fillList(gl, texture, new Int32Array(4));
+  return texture;
+}
+
+export function fillList(gl: WebGL2RenderingContext, texture: WebGLTexture, numbers: Int32Array) {
+  for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32I, numbers.length / 4, 1, 0, gl.RGBA_INTEGER, gl.INT, numbers);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+}

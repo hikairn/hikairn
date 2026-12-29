@@ -1,5 +1,4 @@
 import type { LonLat, Summary, Track } from "@rando/engine";
-import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Hike } from "../data/hikes.ts";
 import { rating } from "../data/rating.ts";
@@ -12,6 +11,8 @@ import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Figures } from "./Figures.tsx";
+import { ROW } from "./row.ts";
+import { ListHead } from "./ListHead.tsx";
 
 const PAGE = 30;
 /** Shorter routes are links between signposts, not hikes. In metres. */
@@ -34,7 +35,7 @@ function HikeRow({ hike, track, summary }: { hike: Hike; track: Track; summary: 
   const { grade } = summary;
   return (
     <button
-      className="grid w-full gap-2 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:bg-accent data-pointed:bg-accent" data-pointed={pointed || undefined}
+      className={ROW} data-pointed={pointed || undefined}
       onClick={() => openHike(hike)} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
     >
       <span className="flex items-start justify-between gap-3">
@@ -72,7 +73,7 @@ function useRatedHikes(count: number) {
 /** Marked hikes in view that suit the user. */
 export function Hikes() {
   const { t, format } = useI18n();
-  const { range, zoom, toggleList } = useParts("range", "zoom", "toggleList");
+  const { range, zoom } = useParts("range", "zoom");
   const [order, setOrder] = useState<Order>("difficulty");
   const [count, setCount] = useState(PAGE);
   const { hikes, wanted, ratings } = useRatedHikes(count);
@@ -90,17 +91,15 @@ export function Hikes() {
   const far = zoom < HIKE_ZOOM;
   const title = far ? t.zoomForHikes : pending && !matching.length ? t.loadingHikes : t.hikesWithin(matching.length);
   return (
-    <section>
-      <div className="sticky top-0 z-1 flex items-center gap-2 border-b bg-background p-2 pl-4">
-        <h2 className="mr-auto font-semibold">{title}</h2>
+    <>
+      <ListHead title={title}>
         {!far && (
           <Picker
             label={t.sortBy} value={order} onChange={setOrder}
             options={(Object.keys(orders) as Order[]).map((value) => ({ value, label: t[value] }))}
           />
         )}
-        <Button variant="ghost" size="icon" aria-label={t.close} title={t.close} onClick={toggleList}><X /></Button>
-      </div>
+      </ListHead>
       <ul>{matching.map((row) => <li key={row.hike.id}><HikeRow {...row} /></li>)}</ul>
       {Array.from({ length: Math.min(pending, 3) }, (_, i) => (
         <div key={i} className="grid gap-2 px-4 py-3"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-8" /><Skeleton className="h-4 w-1/2" /></div>
@@ -111,6 +110,6 @@ export function Hikes() {
         {matching.length > 0 && <p className="text-xs">{t.exposureLater}</p>}
         {hikes && hikes.length > count && !pending && <Button variant="secondary" onClick={() => setCount(count + PAGE)}>{t.showMore}</Button>}
       </div>
-    </section>
+    </>
   );
 }

@@ -1,15 +1,18 @@
-import type { Summary } from "@rando/engine";
-import { Clock, MoveHorizontal, TrendingDown, TrendingUp } from "lucide-react";
+import { energyOf, type Summary } from "@rando/engine";
+import { Clock, Flame, MoveHorizontal, TrendingDown, TrendingUp } from "lucide-react";
 import { useI18n } from "../i18n.ts";
+import { useStore } from "../store.ts";
 
-/** Time, length, climb and descent of a hike, on one line. */
-export function Figures({ summary }: { summary: Summary }) {
+/** Time, length, climb, descent and energy of a walk, planned, under way or done. */
+export function Figures({ summary }: { summary: Pick<Summary, "hours" | "distance" | "ascent" | "descent"> }) {
   const { t, format } = useI18n();
+  const weight = useStore((state) => state.weight);
   const figures = [
     [Clock, t.hours, format.hours(summary.hours)],
     [MoveHorizontal, t.distance, format.length(summary.distance)],
     [TrendingUp, t.climb, format.metres(summary.ascent)],
     [TrendingDown, t.descent, format.metres(summary.descent)],
+    [Flame, t.energy, format.energy(energyOf(summary, weight))],
   ] as const;
   return (
     <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 tabular-nums">

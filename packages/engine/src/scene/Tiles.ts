@@ -31,6 +31,8 @@ export class Tiles<T> {
   private held = new Map<number, T | null>();
   private wanted = new Map<number, Place>();
   private coming = new Set<number>();
+  /** Those whose last request failed. */
+  private failed = new Set<number>();
   private queue: ReturnType<typeof pLimit>;
   private settings: Settings<T>;
 
@@ -42,6 +44,12 @@ export class Tiles<T> {
   /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */
   get(place: Place) {
     return this.held.get(keyOf(place));
+  }
+
+  /** Whether a tile is on its way for the first time, rather than out of reach. */
+  awaits(place: Place) {
+    const key = keyOf(place);
+    return this.wanted.has(key) && !this.held.has(key) && !this.failed.has(key);
   }
 
   get inView() {
@@ -87,13 +95,17 @@ export class Tiles<T> {
       try {
         const value = await this.queue(() => (this.wanted.has(key) ? this.settings.load({ zoom, x: modulo(x, 2 ** zoom), y }) : undefined));
         if (value === undefined) continue;
+        this.failed.delete(key);
         this.held.set(key, value);
         this.forget();
         this.settings.ready();
       } catch {
+        this.failed.add(key);
+        this.settings.ready();
         await new Promise((resolve) => setTimeout(resolve, RETRY));
       }
     }
     this.coming.delete(key);
+    this.failed.delete(key);
   }
 }

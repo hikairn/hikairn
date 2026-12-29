@@ -1,4 +1,4 @@
-import { analyse, type Bounds, boundsOf, fromTile, type LonLat, type Mapped, readTags, type Tags, type Track } from "@rando/engine";
+import { analyse, type Bounds, boundsOf, fromTile, join, type LonLat, type Mapped, readTags, SPACING, type Tags, type Track } from "@rando/engine";
 import CheapRuler from "cheap-ruler";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
@@ -14,9 +14,11 @@ const TOO_LONG = "INT";
 const TOGETHER = 200;
 /** Ways further apart than this belong to different parts of a hike, in metres. */
 const GAP = 60;
-/** Walks of several days are rated on a lighter relief, and those that cross countries are left out. In metres. */
+/** Walks of several days are outlined on a lighter relief, with points further apart. In metres. */
 const LONG = 50_000;
-const LONGEST = 300_000;
+const LONG_SPACING = 100;
+/** Points rated at once, so that the fine relief of a long walk is never in memory as a whole. */
+const STRETCH = 1000;
 /** Requests at the same time, to stay light on a volunteer service. */
 const queue = pLimit(6);
 
@@ -116,7 +118,6 @@ const flatten = (part: RoutePart): Way[] =>
 
 const loadLine = once((id: number) => queue(async () => {
   const { route } = await getJson<{ route: Part & { length: number } }>(`${API}/details/relation/${id}`);
-  if (route.length > LONGEST) throw new Error(`Hike ${id} is too long`);
   return { ...follow(flatten(route)), long: route.length > LONG };
 }));
 
@@ -124,6 +125,10 @@ const loadLine = once((id: number) => queue(async () => {
 export async function loadHike(id: number, outline: boolean): Promise<Track> {
   const { line, mapped, long } = await loadLine(id);
   if (line.length < 2) throw new Error(`Hike ${id} has no line`);
-  const [light, full] = long ? [distantRelief, roughRelief] : [roughRelief, relief];
-  return analyse(line, outline ? light : full, (segment) => mapped[segment]);
+  if (outline) return analyse(line, long ? distantRelief : roughRelief, (segment) => mapped[segment], long ? LONG_SPACING : SPACING);
+  const stretches: Track[] = [];
+  for (let from = 0; from < line.length - 1; from += STRETCH) {
+    stretches.push(await analyse(line.slice(from, from + STRETCH + 1), relief, (segment) => mapped[from + segment]));
+  }
+  return join(stretches);
 }

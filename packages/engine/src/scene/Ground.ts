@@ -2,7 +2,6 @@ import { fromTile, modulo, TILE_SIZE } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
-import { LEVELS } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
@@ -19,9 +18,6 @@ import { Windows } from "./Windows.ts";
 const FINEST = 17;
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
-
-/** Time that the first picture waits for its light, in milliseconds. On a slow network, the map shows before its relief. */
-const PATIENCE = 2000;
 
 /**
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
@@ -46,9 +42,9 @@ export class Ground {
   private air!: Air;
   /** What shaders need to read the sky of the view. */
   sky: object = {};
-  /** When the programs were prepared, or 0. */
-  private prepared = 0;
-  /** Whether there is something to draw: all that the view shows is lit, or too late. */
+  /** Whether the programs are. */
+  private prepared = false;
+  /** Whether there is something to draw: each part of the view has some lit relief, or none that can be had now. Finer relief comes later. */
   ready = false;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
@@ -72,14 +68,20 @@ export class Ground {
     if (this.gl === gl) return;
     this.map = map;
     this.gl = gl;
-    this.ready = false;
-    this.prepared = 0;
+    this.wait();
     gl.getExtension("EXT_color_buffer_float");
     this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
     this.lighting = new Lighting(gl, this.pieces);
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
     this.surface = new Surface(map, gl);
+  }
+
+  /** To call by a layer that has just started to compile its programs. Nothing shows until they can be used. */
+  wait() {
+    this.ready = false;
+    this.prepared = false;
+    this.map.getCanvas().style.opacity = "0";
   }
 
   /** To call before drawing: follows the camera and lights what has just come into view. */
@@ -92,25 +94,32 @@ export class Ground {
     const close = this.closeness();
     const camera = cameraGround(map, input.fov).map((from, i) => centre[i] + (from - centre[i]) * close);
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), centre, camera);
+    this.surface.look();
     this.follow(pieces);
     if (pieces.receive(this.take)) {
       this.stale = true;
       this.version++;
     }
-    this.layers = this.windows.places().map((place) => (place && pieces.at(place)?.layer) ?? -1);
+    const layers = this.windows.places().map((place) => (place && pieces.at(place)?.layer) ?? -1);
+    // What a place reads also changes when the windows move over pieces that were already there.
+    if (layers.some((layer, i) => layer !== this.layers[i])) this.version++;
+    this.layers = layers;
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
     if (!this.prepared) {
       if (!allCompiled(gl)) return map.triggerRepaint();
       this.air.start(USUAL_ALTITUDE);
-      this.prepared = performance.now();
+      this.prepared = true;
     }
     if (this.stale) this.light(pieces);
     if (!this.ready) {
-      const { found, complete } = this.shown();
-      this.ready = performance.now() - this.prepared > PATIENCE || (found.length > 0 && complete && found.every(({ lit }) => lit));
+      const { found, awaited } = this.shown();
+      this.ready = !awaited && found.every(({ lit }) => lit);
       if (!this.ready) return map.triggerRepaint();
+      map.getCanvas().style.opacity = "";
     }
     this.surface.draw({ finest: this.windows.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
+    // The flat map shows no sky.
+    if (!map.terrain) return;
     const view = viewOf(map, input);
     this.sky = this.air.look(view, this.uniforms(view.origin));
   }
@@ -120,7 +129,7 @@ export class Ground {
 
   /** Asks for what the view shows and for what its light looks at. */
   private follow(pieces: Pieces) {
-    const held = `${this.windows.finest}/${this.windows.origins}/${this.surface.tiles().map(({ key }) => key)}`;
+    const held = `${this.windows.finest}/${this.windows.origins}/${this.surface.tiles.map(({ key }) => key)}`;
     if (held === this.held) return;
     this.held = held;
     this.stale = true;
@@ -131,14 +140,19 @@ export class Ground {
     pieces.want(wanted.sort((a, b) => a.zoom - b.zoom));
   }
 
-  /** Lights some of what the view shows: what has no light first, then the oldest. A piece waits for all that its light looks at. */
+  /** Lights some of what the view shows: what has no light first, then the oldest. A piece waits for all that its light looks at and that can be had. */
   private light(pieces: Pieces) {
     const { moment, windows: { finest } } = this;
+    const lookedAt = (piece: Placed) => [...this.windows.lookedAtFrom(this.windows.copyOf(piece))];
+    const lacks = (piece: Placed) => lookedAt(piece).some((place) => pieces.at(place) === undefined);
     const queue = this.shown().found
-      .filter((piece) => piece.lit?.moment !== moment && [...this.windows.lookedAtFrom(this.windows.copyOf(piece))].every((place) => pieces.at(place) !== undefined))
+      .filter((piece) => (piece.lit?.moment !== moment ? !lookedAt(piece).some((place) => pieces.awaits(place)) : piece.lit!.partly && !lacks(piece)))
       .sort((a, b) => (a.lit?.at ?? 0) - (b.lit?.at ?? 0) || b.zoom - a.zoom);
     const now = queue.slice(0, this.take(queue.length));
-    for (const piece of now) this.lighting.light(piece, moment, { ...this.uniformsOf(this.windows.copyOf(piece)), u_ownLevel: finest - piece.zoom });
+    for (const piece of now) {
+      this.lighting.light(piece, moment, { ...this.uniformsOf(this.windows.copyOf(piece)), u_ownLevel: finest - piece.zoom });
+      piece.lit!.partly = lacks(piece);
+    }
     if (now.length) this.version++;
     this.stale = queue.length > now.length;
     if (this.stale) this.map.triggerRepaint();
@@ -160,29 +174,22 @@ export class Ground {
   /** From 0 at a zoom, and before it, to 1 at another. */
   private between = (from: number, to: number) => Math.min(1, Math.max(0, (this.map.getZoom() - from) / (to - from)));
 
-  /** Finest level that shows something new at a distance, the centre of the view being at 1. */
-  levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.windows.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
-
   /** The quarters of the tiles of the map, as wide as a piece each. */
   private quarters() {
-    return this.surface.tiles().flatMap(({ zoom, x, y }) => [0, 1, 2, 3].map((quarter) => [zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1)] as const));
+    return this.surface.tiles.flatMap(({ zoom, x, y }) => [0, 1, 2, 3].map((quarter) => [zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1)] as const));
   }
 
-  /** The finest piece that is there for each quarter of the tiles of the map, and whether no finer one can still come. */
+  /** The finest piece that is there for each quarter of the tiles of the map, and whether some quarter still waits for its first one. */
   private shown() {
     const found = new Set<Placed>();
-    let complete = true;
+    let awaited = !this.surface.tiles.length;
     for (const quarter of this.quarters()) {
-      for (const place of this.windows.around(...quarter)) {
-        const piece = this.pieces!.at(place);
-        if (piece) {
-          found.add(piece);
-          break;
-        }
-        complete &&= piece === null;
-      }
+      const places = [...this.windows.around(...quarter)];
+      const piece = places.map((place) => this.pieces!.at(place)).find((piece) => piece);
+      if (piece) found.add(piece);
+      else awaited ||= places.some((place) => this.pieces!.awaits(place));
     }
-    return { found: [...found], complete };
+    return { found: [...found], awaited };
   }
 
   /** Where a tile is in the piece that lights one of its quarters: its corner, its width, then the picture of the piece, or -1 without any. */

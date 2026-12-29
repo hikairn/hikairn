@@ -28,7 +28,7 @@ export class Drape {
     this.map = map;
     this.gl = gl;
     this.ground = ground;
-    this.program = createProgram(gl, [groundVertexShader, groundFragmentShader]);
+    this.program = createProgram(gl, [groundVertexShader, groundFragmentShader(false)]);
     this.mesh = gl.createVertexArray();
     gl.bindVertexArray(this.mesh);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
@@ -42,7 +42,7 @@ export class Drape {
     gl.bindVertexArray(this.mesh);
     gl.disable(gl.CULL_FACE);
     twgl.setUniforms(program, { ...uniforms, u_hanging: map.terrain.getSkirtLength(map.getZoom()) });
-    for (const { tile, zoom, x, y, heights } of ground.surface.tiles()) {
+    for (const { tile, zoom, x, y, heights } of ground.surface.drawnTiles()) {
       const painted = tile.getRTT(0)?.texture.texture;
       if (!painted) continue;
       const size = 1 / 2 ** zoom;

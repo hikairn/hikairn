@@ -33,8 +33,8 @@ export interface Piece extends Place {
   high: number;
   /** Its picture in each stack, once it is there. */
   layer?: number;
-  /** For which time it was lit, and in which order. */
-  lit?: { moment: number | null; at: number };
+  /** For which time it was lit, in which order, and whether some ground that its light looks at could not be had. */
+  lit?: { moment: number | null; at: number; partly?: boolean };
 }
 
 /** A piece that is on the graphics card. */
@@ -70,7 +70,6 @@ export class Pieces {
       room: ROOM,
       load: async (place) => {
         const ground = await source.ground(place.zoom, place.x, place.y);
-        this.answered = true;
         if (!ground) return null;
         const piece = { ...place, ground, low: ground.low, high: ground.high };
         this.arrivals.push(piece);
@@ -80,7 +79,10 @@ export class Pieces {
         if (piece.layer !== undefined) this.layers.push(piece.layer);
         else this.arrivals = this.arrivals.filter((other) => other !== piece);
       },
-      ready: repaint,
+      ready: () => {
+        this.answered = true;
+        repaint();
+      },
     });
   }
 
@@ -88,6 +90,11 @@ export class Pieces {
   at(place: Place) {
     const piece = this.tiles.get(place);
     return piece && piece.layer === undefined ? undefined : (piece as Placed | null | undefined);
+  }
+
+  /** Whether a piece will soon be there. */
+  awaits(place: Place) {
+    return this.tiles.awaits(place) || !!this.tiles.get(place)?.ground;
   }
 
   /** Lowest and highest ground in view, in metres. */

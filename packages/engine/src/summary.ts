@@ -64,7 +64,14 @@ function walkingHours(distance: number, ascent: number, descent: number): number
   return Math.max(flat, vertical) + Math.min(flat, vertical) / 2;
 }
 
-function climbs(elevations: number[]) {
+/**
+ * Energy spent on a walk in kilocalories, for a weight in kilograms, with the equation of the American College of Sports Medicine: 0.1 ml of
+ * oxygen per kilogram and metre walked, 1.8 per metre climbed and 3.5 per minute, each litre giving 5 kcal.
+ */
+export const energyOf = ({ distance, ascent, hours }: Pick<Summary, "distance" | "ascent" | "hours">, weight: number) =>
+  ((0.1 * distance + 1.8 * ascent + 3.5 * hours * 60) * weight * 5) / 1000;
+
+export function climbs(elevations: number[]) {
   let [ascent, descent, reference] = [0, 0, elevations[0]];
   for (const elevation of elevations) {
     const change = elevation - reference;

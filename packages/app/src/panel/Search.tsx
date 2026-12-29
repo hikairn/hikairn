@@ -2,7 +2,7 @@ import { MapPin, Search as SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { findPlaces, type Place } from "../data/places.ts";
 import { useI18n } from "../i18n.ts";
-import { around, useStore } from "../store.ts";
+import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
 
@@ -32,8 +32,8 @@ export function Search() {
     };
   }, [query, locale]);
 
-  const open = ({ position }: Place) => {
-    useStore.setState({ focus: around(position, VIEW) });
+  const open = ({ position: [lon, lat] }: Place) => {
+    useStore.setState({ focus: { bounds: [lon - VIEW, lat - VIEW, lon + VIEW, lat + VIEW] } });
     setQuery("");
   };
   const message = failed ? t.searchFailed : places?.length === 0 ? t.noPlace : null;

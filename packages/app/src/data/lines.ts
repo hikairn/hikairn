@@ -1,4 +1,5 @@
 import { type LonLat, TILE_SIZE, toTile } from "@rando/engine";
+import type { Hike } from "./hikes.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
 
 /** Numbers stored for each point: position in the tile, line, and levels of the segment that follows. */
@@ -15,6 +16,27 @@ export interface Levels {
 export interface Line {
   points: readonly (LonLat | readonly [number, number, number])[];
   levels: (segment: number) => Levels;
+}
+
+/** The ways of some hikes. Many hikes share the same ones, which are given once. */
+export function waysOf(hikes: Hike[]): LonLat[][] {
+  const seen = new Set<string>();
+  const ways: LonLat[][] = [];
+  for (const { points } of hikes.flatMap(({ lines }) => lines)) {
+    let way: LonLat[] = [];
+    for (let i = 1; i < points.length; i++) {
+      const [from, to] = [points[i - 1], points[i]];
+      const key = from < to ? `${from}/${to}` : `${to}/${from}`;
+      if (seen.has(key)) {
+        way = [];
+        continue;
+      }
+      seen.add(key);
+      if (!way.length) ways.push(way = [from]);
+      way.push(to);
+    }
+  }
+  return ways;
 }
 
 /** Three bits per level, shifted by one so that unknown is 0. The shader of the trails reads them back. */

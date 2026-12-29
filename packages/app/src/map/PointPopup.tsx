@@ -1,4 +1,3 @@
-import { exposureAt } from "@rando/engine";
 import { Route } from "lucide-react";
 import { type Map as MapLibre, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
@@ -6,10 +5,12 @@ import { createPortal } from "react-dom";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { around, useParts } from "../store.ts";
+import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
+/** How far a trail can be from the point that it describes, in metres. */
+const BESIDE = 60;
 /** Space for the bars and the buttons around the map, in pixels. */
 const CLEAR = { top: 72, right: 72, bottom: 80, left: 24 };
 
@@ -18,9 +19,9 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const [ground, setGround] = useState<{ altitude: number; slope: number } | null>(null);
-  const { index, rate, addStop, openHike, point: show } = useParts("index", "rate", "addStop", "openHike", "point");
-  const near = index?.nearest(point, 60);
-  const title = place ? titleOf(place, t) : near?.trail.name;
+  const [near, setNear] = useState<Awaited<ReturnType<typeof rating.snap>>>(null);
+  const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
+  const title = place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? ground?.altitude;
 
   useEffect(() => {
@@ -38,7 +39,7 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
     };
     document.addEventListener("keydown", escape);
     rating.measure(point).then(setGround, () => {});
-    rate(around(point));
+    rating.snap(point, BESIDE).then(setNear, () => {});
     show(hikes);
     return () => {
       show([]);
@@ -48,7 +49,6 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
     };
   }, []);
 
-  const segment = near && Math.min(near.index, near.trail.grade.length - 1);
   return createPortal(
     <div className="grid gap-3">
       {title && <strong className="text-base font-semibold">{title}</strong>}
@@ -60,9 +60,9 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
         {near && (
           <>
             <dt>{t.grade}</dt>
-            <dd><Level scale="T" level={+near.trail.grade[segment!]} prefix={near.trail.source[segment!] === "e" ? "≥ " : ""} /></dd>
+            <dd><Level scale="T" level={near.grade} prefix={near.estimated ? "≥ " : ""} /></dd>
             <dt>{t.exposure}</dt>
-            <dd><Level scale="E" level={exposureAt(near.trail, segment!)} prefix={near.trail.coarse[segment!] === "1" && exposureAt(near.trail, segment!) !== null ? "≥ " : ""} /></dd>
+            <dd><Level scale="E" level={near.exposure} prefix={near.atLeast && near.exposure !== null ? "≥ " : ""} /></dd>
           </>
         )}
       </dl>

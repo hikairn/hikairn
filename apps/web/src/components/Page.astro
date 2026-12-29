@@ -21,6 +21,10 @@ const { locale, title } = Astro.props;
       document.documentElement.dataset.theme =
         localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     </script>
+    <script>
+      import { registerSW } from "virtual:pwa-register";
+      registerSW({ immediate: true });
+    </script>
     <slot name="head" />
   </head>
   <body><slot /></body>

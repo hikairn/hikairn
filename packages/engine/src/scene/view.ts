@@ -122,6 +122,19 @@ export function sightOf({ origin, uniforms: { u_toScreen: matrix, u_metres: metr
   };
 }
 
+/** The same for the flat map, seen straight from above: the way from a place to the screen, and how far the centre is. */
+export function flatViewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
+  const origin = centreGround(map);
+  return {
+    origin,
+    uniforms: {
+      // From the origin, as a place in the world is too long a number for the graphics card.
+      u_toScreen: m4.translate(Array.from(mainMatrix), [...origin, 0], Array(16)) as number[],
+      u_eyePlace: [0, 0], u_metres: worldMetres(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()), u_pixelRatio: map.getPixelRatio(),
+    },
+  };
+}
+
 export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
   const origin = centreGround(map);
   const frame = axesAt([0, origin[1]]);

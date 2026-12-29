@@ -1,0 +1,41 @@
+import { decode, encode } from "@googlemaps/polyline-codec";
+import { type LonLat, summarise, type Track } from "@rando/engine";
+import CheapRuler from "cheap-ruler";
+import Dexie, { type EntityTable } from "dexie";
+import simplify from "simplify-js";
+
+/** How far a saved line can be from the real one, in metres. */
+const TOLERANCE = 2;
+
+/** A hike kept on this device. Its ratings are worked out again when it is opened, so it only weighs a few kilobytes. */
+export interface Saved {
+  id: string;
+  name: string;
+  /** When it was saved, in milliseconds. */
+  made: number;
+  /** Its line, written by `packLine`. */
+  line: string;
+  /** Whether it was walked and recorded. Its hours are then the real ones. */
+  outing?: boolean;
+  /** Points of a route, which can then be changed again. */
+  stops: LonLat[];
+  summary: { distance: number; ascent: number; descent: number; hours: number; grade: number; estimated: boolean };
+}
+
+const database = new Dexie("rando") as Dexie & { saved: EntityTable<Saved, "id"> };
+database.version(1).stores({ saved: "id, made" });
+export const { saved } = database;
+
+/** Leaves out the points that say nothing, then writes the others in a short text. */
+export function packLine(points: Track["points"]) {
+  const { kx, ky } = new CheapRuler(points[0][1], "meters");
+  const kept = simplify(points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })), TOLERANCE, true);
+  return encode(kept.map(({ x, y }) => [y / ky, x / kx]));
+}
+export const unpackLine = (line: string) => decode(line).map(([lat, lon]): LonLat => [lon, lat]);
+
+/** What is written of a hike. */
+export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "stops" | "summary"> {
+  const { distance, ascent, descent, hours, grade } = summarise(track);
+  return { line: packLine(track.points), stops, summary: { distance, ascent, descent, hours, grade: grade.level, estimated: grade.estimated > 0 } };
+}

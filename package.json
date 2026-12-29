@@ -10,8 +10,9 @@
     "dev": "npm run dev -w @rando/web",
     "antennas": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download antennas --pattern antennas.tar.gz --output - | tar -xzf - -C apps/web/public",
     "build": "npm run build -w @rando/web",
-    "check": "tsc --noEmit -p packages && npm run check -w @rando/web",
-    "test": "vitest run"
+    "check": "tsc --noEmit -p packages && npm run check -w @rando/web && npm run check -w @rando/mobile",
+    "test": "vitest run",
+    "apk": "npm run build -w @rando/mobile"
   },
   "engines": {
     "node": ">=24"
@@ -24,5 +25,9 @@
     "linkedom": "^0.18.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }

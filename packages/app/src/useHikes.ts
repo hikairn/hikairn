@@ -41,7 +41,7 @@ export function useHikes() {
         show();
         if (useStore.getState().notice === "hikesFailed") useStore.setState({ notice: null });
       } catch {
-        if (current && useStore.getState().listOpen) useStore.setState({ notice: "hikesFailed" });
+        if (current && useStore.getState().list === "nearby") useStore.setState({ notice: "hikesFailed" });
         setTimeout(load, RETRY, key);
       }
     };

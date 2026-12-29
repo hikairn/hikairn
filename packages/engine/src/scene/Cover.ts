@@ -1,7 +1,7 @@
 import { modulo } from "@rando/engine";
 import type { CoverSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
-import type { View } from "./view.ts";
+import type { flatViewOf, View } from "./view.ts";
 
 /** Pictures across what is held, around the one under the eye. */
 const SPAN = 3;
@@ -67,7 +67,7 @@ export class Cover {
   }
 
   /** What the shader needs for a view, after asking for the pictures that it lacks. */
-  look({ origin, uniforms: { u_eyePlace: eye, u_reach: reach, u_metres: metres } }: View, zoom: number) {
+  look({ origin, uniforms: { u_eyePlace: eye, u_reach: reach, u_metres: metres } }: View | ReturnType<typeof flatViewOf>, zoom: number) {
     const { source, pictures } = this;
     const far = source ? source.reach(zoom) * reach : 0;
     const across = source ? 2 ** source.zoom : 1;

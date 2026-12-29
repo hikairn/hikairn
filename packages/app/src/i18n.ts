@@ -33,6 +33,8 @@ export function formatter(locale: Locale) {
     /** Rounds to 10 m, or to 0.1 km from one kilometre. */
     length: (metres: number) => (metres < 995 ? `${number(Math.max(10, Math.round(metres / 10) * 10))} m` : `${number(metres / 1000, 1)} km`),
     kilometre: (metres: number) => `km ${number(metres / 1000, 1)}`,
+    /** Rounded to 10 kcal, as it is an estimate. */
+    energy: (kilocalories: number) => `${number(Math.round(kilocalories / 10) * 10)} kcal`,
     hours: (hours: number) => {
       const minutes = Math.round(hours * 12) * 5;
       return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;

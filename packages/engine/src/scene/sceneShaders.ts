@@ -73,8 +73,45 @@ void main() {
   v_mirrored = vec4(skySeen(vec3(ray.xy, max(-ray.z, 0.01)), sun, false), 0.02 + 0.98 * pow(1.0 - clamp(-ray.z, 0.0, 1.0), 5.0));
 }`;
 
-/** Gives the ground its colour: what the map paints, in the light that this place receives, seen through the air. */
-export const groundFragmentShader = `#version 300 es
+/** Places a quarter of a tile on the flat map. The camera is above its centre, and there is no air in between. */
+export const flatVertexShader = `#version 300 es
+precision highp float;
+precision highp int;
+${placeShader}
+${sunShader}
+${airShader}
+${pieceShader}
+uniform mat4 u_toScreen;
+uniform vec3 u_tile;
+uniform vec2 u_quarter;
+uniform vec4 u_piece;
+uniform float u_metres;
+uniform float u_reach;
+out vec4 v_place;
+out vec4 v_way;
+out vec4 v_sun;
+out vec3 v_sky;
+out vec3 v_added;
+out vec3 v_clear;
+out vec4 v_mirrored;
+
+void main() {
+  vec2 part = 0.5 * (u_quarter + vec2(gl_VertexID % 2, gl_VertexID / 2));
+  vec2 place = u_tile.xy + part * u_tile.z;
+  float height = u_piece.w < 0.0 ? 0.0 : heightIn((u_piece.xy + part * u_piece.z) * float(ACROSS), int(u_piece.w));
+  vec3 sun = sunAt(place);
+  gl_Position = u_toScreen * vec4(place, 0.0, 1.0);
+  v_place = vec4(part, place);
+  v_way = vec4(place * u_metres, -u_reach * u_metres, height);
+  v_sun = vec4(sunLight(height, sun), max(sun.z, 0.0));
+  v_sky = skyLight(height, sun);
+  v_added = vec3(0.0);
+  v_clear = vec3(1.0);
+  v_mirrored = vec4(0.0);
+}`;
+
+/** Gives the ground its colour: what the map paints, in the light that this place receives, seen through the air. The flat map is already painted on the screen, and the other one on each tile. */
+export const groundFragmentShader = (flat: boolean) => `#version 300 es
 precision highp float;
 precision highp int;
 in vec4 v_place;
@@ -84,7 +121,7 @@ in vec3 v_sky;
 in vec3 v_added;
 in vec3 v_clear;
 in vec4 v_mirrored;
-/** What the map paints on the tile. */
+/** What the map paints. */
 uniform sampler2D u_painted;
 /** The tile in the piece of ground that lights it: its corner, its width, then the picture of the piece, or -1 when there is none. */
 uniform vec4 u_piece;
@@ -110,7 +147,7 @@ void main() {
   vec4 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(u_piece.w, 0.0)));
   // Beyond the map, there is sea in the north and ice in the south.
   vec3 received = lit ? receivedIn(light) : vec3(v_sun.a, 1.0, u_origin + v_place.w < 0.0 ? 1.0 : 0.0);
-  vec3 painted = texture(u_painted, vec2(v_place.x, 1.0 - v_place.y)).rgb;
+  vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
   vec3 own = reflectedBy(covered(painted, v_place.zw, distance));
   if (lit && u_contours.x > 0.0) own = mix(own, reflectedBy(u_contour), contourAt(heightIn(inside * float(ACROSS), int(u_piece.w)), v_way.xyz, distance) * (1.0 - received.z));
   vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * received.z);

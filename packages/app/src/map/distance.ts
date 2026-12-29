@@ -1,4 +1,4 @@
-import { RATING_ZOOM } from "../store.ts";
+import { RECEPTION_ZOOM } from "../store.ts";
 
 /** Distances, the centre of the view being at 1: up to where the ground is looked at, as a tilted view goes on up to the horizon. */
 export const LOOKED_AT = 2.5;
@@ -12,4 +12,4 @@ const CORNERS = 1.3;
  * How far the phone reception shows. It is as many kilometres at any zoom, those that the whole screen shows from above at the first zoom
  * that has it, and never further than the trails.
  */
-export const workedOutUpTo = (zoom: number) => (zoom < RATING_ZOOM ? 0 : Math.min(CORNERS * 2 ** (zoom - RATING_ZOOM), GONE));
+export const workedOutUpTo = (zoom: number) => (zoom < RECEPTION_ZOOM ? 0 : Math.min(CORNERS * 2 ** (zoom - RECEPTION_ZOOM), GONE));

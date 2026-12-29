@@ -1,13 +1,14 @@
 import type { LonLat } from "@rando/engine";
 import contour from "maplibre-contour";
 import {
-  addProtocol, AttributionControl, type CustomLayerInterface, GeolocateControl, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
+  addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { CONTOURS } from "./contours.ts";
+import { addLocate } from "./locate.ts";
 import { adapt, keepDetail } from "./maplibre/index.ts";
 import { drawPhoto } from "./photos.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
@@ -39,13 +40,13 @@ const CREDITS_TIME = 5000;
 interface Settings {
   container: HTMLElement;
   style: StyleSpecification;
-  /** Layers of our own, each with the one it goes under. */
-  layers: (readonly [layer: CustomLayerInterface, next: string])[];
+  /** Layers of our own at this moment, each with the one it goes under. */
+  layers: () => (readonly [layer: CustomLayerInterface, next: string])[];
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
 }
 
-/** The map with its controls and gestures. It knows nothing of the rest of the interface. */
+/** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
 export function createMap({ container, style, layers, buttons }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
@@ -57,28 +58,37 @@ export function createMap({ container, style, layers, buttons }: Settings) {
   });
   adapt(map);
 
-  map.on("styledata", () => {
+  const added = new Set<string>();
+  /** Puts our layers in the style. */
+  const arrange = () => {
+    const now = layers();
+    for (const id of added) {
+      if (now.some(([layer]) => layer.id === id)) continue;
+      if (map.getLayer(id)) map.removeLayer(id);
+      added.delete(id);
+    }
     // A new style drops the layers it does not know, or puts its own above them.
-    for (const [layer, next] of layers) {
+    for (const [layer, next] of now) {
       const order = map.getLayersOrder();
       if (!order.includes(next)) break;
+      added.add(layer.id);
       if (!order.includes(layer.id)) map.addLayer(layer, next);
       else if (order[order.indexOf(next) - 1] !== layer.id) map.moveLayer(layer.id, next);
     }
     keepDetail(map);
-  });
+  };
+  map.on("styledata", arrange);
   const thinLines = () => map.setGlobalStateProperty("thickness", thicknessAt(map.getPitch()));
   map.once("style.load", thinLines);
   map.on("pitchend", thinLines);
 
-  const locate = new GeolocateControl({ trackUserLocation: true });
   map.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
-  map.addControl(locate, "top-right");
-  locate._container.prepend(buttons);
+  const { buttons: group, follow } = addLocate(map);
+  group.prepend(buttons);
   map.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }), "bottom-right");
   map.addControl(new ScaleControl({ maxWidth: 100 }), "bottom-right");
   // The credits are read once, then fold behind their button.
   const folding = setTimeout(() => container.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
   map.once("remove", () => clearTimeout(folding));
-  return map;
+  return { map, follow, arrange };
 }

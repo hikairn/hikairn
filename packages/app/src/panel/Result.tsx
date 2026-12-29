@@ -1,16 +1,19 @@
 import { boundsOf, distancesOf, type Passage, summarise, toGpx } from "@rando/engine";
-import { Download, X } from "lucide-react";
+import { ArrowLeftRight, Bookmark, Download, Navigation, Repeat, X } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { askPhone, onPhone } from "../data/phone.ts";
 import { type Hourly, loadForecast } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { limitsOf, type Selection, useParts, useStore } from "../store.ts";
+import { useRecord } from "../useOuting.ts";
 import { Button } from "../ui/button.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 import { daysOf, judge } from "./conditions.ts";
 import { Figures } from "./Figures.tsx";
 import { Profile } from "./Profile.tsx";
 import { Weather } from "./Weather.tsx";
+import { Weight } from "./Weight.tsx";
 
 function Axis({ name, value, children }: { name: string; value: ReactNode; children?: ReactNode }) {
   return (
@@ -23,6 +26,7 @@ function Axis({ name, value, children }: { name: string; value: ReactNode; child
 }
 
 function download(name: string, content: string) {
+  if (onPhone) return askPhone({ type: "share", name, content });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([content], { type: "application/gpx+xml" }));
   link.download = `${name}.gpx`;
@@ -31,9 +35,12 @@ function download(name: string, content: string) {
 }
 
 /** Answers whether a hike suits the user, then explains each rating. */
-export function Result({ name, track, needs }: Selection) {
+export function Result({ name, saved, track, needs }: Selection) {
   const { t, format } = useI18n();
-  const limits = limitsOf(useParts("range").range);
+  const { range, stops, outing, goBack, toggleSaved, rename } = useParts("range", "stops", "outing", "goBack", "toggleSaved", "rename");
+  const record = useRecord();
+  const limits = limitsOf(range);
+  const open = stops.length > 1 && stops[0].join() !== stops.at(-1)!.join();
   const title = name ?? t.route;
   const summary = useMemo(() => summarise(track), [track]);
   const distances = useMemo(() => distancesOf(track), [track]);
@@ -52,7 +59,7 @@ export function Result({ name, track, needs }: Selection) {
 
   const { grade, exposure } = summary;
   const at = ({ from }: Passage) => format.kilometre(distances[from]);
-  const showPassage = ({ from, to }: Passage) => useStore.setState({ focus: boundsOf(track.points.slice(from, to + 1)), cursor: from });
+  const showPassage = ({ from, to }: Passage) => useStore.setState({ focus: { bounds: boundsOf(track.points.slice(from, to + 1)) }, cursor: from });
   const passageButton = (passage: Passage) =>
     <Button variant="link" className="h-auto p-0" onClick={() => showPassage(passage)}>{t.showPassage}</Button>;
   const gradeName = `T${grade.level}`;
@@ -72,7 +79,18 @@ export function Result({ name, track, needs }: Selection) {
     <div className="grid gap-4 p-4">
       <div className="grid gap-2">
         <div className="flex items-start gap-1">
-          <h2 className="mr-auto pt-1 text-xl font-semibold text-balance wrap-anywhere">{title}</h2>
+          <h2 className="mr-auto min-w-0 flex-1 pt-1 text-xl font-semibold text-balance wrap-anywhere">
+            {saved ? (
+              <input
+                key={saved}
+                className="-ml-1 w-full rounded-sm px-1 outline-none hover:bg-accent focus:bg-accent" aria-label={t.name} title={t.name} defaultValue={title}
+                onBlur={({ target }) => rename(target.value.trim())} onKeyDown={({ key, currentTarget }) => { if (key === "Enter") currentTarget.blur(); }}
+              />
+            ) : title}
+          </h2>
+          <Button variant="ghost" size="icon" aria-pressed={!!saved} aria-label={saved ? t.unsave : t.save} title={saved ? t.unsave : t.save} onClick={() => toggleSaved(title)}>
+            <Bookmark className={saved && "fill-current"} />
+          </Button>
           <Button variant="ghost" size="icon" aria-label={t.exportGpx} title={t.exportGpx} onClick={() => download(title, toGpx(title, track.points))}><Download /></Button>
           <Button variant="ghost" size="icon" aria-label={t.close} title={t.close} onClick={useStore.getState().close}><X /></Button>
         </div>
@@ -80,7 +98,17 @@ export function Result({ name, track, needs }: Selection) {
         {conditionsAnswer && <p>{conditions?.verdict === "against" ? <strong>{conditionsAnswer}</strong> : conditionsAnswer}</p>}
         {needs && <p>{t.blocked(`T${needs.grade}, E${needs.exposure}`)}</p>}
       </div>
-      <p className="font-semibold"><Figures summary={summary} /></p>
+      {onPhone && !outing && <Button onClick={() => record({ name: title, track })}><Navigation />{t.follow}</Button>}
+      {open && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" className="flex-1" onClick={() => goBack(false)}><Repeat />{t.closeLoop}</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => goBack(true)}><ArrowLeftRight />{t.sameWayBack}</Button>
+        </div>
+      )}
+      <div className="grid gap-2">
+        <p className="font-semibold"><Figures summary={summary} /></p>
+        <Weight />
+      </div>
       <Profile track={track} />
       <ToggleGroup type="single" outline className="w-full" value={part} onValueChange={(value) => value && setPart(value as typeof part)}>
         {(["difficulty", "weather"] as const).map((name) => <ToggleGroupItem key={name} value={name} className="flex-1">{t[name]}</ToggleGroupItem>)}

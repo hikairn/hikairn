@@ -1,4 +1,4 @@
-import type { LonLat } from "@rando/engine";
+import type { LonLat, Track } from "@rando/engine";
 import CheapRuler from "cheap-ruler";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
@@ -21,6 +21,16 @@ export interface Target {
 
 /** Title of a place, or of its kind when it has no name. */
 export const titleOf = ({ name, kind }: NonNullable<Target["place"]>, t: Strings) => name ?? t.places[kind as keyof Strings["places"]];
+
+/** The leg of a route that is touched, or -1. */
+export function legAt(map: MapLibre, { x, y }: { x: number; y: number }, legs: Track[]) {
+  const place = map.unproject([x, y]).toArray() as LonLat;
+  const ruler = new CheapRuler(place[1], "meters");
+  return legs.findIndex(({ points }) => {
+    const seen = map.project(ruler.pointOnLine(points as unknown as LonLat[], place).point as LonLat);
+    return Math.hypot(seen.x - x, seen.y - y) < CLOSE;
+  });
+}
 
 /** The closest thing to a point of the screen, for all that points at the map or touches it. Places come first, as trails lead to them. */
 export function targetAt(map: MapLibre, { x, y }: { x: number; y: number }, trails: TrailLayer, hikes: Hike[], locale: string): Target | null {

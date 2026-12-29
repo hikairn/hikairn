@@ -54,7 +54,7 @@ export class Scene implements CustomLayerInterface {
     this.cover.lay(this.covering);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
-    map.getCanvas().style.opacity = "0";
+    this.ground.wait();
   }
 
   prerender(_: WebGL2RenderingContext, input: CustomRenderMethodInput) {
@@ -65,7 +65,6 @@ export class Scene implements CustomLayerInterface {
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const { map, ground } = this;
     if (!ground.ready) return;
-    map.getCanvas().style.opacity = "";
     const view = viewOf(map, input);
     const uniforms = { ...ground.uniforms(view.origin), ...view.uniforms, ...ground.sky };
     // MapLibre leaves the picture of a tile as the target when it has just painted one.

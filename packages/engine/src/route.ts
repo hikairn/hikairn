@@ -105,36 +105,61 @@ interface Link {
 
 const nodeOf = ({ trail, index }: Stop) => `${trail.id}:${index}`;
 
-function buildGraph(index: TrailIndex, stops: Stop[]) {
+/** The trails of an index as a graph. It is built once, then cut wherever a route stops. */
+class Network {
   /** Links without data step from a trail to another. */
-  const graph = createGraph<undefined, Link | null>({ multigraph: true });
-  const ruler = new CheapRuler(stops[0].trail.points[0][1], "meters");
-  const junctions = index.junctions();
-  const cuts = new Map(index.trails.map((trail) => [trail.id, new Set([0, trail.points.length - 1])]));
-  for (const { trail, index } of [...stops, ...junctions.flat()]) cuts.get(trail.id)!.add(index);
+  readonly graph = createGraph<undefined, Link | null>({ multigraph: true });
+  private ruler: CheapRuler;
+  private cuts: Map<string, number[]>;
 
-  for (const trail of index.trails) {
-    const ordered = [...cuts.get(trail.id)!].sort((a, b) => a - b);
-    for (let i = 1; i < ordered.length; i++) {
-      const [from, to] = [ordered[i - 1], ordered[i]];
-      const start = nodeOf({ trail, index: from });
-      const link: Link = { trail, start, from, to, length: 0, grade: 0, exposure: 0 };
-      for (let segment = from; segment < to; segment++) {
-        const [[lonA, latA], [lonB, latB]] = [trail.points[segment], trail.points[segment + 1]];
-        link.length += ruler.distance([lonA, latA], [lonB, latB]);
-        link.grade = Math.max(link.grade, +trail.grade[segment]);
-        link.exposure = Math.max(link.exposure, exposureAt(trail, segment) ?? 0);
-      }
-      graph.addLink(start, nodeOf({ trail, index: to }), link);
+  constructor(index: TrailIndex) {
+    this.ruler = new CheapRuler(index.trails[0].points[0][1], "meters");
+    const junctions = index.junctions();
+    const cuts = new Map(index.trails.map((trail) => [trail.id, new Set([0, trail.points.length - 1])]));
+    for (const { trail, index } of junctions.flat()) cuts.get(trail.id)!.add(index);
+    this.cuts = new Map([...cuts].map(([id, places]) => [id, [...places].sort((a, b) => a - b)]));
+    for (const trail of index.trails) {
+      const places = this.cuts.get(trail.id)!;
+      for (let i = 1; i < places.length; i++) this.link(trail, places[i - 1], places[i]);
     }
+    for (const [a, b] of junctions) this.graph.addLink(nodeOf(a), nodeOf(b), null);
   }
-  for (const [a, b] of junctions) graph.addLink(nodeOf(a), nodeOf(b), null);
-  return graph;
+
+  private link(trail: Trail, from: number, to: number) {
+    const start = nodeOf({ trail, index: from });
+    const link: Link = { trail, start, from, to, length: 0, grade: 0, exposure: 0 };
+    for (let segment = from; segment < to; segment++) {
+      const [[lonA, latA], [lonB, latB]] = [trail.points[segment], trail.points[segment + 1]];
+      link.length += this.ruler.distance([lonA, latA], [lonB, latB]);
+      link.grade = Math.max(link.grade, +trail.grade[segment]);
+      link.exposure = Math.max(link.exposure, exposureAt(trail, segment) ?? 0);
+    }
+    this.graph.addLink(start, nodeOf({ trail, index: to }), link);
+  }
+
+  /** Lets routes start and end at a point. The stretch that it cuts stays, as going through is the same as going past. */
+  cut({ trail, index }: Stop) {
+    const places = this.cuts.get(trail.id)!;
+    if (places.includes(index)) return;
+    const next = places.findIndex((place) => place > index);
+    this.link(trail, places[next - 1], index);
+    this.link(trail, index, places[next]);
+    places.splice(next, 0, index);
+  }
+}
+
+const networks = new WeakMap<TrailIndex, Network>();
+function networkOf(index: TrailIndex) {
+  const network = networks.get(index) ?? new Network(index);
+  networks.set(index, network);
+  return network;
 }
 
 /** Shortest route through the stops that stays within the limits. */
 export function findRoute(index: TrailIndex, stops: Stop[], limits: Limits): RouteResult {
-  const graph = buildGraph(index, stops);
+  const network = networkOf(index);
+  for (const stop of stops) network.cut(stop);
+  const { graph } = network;
   const cost = (link: Link | null) => {
     if (!link) return SAME_PLACE;
     const excess = Math.max(0, link.grade - limits.grade) + Math.max(0, link.exposure - limits.exposure);

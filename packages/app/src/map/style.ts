@@ -50,10 +50,7 @@ const byZoom = (...stops: number[]): ExpressionSpecification =>
 /** All that the drawn map paints on the ground. */
 function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
   const base = { source: "map" } as const;
-  const landcover = (id: string, classes: string[], colour: string): LayerSpecification => ({
-    ...base, id, type: "fill", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", classes]],
-    paint: { "fill-color": colour, "fill-antialias": false },
-  });
+  const landcover = { ...base, type: "fill", "source-layer": "landcover" } as const;
   // Layers that came in at some zoom would have all the ground painted again there. These come with their tiles.
   const road = (id: string, classes: string[], ...width: number[]): LayerSpecification[] => {
     const filter: FilterSpecification = ["in", ["get", "class"], ["literal", classes]];
@@ -65,17 +62,21 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
     ];
   };
   return [
-    landcover("wood", ["wood"], colours.wood),
-    landcover("grass", ["grass", "farmland", "wetland"], colours.grass),
-    landcover("rock", ["rock"], colours.rock),
-    landcover("sand", ["sand"], colours.sand),
+    {
+      ...landcover, id: "land", filter: ["!=", ["get", "class"], "ice"],
+      // One layer for all, as each one takes time in every picture.
+      paint: {
+        "fill-color": ["match", ["get", "class"], "wood", colours.wood, "rock", colours.rock, "sand", colours.sand, colours.grass],
+        "fill-antialias": false,
+      },
+    },
     {
       ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
       paint: { "fill-color": colours.town },
     },
     { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
     // Shelves of ice float on the sea.
-    landcover("ice", ["ice"], colours.ice),
+    { ...landcover, id: "ice", filter: ["==", ["get", "class"], "ice"], paint: { "fill-color": colours.ice, "fill-antialias": false } },
     {
       ...base, id: "waterway", type: "line", "source-layer": "waterway",
       paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
@@ -94,9 +95,11 @@ interface StyleOptions {
   locale: Locale;
   contourTiles: string;
   pitch: number;
+  /** Whether the map has no height. */
+  flat: boolean;
 }
 
-export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptions): StyleSpecification {
+export function createStyle({ palette, locale, contourTiles, pitch, flat }: StyleOptions): StyleSpecification {
   const { bare, ink, halo, waterInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
@@ -107,12 +110,12 @@ export function createStyle({ palette, locale, contourTiles, pitch }: StyleOptio
     // Colours change at once, like the light on them.
     transition: { duration: 0 },
     state: { thickness: { default: thicknessAt(pitch) } },
-    // A globe at any zoom, as a flat map has another horizon.
-    projection: { type: "vertical-perspective" },
+    // In relief, a globe at any zoom, as a plane has another horizon.
+    projection: { type: flat ? "mercator" : "vertical-perspective" },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
-    // Always on: switching the relief with the tilt makes the camera jump.
-    terrain: { source: "terrain" },
+    // To change when the map is seen straight from above, or the camera would jump.
+    ...(!flat && { terrain: { source: "terrain" } }),
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,

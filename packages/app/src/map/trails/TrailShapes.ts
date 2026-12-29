@@ -12,6 +12,8 @@ export interface Shape {
   buffers: WebGLBuffer[];
   points?: twgl.VertexArrayInfo;
   segments?: twgl.VertexArrayInfo;
+  /** Its sides in tiles, from the corner of its own: west, north, east and south. */
+  bounds?: [number, number, number, number];
   /** Number of segments. */
   count: number;
   /** Which ground was read for them, and in which picture. */
@@ -28,51 +30,79 @@ export interface Drawn extends Place {
 }
 export const WHOLE: Drawn["clip"] = [-Infinity, -Infinity, Infinity, Infinity];
 
-/** The trails on the graphics card, with the ground at each of their points. */
+/** The first and the last points are spare. */
+function boundsOf(data: Float32Array): Shape["bounds"] {
+  const bounds: Shape["bounds"] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = POINT_SIZE; i < data.length - POINT_SIZE; i += POINT_SIZE) {
+    bounds[0] = Math.min(bounds[0], data[i]);
+    bounds[1] = Math.min(bounds[1], data[i + 1]);
+    bounds[2] = Math.max(bounds[2], data[i]);
+    bounds[3] = Math.max(bounds[3], data[i + 1]);
+  }
+  return bounds;
+}
+
+/** The tiles of the ground that a shape lies on. */
+function drawnUnder(tiles: (Place & { key: string })[], { zoom, x, y, shape: { bounds } }: Drawn) {
+  if (!bounds) return [];
+  const [west, north, east, south] = bounds;
+  return tiles.filter((tile) => {
+    const size = 2 ** (zoom - tile.zoom);
+    const [left, top] = [tile.x * size - x, tile.y * size - y];
+    return left <= east && left + size >= west && top <= south && top + size >= north;
+  }).map(({ key }) => key);
+}
+
+/** The trails on the graphics card, with the ground at each of their points, or without it on the flat map. */
 export class TrailShapes {
   /** Draws the segments of a shape. */
   readonly program: twgl.ProgramInfo;
-  private pointProgram: twgl.ProgramInfo;
+  private pointProgram?: twgl.ProgramInfo;
   private map: MapLibre;
   private gl: WebGL2RenderingContext;
-  private ground: Ground;
+  private ground: Ground | null;
   private pictures = 0;
 
-  constructor(map: MapLibre, gl: WebGL2RenderingContext, ground: Ground) {
+  constructor(map: MapLibre, gl: WebGL2RenderingContext, ground: Ground | null) {
     this.map = map;
     this.gl = gl;
     this.ground = ground;
-    this.program = createProgram(gl, [vertexShader, fragmentShader]);
-    this.pointProgram = createProgram(gl, [pointShader, nothingShader], Object.keys(POINT_VALUES));
+    this.program = createProgram(gl, [vertexShader(!ground), fragmentShader(!ground)]);
+    if (ground) this.pointProgram = createProgram(gl, [pointShader, nothingShader], Object.keys(POINT_VALUES));
+  }
+
+  /** Prepares what is about to be drawn. */
+  prepare(places: Drawn[]) {
+    for (const { shape } of places) this.upload(shape);
+    if (this.ground) this.readGround(this.ground, places);
   }
 
   /** Reads the ground at the points of new tiles, then of those that were read the longest ago among those where it has changed since. */
-  readGround(places: Drawn[]) {
+  private readGround(ground: Ground, places: Drawn[]) {
     const { gl } = this;
-    const { version } = this.ground;
+    const program = this.pointProgram!;
+    const { version, surface } = ground;
+    const { tiles } = surface;
     this.pictures++;
-    const stale = places.map((place) => {
-      this.upload(place.shape);
-      const level = this.ground.levelAt(place.away);
-      return { ...place, level, ground: `${version}/${level}` };
-    }).filter(({ shape, ground }) => shape.points && shape.read?.ground !== ground)
+    const stale = places.map((place) => ({ ...place, now: `${version}/${drawnUnder(tiles, place)}` }))
+      .filter(({ shape, now }) => shape.points && shape.read?.ground !== now)
       .sort((a, b) => (a.shape.read?.at ?? 0) - (b.shape.read?.at ?? 0));
     const fresh = stale.filter(({ shape }) => !shape.read).length;
-    const due = stale.slice(0, fresh + this.ground.take(stale.length - fresh));
+    const due = stale.slice(0, fresh + ground.take(stale.length - fresh));
     if (due.length < stale.length) this.map.triggerRepaint();
     if (!due.length) return;
-    gl.useProgram(this.pointProgram.program);
+    gl.useProgram(program.program);
     gl.enable(gl.RASTERIZER_DISCARD);
-    for (const { zoom, x, y, shape, level, ground } of due) {
+    for (const { zoom, x, y, shape, now } of due) {
       const size = 1 / 2 ** zoom;
       // Relative to the tile itself, so that it holds wherever the camera goes.
-      twgl.setUniforms(this.pointProgram, { ...this.ground.uniforms([x * size, y * size]), u_tile: [0, 0, size], u_ownLevel: level });
-      twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, this.pointProgram, shape.points!);
+      twgl.setUniforms(program, { ...ground.uniforms([x * size, y * size]), ...surface.uniforms, u_tile: [0, 0, size], u_place: [x, y, zoom] });
+      twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, program, shape.points!);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, shape.buffers[1]);
       gl.beginTransformFeedback(gl.POINTS);
       gl.drawArrays(gl.POINTS, 0, shape.points!.numElements);
       gl.endTransformFeedback();
-      shape.read = { ground, at: this.pictures };
+      shape.read = { ground: now, at: this.pictures };
     }
     gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
     gl.disable(gl.RASTERIZER_DISCARD);
@@ -85,10 +115,13 @@ export class TrailShapes {
     const context = gl as unknown as WebGLRenderingContext;
     const points = shape.data.length / POINT_SIZE;
     const values = POINT_VALUES.p_ground + POINT_VALUES.p_received;
-    const buffers = [twgl.createBufferFromTypedArray(context, shape.data), gl.createBuffer()];
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
-    gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOATS, gl.STATIC_COPY);
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    const buffers = [twgl.createBufferFromTypedArray(context, shape.data)];
+    if (this.pointProgram) {
+      buffers.push(gl.createBuffer());
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
+      gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOATS, gl.STATIC_COPY);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    }
     // One instance for each segment, which reads the points around it.
     const column = (from: 0 | 1, point: number, first: number, numComponents = 4, divisor = 1) => {
       const stride = [POINT_SIZE, values][from] * FLOATS;
@@ -98,13 +131,14 @@ export class TrailShapes {
     const ground = (point: number) => column(1, point, 0, POINT_VALUES.p_ground);
     const received = (point: number) => column(1, point, POINT_VALUES.p_ground, POINT_VALUES.p_received);
     shape.buffers = buffers;
+    shape.bounds = boundsOf(shape.data);
     shape.count = Math.max(0, points - 3);
-    shape.points = twgl.createVertexArrayInfo(context, this.pointProgram, { numElements: points, attribs: { a_point: column(0, 0, 0, 3, 0) } });
+    if (this.pointProgram) shape.points = twgl.createVertexArrayInfo(context, this.pointProgram, { numElements: points, attribs: { a_point: column(0, 0, 0, 3, 0) } });
     shape.segments = twgl.createVertexArrayInfo(context, this.program, {
       numElements: 4,
       attribs: {
         a_before: place(0), a_from: place(1), a_to: place(2), a_after: place(3), a_levels: column(0, 1, 3, 1),
-        a_groundBefore: ground(0), a_groundFrom: ground(1), a_groundTo: ground(2), a_groundAfter: ground(3), a_receivedFrom: received(1), a_receivedTo: received(2),
+        ...(this.pointProgram && { a_groundBefore: ground(0), a_groundFrom: ground(1), a_groundTo: ground(2), a_groundAfter: ground(3), a_receivedFrom: received(1), a_receivedTo: received(2) }),
       },
     });
     // Nothing can be written to a buffer that is still bound for reading.

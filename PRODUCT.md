@@ -68,7 +68,7 @@ The goal is a sober map, so beautiful that one wants to go there, and as smooth 
 
 | No. | The map must | State |
 |---|---|---|
-| LOOK-1 | Show the relief in 3D at all times, without a button, from the globe down to the trail | Done |
+| LOOK-1 | Show the relief in 3D from the globe down to the trail, or a real flat map that asks less of a phone, with one button | Done |
 | LOOK-2 | Show a round Earth from afar | Done |
 | LOOK-3 | Have a sky and a horizon that follow the time | Done |
 | LOOK-4 | Cast the real shadows of the mountains for a chosen date and time | Done |
@@ -163,6 +163,9 @@ Always stated in the app: the relief shows neither the width of the trail, nor a
 | MAP-9 | "Walk" a route in 3D | To do |
 | MAP-10 | Keep a steady camera: when dragging, the ground follows the hand on one level plane, whatever the relief under the pointer | Done |
 | MAP-11 | Use icons for the settings, with a legend of fixed size | Done |
+| MAP-12 | Colour marked hikes along their whole length, on tracks and roads too | Done |
+| MAP-13 | Show a chosen hike as a whole, with its start, its finish and its direction, the other trails being faint | Done |
+| MAP-14 | Show where the user is and where the phone points to, and turn the map with the phone | Written, to be tried on a phone |
 
 ## 6. Routes and hikes
 
@@ -177,6 +180,9 @@ Always stated in the app: the relief shows neither the width of the trail, nor a
 | ROU-7 | Compare two variants | To do |
 | ROU-8 | Share a route with a plain link | To do |
 | ROU-9 | Let a route use the roads between two trails | To check: they are drawn, their use in routing has not been verified |
+| ROU-10 | Move, insert and remove the stops of a route, go back to the start or the same way back | Done |
+| ROU-11 | Join stops that are far apart, whatever the map shows | Done |
+| ROU-12 | Keep hikes and routes on the device, without an account | Done |
 
 ## 7. Conditions of the day
 
@@ -210,13 +216,13 @@ Permanent warning: a covered area does not guarantee that the rescue services ca
 
 | No. | The app must | State |
 |---|---|---|
-| REC-1 | Record with the screen off and without a network | To do |
-| REC-2 | Lose nothing if the app closes or the battery dies | To do |
-| REC-3 | Pause, resume, finish | To do |
-| REC-4 | Show position, distance, climb, time and what is left | To do |
-| REC-5 | Export the track as GPX | To do |
-| REC-6 | Keep a history with statistics and a map | To do |
-| REC-7 | Warn when leaving the route | To do |
+| REC-1 | Record with the screen off and without a network | Written, to be tried on a real walk |
+| REC-2 | Lose nothing if the app closes or the battery dies | Written, to be tried: each position is saved at once |
+| REC-3 | Pause, resume, finish | Done |
+| REC-4 | Show the track, position, distance, climb, descent, time, energy and what is left | Partly: not what is left |
+| REC-5 | Export the track as GPX | Done |
+| REC-6 | Keep a history with statistics and a map | Done, on the device |
+| REC-7 | Warn when leaving the route | Written, to be tried on a real walk |
 | REC-8 | Choose between precision and battery life | To do |
 | REC-9 | Compare the plan with what happened | To do |
 | REC-10 | Pin photos where they were taken | Later |
@@ -229,7 +235,7 @@ A website cannot record with the screen off, so this part only exists in the app
 | No. | The app must | State |
 |---|---|---|
 | OFF-1 | Work at once, without a download or an account | Done |
-| OFF-2 | Keep what has already been seen | Partly: browser cache |
+| OFF-2 | Keep what has already been seen, and open without a network | Done: the site keeps its own files and the last tiles seen |
 | OFF-3 | Download a route and its surroundings in one gesture | To do, in the app rather than on the site |
 | OFF-4 | Download a region, with its size shown first | To do, in the app |
 | OFF-5 | Include the map, relief, difficulty and exposure | To do |
@@ -272,7 +278,7 @@ Photos of Esri are sharper, but every visit would use a shared quota. They are k
 - `packages/coverage`: antennas and phone reception.
 - `packages/app`: the whole interface, written once in React.
 - `apps/web`: Astro, which publishes the interface on the web.
-- `apps/mobile`: later, a thin Expo shell that adds GPS with the screen off, recording and offline use.
+- `apps/mobile`: a thin Expo app that shows the published site, which keeps itself on the phone, and records walks with the screen off. The site asks and the app answers, with the messages of `engine/src/outing.ts`.
 
 ## 14. Order of work
 
@@ -292,7 +298,7 @@ What is not good enough yet, and what is known about it. Each entry stays until 
 - **Sharp photos for many users.** Open photos of the whole world are 10 m per pixel in most countries.
 - **Relief of far mountains.** In Nepal, the Atlas, the Elbrus and on Mount Kenya, Mapterhorn is about 14 m per pixel, so faces look soft and exposure stays unknown there.
 - **Cliffs.** Everything is painted on the ground from above, so lines and photos stretch on a steep face.
-- **Trails for a large audience.** The current server only allows low-volume use. We need our own tiles.
+- **Trails for a large audience.** The current server only allows low-volume use, and forbids downloading areas for offline use. We need our own tiles, also for OFF-3 and OFF-4.
 
 ## 16. Decided
 

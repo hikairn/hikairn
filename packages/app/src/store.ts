@@ -1,17 +1,20 @@
-import { type Bounds, boundsOf, findRoute, type Limits, type LonLat, parseGpx, type Stop, type Track, TrailIndex } from "@rando/engine";
+import { type Bounds, boundsOf, join, type Limits, type LonLat, type Outing, parseGpx, type Track } from "@rando/engine";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import type { ColourMode } from "./colours.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
+import { describe, type Saved, saved, unpackLine } from "./data/saved.ts";
 
-type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed";
+type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed" | "locationRefused" | "outingWaiting";
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {
   /** Set for a marked hike. */
   id?: number;
+  /** Set for one that is saved here. */
+  saved?: string;
   name?: string;
   track: Track;
   needs?: Limits;
@@ -34,16 +37,23 @@ interface State {
   range: Range;
   /** Time that lights the map, or `null` for the usual shading. */
   moment: number | null;
-  /** Whether the list of hikes is shown. */
-  listOpen: boolean;
+  /** The list that is open: marked hikes around, or those of the user. */
+  list: "nearby" | "saved" | null;
+  /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
+  weight: number;
   /** Corners of the ground that is looked at, then the box around it. */
   area: LonLat[];
   bounds: Bounds | null;
   zoom: number;
-  /** Trails rated so far. */
-  index: TrailIndex | null;
-  stops: Stop[];
+  /** Points of the route being made. A loop holds its start twice. */
+  stops: LonLat[];
+  /** The way from each stop to the next one. */
+  legs: Track[];
+  /** The stops before each change. */
+  past: LonLat[][];
   selection: Selection | null;
+  /** Walk that the phone records. */
+  outing: Outing | null;
   /** Marked hikes around the place that is looked at, or `null` while they are not known. */
   hikes: Hike[] | null;
   /** The same, as they came for each tile. */
@@ -54,62 +64,96 @@ interface State {
   preview: Track | null;
   /** Point of the selected track under the pointer. */
   cursor: number | null;
-  /** Area the map should move to. */
-  focus: Bounds | null;
+  /** Area the map should move to, seen from `above` to show a whole hike. */
+  focus: { bounds: Bounds; above?: boolean } | null;
   busy: "loadingTrails" | "analysing" | null;
   notice: Notice | null;
 
   setRange: (range: Partial<Range>) => void;
   point: (hikes: Hike[]) => void;
-  /** Opens the list, leaving the hike being looked at, or closes it. */
-  toggleList: () => void;
+  /** Opens a list, leaving the hike being looked at, or closes it. */
+  toggleList: (list: NonNullable<State["list"]>) => void;
   moveTo: (area: LonLat[], zoom: number) => void;
-  /** Rates the trails of an area, in addition to those already rated. */
-  rate: (area: Bounds) => Promise<void>;
-  addStop: (point: LonLat) => Promise<void>;
-  undoStop: () => void;
+  /** Adds a stop at the end of the route, or in one of its legs. */
+  addStop: (point: LonLat, leg?: number) => Promise<void>;
+  /** Moves a stop to the closest trail. */
+  moveStop: (stop: LonLat, point: LonLat) => Promise<void>;
+  removeStop: (stop: LonLat) => void;
+  /** Ends the route where it starts, by the shortest way or by the same one. */
+  goBack: (sameWay: boolean) => void;
+  undo: () => void;
   openHike: (hike: Hike) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
+  openSaved: (hike: Saved) => Promise<void>;
+  /** Keeps what is being looked at on this device, or removes it. */
+  toggleSaved: (name: string) => Promise<void>;
+  rename: (name: string) => void;
   close: () => void;
 }
 
 /** Zoom from which trails are drawn. */
 export const TRAIL_ZOOM = 9;
-/** Zoom from which routes can rate all that is in view without too many downloads. The phone reception shows from there too. */
-export const RATING_ZOOM = 12;
+/** Zoom from which the phone reception shows. */
+export const RECEPTION_ZOOM = 12;
 /** Zoom from which the hikes of the visible area are known. */
 export const HIKE_ZOOM = 11;
-/** Furthest a touch can be from a trail, in metres. */
-const SNAP = 300;
-/** Half the size of the area rated around a touched point, in degrees. */
-const AROUND = 0.004;
-
-export const around = ([lon, lat]: LonLat, reach = AROUND): Bounds => [lon - reach, lat - reach, lon + reach, lat + reach];
-
-function planRoute({ index, stops, range }: Pick<State, "index" | "stops" | "range">): Partial<State> {
-  if (!index || stops.length < 2) return { selection: null, cursor: null };
-  const result = findRoute(index, stops, limitsOf(range));
-  if (result.status === "unreachable") return { selection: null, cursor: null, notice: "unreachable" };
-  const needs = result.status === "blocked" ? result.needs : undefined;
-  return { selection: { track: result.track, needs }, cursor: null };
-}
+/** The same place always has the same numbers, as stops come from the points of trails. */
+const isSame = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
 
 export const useStore = create<State>()(
   persist(
     (set, get) => {
-      const setStops = (stops: Stop[]) => set({ stops, notice: null, ...planRoute({ ...get(), stops }) });
-
-      /** Routes need the visible trails. */
-      const rateView = async () => {
-        const { bounds, zoom, stops, rate } = get();
-        if (bounds && zoom >= RATING_ZOOM && stops.length) await rate(bounds);
+      /** Works out the route through some stops, from what is known of its other legs. */
+      const plan = async (stops: LonLat[]) => {
+        // A stop on top of the next one leads nowhere.
+        stops = stops.filter((stop, i) => !i || !isSame(stop, stops[i - 1]));
+        const { selection, range } = get();
+        const route = selection?.id === undefined ? selection : null;
+        set({ stops, notice: null, cursor: null, selection: stops.length > 1 ? route : null, legs: [], busy: stops.length > 1 ? "analysing" : null });
+        if (stops.length < 2) return;
+        const { grade, exposure } = limitsOf(range);
+        const change: Partial<State> = { busy: null };
+        try {
+          const results = await Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure)));
+          const found = results.filter((result) => result.status !== "unreachable");
+          if (found.length < results.length) Object.assign(change, { notice: "unreachable", selection: null });
+          else {
+            const blocked = found.filter((result) => result.status === "blocked").map(({ needs }) => needs);
+            const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
+            const legs = found.map(({ track }) => track);
+            change.legs = legs;
+            change.selection = { name: route?.name, saved: route?.saved, track: join(legs), needs };
+          }
+        } catch {
+          Object.assign(change, { notice: "trailsFailed", selection: null });
+        }
+        // The stops may have changed again since.
+        if (get().stops !== stops) return;
+        set(change);
+        if (change.selection?.saved) await saved.update(change.selection.saved, describe(change.selection.track, stops));
+      };
+      const change = (stops: LonLat[]) => {
+        set({ past: [...get().past, get().stops] });
+        return plan(stops);
       };
 
-      const show = async (rated: Promise<Track>, name?: string, id?: number) => {
+      /** The point of a trail for a touched place. */
+      const snap = async (point: LonLat) => {
+        set({ busy: "loadingTrails", notice: null });
+        try {
+          const found = await rating.snap(point);
+          set({ busy: null, notice: found ? null : "noTrailNear" });
+          return found?.at;
+        } catch {
+          set({ busy: null, notice: "trailsFailed" });
+        }
+      };
+
+      const show = async (rated: Promise<Track>, about: Pick<Selection, "name" | "id" | "saved">) => {
         set({ busy: "analysing", notice: null });
         try {
           const track = await rated;
-          set({ selection: { id, name, track }, preview: null, pointed: [], stops: [], cursor: null, focus: boundsOf(track.points) });
+          set({ selection: { ...about, track }, preview: null, pointed: [], stops: [], legs: [], past: [], cursor: null, focus: { bounds: boundsOf(track.points), above: true } });
         } catch {
           set({ notice: "analysisFailed" });
         }
@@ -123,13 +167,16 @@ export const useStore = create<State>()(
         colour: "grade",
         range: { grade: [1, 3], exposure: [0, 3] },
         moment: null,
-        listOpen: false,
+        list: null,
+        weight: 70,
         area: [],
         bounds: null,
         zoom: 0,
-        index: null,
         stops: [],
+        legs: [],
+        past: [],
         selection: null,
+        outing: null,
         hikes: null,
         hikeTiles: [],
         pointed: [],
@@ -141,7 +188,8 @@ export const useStore = create<State>()(
 
         setRange: (change) => {
           const range = { ...get().range, ...change };
-          set({ range, ...(get().stops.length > 1 && planRoute({ ...get(), range })) });
+          set({ range });
+          if (get().stops.length > 1) plan(get().stops);
         },
 
         point: (pointed) => {
@@ -149,57 +197,74 @@ export const useStore = create<State>()(
           if (pointed.map(({ id }) => id).join() !== get().pointed.map(({ id }) => id).join()) set({ pointed });
         },
 
-        toggleList: () => {
-          const { selection, listOpen, close } = get();
+        toggleList: (wanted) => {
+          const { selection, list, close } = get();
           if (selection) close();
-          set({ listOpen: !!selection || !listOpen, preview: null });
+          set({ list: selection || list !== wanted ? wanted : null, preview: null });
         },
 
         moveTo: (area, zoom) => {
           set({ area, bounds: boundsOf(area), zoom });
-          rateView();
         },
 
-        rate: async (area) => {
-          set({ busy: "loadingTrails" });
-          try {
-            const rated = await rating.rateArea(area);
-            const known = new Map(get().index?.trails.map((trail) => [trail.id, trail]));
-            const added = rated.filter(({ id }) => !known.has(id));
-            if (added.length) set({ index: new TrailIndex([...known.values(), ...added]) });
-            if (get().notice === "trailsFailed") set({ notice: null });
-          } catch {
-            set({ notice: "trailsFailed" });
-          }
-          set({ busy: null });
+        addStop: async (point, leg) => {
+          const stop = await snap(point);
+          const { stops } = get();
+          if (stop) await change(stops.toSpliced(leg === undefined ? stops.length : leg + 1, 0, stop));
         },
 
-        addStop: async (point) => {
-          await get().rate(around(point));
-          const stop = get().index?.nearest(point, SNAP);
-          if (!stop) {
-            set({ notice: "noTrailNear" });
-            return;
-          }
-          const first = !get().stops.length;
-          setStops([...get().stops, stop]);
-          if (first) await rateView();
+        moveStop: async (stop, point) => {
+          const moved = await snap(point);
+          if (moved) await change(get().stops.map((other) => (isSame(other, stop) ? moved : other)));
         },
 
-        undoStop: () => setStops(get().stops.slice(0, -1)),
+        removeStop: (stop) => void change(get().stops.filter((other) => !isSame(other, stop))),
 
-        openHike: ({ id, name }) => show(rating.rateHike(id), name, id),
+        goBack: (sameWay) => {
+          const { stops } = get();
+          change([...stops, ...(sameWay ? stops.slice(0, -1).reverse() : [stops[0]])]);
+        },
+
+        undo: () => {
+          const { past } = get();
+          set({ past: past.slice(0, -1) });
+          plan(past.at(-1) ?? []);
+        },
+
+        openHike: ({ id, name }) => show(rating.rateHike(id), { id, name }),
 
         openGpx: async (file) => {
           const { name, line } = parseGpx(new DOMParser().parseFromString(await file.text(), "application/xml"));
-          if (line.length > 1) await show(rating.rateLine(line), name ?? file.name.replace(/\.gpx$/i, ""));
+          if (line.length > 1) await show(rating.rateLine(line), { name: name ?? file.name.replace(/\.gpx$/i, "") });
           else set({ notice: "gpxFailed" });
         },
 
-        close: () => set({ selection: null, preview: null, stops: [], cursor: null, notice: null }),
+        openSaved: async ({ id, name, line, stops }) => {
+          await show(rating.rateLine(unpackLine(line)), { name, saved: id });
+          if (get().selection?.saved === id && stops.length) await plan(stops);
+        },
+
+        toggleSaved: async (name) => {
+          const { selection, stops } = get();
+          if (!selection) return;
+          const { saved: known, track } = selection;
+          const id = known ? undefined : crypto.randomUUID();
+          set({ selection: { ...selection, name, saved: id } });
+          if (known) await saved.delete(known);
+          else await saved.add({ id: id!, name, made: Date.now(), ...describe(track, stops) });
+        },
+
+        rename: (name) => {
+          const { selection } = get();
+          if (!selection?.saved || !name) return;
+          set({ selection: { ...selection, name } });
+          saved.update(selection.saved, { name });
+        },
+
+        close: () => set({ selection: null, preview: null, stops: [], legs: [], past: [], cursor: null, notice: null, busy: null }),
       };
     },
-    { name: "rando", partialize: ({ basemap, flat, reception, colour, range, listOpen }) => ({ basemap, flat, reception, colour, range, listOpen }) },
+    { name: "rando", partialize: ({ basemap, flat, reception, colour, range, list, weight }) => ({ basemap, flat, reception, colour, range, list, weight }) },
   ),
 );
 

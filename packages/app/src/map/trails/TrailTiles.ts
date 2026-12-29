@@ -1,9 +1,11 @@
 import { fromTile, type LonLat, modulo, toTile, worldMetres } from "@rando/engine";
-import { type Ground, type Place, Tiles } from "@rando/engine/scene";
+import { type Place, Tiles } from "@rando/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
 import { rating } from "../../data/rating.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
+import type { TrailSet } from "../../data/trails.ts";
+import { HIKE_ZOOM } from "../../store.ts";
 import { GONE } from "../distance.ts";
 import { type Drawn, type Shape, type TrailShapes, WHOLE } from "./TrailShapes.ts";
 
@@ -28,18 +30,18 @@ type Distance = (zoom: number, x: number, y: number) => number | null;
 /** Chooses and loads the trails of the view. */
 export class TrailTiles {
   private map: MapLibre;
-  private ground: Ground;
   /** The trails as they are mapped, and those that already have their ratings. */
   private mapped: Tiles<Trails>;
   private rated: Tiles<Trails>;
+  /** The parts of marked hikes that no trail covers. */
+  private hikes: Tiles<Trails>;
 
-  constructor(map: MapLibre, ground: Ground, shapes: TrailShapes) {
+  constructor(map: MapLibre, shapes: TrailShapes) {
     this.map = map;
-    this.ground = ground;
-    [this.mapped, this.rated] = [false, true].map((rated) => new Tiles<Trails>({
+    [this.mapped, this.rated, this.hikes] = (["mapped", "rated", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Trails>({
       atOnce: ASKED,
       load: async ({ zoom, x, y }) => {
-        const points = await rating.trailLines(zoom, x, y, rated);
+        const points = await rating.trailLines(set, zoom, x, y);
         return { points, shape: { data: points, buffers: [], count: 0 } };
       },
       free: ({ shape }) => shapes.free(shape),
@@ -76,8 +78,8 @@ export class TrailTiles {
     return found;
   }
 
-  /** Trails on the tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
-  places(distance: Distance): DrawnTrails[] {
+  /** Trails on some tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
+  places(ground: Place[], distance: Distance): DrawnTrails[] {
     type Square = Place & { away: number };
     const split = (zoom: number, x: number, y: number): Square[] => {
       const away = distance(zoom, x, y);
@@ -85,7 +87,7 @@ export class TrailTiles {
       if (zoom >= FIRST_ZOOM) return [{ zoom, x, y, away }];
       return [0, 1, 2, 3].flatMap((i) => split(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
     };
-    const squares = new Map(this.ground.surface.tiles().filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map(({ zoom, x, y }) => {
+    const squares = new Map(ground.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map(({ zoom, x, y }) => {
       const up = Math.max(zoom - TRAIL_TILES_ZOOM, 0);
       const square = [zoom - up, x >> up, y >> up] as const;
       return [square.join(), square];
@@ -93,6 +95,8 @@ export class TrailTiles {
     const tiles = [...squares.values()].flatMap((square) => split(...square));
     this.rated.want(tiles);
     this.mapped.want(tiles.filter((tile) => !this.rated.get(tile)));
+    // Those of smaller zooms would ask the service for too many of its tiles.
+    this.hikes.want(this.map.getZoom() < HIKE_ZOOM ? [] : tiles.filter(({ zoom }) => zoom >= HIKE_ZOOM));
     return tiles.flatMap(({ zoom, x, y, away }): DrawnTrails[] => {
       const place = (from: Tiles<Trails>, zoom: number, x: number, y: number, clip = WHOLE): DrawnTrails[] => {
         const tile = { zoom, x, y };
@@ -110,17 +114,20 @@ export class TrailTiles {
         return [];
       };
       const children = (from: Tiles<Trails>) => [0, 1, 2, 3].map((i) => place(from, zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
-      const own = place(this.rated, zoom, x, y);
-      if (own.length) return own;
+      const closest = (from: Tiles<Trails>) => {
+        const own = place(from, zoom, x, y);
+        if (own.length) return own;
+        const finer = children(from);
+        return finer.every(({ length }) => length) ? finer.flat() : parent(from);
+      };
+      const hikes = closest(this.hikes);
       // Ratings that are known stay until the next ones, rather than give way to trails without any.
-      const finer = children(this.rated);
-      if (finer.every(({ length }) => length)) return finer.flat();
-      const known = parent(this.rated);
-      if (known.length) return known;
+      const known = closest(this.rated);
+      if (known.length) return [...known, ...hikes];
       const mapped = place(this.mapped, zoom, x, y);
-      if (mapped.length) return mapped;
+      if (mapped.length) return [...mapped, ...hikes];
       const coarser = parent(this.mapped);
-      return coarser.length ? coarser : children(this.mapped).flat();
+      return [...(coarser.length ? coarser : children(this.mapped).flat()), ...hikes];
     });
   }
 }

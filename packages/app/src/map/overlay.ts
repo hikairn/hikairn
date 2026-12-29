@@ -1,4 +1,4 @@
-import type { Stop, Track } from "@rando/engine";
+import type { Track } from "@rando/engine";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
 
@@ -8,25 +8,46 @@ const position = ([lon, lat]: readonly number[]) => [lon, lat];
 const pointFeature = (point: readonly number[]): Feature =>
   ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: position(point) } });
 
-export const stopFeatures = (stops: Stop[]) => collection(stops.map(({ trail, index }) => pointFeature(trail.points[index])));
+export const wayFeature = (track: Track | undefined) =>
+  collection(track ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: track.points.map(position) } }] : []);
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
-const overlaySources = ["stops", "cursor"] as const;
+const overlaySources = ["way", "cursor"] as const;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
 const visibilityOf = (data: unknown) => ((data as FeatureCollection).features.length ? "visible" : "none");
 
-const circle = (id: string, radius: number, fill: string, ring: string): LayerSpecification => ({
-  id, type: "circle", source: id,
-  paint: {
-    "circle-radius": radius, "circle-color": fill, "circle-stroke-color": ring, "circle-stroke-width": 3,
-    "circle-pitch-alignment": "map",
-  },
-});
+const ARROW = "arrow";
+/** Size of the picture of an arrow, in pixels, for screens with two of them per point. */
+const ARROW_SIZE = 32;
+
+/** Draws the arrow when a style asks for it, as each one comes without the pictures of the last. */
+export function drawArrow(map: MapLibre) {
+  map.on("styleimagemissing", ({ id }) => {
+    if (id !== ARROW) return;
+    const context = new OffscreenCanvas(ARROW_SIZE, ARROW_SIZE).getContext("2d")!;
+    context.lineCap = context.lineJoin = "round";
+    for (const [colour, width] of [["#1c1e1d", 11], ["#ffffff", 5]] as const) {
+      context.strokeStyle = colour;
+      context.lineWidth = width;
+      context.stroke(new Path2D("M12 8L20 16L12 24"));
+    }
+    map.addImage(ARROW, context.getImageData(0, 0, ARROW_SIZE, ARROW_SIZE), { pixelRatio: 2 });
+  });
+}
 
 const overlayLayers: LayerSpecification[] = [
-  circle("stops", 6, "#ffffff", "#1c1e1d"),
-  circle("cursor", 7, "#1c1e1d", "#ffffff"),
+  {
+    id: "way", type: "symbol", source: "way",
+    layout: { "symbol-placement": "line", "symbol-spacing": 80, "icon-image": ARROW, "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 },
+  },
+  {
+    id: "cursor", type: "circle", source: "cursor",
+    paint: {
+      "circle-radius": 7, "circle-color": "#1c1e1d", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3,
+      "circle-pitch-alignment": "map",
+    },
+  },
 ];
 
 /** Shows points of the route, once the style is there. */

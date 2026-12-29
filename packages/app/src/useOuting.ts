@@ -1,0 +1,55 @@
+import { boundsOf, type FromPhone, type LonLat, type Outing, progressOf, type Track } from "@rando/engine";
+import { useEffect } from "react";
+import { askPhone, onPhone } from "./data/phone.ts";
+import { rating } from "./data/rating.ts";
+import { describe, packLine, saved, unpackLine } from "./data/saved.ts";
+import { useI18n } from "./i18n.ts";
+import { useStore } from "./store.ts";
+
+export const lineOf = ({ parts }: Outing) => parts.flat().map(({ at }): LonLat => at);
+
+/** Keeps a finished outing here, then lets the phone forget it. Until then, the phone holds it and gives it again at each start. */
+async function keep(outing: Outing) {
+  const line = lineOf(outing);
+  if (line.length > 1) {
+    const track = await rating.rateLine(line);
+    const { id, name, parts } = outing;
+    const about = describe(track, []);
+    await saved.put({ id, name, made: parts.flat()[0].time, outing: true, ...about, summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 } });
+    useStore.setState({ selection: { name, saved: id, track }, stops: [], legs: [], past: [], cursor: null, focus: { bounds: boundsOf(line), above: true } });
+  }
+  askPhone({ type: "forget", id: outing.id });
+}
+
+function receive({ detail }: CustomEvent<FromPhone>) {
+  if (detail.type === "refused") return useStore.setState({ notice: "locationRefused" });
+  if (detail.type === "fix") {
+    const { outing } = useStore.getState();
+    if (outing) useStore.setState({ outing: { ...outing, parts: outing.parts.with(-1, [...outing.parts.at(-1)!, detail.fix]) } });
+    return;
+  }
+  const { outing } = detail;
+  useStore.setState({ outing });
+  if (outing?.state !== "finished") return;
+  useStore.setState({ busy: "analysing" });
+  keep(outing).then(() => useStore.setState({ busy: null }), () => useStore.setState({ busy: null, notice: "outingWaiting" }));
+}
+
+/** Follows what the phone records. */
+export function useOuting() {
+  useEffect(() => {
+    if (!onPhone) return;
+    window.addEventListener("phone", receive);
+    askPhone({ type: "hello" });
+    return () => window.removeEventListener("phone", receive);
+  }, []);
+}
+
+/** Starts to record a walk, along a route if there is one. */
+export function useRecord() {
+  const { t, format } = useI18n();
+  return (route?: { name: string; track: Track }) => askPhone({
+    type: "start", name: route?.name ?? t.outingOn(format.date(new Date().toLocaleDateString("sv"))),
+    line: route ? unpackLine(packLine(route.track.points)) : null, texts: { recording: t.recording, strayed: t.strayed },
+  });
+}

@@ -1,4 +1,4 @@
-import { Ground, Scene } from "@rando/engine/scene";
+import { FlatScene, Ground, Scene } from "@rando/engine/scene";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,12 +12,13 @@ import { contourTiles, createMap } from "./createMap.ts";
 import { looks } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
-import { cursorFeature, showOverlay, stopFeatures, withOverlay } from "./overlay.ts";
+import { cursorFeature, drawArrow, showOverlay, wayFeature, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionCover } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
+import { RouteMarkers } from "./RouteMarkers.tsx";
 import { createStyle, MAX_PITCH, palettes, USUAL_PITCH } from "./style.ts";
-import { type Target, targetAt } from "./targets.ts";
+import { legAt, type Target, targetAt } from "./targets.ts";
 import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
@@ -33,33 +34,44 @@ export function HikeMap() {
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
-  const [{ trails, ground, scene }] = useState(() => {
+  const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
+  const [{ ground, relief, plane }] = useState(() => {
     const ground = new Ground(groundSource);
-    return { trails: new TrailLayer(ground), ground, scene: new Scene(ground) };
+    return { ground, relief: { trails: new TrailLayer(ground, false), scene: new Scene(ground) }, plane: { trails: new TrailLayer(ground, true), scene: new FlatScene(ground) } };
   });
   const buttons = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<Target | null>(null);
-  const { basemap, flat, reception, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment } = useParts(
-    "basemap", "flat", "reception", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment",
+  const { basemap, flat, reception, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment, list, outing } = useParts(
+    "basemap", "flat", "reception", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment", "list", "outing",
   );
+  /** Whether the map has no relief. It only loses it once it is seen straight from above, and gets it back before it tilts. */
+  const [level, setLevel] = useState(flat);
+  const { trails, scene } = level ? plane : relief;
+  const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
   const palette = basemap === "satellite" ? "satellite" : theme;
-  const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
+  const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0, flat: level });
 
-  const click = useEffectEvent(({ target, lngLat, point }: MapMouseEvent) => {
+  const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
+    if (originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
-    const { addStop, openHike } = useStore.getState();
+    const { addStop, openHike, legs } = useStore.getState();
     const hit = targetAt(target, point, trails, hikes ?? [], locale) ?? { at: lngLat.toArray(), hikes: [] };
-    if (stops.length) return void addStop(hit.at);
+    if (stops.length) {
+      const leg = legAt(target, point, legs);
+      return void addStop(hit.at, leg < 0 ? undefined : leg);
+    }
     const others = hit.hikes.filter(({ id }) => id !== selection?.id);
     if (!hit.place && others.length === 1) openHike(others[0]);
     else setTouched({ ...hit, hikes: others });
   });
 
   useEffect(() => {
-    const instance = createMap({ container: container.current!, style: withOverlay(style()), layers: [[trails, "stops"], [scene, "trails"]], buttons });
+    const { map: instance, ...tools } = createMap({ container: container.current!, style: withOverlay(style()), layers: () => layers(), buttons });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
+    drawArrow(instance);
     instance.once("style.load", () => {
       setMap(instance);
+      setTools(tools);
       report();
     });
     instance.on("moveend", report);
@@ -69,35 +81,46 @@ export function HikeMap() {
 
   useEffect(() => {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
-  }, [map, palette, locale]);
+    // At once, as our layers for a mode cannot be drawn in the other one.
+    tools?.arrange();
+  }, [map, palette, locale, level]);
   useEffect(() => {
-    if (!map || flat === (map.getMaxPitch() === 0)) return;
-    const lock = () => map.setMaxPitch(0);
+    if (!map || (flat && map.getMaxPitch() === 0)) return;
+    if (!flat && level) return setLevel(false);
+    const lock = () => {
+      map.setMaxPitch(0);
+      setLevel(true);
+    };
+    if (flat) map.once("moveend", lock);
+    else if (map.getMaxPitch() === MAX_PITCH) return;
     map.setMaxPitch(MAX_PITCH);
     map.easeTo({ pitch: flat ? 0 : USUAL_PITCH, animate: !reducedMotion() });
-    if (flat) map.once("moveend", lock);
     return () => void map.off("moveend", lock);
-  }, [map, flat]);
+  }, [map, flat, level]);
   useEffect(() => ground.set(moment, looks[palette]), [ground, moment, palette]);
   useEffect(() => scene.setCover(reception ? receptionCover : null), [scene, reception]);
   useEffect(() => trails.setLook(colour, palettes[palette].ink), [trails, colour, palette]);
 
   const track = selection?.track ?? preview ?? undefined;
-  useEffect(() => trails.setTrack(track), [trails, track]);
-  useEffect(() => trails.setHikes(hikeTiles), [trails, hikeTiles]);
+  useEffect(() => trails.setTrack(track, !!selection && !stops.length), [trails, track, selection, stops]);
+  const outlined = list === "nearby" && !selection && !stops.length;
+  useEffect(() => trails.setHikes(outlined ? hikeTiles : []), [trails, hikeTiles, outlined]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);
   useHikes();
-  useEffect(() => showOverlay(map, "stops", stopFeatures(stops)), [map, stops]);
+  useEffect(() => showOverlay(map, "way", wayFeature(selection?.track)), [map, selection]);
+  useEffect(() => trails.setWalked(outing?.parts.map((part) => part.map(({ at }) => at)) ?? []), [trails, outing]);
+  useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
   useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
 
   useEffect(() => {
-    if (focus) map?.fitBounds(focus, { padding: clearance(), maxZoom: 16, pitch: map.getPitch(), animate: !reducedMotion() });
+    if (focus) map?.fitBounds(focus.bounds, { padding: clearance(), maxZoom: 16, pitch: focus.above ? 0 : map.getPitch(), animate: !reducedMotion() });
   }, [map, focus]);
 
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
       {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
+      {map && <RouteMarkers map={map} />}
       {map && !touched && <MapPointer map={map} trails={trails} />}
       {map && touched && <PointPopup key={touched.at.join()} map={map} target={touched} onClose={() => setTouched(null)} />}
     </>
