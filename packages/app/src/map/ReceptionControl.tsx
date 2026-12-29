@@ -15,7 +15,7 @@ export function ReceptionControl() {
           {t.reception}
           <Switch checked={reception} onCheckedChange={(value) => useStore.setState({ reception: value })} />
         </label>
-        <div className="grid gap-1 text-xs text-muted-foreground tabular-nums">
+        <div className="grid gap-1 caption tabular-nums">
           <p className="text-sm text-foreground">{t.receptionChance}</p>
           <div className="h-3 rounded-sm border" style={{ background: `linear-gradient(to right, transparent, rgb(${COLOUR.join(" ")}))` }} />
           <div className="relative h-4">
@@ -24,7 +24,7 @@ export function ReceptionControl() {
             ))}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">{t.receptionLimits}</p>
+        <p className="caption">{t.receptionLimits}</p>
     </MapPopover>
   );
 }

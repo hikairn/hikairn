@@ -1,6 +1,5 @@
 import { decode, encode } from "@googlemaps/polyline-codec";
-import { type LonLat, summarise, type Track } from "@hikairn/engine";
-import CheapRuler from "cheap-ruler";
+import { type LonLat, rulerAt, summarise, type Track } from "@hikairn/engine";
 import Dexie, { type EntityTable } from "dexie";
 import simplify from "simplify-js";
 
@@ -28,7 +27,7 @@ export const { saved } = database;
 
 /** Leaves out the points that say nothing, then writes the others in a short text. */
 export function packLine(points: Track["points"]) {
-  const { kx, ky } = new CheapRuler(points[0][1], "meters");
+  const { kx, ky } = rulerAt(points[0]);
   const kept = simplify(points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })), TOLERANCE, true);
   return encode(kept.map(({ x, y }) => [y / ky, x / kx]));
 }

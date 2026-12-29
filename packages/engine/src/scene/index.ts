@@ -3,7 +3,8 @@ export { type Look, toRgb } from "./look.ts";
 export { FlatScene } from "./FlatScene.ts";
 export { Scene } from "./Scene.ts";
 export type { CoverSource, GroundSource, GroundTile, Sun } from "./source.ts";
-export { type Place, Tiles } from "./Tiles.ts";
+export { GroundLayer } from "./GroundLayer.ts";
+export { Tiles } from "./Tiles.ts";
 
 // For a layer that draws on the ground of the scene, and for what moves the camera.
 export { groundUnder, reachOf, worldSize } from "./camera.ts";

@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all focus-ring focus-visible:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         floating: "floating hover:bg-accent aria-pressed:bg-selected data-[state=open]:bg-selected",
       },
-      size: { default: "h-10 px-4 py-2 has-[>svg]:px-3", icon: "size-10" },
+      size: { default: "h-10 px-4 py-2 has-[>svg]:px-3", icon: "size-10", row: "h-auto w-full justify-start px-2 py-2 text-left whitespace-normal" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },
@@ -23,3 +23,7 @@ export const buttonVariants = cva(
 export function Button({ className, variant, size, ...props }: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
   return <button className={cn(buttonVariants({ variant, size, className }))} {...props} />;
 }
+
+/** A button that only shows an icon, and says what it does to those who point at it or cannot see it. */
+export const IconButton = ({ label, ...props }: ComponentProps<typeof Button> & { label: string }) =>
+  <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />;

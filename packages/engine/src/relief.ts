@@ -1,11 +1,6 @@
+import { clamp, mix, radians } from "./numbers.ts";
+import { EARTH_CIRCUMFERENCE, TILE_SIZE, toTile, worldMetres } from "./tiles.ts";
 import type { LonLat } from "./track.ts";
-
-export const TILE_SIZE = 512;
-/** Mean radius, in metres. The map places heights with it, so anything else would sink into the ground or float over it. */
-export const EARTH_RADIUS = 6_371_008.8;
-export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
-/** Metres on the ground for the width of the world, at a latitude. */
-export const worldMetres = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos((latitude * Math.PI) / 180);
 
 /** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
 export const FINE = 14;
@@ -15,23 +10,9 @@ export const WORLD_ZOOM = 12;
 /** Returns the elevations of a tile, row by row, or `null` when the tile does not exist. */
 type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | null>;
 
-/** The remainder, never below 0. */
-export const modulo = (value: number, by: number) => ((value % by) + by) % by;
-
-export function toTile([lon, lat]: LonLat, zoom: number): [x: number, y: number] {
-  const scale = 2 ** zoom;
-  const y = Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI;
-  return [((lon + 180) / 360) * scale, ((1 - y) / 2) * scale];
-}
-
-export const fromTile = ([x, y]: readonly [x: number, y: number], zoom: number): LonLat =>
-  [(x / 2 ** zoom - 0.5) * 360, (Math.atan(Math.sinh((0.5 - y / 2 ** zoom) * 2 * Math.PI)) * 180) / Math.PI];
-
 /** Height between four pixels, from the two above to the two below. */
 function between(a: number, b: number, c: number, d: number, across: number, down: number) {
-  const upper = a + (b - a) * across;
-  const lower = c + (d - c) * across;
-  return upper + (lower - upper) * down;
+  return mix(mix(a, b, across), mix(c, d, across), down);
 }
 
 /** Heights around some points, read without waiting. Positions are counted in tiles of the finest zoom. */
@@ -85,7 +66,7 @@ export class Heights {
         const [aside, below] = [Math.floor(across / TILE_SIZE), Math.floor(down / TILE_SIZE)];
         const beside = aside || below ? level.tiles.get(keyOf(level.zoom, column + aside, row + below)) : tile;
         if (beside) return beside[(down - below * TILE_SIZE) * TILE_SIZE + across - aside * TILE_SIZE];
-        const inside = (place: number) => Math.min(Math.max(place, 0), TILE_SIZE - 1);
+        const inside = (place: number) => clamp(place, 0, TILE_SIZE - 1);
         return tile[inside(down) * TILE_SIZE + inside(across)];
       };
       return between(pixel(left, top), pixel(left + 1, top), pixel(left, top + 1), pixel(left + 1, top + 1), px - left, py - top);
@@ -115,7 +96,7 @@ export class Relief {
     const wanted = new Map<number, [x: number, y: number]>();
     for (const [lon, lat] of points) {
       const dLat = (margin / EARTH_CIRCUMFERENCE) * 360;
-      const dLon = dLat / Math.cos((lat * Math.PI) / 180);
+      const dLon = dLat / Math.cos(radians(lat));
       const [west, north] = toTile([lon - dLon, lat + dLat], finest);
       const [east, south] = toTile([lon + dLon, lat - dLat], finest);
       for (let x = Math.floor(west); x <= east; x++) {

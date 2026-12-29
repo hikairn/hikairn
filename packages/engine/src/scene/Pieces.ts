@@ -1,29 +1,19 @@
-import { TILE_SIZE } from "@hikairn/engine";
+import { type Place, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
+import { createTexture, sendAsIs } from "./pictures.ts";
 import type { GroundSource, GroundTile } from "./source.ts";
-import { type Place, Tiles } from "./Tiles.ts";
+import { Tiles } from "./Tiles.ts";
 
-/** Pieces kept on the graphics card, 2.6 MB each: all that the windows hold, or on a phone the 78 that its screen needs at most, on its side. */
-const ROOM = Math.min(screen.width, screen.height) < 600 ? 80 : LEVELS * SPAN * SPAN;
+/** Shortest side of the screens that are not those of phones, in points. */
+const LARGE = 600;
+/** Pieces that the screen of a phone needs, which are 78 at most, on its side. */
+const PHONE_ROOM = 80;
+/** Pieces kept on the graphics card, 2.6 MB each: all that the windows hold, or fewer on a phone. */
+const ROOM = Math.min(screen.width, screen.height) < LARGE ? PHONE_ROOM : LEVELS * SPAN * SPAN;
 /** Answers waited for at once. With few, the coarsest ground comes first and shows, rather than share the network with all the rest. */
 const ASKED = 6;
 /** Sizes of the light of a piece, each half as wide as the one before. */
 const SIZES = 4;
-
-function createStack(gl: WebGL2RenderingContext, format: number, filter: number, sizes = 1) {
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, sizes, format, TILE_SIZE, TILE_SIZE, ROOM);
-  for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, filter);
-  for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, gl.CLAMP_TO_EDGE);
-  if (sizes > 1) {
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
-    if (sharp) gl.texParameteri(gl.TEXTURE_2D_ARRAY, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  }
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-  return texture;
-}
 
 /** A tile of the ground, and how far its light was worked out. */
 export interface Piece extends Place {
@@ -60,9 +50,10 @@ export class Pieces {
     this.gl = gl;
     this.repaint = repaint;
     this.linearHeights = !!gl.getExtension("OES_texture_float_linear");
-    this.heights = createStack(gl, gl.R32F, this.linearHeights ? gl.LINEAR : gl.NEAREST);
-    this.lights = createStack(gl, gl.RGBA8, gl.LINEAR, SIZES);
-    this.water = createStack(gl, gl.R8, gl.LINEAR);
+    const createStack = (settings: Parameters<typeof createTexture>[2]) => createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: ROOM });
+    this.heights = createStack({ format: gl.R32F, filter: this.linearHeights ? gl.LINEAR : gl.NEAREST });
+    this.lights = createStack({ format: gl.RGBA8, levels: SIZES });
+    this.water = createStack({ format: gl.R8 });
     this.target = gl.createFramebuffer();
     this.smaller = gl.createFramebuffer();
     this.tiles = new Tiles<Piece>({
@@ -111,8 +102,7 @@ export class Pieces {
   private send(stack: WebGLTexture, layer: number, content: Float32Array | Uint8Array) {
     const { gl } = this;
     const type = content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE;
-    for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    sendAsIs(gl);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, stack);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, TILE_SIZE, TILE_SIZE, 1, gl.RED, type, content);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);

@@ -25,3 +25,9 @@ export function once<Args extends unknown[], T>(load: (...args: Args) => Promise
     return answer;
   };
 }
+
+/** A picture as the browser reads it, or `null` when there is none. */
+export async function findBitmap(url: string, options?: ImageBitmapOptions) {
+  const response = await find(url);
+  return response && createImageBitmap(await response.blob(), options);
+}

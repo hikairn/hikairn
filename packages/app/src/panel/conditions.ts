@@ -47,9 +47,9 @@ export function judge(forecast: Hourly, day: number, altitude: number, t: String
 
   const cautions: [Hazard, string | false][] = [
     ["storm", storm !== null && storm >= rules.storm && t.storm],
-    ["snow", snow !== null && snow >= rules.snow && t.snow(`${format.number(snow * 100)} cm`)],
-    ["gusts", gusts !== null && gusts >= rules.gusts && t.wind(`${format.number(gusts)} km/h`)],
-    ["frost", freezing !== null && freezing < altitude && t.frost(format.metres(freezing))],
+    ["snow", snow !== null && snow >= rules.snow && t.snow(format.measure("snow", snow))],
+    ["gusts", gusts !== null && gusts >= rules.gusts && t.wind(format.measure("speed", gusts))],
+    ["frost", freezing !== null && freezing < altitude && t.frost(format.height(freezing))],
     ["cloud", cloud !== null && cloud >= rules.cloud && t.summitCloud],
   ];
   const gaps: [Hazard, string | false][] = [["snow", snow === null && t.snowUnknown], ["frost", freezing === null && t.frostUnknown]];

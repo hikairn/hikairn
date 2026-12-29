@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@hikairn/engine";
+import { float, TILE_SIZE, toTile } from "@hikairn/engine";
 import { placeShader } from "./view.ts";
 
 /** Zoom levels held at once, each twice as wide as the one before. */
@@ -9,7 +9,7 @@ const SIZE = SPAN * TILE_SIZE;
 
 /** Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in the north. */
 const MEASURED = 85;
-const EDGE = 0.5 - Math.asinh(Math.tan((MEASURED * Math.PI) / 180)) / (2 * Math.PI);
+const [, EDGE] = toTile([0, MEASURED], 0);
 
 /** Reads the heights of one piece. */
 export const pieceShader = `
@@ -74,8 +74,10 @@ float pixelHeight(ivec2 pixel, int level) {
 /** Metres on the ground for a pixel. */
 float pixelMetres(vec2 place, int level) { return metresAt(place) / u_pixels * exp2(float(level)); }
 
-/** Seen from far away, slopes average out and mountains look flat. Real relief is rough at every scale, so it is raised to stay as rough. */
-float raised(float pixel) { return max(1.0, pow(pixel / 80.0, 0.4)); }
+/** Pixels wider than this average out the slopes, in metres. */
+const float ROUGH = 80.0;
+/** Seen from far away, mountains would then look flat. Real relief is rough at every scale, so it is raised to stay as rough. */
+float raised(float pixel) { return max(1.0, pow(pixel / ROUGH, 0.4)); }
 
 bool known(float height) { return height > UNKNOWN; }
 
@@ -157,7 +159,7 @@ export const receivedInShader = `
 uniform mediump sampler2DArray u_lights;
 
 /** What is kept, as shares: those of the sun and of the sky that the ground receives, with what slopes send to each other, then that of water. */
-vec3 receivedIn(vec4 light) { return vec3(light.rg * light.rg * ${MOST.toFixed(1)}, light.b); }`;
+vec3 receivedIn(vec4 light) { return vec3(light.rg * light.rg * ${float(MOST)}, light.b); }`;
 
 /** The same at a place, from the finest piece that is lit there. */
 export const receivedShader = `

@@ -12,6 +12,9 @@ uniform float u_pixelRatio;
 
 /** Points of the screen between two lines from which they have all their strength. */
 const float APART = 9.0;
+/** Widths of the usual lines and of the strong ones, in points, then how much each darkens the ground. */
+const vec2 WIDTHS = vec2(0.7, 1.0);
+const vec2 STRENGTHS = vec2(0.5, 0.85);
 
 /** Share of a pixel that lines every so many metres take, for a height that changes by some metres from this pixel to the next. */
 float lineAt(float height, float change, float every, float width) {
@@ -27,5 +30,5 @@ float contourAt(float height, vec3 way, float distance) {
   float change = max(length(vec2(dFdx(height), dFdy(height))), 1e-4);
   // The distance of the centre of the view, over that of this place, then half as wide on ground seen from its side as from above.
   float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * way.z / distance);
-  return max(0.5 * lineAt(height, change, u_contours.x, 0.7 * width), 0.85 * lineAt(height, change, u_contours.y, width));
+  return max(STRENGTHS.x * lineAt(height, change, u_contours.x, WIDTHS.x * width), STRENGTHS.y * lineAt(height, change, u_contours.y, WIDTHS.y * width));
 }`;

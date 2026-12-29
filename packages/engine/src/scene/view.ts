@@ -1,4 +1,4 @@
-import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, worldMetres } from "@hikairn/engine";
+import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, float, latitudeAt, worldMetres } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { centreGround, reachOf, worldSize } from "./camera.ts";
@@ -7,7 +7,7 @@ import { centreGround, reachOf, worldSize } from "./camera.ts";
 export const placeShader = `
 const float PI = 3.14159265;
 const float EARTH_RADIUS = ${EARTH_RADIUS};
-const float EARTH_CIRCUMFERENCE = ${EARTH_CIRCUMFERENCE.toFixed(1)};
+const float EARTH_CIRCUMFERENCE = ${float(EARTH_CIRCUMFERENCE)};
 /** Latitude of the origin on a flat map, from 0 in the north to 1 in the south. */
 uniform float u_origin;
 
@@ -80,7 +80,7 @@ type Eye = ReturnType<typeof eyeOf>;
 
 /** East, south and up at a place, seen from the centre of the Earth. */
 function axesAt([x, y]: number[]) {
-  const [longitude, latitude] = [x * 2 * Math.PI, Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI))];
+  const [longitude, latitude] = [x * 2 * Math.PI, latitudeAt(y)];
   const east = [Math.cos(longitude), 0, -Math.sin(longitude)];
   const up = [Math.sin(longitude) * Math.cos(latitude), Math.sin(latitude), Math.cos(longitude) * Math.cos(latitude)];
   return [east, v3.cross(east, up, Array(3)) as number[], up];

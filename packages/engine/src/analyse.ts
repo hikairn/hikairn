@@ -1,7 +1,9 @@
-import CheapRuler from "cheap-ruler";
+import type CheapRuler from "cheap-ruler";
 import { EXPOSURE_MARGIN, exposureAround } from "./exposure.ts";
+import { mix, stepOf } from "./numbers.ts";
 import type { Relief } from "./relief.ts";
-import { type LonLat, type Point, type Track, type Trail, UNKNOWN } from "./track.ts";
+import { distancesAlong, rulerAt } from "./ruler.ts";
+import { type LonLat, middleOf, ORIGIN, type Point, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
 /** Longest segment kept, in metres, on the finest relief. */
 export const SPACING = 12;
@@ -11,6 +13,10 @@ const SMOOTHING = 20;
 const SLOPE_SPAN = 60;
 /** The relief alone cannot tell T5 and T6 apart from T4. */
 const MAX_ESTIMATE = 4;
+/** Slopes from which a trail is likely T2, T3 and T4. */
+const GRADE_SLOPES = [0.3, 0.5, 0.75];
+/** Levels by which the relief must go over the grade of the map to make it doubtful. */
+const DOUBT = 2;
 
 /** What a map says about a stretch of trail. */
 export interface Mapped {
@@ -29,7 +35,7 @@ export function densify(line: LonLat[], ruler: CheapRuler, spacing = SPACING) {
     const parts = Math.max(1, Math.ceil(ruler.distance(from, to) / spacing));
     for (let part = 1; part <= parts; part++) {
       const t = part / parts;
-      points.push([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]);
+      points.push([mix(from[0], to[0], t), mix(from[1], to[1], t)]);
       origin.push(i - 1);
     }
   }
@@ -61,8 +67,7 @@ function slopesOf(elevations: number[], distances: number[]) {
 }
 
 function estimateGrade(slope: number, exposure: number) {
-  const bySlope = [0.3, 0.5, 0.75].filter((limit) => slope >= limit).length;
-  return Math.min(MAX_ESTIMATE, 1 + Math.max(bySlope, exposure - 1));
+  return Math.min(MAX_ESTIMATE, 1 + Math.max(stepOf(slope, GRADE_SLOPES), exposure - 1));
 }
 
 /**
@@ -74,12 +79,11 @@ export async function analyse(
   describe: (segment: number, middle: LonLat) => Mapped | undefined = () => undefined,
   spacing = SPACING,
 ): Promise<Track> {
-  const ruler = new CheapRuler(line[0][1], "meters");
+  const ruler = rulerAt(line[0]);
   const { points, origin } = densify(line, ruler, spacing);
   const heights = await relief.near(points, EXPOSURE_MARGIN);
 
-  const distances = [0];
-  for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + ruler.distance(points[i - 1], points[i]));
+  const distances = distancesAlong(points, ruler);
   const elevations = smooth(points.map(heights.elevation), distances);
 
   const slopes = slopesOf(elevations, distances);
@@ -97,7 +101,7 @@ export async function analyse(
   };
   origin.forEach((segment, i) => {
     const [from, to] = [points[i], points[i + 1]];
-    const middle: LonLat = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    const middle = middleOf(from, to);
     const { kind, grade, visibility, equipped }: Mapped = describe(segment, middle) ?? { kind: "path" };
     const fine = heights.isFine(middle);
     const exposure = exposureAround(heights, middle, ruler.bearing(from, to));
@@ -107,13 +111,13 @@ export async function analyse(
     const wide = kind === "road" || kind === "track";
 
     track.grade += grade ?? (wide ? 1 : estimate);
-    track.source += grade ? (estimate - grade >= 2 ? "d" : "o") : wide ? "r" : "e";
+    track.source += grade ? (estimate - grade >= DOUBT ? ORIGIN.doubtful : ORIGIN.mapped) : wide ? ORIGIN.wide : ORIGIN.estimated;
     track.left += known(exposure.left);
     track.right += known(exposure.right);
     track.mapped += known(exposure.mapped);
-    track.coarse += fine ? 0 : 1;
+    track.coarse += fine ? 0 : YES;
     track.visibility += visibility ?? (wide ? 1 : UNKNOWN);
-    track.equipped += equipped ? 1 : 0;
+    track.equipped += equipped ? YES : 0;
   });
   return track;
 }

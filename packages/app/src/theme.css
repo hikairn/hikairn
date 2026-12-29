@@ -74,6 +74,12 @@
 /* Anything that floats over the map. */
 @utility floating { background: var(--background); border-radius: var(--radius); box-shadow: var(--shadow); }
 
+/* What matters less than the rest: units, notes, sources. */
+@utility caption { @apply text-xs text-muted-foreground; }
+
+/* What the keyboard is on, everywhere. */
+@utility focus-ring { @apply outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50; }
+
 /* What is loading, everywhere: a light that crosses it. */
 @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @utility loading {

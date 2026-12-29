@@ -33,14 +33,16 @@ export interface CoverSource {
 
 /** Units across a tile of buildings. */
 export const BUILDINGS_GRID = 2 ** 14;
+/** Units of the height of buildings in a metre, then of a whole side that a wall faces. */
+export const [HEIGHT_UNIT, SIDE_UNIT] = [10, 32_767];
 /** Numbers that describe a corner of a building. */
 export const CORNER_SIZE = 8;
 
 /** Walls and roofs, as triangles. */
 export interface BuildingShapes {
   /**
-   * For each corner: x and y in the tile, x and y of the middle of its building, height over the ground there in decimetres (0 for the
-   * foot of a wall), side that the wall faces, east and south, in parts of 32767 (0 for a roof), then 0.
+   * For each corner: x and y in the tile, x and y of the middle of its building, height over the ground there in `HEIGHT_UNIT` (0 for
+   * the foot of a wall), side that the wall faces, east and south, in `SIDE_UNIT` (0 for a roof), then 0.
    */
   corners: Int16Array;
   triangles: Uint32Array;

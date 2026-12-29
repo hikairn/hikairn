@@ -1,4 +1,5 @@
 import type { Track } from "@hikairn/engine";
+import { INK, PAPER } from "../colours.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
 
@@ -27,7 +28,7 @@ export function drawArrow(map: MapLibre) {
     if (id !== ARROW) return;
     const context = new OffscreenCanvas(ARROW_SIZE, ARROW_SIZE).getContext("2d")!;
     context.lineCap = context.lineJoin = "round";
-    for (const [colour, width] of [["#1c1e1d", 11], ["#ffffff", 5]] as const) {
+    for (const [colour, width] of [[INK, 11], [PAPER, 5]] as const) {
       context.strokeStyle = colour;
       context.lineWidth = width;
       context.stroke(new Path2D("M12 8L20 16L12 24"));
@@ -44,7 +45,7 @@ const overlayLayers: LayerSpecification[] = [
   {
     id: "cursor", type: "circle", source: "cursor",
     paint: {
-      "circle-radius": 7, "circle-color": "#1c1e1d", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3,
+      "circle-radius": 7, "circle-color": INK, "circle-stroke-color": PAPER, "circle-stroke-width": 3,
       "circle-pitch-alignment": "map",
     },
   },

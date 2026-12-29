@@ -1,9 +1,10 @@
 import type { Look } from "@hikairn/engine/scene";
 import { contoursAt } from "./contours.ts";
+import type { Units } from "../units.ts";
 import { type Palette, palettes } from "./style.ts";
 
-const look = ({ bare, building, contour, air }: (typeof palettes)[Palette]): Look =>
-  ({ air, bare, wall: building, contours: { colour: contour, at: contoursAt } });
-
-/** What the scene knows of the map with each palette. */
-export const looks: Record<Palette, Look> = { light: look(palettes.light), dark: look(palettes.dark), satellite: look(palettes.satellite) };
+/** What the scene knows of the map with a palette. */
+export function lookOf(palette: Palette, units: Units): Look {
+  const { bare, building, contour, air } = palettes[palette];
+  return { air, bare, wall: building, contours: { colour: contour, at: contoursAt(units) } };
+}

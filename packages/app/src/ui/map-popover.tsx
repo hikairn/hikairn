@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { Flyout } from "./flyout.tsx";
 
 interface Props {
   icon: LucideIcon;
@@ -13,14 +13,16 @@ interface Props {
 }
 
 /** A button of the map that opens a panel beside it. The panel stays open while the map moves. */
-export function MapPopover({ icon: Icon, label, on, children, ...state }: Props) {
+export function MapPopover({ icon: Icon, on, ...props }: Props) {
   return (
-    <Popover {...state}>
-      <PopoverTrigger className="relative grid! place-items-center data-[state=open]:bg-selected!" aria-label={label} title={label}>
-        <Icon className="size-5" />
-        {on && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
-      </PopoverTrigger>
-      {children && <PopoverContent side="left" className="grid w-72 gap-4" aria-label={label} onInteractOutside={(event) => event.preventDefault()}>{children}</PopoverContent>}
-    </Popover>
+    <Flyout
+      side="left" onInteractOutside={(event) => event.preventDefault()} {...props}
+      button={(
+        <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!">
+          <Icon className="size-5" />
+          {on && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
+        </button>
+      )}
+    />
   );
 }

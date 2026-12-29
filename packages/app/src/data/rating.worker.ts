@@ -1,4 +1,4 @@
-import { analyse, climbs, type LonLat, type Mapped, summarise, TrailIndex } from "@hikairn/engine";
+import { analyse, climbs, degrees, type LonLat, type Mapped, summarise, TrailIndex } from "@hikairn/engine";
 import { expose } from "comlink";
 import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
@@ -35,7 +35,7 @@ const api = {
   async measure(point: LonLat) {
     const read = (await relief.near([point], SPAN)).around(point);
     const rise = Math.hypot(read(SPAN, 0) - read(-SPAN, 0), read(0, SPAN) - read(0, -SPAN));
-    return { altitude: read(0, 0), slope: (Math.atan(rise / (2 * SPAN)) * 180) / Math.PI };
+    return { altitude: read(0, 0), slope: degrees(Math.atan(rise / (2 * SPAN))) };
   },
 };
 

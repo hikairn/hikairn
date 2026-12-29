@@ -1,14 +1,13 @@
-import { type LonLat, TILE_SIZE, toTile } from "@hikairn/engine";
+import { distancesOf, type LonLat, mix, TILE_SIZE, toTile, type Track } from "@hikairn/engine";
+import { type ColourMode, levelAt } from "../colours.ts";
+import simplify from "simplify-js";
 import type { Hike } from "./hikes.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
 
 /** Numbers stored for each point: position in the tile, line, and levels of the segment that follows. */
 export const POINT_SIZE = 4;
 
-export interface Levels {
-  grade: number;
-  exposure: number;
-  slope: number;
+export interface Levels extends Record<ColourMode, number> {
   /** Whether it is a band under a hike, in the ink of the map. */
   band?: boolean;
 }
@@ -39,21 +38,37 @@ export function waysOf(hikes: Hike[]): LonLat[][] {
   return ways;
 }
 
-/** Three bits per level, shifted by one so that unknown is 0. The shader of the trails reads them back. */
-const pack = ({ grade, exposure, slope, band }: Levels) =>
-  (grade + 1) | ((exposure + 1) << 3) | ((slope + 1) << 6) | (band ? 1 << 9 : 0);
+/** A line whose ratings are not known. */
+export const UNRATED: Levels = { grade: -1, exposure: -1, slope: -1 };
 
-/** Longest and shortest segments, in tiles. They follow the bumps of the relief, and tiles give way to finer ones before their corners could be seen. */
-const [LONGEST, SHORTEST] = [12 / TILE_SIZE, 8 / TILE_SIZE];
-/** The same in the finest tiles, which are also seen from up close and keep every point that they have. */
-const [LONGEST_CLOSE, SHORTEST_CLOSE] = [6 / TILE_SIZE, 0];
+/** A track with its ratings. */
+export function ratedLine(track: Track): Line {
+  const distances = distancesOf(track);
+  const level = (segment: number, mode: ColourMode) => levelAt(track, segment, mode, distances);
+  return { points: track.points, levels: (i) => ({ grade: level(i, "grade"), exposure: level(i, "exposure"), slope: level(i, "slope") }) };
+}
+
+/** Where each level is in the packed number, on three bits, then the bit that tells a band. The shader of the trails reads them back. */
+export const SHIFTS: Record<ColourMode, number> = { grade: 0, exposure: 3, slope: 6 };
+export const [LEVEL_BITS, BAND_BIT] = [0b111, 1 << 9];
+const MASKS = Object.values(SHIFTS).map((shift) => LEVEL_BITS << shift);
+const LEVELS_MASK = MASKS.reduce((all, mask) => all | mask);
+
+/** Shifted by one, so that unknown is 0. */
+const pack = ({ grade, exposure, slope, band }: Levels) =>
+  ((grade + 1) << SHIFTS.grade) | ((exposure + 1) << SHIFTS.exposure) | ((slope + 1) << SHIFTS.slope) | (band ? BAND_BIT : 0);
+
+/** Longest segments, in tiles, short enough to follow the bumps of the relief. The finest tiles are also seen from up close. */
+const [LONGEST, LONGEST_CLOSE] = [12 / TILE_SIZE, 6 / TILE_SIZE];
+/** How far a line may leave its real course, in tiles. Lines on the same way then stay together, wherever each one starts. */
+const TOLERANCE = 0.5 / TILE_SIZE;
 
 /** Highest of each level, so that a short passage never disappears. */
 const worst = (one: number, other: number) =>
-  [7, 7 << 3, 7 << 6].reduce((levels, bits) => levels | Math.max(one & bits, other & bits), (one | other) & ~511);
+  MASKS.reduce((levels, bits) => levels | Math.max(one & bits, other & bits), (one | other) & ~LEVELS_MASK);
 
 /**
- * Lays lines out for the graphics card, relative to a tile, in segments short enough to follow the relief and long enough to be seen.
+ * Lays lines out for the graphics card, relative to a tile, in segments short enough to follow the relief.
  * Both ends have a spare point, as each segment looks at its neighbours.
  */
 export function layOut(lines: Line[], zoom: number, x: number, y: number): Float32Array<ArrayBuffer> {
@@ -61,23 +76,21 @@ export function layOut(lines: Line[], zoom: number, x: number, y: number): Float
   const values = [...spare];
   lines.forEach(({ points, levels }, line) => {
     const add = (px: number, py: number, packed: number) => values.push(px - x, py - y, line, packed);
-    const last = points.length - 1;
-    const [longest, shortest] = zoom < TRAIL_TILES_ZOOM ? [LONGEST, SHORTEST] : [LONGEST_CLOSE, SHORTEST_CLOSE];
-    let [fromX, fromY] = toTile([points[0][0], points[0][1]], zoom);
-    let packed = 0;
-    for (let i = 1; i <= last; i++) {
-      packed = worst(packed, pack(levels(i - 1)));
-      const [toX, toY] = toTile([points[i][0], points[i][1]], zoom);
-      const length = Math.hypot(toX - fromX, toY - fromY);
-      if (length < shortest && i < last) continue;
-      const pieces = Math.max(1, Math.ceil(length / longest));
-      for (let piece = 0; piece < pieces; piece++) {
-        const share = piece / pieces;
-        add(fromX + (toX - fromX) * share, fromY + (toY - fromY) * share, packed);
-      }
-      [fromX, fromY, packed] = [toX, toY, 0];
+    const course = points.map(([lon, lat], at) => {
+      const [px, py] = toTile([lon, lat], zoom);
+      return { x: px, y: py, at };
+    });
+    const finest = zoom >= TRAIL_TILES_ZOOM;
+    const kept = finest ? course : (simplify(course, TOLERANCE, true) as typeof course);
+    for (let i = 1; i < kept.length; i++) {
+      const [from, to] = [kept[i - 1], kept[i]];
+      let packed = 0;
+      for (let segment = from.at; segment < to.at; segment++) packed = worst(packed, pack(levels(segment)));
+      const pieces = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (finest ? LONGEST_CLOSE : LONGEST)));
+      for (let piece = 0; piece < pieces; piece++) add(mix(from.x, to.x, piece / pieces), mix(from.y, to.y, piece / pieces), packed);
     }
-    add(fromX, fromY, 0);
+    const end = kept.at(-1)!;
+    add(end.x, end.y, 0);
   });
   return new Float32Array([...values, ...spare]);
 }

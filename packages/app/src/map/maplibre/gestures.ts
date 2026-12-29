@@ -1,18 +1,20 @@
-import { fromTile, toTile, worldMetres } from "@hikairn/engine";
+import { fromTile, radians, toTile, worldMetres } from "@hikairn/engine";
 import type { CameraUpdateTransformFunction, Map as MapLibre } from "maplibre-gl";
 import { groundUnder, reachOf, worldSize } from "@hikairn/engine/scene";
 
 /** Least height of the camera over the ground, compared to its distance to the centre of the view. */
 const CLEARANCE = 0.12;
+/** Metres by which a camera at rest may be too low. */
+const TOLERANCE = 1;
 
 type Pose = Pick<Parameters<CameraUpdateTransformFunction>[0], "center" | "zoom" | "bearing" | "pitch" | "elevation">;
 
 /** Metres by which a camera is too low over the ground, below 0 when it is high enough or when that ground is not known yet. */
 function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: Pose) {
-  const away = reachOf(map, (map.getVerticalFieldOfView() * Math.PI) / 180) / worldSize(zoom);
+  const away = reachOf(map) / worldSize(zoom);
   const metres = away * worldMetres(center.lat);
   const under = map.queryTerrainElevation(fromTile(groundUnder({ centre: toTile([center.lng, center.lat], 0), away, bearing, pitch }), 0)) ?? -Infinity;
-  return under + metres * CLEARANCE - (elevation + metres * Math.cos((pitch * Math.PI) / 180));
+  return under + metres * CLEARANCE - (elevation + metres * Math.cos(radians(pitch)));
 }
 
 /**
@@ -29,7 +31,7 @@ export function stayAbove(map: MapLibre) {
   map.on("render", () => {
     const { elevation } = camera.renderedState;
     const pose = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), elevation };
-    if (!map.isMoving() && missingAt(map, pose) > 1) map.easeTo({ duration: 0 });
+    if (!map.isMoving() && missingAt(map, pose) > TOLERANCE) map.easeTo({ duration: 0 });
   });
 
   const [release, ease] = [camera.releaseElevation.bind(camera), camera.easeTo.bind(camera)];

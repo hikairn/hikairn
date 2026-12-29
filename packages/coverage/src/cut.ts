@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { fromTile, toTile, worldMetres } from "@hikairn/engine";
+import { fromTile, modulo, squareOf, toTile, worldMetres } from "@hikairn/engine";
 import { ANTENNAS, SIZE, ZOOM } from "./tiles.ts";
 
 /** Where the site finds them. */
@@ -32,7 +32,7 @@ function mix(values: number[]) {
 
 /** Pixels of the antennas of each file, one after the other. */
 const files = new Map<number, number[]>();
-const fileAt = (column: number, row: number) => files.get(row * FILES + ((column + FILES) % FILES)) ?? [];
+const fileAt = (column: number, row: number) => files.get(row * FILES + modulo(column, FILES)) ?? [];
 let count = 0;
 // The longitude and the latitude of an antenna on each line.
 for await (const line of createInterface({ input: process.stdin })) {
@@ -57,8 +57,7 @@ for (const key of files.keys()) {
   // Antennas of each pixel of the file, and of those around it.
   const across = WITHIN + 2 * near;
   const counts = new Uint16Array(across * across);
-  for (let i = 0; i < 9; i++) {
-    const [aside, below] = [(i % 3) - 1, Math.floor(i / 3) - 1];
+  for (const [aside, below] of squareOf(-1, -1, 3)) {
     for (const pixel of fileAt(column + aside, row + below)) {
       const [px, py] = [(pixel % WITHIN) + aside * WITHIN + near, Math.floor(pixel / WITHIN) + below * WITHIN + near];
       if (px >= 0 && py >= 0 && px < across && py < across) counts[py * across + px]++;

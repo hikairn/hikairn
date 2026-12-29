@@ -1,5 +1,7 @@
+import { TILE_SIZE } from "@hikairn/engine";
+
 /** Pixels across a picture, as across the tile of relief under it, then the zoom of all of them. A pixel is about 100 m wide in the Alps. */
-export const SIZE = 512;
+export const SIZE = TILE_SIZE;
 export const ZOOM = 9;
 /** Pixels worked out around it on each side, so that neighbours agree at their edge. */
 export const PAD = 32;

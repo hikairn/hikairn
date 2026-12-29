@@ -1,3 +1,4 @@
+import { cornerFrom, squareOf } from "@hikairn/engine";
 import * as twgl from "twgl.js";
 import { buildingFragmentShader, BUILDINGS_FAR, buildingVertexShader } from "./buildingShaders.ts";
 import { createProgram } from "./programs.ts";
@@ -46,9 +47,8 @@ export class Buildings {
     const size = 1 / 2 ** this.zoom;
     const sight = sightOf(view, range);
     const reach = Math.ceil(BUILDINGS_FAR / uniforms.u_metres / size);
-    const across = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach);
     const [column, row] = origin.map((from, axis) => Math.floor((from + uniforms.u_eyePlace[axis]) / size));
-    const wanted = across.flatMap((i) => across.map((j) => ({ zoom: this.zoom, x: column + i, y: row + j })))
+    const wanted = squareOf(column - reach, row - reach, 2 * reach + 1).map(([x, y]) => ({ zoom: this.zoom, x, y }))
       .filter(({ x, y }) => y >= 0 && y < 1 / size && sight([x * size, y * size], size) !== null);
     tiles.want(wanted);
     gl.useProgram(this.program.program);
@@ -57,7 +57,7 @@ export class Buildings {
     for (const place of wanted) {
       const shape = tiles.get(place);
       if (!shape) continue;
-      twgl.setUniforms(this.program, { u_tile: [place.x * size - origin[0], place.y * size - origin[1], size] });
+      twgl.setUniforms(this.program, { u_tile: cornerFrom(origin, place) });
       gl.bindVertexArray(shape.vertices);
       gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
     }

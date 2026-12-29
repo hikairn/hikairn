@@ -1,4 +1,4 @@
-import { fromTile, modulo, TILE_SIZE } from "@hikairn/engine";
+import { clamp, cornerFrom, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
@@ -10,7 +10,6 @@ import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
-import type { Place } from "./Tiles.ts";
 import { viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
 
@@ -18,6 +17,10 @@ import { Windows } from "./Windows.ts";
 const FINEST = 17;
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
+/** Zooms between which the ground is kept around the centre of the view, then under the camera. */
+const CLOSE = [9, 10] as const;
+/** What `lightOf` says where no light is worked out. */
+export const UNLIT = [0, 0, 1, -1];
 
 /**
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
@@ -91,7 +94,7 @@ export class Ground {
     this.pace!.next();
     const centre = centreGround(map);
     // From far away, the camera is above what it looks at.
-    const close = this.closeness();
+    const close = this.between(...CLOSE);
     const camera = cameraGround(map, input.fov).map((from, i) => centre[i] + (from - centre[i]) * close);
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), centre, camera);
     this.surface.look();
@@ -134,7 +137,7 @@ export class Ground {
     this.held = held;
     this.stale = true;
     const wanted = this.quarters().flatMap((quarter) => {
-      const [finest] = this.windows.around(...quarter);
+      const [finest] = this.windows.around(quarter);
       return finest ? [finest, ...this.windows.lookedAtFrom(finest)] : [];
     });
     pieces.want(wanted.sort((a, b) => a.zoom - b.zoom));
@@ -159,24 +162,21 @@ export class Ground {
   }
 
   /** What the heights of a tile come from: the finest piece that holds it, and which ones are there beside it. */
-  private stateOf = (zoom: number, x: number, y: number) => {
-    for (const place of this.windows.around(zoom, x, y)) {
+  private stateOf = (tile: Place) => {
+    for (const place of this.windows.around(tile)) {
       if (!this.pieces!.at(place)) continue;
-      const beside = Array.from({ length: 9 }, (_, i) => Number(!!this.pieces!.at({ zoom: place.zoom, x: place.x - 1 + (i % 3), y: place.y - 1 + Math.floor(i / 3) })));
+      const beside = squareOf(place.x - 1, place.y - 1, 3).map(([x, y]) => Number(!!this.pieces!.at({ zoom: place.zoom, x, y })));
       return `${place.zoom}:${beside}`;
     }
     return null;
   };
 
-  /** From 0 for a view of the Earth to 1 for a view of a place. */
-  private closeness = () => this.between(9, 10);
-
   /** From 0 at a zoom, and before it, to 1 at another. */
-  private between = (from: number, to: number) => Math.min(1, Math.max(0, (this.map.getZoom() - from) / (to - from)));
+  private between = (from: number, to: number) => clamp((this.map.getZoom() - from) / (to - from));
 
   /** The quarters of the tiles of the map, as wide as a piece each. */
   private quarters() {
-    return this.surface.tiles.flatMap(({ zoom, x, y }) => [0, 1, 2, 3].map((quarter) => [zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1)] as const));
+    return this.surface.tiles.flatMap(quartersOf);
   }
 
   /** The finest piece that is there for each quarter of the tiles of the map, and whether some quarter still waits for its first one. */
@@ -184,7 +184,7 @@ export class Ground {
     const found = new Set<Placed>();
     let awaited = !this.surface.tiles.length;
     for (const quarter of this.quarters()) {
-      const places = [...this.windows.around(...quarter)];
+      const places = [...this.windows.around(quarter)];
       const piece = places.map((place) => this.pieces!.at(place)).find((piece) => piece);
       if (piece) found.add(piece);
       else awaited ||= places.some((place) => this.pieces!.awaits(place));
@@ -193,14 +193,14 @@ export class Ground {
   }
 
   /** Where a tile is in the piece that lights one of its quarters: its corner, its width, then the picture of the piece, or -1 without any. */
-  lightOf(zoom: number, x: number, y: number, quarter: number) {
-    for (const place of this.windows.around(zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1))) {
+  lightOf({ zoom, x, y }: Place, quarter: Place) {
+    for (const place of this.windows.around(quarter)) {
       const piece = this.pieces!.at(place);
       if (!piece?.lit) continue;
       const size = 2 ** (place.zoom - zoom);
       return [x * size - place.x, y * size - place.y, size, piece.layer];
     }
-    return [0, 0, 1, -1];
+    return UNLIT;
   }
 
   /** Lowest and highest ground in view, in metres. */
@@ -214,9 +214,9 @@ export class Ground {
   }
 
   /** What the shaders need to light a piece. */
-  private uniformsOf = ({ zoom, x, y }: Place) => {
-    const size = 1 / 2 ** zoom;
-    return { ...this.uniforms([x * size, y * size]), u_southernSun: directionOf(this.sunAt([x * size, (y + 1) * size])) };
+  private uniformsOf = (place: Place) => {
+    const [x, y, size] = cornerFrom([0, 0], place);
+    return { ...this.uniforms([x, y]), u_southernSun: directionOf(this.sunAt([x, y + size])) };
   };
 
   /** What the shaders need to read the ground around a place of the world. */
@@ -224,7 +224,7 @@ export class Ground {
     const { pieces, look } = this;
     const sun = this.sunAt([x, y]);
     const [east, south, up] = directionOf(sun);
-    const latitude = Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
+    const latitude = latitudeAt(y);
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],

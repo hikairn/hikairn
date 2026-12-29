@@ -1,8 +1,8 @@
 import { classifyRings } from "@mapbox/vector-tile";
-import { BUILDINGS_GRID, type BuildingShapes, CORNER_SIZE } from "@hikairn/engine/scene/source";
+import { BUILDINGS_GRID, type BuildingShapes, CORNER_SIZE, HEIGHT_UNIT, SIDE_UNIT } from "@hikairn/engine/scene/source";
 import earcut from "earcut";
 import { MAP_TILES_ZOOM } from "./sources.ts";
-import { mapTiles, readLayers } from "./vectorTiles.ts";
+import { AREA, featuresOf, mapTiles, readLayers } from "./vectorTiles.ts";
 
 /** Height in metres of the buildings that nobody measured. */
 const USUAL = 5;
@@ -14,16 +14,15 @@ export async function loadBuildings(x: number, y: number): Promise<BuildingShape
   const corners: number[] = [];
   const triangles: number[] = [];
   const scale = BUILDINGS_GRID / layer.extent;
-  for (let i = 0; i < layer.length; i++) {
-    const feature = layer.feature(i);
+  for (const feature of featuresOf(layer, AREA)) {
     const { render_height: top = USUAL, render_min_height: bottom = 0, hide_3d: hidden } = feature.properties;
-    if (feature.type !== 3 || hidden) continue;
+    if (hidden) continue;
     for (const polygon of classifyRings(feature.loadGeometry())) {
       // The last point of a ring repeats the first.
       const rings = polygon.map((ring) => ring.slice(0, -1).map((point) => [point.x * scale, point.y * scale]));
       const middle = [0, 1].map((axis) => rings[0].reduce((sum, point) => sum + point[axis], 0) / rings[0].length);
       const add = (point: number[], height: number, side = [0, 0]) =>
-        corners.push(...point, ...middle, Number(height) * 10, ...side.map((value) => value * 32_767), 0) / CORNER_SIZE - 1;
+        corners.push(...point, ...middle, Number(height) * HEIGHT_UNIT, ...side.map((value) => value * SIDE_UNIT), 0) / CORNER_SIZE - 1;
 
       const holes = rings.slice(1).map((_, hole) => rings.slice(0, hole + 1).reduce((sum, ring) => sum + ring.length, 0));
       const roof = rings.flat().map((point) => add(point, Number(top)));

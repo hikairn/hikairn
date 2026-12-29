@@ -15,11 +15,14 @@ const loadLater = once(async (z: number, x: number, y: number) => {
   return colours && (await pixels).readHeights(colours.data).heights;
 }, KEPT);
 
+/** Zoom for walks of several days, about 110 m per pixel in the Alps. */
+const DISTANT_ZOOM = 9;
+
 /** Relief as fine as a zoom asks. */
 export const reliefAt = (zoom: number) => new Relief(loadLater, zoom);
 /** Finest relief available, needed to judge exposure. */
 export const relief = reliefAt(FINE);
 /** Lighter relief, without exposure. */
 export const roughRelief = reliefAt(WORLD_ZOOM);
-/** Relief for the outline of walks of several days, about 110 m per pixel in the Alps. */
-export const distantRelief = reliefAt(WORLD_ZOOM - 3);
+/** Relief for the outline of walks of several days. */
+export const distantRelief = reliefAt(DISTANT_ZOOM);

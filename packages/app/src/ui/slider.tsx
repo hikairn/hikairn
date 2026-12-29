@@ -17,7 +17,7 @@ function Slider({ className, "aria-label": label, "aria-valuetext": text, ...pro
           key={i}
           aria-label={label}
           aria-valuetext={text}
-          className="block size-5 rounded-full border-2 border-primary bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="block size-5 rounded-full border-2 border-primary bg-background focus-ring"
         />
       ))}
     </SliderPrimitive.Root>

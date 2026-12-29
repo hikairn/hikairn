@@ -1,6 +1,12 @@
 /** Light that comes out as it is, and how much the gap between sun and shade is widened around it, as a screen would flatten it. */
 export const GREY = 0.18;
 export const CONTRAST = 1.1;
+/** Power by which screens darken the colours that they are given. */
+export const GAMMA = 2.2;
+/** Shares of red, green and blue in what looks bright. */
+export const LUMINANCE = [0.21, 0.72, 0.07] as const;
+
+export const brightness = (light: readonly number[]) => light.reduce((sum, value, i) => sum + value * LUMINANCE[i], 0);
 
 /** How a camera renders light, for the ground as for the trails drawn on it. */
 export const toneShader = `
@@ -13,11 +19,12 @@ uniform float u_exposed;
  */
 vec3 toneOf(vec3 light) {
   const float START = 0.6;
+  const float PALER = 0.15;
   float peak = max(light.r, max(light.g, light.b));
   if (peak < START) return light;
   float held = 1.0 - (1.0 - START) * (1.0 - START) / (peak + 1.0 - 2.0 * START);
   light *= held / peak;
-  return mix(vec3(held), light, 1.0 / (0.15 * (peak - held) + 1.0));
+  return mix(vec3(held), light, 1.0 / (PALER * (peak - held) + 1.0));
 }
 
 /**
@@ -29,6 +36,9 @@ vec3 coloursOf(vec3 light) {
   const float CONTRAST = ${CONTRAST};
   light = max(light, vec3(0.0)) * u_exposed;
   light = GREY * pow(light / GREY, vec3(CONTRAST));
-  float whole = max(dot(light, vec3(0.21, 0.72, 0.07)), 1e-5);
-  return pow(toneOf(light * pow(whole / GREY, CONTRAST - 1.0)), vec3(1.0 / 2.2));
-}`;
+  float whole = max(dot(light, vec3(${LUMINANCE})), 1e-5);
+  return pow(toneOf(light * pow(whole / GREY, CONTRAST - 1.0)), vec3(1.0 / float(${GAMMA})));
+}
+
+/** Light that a colour of the screen stands for. */
+vec3 lightIn(vec3 colour) { return pow(colour, vec3(${GAMMA})); }`;

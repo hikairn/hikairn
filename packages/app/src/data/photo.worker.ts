@@ -1,15 +1,13 @@
+import { mix, squareOf } from "@hikairn/engine";
 import { pixels, toneOf } from "@hikairn/pixels";
 import { expose, transfer } from "comlink";
-import { find, once } from "./fetch.ts";
+import { findBitmap, once } from "./fetch.ts";
 import { PHOTO_TILES, tileUrl } from "./sources.ts";
 
 /** Tones read across a picture, in each direction. */
 const CELLS = 8;
 
-async function load(z: number, x: number, y: number) {
-  const response = await find(tileUrl(PHOTO_TILES, z, x, y));
-  return response && createImageBitmap(await response.blob());
-}
+const load = (z: number, x: number, y: number) => findBitmap(tileUrl(PHOTO_TILES, z, x, y));
 
 function read(picture: ImageBitmap, size: number) {
   const context = new OffscreenCanvas(size, size).getContext("2d", { alpha: false, willReadFrequently: true })!;
@@ -31,7 +29,7 @@ const changeOf = once(async (z: number, x: number, y: number) => {
   const at = (means: Uint8ClampedArray, column: number, row: number, colour: number) => means[(row * CELLS * 2 + column) * 4 + colour];
   return Float32Array.from({ length: CELLS * CELLS * 3 }, (_, i) => {
     const [column, row, colour] = [Math.floor(i / 3) % CELLS, Math.floor(i / 3 / CELLS), i % 3];
-    const mean = [0, 1, 2, 3].reduce((sum, part) => sum + at(own, column * 2 + (part % 2), row * 2 + (part >> 1), colour), 0) / 4;
+    const mean = squareOf(column * 2, row * 2, 2).reduce((sum, [aside, below]) => sum + at(own, aside, below, colour), 0) / 4;
     return toneOf(at(before, (x & 1) * CELLS + column, (y & 1) * CELLS + row, colour)) - toneOf(mean);
   });
 });
@@ -58,8 +56,8 @@ async function changesDownTo(zoom: number, column: number, row: number) {
     for (let j = 0; j < sums.length; j++) {
       const { cells: [left, right], part } = axes[0][Math.floor(j / 3) % CELLS];
       const { cells: [top, bottom], part: low } = axes[1][Math.floor(j / 3 / CELLS)];
-      const [high, under] = [top, bottom].map((y) => at(left, y, j % 3) * (1 - part) + at(right, y, j % 3) * part);
-      sums[j] += high * (1 - low) + under * low;
+      const [high, under] = [top, bottom].map((y) => mix(at(left, y, j % 3), at(right, y, j % 3), part));
+      sums[j] += mix(high, under, low);
     }
   }));
   return sums;

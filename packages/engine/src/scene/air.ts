@@ -1,15 +1,19 @@
+import { clamp, mix } from "@hikairn/engine";
 import type { ProgramInfo } from "twgl.js";
 import { CLEAR, clearShader, GLOW, glowShader, HIGHEST, LOWEST, SKY, SKY_LIGHT, skyLightShader, skyShader, SUMMIT } from "./airShaders.ts";
 import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
+import { brightness } from "./tone.ts";
 import type { View } from "./view.ts";
 
 /** Height at which the usual light is measured, in metres. */
 const USUAL_HEIGHT = 1000;
 /** How much the eye gets used to a weaker light: 1 would hide the evening. */
 const ADAPTATION = 0.75;
-
-export const brightness = ([red, green, blue]: number[]) => 0.21 * red + 0.72 * green + 0.07 * blue;
+/** Light of the darkest night for the eye, so that it never opens without end. */
+const DARKEST = 1e-4;
+/** Height added to all, in metres, then steps for each time that it is 2.7 times higher: smaller changes do not show in the sky. */
+const [LOW, STEPS] = [100, 100];
 
 /** The air of the whole scene: tables that never change, then those of each view. */
 export class Air {
@@ -63,21 +67,21 @@ export class Air {
   }
 
   private flatAt(altitude: number) {
-    const place = Math.min(1, Math.max(0, (altitude - LOWEST) / (HIGHEST - LOWEST))) * (this.flat.length - 1);
+    const place = clamp((altitude - LOWEST) / (HIGHEST - LOWEST)) * (this.flat.length - 1);
     const first = Math.min(Math.floor(place), this.flat.length - 2);
-    return this.flat[first].map((value, i) => value + (this.flat[first + 1][i] - value) * (place - first));
+    return this.flat[first].map((value, i) => mix(value, this.flat[first + 1][i], place - first));
   }
 
   /** The eye opens as the light fades. */
-  exposureAt = (altitude: number) => (brightness(this.flatAt(altitude)) / brightness(this.usual) + 1e-4) ** -ADAPTATION;
+  exposureAt = (altitude: number) => (brightness(this.flatAt(altitude)) / brightness(this.usual) + DARKEST) ** -ADAPTATION;
 
   /** What shaders need to know of the light, whatever the view. */
   uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
 
   /** Works out the sky of a view, and gives what shaders need to read it. */
   look({ uniforms }: View, ground: { u_sunSide: number[] }) {
-    // The sky is the same in all directions of the screen, and a step of a hundredth in height does not show.
-    const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) => Math.round(100 * Math.log(Math.max(height, 0) + 100)));
+    // The sky is the same in all directions of the screen.
+    const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) => Math.round(STEPS * Math.log(Math.max(height, 0) + LOW)));
     const state = [...heights, ...ground.u_sunSide.map((value) => value.toFixed(3))].join();
     if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, { ...ground, ...uniforms });
     this.skyState = state;

@@ -6,6 +6,8 @@ import { createSquareProgram } from "./square.ts";
 /** Size of the pattern of clouds compared to the world. It repeats, so that it stays precise anywhere. */
 const PATTERN = 2 ** 8;
 const PIXELS = 512;
+/** Sizes of noise added up, each half as wide as the one before, and cells of the widest across the pattern. */
+const [OCTAVES, CELLS] = [6, 8];
 
 /** Noise on noise, which repeats from one side to the other. */
 const patternShader = `#version 300 es
@@ -27,7 +29,7 @@ float noise(vec2 place, int cells) {
 
 float layers(vec2 place) {
   float sum = 0.0;
-  for (int octave = 0; octave < 6; octave++) sum += noise(place + float(octave) * 0.137, 8 << octave) * exp2(-float(octave) - 1.0);
+  for (int octave = 0; octave < ${OCTAVES}; octave++) sum += noise(place + float(octave) * 0.137, ${CELLS} << octave) * exp2(-float(octave) - 1.0);
   return sum;
 }
 
@@ -41,18 +43,26 @@ void main() {
 export const cloudShader = `
 uniform sampler2D u_clouds;
 uniform vec2 u_cloudPattern;
+/** Height of the clouds, then those between which the eye goes through them, in metres. */
 const float CLOUDS = 9000.0;
+const vec2 CROSSED = vec2(5500.0, 8000.0);
+/** Values of the pattern from which there is a cloud, then the thickest one. */
+const vec2 THICKNESS = vec2(0.54, 0.86);
+/** Most light that clouds hold back. */
+const float DENSEST = 0.7;
+/** How steep the ray must be for clouds to start to show, then to show in full. */
+const vec2 STEEP = vec2(0.03, 0.25);
 
 /** Share of the light that clouds hold back, over a footprint in metres. */
 float cloudsAt(vec2 place, vec2 along, vec2 across) {
   float size = metresAt(place) / float(${PATTERN});
-  return smoothstep(0.54, 0.86, textureGrad(u_clouds, place * float(${PATTERN}) + u_cloudPattern, along / size, across / size).r);
+  return smoothstep(THICKNESS.x, THICKNESS.y, textureGrad(u_clouds, place * float(${PATTERN}) + u_cloudPattern, along / size, across / size).r);
 }
 
 /** Adds the clouds that a ray meets on its way to space. */
 vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
   // The map is also seen from above the clouds. They then hide nothing, not even in the mirror of the sea.
-  float below = 1.0 - smoothstep(5500.0, 8000.0, max(height, u_eyeHeight));
+  float below = 1.0 - smoothstep(CROSSED.x, CROSSED.y, max(height, u_eyeHeight));
   if (below == 0.0 || ray.z <= 0.0) return light;
   float above = CLOUDS - height;
   float distance = 2.0 * above / (ray.z + sqrt(ray.z * ray.z + 2.0 * above / EARTH_RADIUS));
@@ -60,7 +70,7 @@ vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
   vec2 way = normalize(ray.xy);
   float footprint = distance * u_pixelAngle;
   // Seen from the side, wisps merge into a veil.
-  float amount = 0.7 * below * smoothstep(0.03, 0.25, rise) * cloudsAt(place + ray.xy * distance / metresAt(place), way * footprint / rise, vec2(-way.y, way.x) * footprint);
+  float amount = DENSEST * below * smoothstep(STEEP.x, STEEP.y, rise) * cloudsAt(place + ray.xy * distance / metresAt(place), way * footprint / rise, vec2(-way.y, way.x) * footprint);
 
   // Distant clouds fade into the air in front of them.
   vec2 crossed = THINNING * (exp(-height / THINNING) - exp(-CLOUDS / THINNING)) * distance / above;
@@ -75,11 +85,6 @@ export const createCloudProgram = (gl: WebGL2RenderingContext) => createSquarePr
 export function drawClouds(gl: WebGL2RenderingContext, program: ProgramInfo) {
   const table = createTable(gl, [PIXELS, PIXELS], { format: gl.R8, levels: Math.log2(PIXELS) + 1, wrap: gl.REPEAT });
   fillTable(gl, table, program, {});
-  // Clouds near the horizon are seen from the side.
-  const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
-  gl.bindTexture(gl.TEXTURE_2D, table.texture);
-  if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  gl.bindTexture(gl.TEXTURE_2D, null);
   return table.texture;
 }
 

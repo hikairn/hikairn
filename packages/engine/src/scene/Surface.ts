@@ -1,10 +1,9 @@
-import { TILE_SIZE } from "@hikairn/engine";
+import { cornerFrom, float, type Place, SEA_LEVEL, TERRARIUM, terrariumShader, TILE_SIZE } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
 import { groundShader } from "./groundShaders.ts";
 import { createList, createTable, fillList, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
-import type { Place } from "./Tiles.ts";
 
 /** Squares across a tile of relief, and pixels that MapLibre expects around them. */
 export const SQUARES = 64;
@@ -18,7 +17,7 @@ const EXTENT = 8192;
 /** Heights are written as MapLibre reads them, on three bytes. */
 const HEIGHTS = {
   u_terrain_dim: SQUARES,
-  u_terrain_unpack: [256, 1, 1 / 256, 32768],
+  u_terrain_unpack: TERRARIUM,
   // Each corner of a square falls on the middle of a pixel.
   u_terrain_matrix: [1 / EXTENT, 0, 0, 0, 0, 1 / EXTENT, 0, 0, 0, 0, 0, 0, 0.5 / SQUARES, 0.5 / SQUARES, 0, 1],
 };
@@ -34,10 +33,10 @@ out vec4 colour;
 uniform float u_size;
 uniform int u_ownLevel;
 ${groundShader}
+${terrariumShader}
 
 void main() {
-  float height = groundHeight((gl_FragCoord.xy - ${(BORDER + 0.5).toFixed(1)}) / ${SQUARES.toFixed(1)} * u_size, u_ownLevel) + 32768.0;
-  colour = vec4(floor(height / 256.0), mod(floor(height), 256.0), floor(fract(height) * 256.0), 255.0) / 255.0;
+  colour = colourOf(groundHeight((gl_FragCoord.xy - ${float(BORDER + 0.5)}) / ${float(SQUARES)} * u_size, u_ownLevel));
 }`;
 
 /** Finds the ground as it is drawn, to lay something on it: flat between three corners, so above or below the relief that they were read from. */
@@ -56,15 +55,15 @@ float drawnHeight(vec2 place, ivec3 tile, vec2 part, inout int level) {
       : part * exp2(float(finer)) - vec2(drawn.xy - (tile.xy << finer));
     if (any(lessThan(inside, vec2(0.0))) || any(greaterThan(inside, vec2(1.0)))) continue;
     level = drawn.w;
-    inside *= ${SQUARES.toFixed(1)};
-    vec2 rest = inside - min(floor(inside), ${(SQUARES - 1).toFixed(1)});
+    inside *= ${float(SQUARES)};
+    vec2 rest = inside - min(floor(inside), ${float(SQUARES - 1)});
     // The squares are cut from their north east to their south west.
     bool south = rest.x + rest.y > 1.0;
     vec3 shares = south ? vec3(1.0 - rest.y, 1.0 - rest.x, rest.x + rest.y - 1.0) : vec3(rest, 1.0 - rest.x - rest.y);
     float height = 0.0;
     for (int corner = 0; corner < 3; corner++) {
       vec2 at = corner == 0 ? vec2(1.0, 0.0) : corner == 1 ? vec2(0.0, 1.0) : vec2(south);
-      height += shares[corner] * groundHeight(place + (at - rest) / ${SQUARES.toFixed(1)} * exp2(-float(drawn.z)), level);
+      height += shares[corner] * groundHeight(place + (at - rest) / ${float(SQUARES)} * exp2(-float(drawn.z)), level);
     }
     return height;
   }
@@ -83,7 +82,7 @@ interface Heights {
 export interface Relief {
   finest: number;
   /** What the heights of a tile come from, or `null` as long as nothing is known there. */
-  stateOf: (zoom: number, x: number, y: number) => string | null;
+  stateOf: (tile: Place) => string | null;
   uniforms: (origin: readonly [number, number]) => object;
 }
 
@@ -112,9 +111,13 @@ export class Surface {
     this.gl = gl;
     this.program = createSquareProgram(gl, heightsShader);
     this.list = createList(gl);
-    this.flat = createTable(gl, [SIZE, SIZE], { format: gl.RGBA8, filter: gl.NEAREST });
-    gl.clearBufferfv(gl.COLOR, 0, [128 / 255, 0, 0, 1]);
+    this.flat = this.createHeights();
+    gl.clearBufferfv(gl.COLOR, 0, SEA_LEVEL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  private createHeights() {
+    return createTable(this.gl, [SIZE, SIZE], { format: this.gl.RGBA8, filter: this.gl.NEAREST });
   }
 
   /** Finds the tiles of the view, to call at each picture. The flat map has none of its own. */
@@ -124,12 +127,12 @@ export class Surface {
     this.tiles = ids.map(({ canonical: { z, x, y }, wrap, key }) => ({ key, zoom: z, x: x + wrap * 2 ** z, y }));
   }
 
-  /** The same with what draws them in relief: what the map painted on them, and their heights. */
+  /** The same with what draws them in relief: the one of the map, which holds what is painted on it, and their heights. */
   drawnTiles() {
     const painted = new Map(this.map.terrain.tileManager.getRenderableTiles().map((tile) => [tile.tileID.key, tile]));
     return this.tiles.flatMap((place) => {
-      const tile = painted.get(place.key);
-      return tile ? [{ ...place, tile, heights: (this.drawn.get(place.key)?.table ?? this.flat).texture }] : [];
+      const mapTile = painted.get(place.key);
+      return mapTile ? [{ ...place, mapTile, heights: (this.drawn.get(place.key)?.table ?? this.flat).texture }] : [];
     });
   }
 
@@ -141,17 +144,18 @@ export class Surface {
     this.tell(relief.finest);
     const left = new Set(drawn.keys());
     let changed = false;
-    for (const { key, zoom, x, y } of this.tiles) {
-      const size = 1 / 2 ** zoom;
-      const state = relief.stateOf(zoom, x, y);
+    for (const tile of this.tiles) {
+      const { key } = tile;
+      const state = relief.stateOf(tile);
       if (state === null) continue;
       left.delete(key);
-      const heights = drawn.get(key) ?? { table: this.spare.pop() ?? createTable(gl, [SIZE, SIZE], { format: gl.RGBA8, filter: gl.NEAREST }), state: "" };
+      const heights = drawn.get(key) ?? { table: this.spare.pop() ?? this.createHeights(), state: "" };
       drawn.set(key, heights);
       if (heights.state === state) continue;
       heights.state = state;
       changed = true;
-      fillTable(gl, heights.table, this.program, { ...relief.uniforms([x * size, y * size]), u_size: size, u_ownLevel: levelOf(relief.finest, zoom) });
+      const [x, y, size] = cornerFrom([0, 0], tile);
+      fillTable(gl, heights.table, this.program, { ...relief.uniforms([x, y]), u_size: size, u_ownLevel: levelOf(relief.finest, tile.zoom) });
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     for (const key of left) {

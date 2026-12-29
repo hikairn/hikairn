@@ -1,14 +1,14 @@
 import { Route } from "lucide-react";
 import { type Map as MapLibre, Popup } from "maplibre-gl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { during } from "../loading.ts";
 import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
+import { useAnswer } from "../useAnswer.ts";
 import { type Target, titleOf } from "./targets.ts";
 
 /** How far a trail can be from the point that it describes, in metres. */
@@ -20,8 +20,8 @@ const CLEAR = { top: 72, right: 72, bottom: 80, left: 24 };
 export function PointPopup({ map, target: { at: point, place, hikes }, onClose }: { map: MapLibre; target: Target; onClose: () => void }) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
-  const [ground, setGround] = useState<{ altitude: number; slope: number } | null>();
-  const [near, setNear] = useState<Awaited<ReturnType<typeof rating.snap>>>(null);
+  const ground = useAnswer(() => rating.measure(point), [point]);
+  const near = useAnswer(() => rating.snap(point, BESIDE), [point]);
   const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
   const title = place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? ground?.altitude;
@@ -42,8 +42,6 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
       if (event.key === "Escape") onClose();
     };
     document.addEventListener("keydown", escape);
-    during(rating.measure(point)).then(setGround, () => setGround(null));
-    during(rating.snap(point, BESIDE)).then(setNear, () => {});
     show(hikes);
     return () => {
       show([]);
@@ -58,7 +56,7 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
       {title && <strong className="text-base font-semibold">{title}</strong>}
       <dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-muted-foreground">
         <dt>{t.altitude}</dt>
-        <dd>{figure(altitude === undefined ? null : format.metres(altitude))}</dd>
+        <dd>{figure(altitude === undefined ? null : format.height(altitude))}</dd>
         <dt>{t.slope}</dt>
         <dd>{figure(ground && `${format.number(ground.slope)}°`)}</dd>
         {near && (
@@ -77,7 +75,7 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
             {hikes.map((hike) => (
               <li key={hike.id}>
                 <Button
-                  variant="ghost" className="h-auto w-full justify-start px-2 text-left whitespace-normal"
+                  variant="ghost" size="row"
                   onClick={() => { openHike(hike); onClose(); }} onPointerEnter={() => show([hike])} onPointerLeave={() => show(hikes)}
                 >
                   {hike.name}

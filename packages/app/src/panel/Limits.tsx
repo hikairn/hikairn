@@ -1,50 +1,80 @@
 import { SlidersHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { EVERYTHING, useParts } from "../store.ts";
+import { EVERYTHING, isEverything, type Range, type Scale, STEPS } from "../limits.ts";
+import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
+import { Flyout } from "../ui/flyout.tsx";
 import { Slider } from "../ui/slider.tsx";
+import { Notes } from "./Notes.tsx";
 
-const scales = [["grade", "T"], ["exposure", "E"]] as const;
+/** Those told by their levels, then those told by a measure. */
+const levels = [["grade", "T"], ["exposure", "E"]] as const;
+const measures = ["distance", "duration"] as const;
 
-/** The easiest and hardest technique and exposure that the user wants, with what the hardest one means. */
-export function Limits() {
-  const { t } = useI18n();
+/** Writes both ends of a range. The last one of its scale also stands for all that is beyond, which a plus tells. */
+function useEnds() {
+  const { format } = useI18n();
+  return (scale: (typeof measures)[number], range: Range) => {
+    const write = (value: number) => (scale === "distance" ? format.measure("distance", value) : format.hours(value));
+    const [least, most] = range[scale];
+    return [write(least), write(most) + (most === EVERYTHING[scale][1] ? " +" : "")];
+  };
+}
+
+/** Chooses a range on a scale, which `children` write, or everything. */
+function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; children: ReactNode }) {
+  const { t, format } = useI18n();
   const { range, setRange } = useParts("range", "setRange");
-  const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings };
+  const [first, last] = EVERYTHING[scale];
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="floating" className="max-md:px-2!" aria-label={t.limits} title={t.limits}>
-          <SlidersHorizontal className="max-md:hidden" />
-          {scales.map(([key, scale]) => (
-            <span key={key} className="flex items-center gap-0.5"><Level scale={scale} level={range[key][0]} /><span className="max-md:hidden">–</span><Level scale={scale} level={range[key][1]} /></span>
-          ))}
+    <div>
+      <div className="flex items-center gap-2">
+        <span className="mr-auto font-semibold">{t[scale]}</span>
+        <span className="flex items-center gap-1 text-muted-foreground tabular-nums">{children}</span>
+        <Button
+          variant="ghost" className="h-8 px-2 aria-pressed:bg-selected" aria-label={`${t[scale]}: ${t.everything}`} aria-pressed={isEverything(scale, range)}
+          onClick={() => setRange({ [scale]: EVERYTHING[scale] })}
+        >
+          {t.everything}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="grid gap-6" aria-label={t.limits}>
-        {scales.map(([key, scale]) => {
-          const [first, last] = EVERYTHING[key];
-          const [least, most] = range[key];
-          return (
-            <div key={key} className="grid gap-2">
-              <span className="font-semibold">{t[key]}</span>
-              <Slider
-                aria-label={t[key]} min={first} max={last} step={1} value={[least, most]}
-                onValueChange={([from, to]) => setRange({ [key]: [from, to] })}
-              />
-              <div className="flex justify-between">
-                {Array.from({ length: last - first + 1 }, (_, i) => first + i).map((level) => (
-                  <span key={level} className={level < least || level > most ? "opacity-30" : undefined}><Level scale={scale} level={level} /></span>
-                ))}
-              </div>
-              <p className="mt-1 text-muted-foreground">{meanings[key][most]}</p>
-            </div>
-          );
-        })}
-        <p className="border-t pt-5 text-xs text-muted-foreground">{t.ratingLimits}</p>
-      </PopoverContent>
-    </Popover>
+      </div>
+      <Slider
+        aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={scale === "distance" ? format.measures.distance.size : STEPS[scale]} value={range[scale]}
+        onValueChange={([least, most]) => setRange({ [scale]: [least, most] })}
+      />
+    </div>
+  );
+}
+
+/** What the user wants of a hike: how hard and how exposed, then how long. What the hardest levels mean is folded under it. */
+export function Limits() {
+  const { t, format } = useI18n();
+  const { range } = useParts("range");
+  const ends = useEnds();
+  const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(format.height) };
+  return (
+    <Flyout
+      label={t.limits} className="grid gap-3"
+      button={(
+        <Button variant="floating" className="h-auto min-h-10 max-w-full shrink flex-wrap tabular-nums max-md:px-2!">
+          <SlidersHorizontal className="max-md:hidden" />
+          {levels.map(([scale, letter]) => (
+            <span key={scale} className="flex items-center gap-0.5"><Level scale={letter} level={range[scale][0]} /><span className="max-md:hidden">–</span><Level scale={letter} level={range[scale][1]} /></span>
+          ))}
+          {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale} className="text-xs">{ends(scale, range).join(" – ")}</span>)}
+        </Button>
+      )}
+    >
+      {levels.map(([scale, letter]) => (
+        <ScaleRange key={scale} scale={scale}><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></ScaleRange>
+      ))}
+      {measures.map((scale) => {
+        const text = ends(scale, range).join(" – ");
+        return <ScaleRange key={scale} scale={scale} text={text}>{text}</ScaleRange>;
+      })}
+      <Notes>{[...levels.map(([scale, letter]) => <><strong>{letter}{range[scale][1]}</strong> {meanings[scale][range[scale][1]]}</>), t.ratingLimits]}</Notes>
+    </Flyout>
   );
 }

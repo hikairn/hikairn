@@ -1,9 +1,10 @@
+import { TILE_SIZE } from "@hikairn/engine";
 import type { CoveringTilesOptions, Map as MapLibre, MapSourceDataEvent, MapStyleDataEvent } from "maplibre-gl";
 
 /** Zooms on screen up to the horizon when only the distance counts, and how many more tiles that may take. */
 const EVEN = [6.5, 10] as const;
 /** Side of a piece of relief, in pixels. Smaller pieces fit the view better, which takes less memory for the same detail. */
-const PIECE = 512;
+const PIECE = TILE_SIZE;
 
 /** Stops MapLibre from painting the ground again for tiles that are not painted on it, as those of the relief. */
 export function paintLittle(map: MapLibre) {

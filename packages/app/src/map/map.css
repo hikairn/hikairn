@@ -1,8 +1,8 @@
 /* MapLibre builds its own controls. These rules give them the look of the rest. */
 .maplibregl-map { font: inherit; }
 
-/* Under the language and the theme. */
-.maplibregl-ctrl-top-right { top: 6.25rem; right: .75rem; }
+/* Under the settings. */
+.maplibregl-ctrl-top-right { top: 3.75rem; right: .75rem; }
 .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0 0 .5rem; }
 .maplibregl-ctrl-group:not(:empty) { overflow: hidden; border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); }
 .maplibregl-ctrl-group button { width: 2.5rem; height: 2.5rem; }
@@ -37,8 +37,8 @@
 /* Where the phone points to, around the dot of the user. */
 .heading {
   width: 5rem; height: 5rem; pointer-events: none;
-  background: conic-gradient(from -30deg, #1476ffb0 60deg, transparent 0);
+  background: conic-gradient(from -30deg, color-mix(in srgb, var(--own) 69%, transparent) 60deg, transparent 0);
   mask: radial-gradient(closest-side, transparent 20%, #000 21%, transparent);
 }
-.maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate { background: #1476ff; }
+.maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate { background: var(--own); }
 .maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate .maplibregl-ctrl-icon { filter: brightness(0) invert(1); }

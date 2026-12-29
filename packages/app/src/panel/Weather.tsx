@@ -37,11 +37,13 @@ function SkyIcon({ code, className }: { code: number | null | undefined; classNa
 export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
   const { t, format } = useI18n();
   const hours = daytime(forecast, day).filter((i) => hourOf(forecast.time[i]) % 2 === 0);
+  const { degrees, toDegrees, rain, speed } = format.measures;
+  const temperature = (celsius: number) => format.number(toDegrees(celsius));
   const columns = [
-    [Thermometer, t.temperature, "°C", forecast.temperature_2m, 0],
-    [Droplets, t.rain, "mm", forecast.precipitation, 1],
-    [Wind, t.gusts, "km/h", forecast.wind_gusts_10m, 0],
-    [Cloud, t.cloudAround, "%", forecast[cloudAt(highest)], 0],
+    [Thermometer, t.temperature, degrees, forecast.temperature_2m, temperature],
+    [Droplets, t.rain, rain.unit, forecast.precipitation, (value: number) => format.number(value / rain.size, rain.digits)],
+    [Wind, t.gusts, speed.unit, forecast.wind_gusts_10m, (value: number) => format.number(value / speed.size)],
+    [Cloud, t.cloudAround, "%", forecast[cloudAt(highest)], (value: number) => format.number(value)],
   ] as const;
 
   return (
@@ -56,8 +58,8 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
                 <SkyIcon className="my-2.5 size-5! text-foreground" code={Math.max(...valuesOf(forecast, i, "weather_code"))} />
                 {temperatures.length > 0 && (
                   <>
-                    <span className="font-semibold text-foreground">{format.number(Math.max(...temperatures))}°</span>
-                    <span className="text-xs font-normal">{format.number(Math.min(...temperatures))}°</span>
+                    <span className="font-semibold text-foreground">{temperature(Math.max(...temperatures))}°</span>
+                    <span className="text-xs font-normal">{temperature(Math.min(...temperatures))}°</span>
                   </>
                 )}
               </ToggleGroupItem>
@@ -68,7 +70,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
 
       <Card
         title={<span className="inline-block first-letter:uppercase">{format.day(daysOf(forecast)[day])}</span>}
-        aside={<span className="text-xs text-muted-foreground">{t.weatherTop}, {format.metres(highest)}</span>}
+        aside={<span className="caption">{t.weatherTop}, {format.height(highest)}</span>}
       >
         {reasons.length > 0 && (
           <ul className="grid gap-3">
@@ -76,21 +78,21 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
           </ul>
         )}
         <table className="mt-1 w-full table-fixed text-right tabular-nums">
-          <thead className="text-xs text-muted-foreground">
+          <thead className="caption">
             <tr>
               <td className="w-11" /><td className="w-9" />
               {columns.map(([Icon, label, unit]) => (
-                <th key={label} scope="col" title={label} aria-label={label} className="pb-3 font-normal"><Icon className="mb-1 ml-auto size-4" aria-hidden />{unit}</th>
+                <th key={label} scope="col" title={`${label}, ${unit}`} aria-label={`${label}, ${unit}`} className="pb-3 font-normal"><Icon className="mb-1 ml-auto size-4" aria-hidden />{unit}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {hours.map((i) => (
               <tr key={i} className="border-t">
-                <th scope="row" className="py-2.5 text-left text-xs font-normal whitespace-nowrap text-muted-foreground">{hourOf(forecast.time[i])} h</th>
+                <th scope="row" className="py-2.5 caption text-left font-normal whitespace-nowrap">{hourOf(forecast.time[i])} h</th>
                 <td><SkyIcon className="ml-auto size-5" code={forecast.weather_code[i]} /></td>
-                {columns.map(([, label, , values, digits]) => (
-                  <td key={label} className={values[i] ? "font-medium" : "text-muted-foreground"}>{values[i] === null ? "?" : format.number(values[i], digits)}</td>
+                {columns.map(([, label, , values, write]) => (
+                  <td key={label} className={values[i] ? "font-medium" : "text-muted-foreground"}>{values[i] === null ? "?" : write(values[i])}</td>
                 ))}
               </tr>
             ))}
@@ -99,7 +101,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
       </Card>
 
       <div className="grid gap-2">
-        <p className="text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4">
+        <p className="caption [&_a]:underline [&_a]:underline-offset-4">
           {t.official}
           {Object.entries(OFFICIAL).map(([name, address]) => <Fragment key={name}> <a href={address} target="_blank" rel="noreferrer">{name}</a></Fragment>)}
         </p>

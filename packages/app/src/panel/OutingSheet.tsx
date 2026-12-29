@@ -38,7 +38,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
 
   const last = outing.parts.at(-1)!.at(-1);
   const strayed = outing.line && last && countFar(outing.line, last, 0) > 0;
-  const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.metres(ascent)]] as const;
+  const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.height(ascent)]] as const;
   return (
     <section aria-label={outing.name} className="grid gap-5 p-edge">
       {strayed && <p role="alert" className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground">{t.strayed}</p>}

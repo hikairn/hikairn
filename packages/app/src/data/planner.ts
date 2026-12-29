@@ -1,5 +1,4 @@
-import { exposureAt, findRoute, fromTile, type LonLat, type RouteResult, toTile, type Trail, TrailIndex, worldMetres } from "@hikairn/engine";
-import CheapRuler from "cheap-ruler";
+import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, type Trail, TrailIndex, worldMetres, YES } from "@hikairn/engine";
 import { once } from "./fetch.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
 import { rateTile } from "./trails.ts";
@@ -29,7 +28,7 @@ async function learn(line: LonLat[], within: number) {
 
 /** Tiles within some metres of a line with one or two points. */
 function tilesAlong(line: LonLat[], within: number) {
-  const ruler = new CheapRuler(line[0][1], "meters");
+  const ruler = rulerAt(line[0]);
   const places = line.map((point) => toTile(point, TRAIL_TILES_ZOOM));
   const size = worldMetres(line[0][1]) / 2 ** TRAIL_TILES_ZOOM;
   const [columns, rows] = [0, 1].map((axis) => {
@@ -51,19 +50,19 @@ export async function snap(point: LonLat, within = SNAP) {
   const stop = index.nearest(point, within);
   if (!stop) return null;
   const { trail } = stop;
-  const segment = Math.min(stop.index, trail.grade.length - 1);
+  const segment = segmentAt(trail, stop.index);
   const [lon, lat] = trail.points[stop.index];
   return {
     at: [lon, lat] as LonLat, name: trail.name,
-    grade: +trail.grade[segment], estimated: trail.source[segment] === "e",
-    exposure: exposureAt(trail, segment), atLeast: trail.coarse[segment] === "1",
+    grade: +trail.grade[segment], estimated: trail.source[segment] === ORIGIN.estimated,
+    exposure: exposureAt(trail, segment), atLeast: trail.coarse[segment] === YES,
   };
 }
 
 /** Shortest way between two stops within the limits. The search goes further aside when nothing suits. */
 export const findLeg = once(async (fromLon: number, fromLat: number, toLon: number, toLat: number, grade: number, exposure: number): Promise<RouteResult> => {
   const line: LonLat[] = [[fromLon, fromLat], [toLon, toLat]];
-  const aside = Math.min(Math.max(new CheapRuler(fromLat, "meters").distance(line[0], line[1]) * ASIDE, LEAST_ASIDE), MOST_ASIDE);
+  const aside = clamp(rulerAt(line[0]).distance(line[0], line[1]) * ASIDE, LEAST_ASIDE, MOST_ASIDE);
   const search = async (within: number): Promise<RouteResult> => {
     await learn(line, within);
     const stops = line.map((point) => index.nearest(point, SNAP));

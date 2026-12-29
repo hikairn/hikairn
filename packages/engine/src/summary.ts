@@ -1,8 +1,14 @@
-import CheapRuler from "cheap-ruler";
-import { exposureAt, type Track, UNKNOWN } from "./track.ts";
+import { distancesAlong } from "./ruler.ts";
+import { exposureAt, ORIGIN, type Track, UNKNOWN, YES } from "./track.ts";
 
 /** Climbs smaller than this, in metres, are treated as noise. */
 const CLIMB_THRESHOLD = 5;
+/** Metres in an hour on the flat, up and down, by the German standard DIN 33466. */
+const PACE = { flat: 4000, up: 300, down: 500 };
+/** Millilitres of oxygen per kilogram for a metre walked, a metre climbed and a minute, by the American College of Sports Medicine. */
+const OXYGEN = { walked: 0.1, climbed: 1.8, minute: 3.5 };
+/** Kilocalories that a litre of oxygen gives. */
+const OXYGEN_ENERGY = 5;
 
 /** Stretch of consecutive segments, by point index. The length is in metres. */
 export interface Passage {
@@ -47,29 +53,18 @@ export interface Summary {
 }
 
 /** Distance from the start to every point, in metres. */
-export function distancesOf({ points }: Track): number[] {
-  const ruler = new CheapRuler(points[0][1], "meters");
-  const distances = [0];
-  for (let i = 1; i < points.length; i++) {
-    const [[lonA, latA], [lonB, latB]] = [points[i - 1], points[i]];
-    distances.push(distances[i - 1] + ruler.distance([lonA, latA], [lonB, latB]));
-  }
-  return distances;
-}
+export const distancesOf = ({ points }: Track) => distancesAlong(points);
 
-/** German standard DIN 33466: 4 km/h on the flat, 300 m/h up and 500 m/h down. */
+/** The longer of the two times counts whole, and the other one for half. */
 function walkingHours(distance: number, ascent: number, descent: number): number {
-  const flat = distance / 4000;
-  const vertical = ascent / 300 + descent / 500;
+  const flat = distance / PACE.flat;
+  const vertical = ascent / PACE.up + descent / PACE.down;
   return Math.max(flat, vertical) + Math.min(flat, vertical) / 2;
 }
 
-/**
- * Energy spent on a walk in kilocalories, for a weight in kilograms, with the equation of the American College of Sports Medicine: 0.1 ml of
- * oxygen per kilogram and metre walked, 1.8 per metre climbed and 3.5 per minute, each litre giving 5 kcal.
- */
+/** Energy spent on a walk in kilocalories, for a weight in kilograms. */
 export const energyOf = ({ distance, ascent, hours }: Pick<Summary, "distance" | "ascent" | "hours">, weight: number) =>
-  ((0.1 * distance + 1.8 * ascent + 3.5 * hours * 60) * weight * 5) / 1000;
+  ((OXYGEN.walked * distance + OXYGEN.climbed * ascent + OXYGEN.minute * hours * 60) * weight * OXYGEN_ENERGY) / 1000;
 
 export function climbs(elevations: number[]) {
   let [ascent, descent, reference] = [0, 0, elevations[0]];
@@ -121,8 +116,8 @@ export function summarise(track: Track): Summary {
       level: grade,
       length: lengthOf((i) => +track.grade[i] === grade),
       longest: longest((i) => +track.grade[i] === grade),
-      estimated: lengthOf((i) => track.source[i] === "e") / distance,
-      doubtful: lengthOf((i) => track.source[i] === "d"),
+      estimated: lengthOf((i) => track.source[i] === ORIGIN.estimated) / distance,
+      doubtful: lengthOf((i) => track.source[i] === ORIGIN.doubtful),
     },
     exposure: {
       level: exposure,
@@ -131,10 +126,10 @@ export function summarise(track: Track): Summary {
       side: exposed("left") && exposed("right") ? "both" : exposed("left") ? "left" : exposed("right") ? "right" : null,
       length: lengthOf((i) => exposureAt(track, i) === exposure),
       unknown: lengthOf((i) => exposureAt(track, i) === null),
-      atLeast: track.coarse.includes("1"),
+      atLeast: track.coarse.includes(YES),
     },
     visibility: highestOf(track.visibility),
     visibilityUnknown: lengthOf((i) => track.visibility[i] === UNKNOWN),
-    equipped: lengthOf((i) => track.equipped[i] === "1"),
+    equipped: lengthOf((i) => track.equipped[i] === YES),
   };
 }

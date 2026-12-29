@@ -4,8 +4,9 @@ import type { Api as RatingApi } from "./rating.worker.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
 let rating: Remote<RatingApi>;
-/** Many tiles of trails lie on the same one of hikes. */
-const listHikes = once((x: number, y: number) => rating.listHikes(x, y), 16);
+/** Tiles of hikes remembered here too, as many tiles of trails lie on the same one. */
+const KEPT = 16;
+const listHikes = once((x: number, y: number) => rating.listHikes(x, y), KEPT);
 
 /** The trails of the map. There are many to rate, so what the user asks for is worked out elsewhere and never waits for them. */
 const api = {

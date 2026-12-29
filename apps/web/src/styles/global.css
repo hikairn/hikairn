@@ -1,5 +1,3 @@
 @import "@hikairn/app/theme.css";
 
 @source "..";
-
-[data-theme="dark"] .to-dark, [data-theme="light"] .to-light { display: none; }

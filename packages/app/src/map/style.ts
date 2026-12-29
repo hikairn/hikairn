@@ -1,11 +1,14 @@
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
-import { MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { FINE, TILE_SIZE } from "@hikairn/engine";
+import { INK, PAPER } from "../colours.ts";
+import { MAP_FONTS, MAP_ICONS, MAP_TILES, PHOTO_TILES_ZOOM, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
+import { CONTOUR_HEIGHTS } from "./contours.ts";
+import type { Theme } from "../theme.ts";
+import { measuresOf, type Units } from "../units.ts";
 import { PHOTOS } from "./photos.ts";
-
-export type Theme = "light" | "dark";
 
 /** Few colours, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
@@ -22,7 +25,7 @@ export const palettes = {
   /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed and shows until they come. */
   satellite: {
     air: 1, bare: "#7d7a68", building: "#8d867b", contour: "#f4f1ea",
-    ink: "#ffffff", halo: "#1c1e1d", waterInk: "#cfe6f0",
+    ink: PAPER, halo: INK, waterInk: "#cfe6f0",
   },
 };
 export type Palette = keyof typeof palettes;
@@ -32,15 +35,17 @@ const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
 
 const relief: SourceSpecification = {
-  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: 512, maxzoom: 14,
+  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: TILE_SIZE, maxzoom: FINE,
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 
 export const MAX_PITCH = 78;
 /** Tilt of the view in relief when it is asked for. */
 export const USUAL_PITCH = 60;
-/** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half, by steps, as all is painted again then. */
-export const thicknessAt = (pitch: number) => 1 - Math.max(0, Math.round(pitch / 10) - 4) / 8;
+/** Degrees from which lines get thinner, then those of each step, as all is painted again then, and what each one takes away. */
+const [THINNER_FROM, THINNER_STEP, THINNER_BY] = [40, 10, 1 / 8];
+/** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
+export const thicknessAt = (pitch: number) => 1 - Math.max(0, Math.round((pitch - THINNER_FROM) / THINNER_STEP)) * THINNER_BY;
 export const thin = (width: number | ExpressionSpecification): ExpressionSpecification => ["*", width, ["global-state", "thickness"]];
 
 /** Line width that grows with the zoom, given as pairs of zoom and width. */
@@ -93,16 +98,18 @@ export const PLACE_LAYERS = ["peak", "hut", "lake-name", "place"];
 interface StyleOptions {
   palette: Palette;
   locale: Locale;
+  units: Units;
   contourTiles: string;
   pitch: number;
   /** Whether the map has no height. */
   flat: boolean;
 }
 
-export function createStyle({ palette, locale, contourTiles, pitch, flat }: StyleOptions): StyleSpecification {
+export function createStyle({ palette, locale, units, contourTiles, pitch, flat }: StyleOptions): StyleSpecification {
   const { bare, ink, halo, waterInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
+  const altitude = units === "metric" ? "ele" : "ele_ft";
   const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
 
   return {
@@ -112,15 +119,15 @@ export function createStyle({ palette, locale, contourTiles, pitch, flat }: Styl
     state: { thickness: { default: thicknessAt(pitch) } },
     // In relief, a globe at any zoom, as a plane has another horizon.
     projection: { type: flat ? "mercator" : "vertical-perspective" },
-    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-    sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
+    glyphs: MAP_FONTS,
+    sprite: MAP_ICONS,
     // To change when the map is seen straight from above, or the camera would jump.
     ...(!flat && { terrain: { source: "terrain" } }),
     sources: {
       map: { type: "vector", url: MAP_TILES },
       terrain: relief,
-      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: 512, maxzoom: 13 } as const } : {}),
-      contours: { type: "vector", tiles: [contourTiles], minzoom: 14, maxzoom: 15 },
+      ...(palette === "satellite" ? { photos: { type: "raster", tiles: [PHOTOS], tileSize: TILE_SIZE, maxzoom: PHOTO_TILES_ZOOM } as const } : {}),
+      contours: { type: "vector", tiles: [contourTiles], ...CONTOUR_HEIGHTS },
     },
     layers: [
       // It leaves no hole in the ground, through which the slope behind would show.
@@ -141,7 +148,7 @@ export function createStyle({ palette, locale, contourTiles, pitch, flat }: Styl
         layout: {
           "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": FONT, "text-size": 10,
           // Written on the ground, they cannot be read once the map is tilted. They are not even worked out then.
-          visibility: ["step", ["global-state", "thickness"], "none", 0.95, "visible"],
+          visibility: ["step", ["global-state", "thickness"], "none", 1, "visible"],
         },
         paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.2 },
       },
@@ -152,7 +159,7 @@ export function createStyle({ palette, locale, contourTiles, pitch, flat }: Styl
           "symbol-sort-key": ["get", "rank"],
           "text-field": [
             "concat", ["case", ["==", ["get", "class"], "saddle"], "", "▲\n"], name,
-            ["case", ["has", "ele"], ["concat", "\n", ["to-string", ["get", "ele"]], " m"], ""],
+            ["case", ["has", altitude], ["concat", "\n", ["to-string", ["get", altitude]], ` ${measuresOf(units).height.unit}`], ""],
           ],
           "text-font": FONT, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, -0.6],
         },

@@ -1,15 +1,38 @@
 import type * as twgl from "twgl.js";
 import { drawSquare } from "./square.ts";
 
-function createTexture(gl: WebGL2RenderingContext, format: number, [width, height]: readonly [number, number], filter: number, levels = 1, wrap: number = gl.CLAMP_TO_EDGE) {
+/** Most pixels read in a row for what is seen from the side, which stays sharp that way. */
+const SHARPNESS = 8;
+
+interface Settings {
+  format: number;
+  filter?: number;
+  wrap?: number;
+  /** How many sizes it has, each a mean of the one before. */
+  levels?: number;
+  /** How many pictures it holds, for a stack of them. */
+  layers?: number;
+}
+
+export function createTexture(gl: WebGL2RenderingContext, [width, height]: readonly [number, number], { format, filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE, levels = 1, layers }: Settings) {
+  const target = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
   const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texStorage2D(gl.TEXTURE_2D, levels, format, width, height);
-  for (const setting of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, setting, filter);
-  if (levels > 1) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  for (const setting of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, setting, wrap);
-  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.bindTexture(target, texture);
+  if (layers) gl.texStorage3D(target, levels, format, width, height, layers);
+  else gl.texStorage2D(target, levels, format, width, height);
+  gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : filter);
+  for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(target, side, wrap);
+  const sharp = levels > 1 && gl.getExtension("EXT_texture_filter_anisotropic");
+  if (sharp) gl.texParameteri(target, sharp.TEXTURE_MAX_ANISOTROPY_EXT, SHARPNESS);
+  gl.bindTexture(target, null);
   return texture;
+}
+
+/** Sends the next pixels as they are, neither turned over nor multiplied by their opacity. MapLibre leaves its own choice. */
+export function sendAsIs(gl: WebGL2RenderingContext) {
+  for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 }
 
 /** Where to draw, with its size in pixels. The screen has no framebuffer. */
@@ -27,15 +50,14 @@ function aimAt(gl: WebGL2RenderingContext, { framebuffer, size }: Target) {
 /** Values worked out by a shader for others to read, finer than colours. */
 export interface Table extends Target {
   texture: WebGLTexture;
-  /** How many sizes it has, each a mean of the one before. */
   levels: number;
 }
 
-export function createTable(gl: WebGL2RenderingContext, size: Table["size"], { format = gl.RGBA16F as number, filter = gl.LINEAR as number, levels = 1, wrap = gl.CLAMP_TO_EDGE as number } = {}): Table {
-  const [framebuffer, texture] = [gl.createFramebuffer(), createTexture(gl, format, size, filter, levels, wrap)];
+export function createTable(gl: WebGL2RenderingContext, size: Table["size"], settings: Partial<Settings> = {}): Table {
+  const [framebuffer, texture] = [gl.createFramebuffer(), createTexture(gl, size, { format: gl.RGBA16F, ...settings })];
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  return { framebuffer, texture, size, levels };
+  return { framebuffer, texture, size, levels: settings.levels ?? 1 };
 }
 
 export function fillTable(gl: WebGL2RenderingContext, table: Table, program: twgl.ProgramInfo, uniforms: object) {
@@ -57,7 +79,7 @@ export function createList(gl: WebGL2RenderingContext) {
 }
 
 export function fillList(gl: WebGL2RenderingContext, texture: WebGLTexture, numbers: Int32Array) {
-  for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+  sendAsIs(gl);
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32I, numbers.length / 4, 1, 0, gl.RGBA_INTEGER, gl.INT, numbers);
   gl.bindTexture(gl.TEXTURE_2D, null);

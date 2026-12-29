@@ -1,8 +1,11 @@
-import { distancesOf, exposureAt, type Track, UNKNOWN } from "@hikairn/engine";
+import { clamp, distancesOf, exposureAt, segmentAt, type Track, UNKNOWN } from "@hikairn/engine";
 import { type KeyboardEvent, type PointerEvent, useMemo } from "react";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
+
+/** Touches of an arrow key from one end to the other. */
+const STEPS = 100;
 
 /** Elevation profile that moves a point along the route on the map. */
 export function Profile({ track }: { track: Track }) {
@@ -21,14 +24,14 @@ export function Profile({ track }: { track: Track }) {
     const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (!direction) return;
     event.preventDefault();
-    const jump = Math.max(1, Math.round(last / 100));
-    useStore.setState({ cursor: Math.min(last, Math.max(0, (cursor ?? 0) + direction * jump)) });
+    const jump = Math.max(1, Math.round(last / STEPS));
+    useStore.setState({ cursor: clamp((cursor ?? 0) + direction * jump, 0, last) });
   };
 
-  const segment = cursor === null ? 0 : Math.min(cursor, last - 1);
+  const segment = segmentAt(track, cursor ?? 0);
   const reading = cursor === null ? t.profileHint : [
-    format.kilometre(distances[cursor]),
-    format.metres(track.points[cursor][2]),
+    format.mark(distances[cursor]),
+    format.height(track.points[cursor][2]),
     `T${track.grade[segment]}`,
     `E${exposureAt(track, segment) ?? UNKNOWN}`,
   ].join(", ");
@@ -43,7 +46,7 @@ export function Profile({ track }: { track: Track }) {
       >
         <Elevation track={track} colour={colour} cursor={cursor} />
       </div>
-      <p className="text-xs text-muted-foreground tabular-nums">{reading}</p>
+      <p className="caption tabular-nums">{reading}</p>
     </section>
   );
 }

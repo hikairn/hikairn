@@ -1,14 +1,13 @@
-import { analyse, boundsOf, distancesOf, fromTile, type LonLat, readTags, SPACING, type Tags, toTile, type Trail } from "@hikairn/engine";
-import CheapRuler from "cheap-ruler";
+import { analyse, boundsOf, distanceToLine, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, toTile, type Trail } from "@hikairn/engine";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
-import { levelAt, runs } from "../colours.ts";
+import { runs } from "../colours.ts";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
-import { layOut, type Line, waysOf } from "./lines.ts";
+import { layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
 import { reliefAt } from "./relief.ts";
 import { HIKE_TILES_ZOOM, TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
-import { mapTiles, readLayers } from "./vectorTiles.ts";
+import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
 
 /** Roads one can walk on to get from a trail to another. */
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];
@@ -30,7 +29,7 @@ async function readTile(tiles: string, layerName: string, zoom: number, x: numbe
   if (!layer) return [];
 
   const { extent } = layer;
-  return Array.from({ length: layer.length }, (_, i) => layer.feature(i)).filter(({ type }) => type === 2).flatMap((feature, i) =>
+  return featuresOf(layer, LINE).flatMap((feature, i) =>
     feature.loadGeometry()
       // Tiles overlap a little. Cutting them at their edge keeps each stretch once.
       .flatMap((ring) => clipPolyline(ring.map((point) => [point.x, point.y]), [0, 0, extent, extent]))
@@ -54,32 +53,37 @@ const readRest = once(async (x: number, y: number): Promise<Way[]> => {
   ]);
   const ofClass = (classes: string[]) => ways.filter(({ tags }) => classes.includes(tags.class ?? ""))
     .map((way): Way => ({ ...way, tags: { highway: way.tags.class, access: way.tags.access } })).filter(walkable);
-  const ruler = new CheapRuler(fromTile([x, y], TRAIL_TILES_ZOOM)[1], "meters");
+  const ruler = rulerAt(fromTile([x, y], TRAIL_TILES_ZOOM));
   const tracks = ofClass(["track"]).filter(({ line }) => {
     const middle = line[line.length >> 1];
-    return !trails.some((trail) => ruler.distance(ruler.pointOnLine(trail.line, middle).point, middle) < SAME_WAY);
+    return !trails.some((trail) => distanceToLine(ruler, trail.line, middle) < SAME_WAY);
   });
   return [...tracks, ...ofClass(ROADS)];
 }, KEPT);
 
 type ListHikes = (x: number, y: number) => Promise<Hike[]>;
 
+/** Tiles of hikes that cover a tile. They all have the same zoom. */
+function hikeTilesOf(tile: Place) {
+  const { zoom, x, y } = heldBy(tile, HIKE_TILES_ZOOM);
+  const across = 2 ** (HIKE_TILES_ZOOM - zoom);
+  return squareOf(x * across, y * across, across);
+}
+
 /** Parts of the marked hikes of a tile that no trail covers. They follow tracks and roads, which the trail tiles leave out. */
 async function readHikes(zoom: number, x: number, y: number, listHikes: ListHikes): Promise<Way[]> {
-  const [down, up] = [Math.max(HIKE_TILES_ZOOM - zoom, 0), Math.max(zoom - HIKE_TILES_ZOOM, 0)];
-  const side = Array.from({ length: 2 ** down }, (_, i) => i);
-  const tiles = side.flatMap((column) => side.map((row) => listHikes(((x << down) >> up) + column, ((y << down) >> up) + row)));
+  const tiles = hikeTilesOf({ zoom, x, y }).map((place) => listHikes(...place));
   const [trails, hikes] = await Promise.all([readTrails(zoom, x, y), Promise.all(tiles)]);
-  const ruler = new CheapRuler(fromTile([x, y], zoom)[1], "meters");
+  const ruler = rulerAt(fromTile([x, y], zoom));
   const same = SAME_WAY * 2 ** (TRAIL_TILES_ZOOM - zoom);
   const shown = trails.filter(isTrail);
   // It cannot be empty.
   const index = shown.length ? new Flatbush(shown.length) : null;
   for (const { line } of shown) index!.add(...ruler.bufferBBox(boundsOf(line), same));
   index?.finish();
-  const covered = ([lonA, latA]: LonLat, [lonB, latB]: LonLat) => {
-    const middle: LonLat = [(lonA + lonB) / 2, (latA + latB) / 2];
-    return !!index?.search(...middle, ...middle).some((i) => ruler.distance(ruler.pointOnLine(shown[i].line, middle).point, middle) < same);
+  const covered = (from: LonLat, to: LonLat) => {
+    const middle = middleOf(from, to);
+    return !!index?.search(...middle, ...middle).some((i) => distanceToLine(ruler, shown[i].line, middle) < same);
   };
   return waysOf(hikes.flat())
     .flatMap((way) => clipPolyline(way.map((point) => { const [px, py] = toTile(point, zoom); return [px - x, py - y]; }), [0, 0, 1, 1]))
@@ -104,23 +108,17 @@ const rateRest = once(async (x: number, y: number) => {
 
 export const rateTile = async (x: number, y: number) => (await Promise.all([rateTrails(TRAIL_TILES_ZOOM, x, y), rateRest(x, y)])).flat();
 
+/** A coarse relief shows the drops that it knows. It gets finer when the map comes closer. */
 const ratedLines = (trails: Trail[]) =>
-  trails.map((trail): Line => {
-    const distances = distancesOf(trail);
-    return {
-      points: trail.points,
-      levels: (i) => ({
-        grade: levelAt(trail, i, "grade", distances), slope: levelAt(trail, i, "slope", distances),
-        // A coarse relief shows the drops that it knows. It gets finer when the map comes closer.
-        exposure: Math.max(levelAt(trail, i, "exposure", distances), 0),
-      }),
-    };
-  });
+  trails.map(ratedLine).map(({ points, levels }): Line => ({ points, levels: (i) => {
+    const { exposure, ...others } = levels(i);
+    return { ...others, exposure: Math.max(exposure, 0) };
+  } }));
 
 const mappedLines = (ways: Way[]) =>
   ways.map(({ line, tags }): Line => {
     const { kind, grade = kind === "track" ? 1 : 0 } = readTags(tags);
-    const levels = { grade: grade - 1, exposure: -1, slope: -1 };
+    const levels = { ...UNRATED, grade: grade - 1 };
     return { points: line, levels: () => levels };
   });
 

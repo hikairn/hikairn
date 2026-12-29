@@ -1,7 +1,13 @@
+import { modulo } from "./numbers.ts";
+
 export type LonLat = [lon: number, lat: number];
 export type Point = [lon: number, lat: number, elevation: number];
 
 export const UNKNOWN = "?";
+/** Letters that tell where a grade comes from: the map, the map but doubtful, the width of a road or track, or the relief. */
+export const ORIGIN = { mapped: "o", doubtful: "d", wide: "r", estimated: "e" } as const;
+/** What a column says where something is true. */
+export const YES = "1";
 
 /**
  * A line with one character per segment in every column, so tracks stay small
@@ -11,18 +17,18 @@ export interface Track {
   points: Point[];
   /** SAC scale, 1 to 6. */
   grade: string;
-  /** Origin of the grade: `o` OpenStreetMap, `d` OpenStreetMap but doubtful, `r` road or wide track, `e` estimated. */
+  /** Origin of the grade, one of `ORIGIN`. */
   source: string;
   /** Worst plausible exposure on each side of the direction of travel, 0 to 4. */
   left: string;
   right: string;
   /** Exposure of the line exactly as mapped, both sides combined. */
   mapped: string;
-  /** `1` where the relief is coarse: it proves the exposure given, but may miss more. */
+  /** `YES` where the relief is coarse: it proves the exposure given, but may miss more. */
   coarse: string;
   /** Trail visibility: 1 obvious, 2 needs attention, 3 hard to find. */
   visibility: string;
-  /** `1` where cables or ladders are mapped. */
+  /** `YES` where cables or ladders are mapped. */
   equipped: string;
 }
 
@@ -46,6 +52,14 @@ export function boundsOf(points: readonly (readonly number[])[]): Bounds {
   return bounds;
 }
 
+/** Middle of a box, wherever the copy of the world that it is in. */
+export const centreOf = ([west, south, east, north]: Bounds): LonLat => [modulo((west + east) / 2 + 180, 360) - 180, (south + north) / 2];
+
+export const middleOf = ([lonA, latA]: LonLat, [lonB, latB]: LonLat): LonLat => [(lonA + lonB) / 2, (latA + latB) / 2];
+
+/** Whether two places have the same numbers, as stops that come from the points of trails do. */
+export const isSame = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
+
 const columns = ["grade", "source", "left", "right", "mapped", "coarse", "visibility", "equipped"] as const;
 
 const mapColumns = (value: (column: (typeof columns)[number]) => string) =>
@@ -68,6 +82,9 @@ export function join(tracks: Track[]): Track {
     ...mapColumns((column) => tracks.map((track) => track[column]).join("")),
   };
 }
+
+/** The segment that starts at a point, or the last one. */
+export const segmentAt = (track: Track, point: number) => Math.min(point, track.grade.length - 1);
 
 /** Exposure of a segment on its worse side, or `null` when the relief is too coarse to tell. */
 export function exposureAt(track: Track, segment: number): number | null {

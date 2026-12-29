@@ -6,9 +6,11 @@ const FORECAST = [
   "snow_depth", "freezing_level_height", "weather_code",
 ] as const;
 
+const DAYS = 7;
+
 export type Hourly = Record<(typeof FORECAST)[number], (number | null)[]> & { time: string[] };
 
-/** Hourly forecast at the altitude of a point, for a week. */
+/** Hourly forecast at the altitude of a point, for the next days. */
 export async function loadForecast([lon, lat, altitude]: Point): Promise<Hourly> {
   const parameters = new URLSearchParams({
     latitude: lat.toFixed(4),
@@ -16,7 +18,7 @@ export async function loadForecast([lon, lat, altitude]: Point): Promise<Hourly>
     elevation: altitude.toFixed(0),
     hourly: FORECAST.join(),
     timezone: "auto",
-    forecast_days: "7",
+    forecast_days: String(DAYS),
   });
   return (await getJson<{ hourly: Hourly }>(`https://api.open-meteo.com/v1/forecast?${parameters}`)).hourly;
 }

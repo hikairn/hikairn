@@ -11,8 +11,10 @@ import { OutingSheet } from "./panel/OutingSheet.tsx";
 import { Result } from "./panel/Result.tsx";
 import { Saved } from "./panel/Saved.tsx";
 import { Search } from "./panel/Search.tsx";
-import { RECEPTION_ZOOM, useParts } from "./store.ts";
-import { Button } from "./ui/button.tsx";
+import { Settings } from "./panel/Settings.tsx";
+import { RECEPTION_ZOOM } from "./map/zooms.ts";
+import { useParts, useStore } from "./store.ts";
+import { Button, IconButton } from "./ui/button.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 /** Opens the lists, and starts a walk on the phone. Over the map on wide screens, and in a bar under it on phones, where thumbs are. */
@@ -59,8 +61,8 @@ function Status() {
           {message}
           {(stops.length > 0 || past.length > 0) && (
             <div className="flex">
-              <Button variant="ghost" size="icon" title={t.undo} aria-label={t.undo} disabled={!past.length} onClick={undo}><Undo2 /></Button>
-              <Button variant="ghost" size="icon" title={t.clear} aria-label={t.clear} onClick={close}><Trash2 /></Button>
+              <IconButton label={t.undo} disabled={!past.length} onClick={undo}><Undo2 /></IconButton>
+              <IconButton label={t.clear} onClick={close}><Trash2 /></IconButton>
             </div>
           )}
         </div>
@@ -88,7 +90,8 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const t = use(strings);
   useOuting();
   const walk = useWalk();
-  const i18n = useMemo(() => ({ locale, t, format: formatter(locale) }), [locale, t]);
+  const units = useStore((state) => state.units);
+  const i18n = useMemo(() => ({ locale, t, format: formatter(locale, units) }), [locale, t, units]);
   return (
     <I18n value={i18n}>
       <div className="flex h-dvh flex-col overflow-hidden">
@@ -96,6 +99,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
           <HikeMap />
           <Loading />
           <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
+            <div className="absolute top-0 right-0 [&>button]:pointer-events-auto"><Settings /></div>
             {walk ? <Status /> : (
               <>
                 <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
@@ -114,7 +118,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   );
 }
 
-/** The whole app, in one language. The page around it provides the theme. */
+/** The whole app, in one language. The page around it sets the theme before it shows. */
 export default function App({ locale }: { locale: Locale }) {
   const [strings] = useState(() => loadStrings(locale));
   return <Suspense><Everything locale={locale} strings={strings} /></Suspense>;

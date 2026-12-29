@@ -4,14 +4,14 @@ import { Clock, Flame, type LucideIcon, MoveHorizontal, TrendingDown, TrendingUp
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 
-type Walk = Pick<Summary, "hours" | "distance" | "ascent" | "descent">;
+export type Walk = Pick<Summary, "hours" | "distance" | "ascent" | "descent">;
 
 /** The figures that tell most of a walk, on one line, for lists. */
 export function Figures({ summary }: { summary: Walk }) {
   const { t, format } = useI18n();
-  const figures = [[Clock, t.hours, format.hours(summary.hours)], [MoveHorizontal, t.distance, format.length(summary.distance)], [TrendingUp, t.climb, format.metres(summary.ascent)]] as const;
+  const figures = [[Clock, t.hours, format.hours(summary.hours)], [MoveHorizontal, t.distance, format.length(summary.distance)], [TrendingUp, t.climb, format.height(summary.ascent)]] as const;
   return (
-    <span className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground tabular-nums">
+    <span className="flex flex-wrap gap-x-5 gap-y-1 caption tabular-nums">
       {figures.map(([Icon, label, value]) => (
         <span key={label} title={label} className="flex items-center gap-1.5 whitespace-nowrap"><Icon role="img" aria-label={label} className="size-4" />{value}</span>
       ))}
@@ -25,7 +25,7 @@ export function FigureGrid({ figures, large }: { figures: readonly (readonly [la
     <dl className="grid grid-cols-3 gap-x-3 gap-y-4 tabular-nums">
       {figures.map(([label, value, Icon]) => (
         <div key={label} className="flex flex-col-reverse justify-end gap-0.5">
-          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">{Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}{label}</dt>
+          <dt className="flex items-center gap-1.5 caption">{Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}{label}</dt>
           <dd className={cn("font-semibold whitespace-nowrap", large ? "text-xl" : "text-base")}>{value}</dd>
         </div>
       ))}
@@ -41,8 +41,8 @@ export function AllFigures({ summary }: { summary: Walk }) {
     <FigureGrid figures={[
       [t.hours, format.hours(summary.hours), Clock],
       [t.distance, format.length(summary.distance), MoveHorizontal],
-      [t.climb, format.metres(summary.ascent), TrendingUp],
-      [t.descent, format.metres(summary.descent), TrendingDown],
+      [t.climb, format.height(summary.ascent), TrendingUp],
+      [t.descent, format.height(summary.descent), TrendingDown],
       [t.energy, format.energy(energyOf(summary, weight)), Flame],
     ]} />
   );

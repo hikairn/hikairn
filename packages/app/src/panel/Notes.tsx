@@ -8,8 +8,8 @@ export function Notes({ children }: { children: ReactNode[] }) {
   const notes = children.filter(Boolean);
   if (!notes.length) return null;
   return (
-    <details className="group text-xs text-muted-foreground">
-      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm py-1 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+    <details className="group caption">
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm py-1 focus-ring hover:text-foreground [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 transition-transform group-open:rotate-90" />{t.details}
       </summary>
       <div className="grid gap-2 pt-2">{notes.map((note, i) => <p key={i}>{note}</p>)}</div>

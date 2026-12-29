@@ -1,16 +1,17 @@
-import { boundsOf, distancesOf, type Limits, type Passage, summarise, toGpx, type Track } from "@hikairn/engine";
+import { boundsOf, distancesOf, isSame, type Limits, type Passage, summarise, toGpx, type Track } from "@hikairn/engine";
 import { ArrowLeftRight, Ban, Bookmark, CircleCheck, CircleHelp, CloudSun, Download, type LucideIcon, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { askPhone, onPhone } from "../data/phone.ts";
-import { type Hourly, loadForecast } from "../data/weather.ts";
+import { loadForecast } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { during } from "../loading.ts";
-import { limitsOf, type Selection, useParts, useStore } from "../store.ts";
+import { isBeyond, limitsOf } from "../limits.ts";
+import { type Selection, useParts, useStore } from "../store.ts";
+import { useAnswer } from "../useAnswer.ts";
 import { useRecord } from "../useOuting.ts";
-import { Button } from "../ui/button.tsx";
+import { Button, IconButton } from "../ui/button.tsx";
+import { Choice } from "../ui/choice.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
-import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 import { daysOf, judge } from "./conditions.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
@@ -18,7 +19,9 @@ import { AllFigures } from "./Figures.tsx";
 import { Notes } from "./Notes.tsx";
 import { Profile } from "./Profile.tsx";
 import { Weather } from "./Weather.tsx";
-import { Weight } from "./Weight.tsx";
+
+/** Part of the way from which a grade is that of all of it, then the least that is worth telling as a guess. */
+const [ALL, TOLD] = [0.99, 0.005];
 
 /** What a kind of difficulty comes to, beside its title. */
 const Rating = ({ children }: { children: ReactNode }) => <span className="flex items-center gap-2 font-medium">{children}</span>;
@@ -59,11 +62,9 @@ export function Result({ name, saved, track, rough, needs }: Selection) {
             />
           ) : title}
         </h2>
-        <Button variant="ghost" size="icon" aria-pressed={!!saved} aria-label={saved ? t.unsave : t.save} title={saved ? t.unsave : t.save} disabled={!ready} onClick={() => toggleSaved(title)}>
-          <Bookmark className={saved && "fill-current"} />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label={t.exportGpx} title={t.exportGpx} disabled={!ready} onClick={() => download(title, toGpx(title, track!.points))}><Download /></Button>
-        <Button variant="ghost" size="icon" aria-label={t.close} title={t.close} onClick={useStore.getState().close}><X /></Button>
+        <IconButton label={saved ? t.unsave : t.save} aria-pressed={!!saved} disabled={!ready} onClick={() => toggleSaved(title)}><Bookmark className={saved && "fill-current"} /></IconButton>
+        <IconButton label={t.exportGpx} disabled={!ready} onClick={() => download(title, toGpx(title, track!.points))}><Download /></IconButton>
+        <IconButton label={t.close} onClick={useStore.getState().close}><X /></IconButton>
       </div>
       {track ? <Details name={title} track={track} rough={!!rough} needs={needs} /> : (
         <>
@@ -83,25 +84,15 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
   const { range, stops, outing, goBack } = useParts("range", "stops", "outing", "goBack");
   const record = useRecord();
   const limits = limitsOf(range);
-  const open = stops.length > 1 && stops[0].join() !== stops.at(-1)!.join();
+  const open = stops.length > 1 && !isSame(stops[0], stops.at(-1)!);
   const summary = useMemo(() => summarise(track), [track]);
   const distances = useMemo(() => distancesOf(track), [track]);
-  const [forecast, setForecast] = useState<Hourly | null>();
+  const forecast = useAnswer(!rough && (() => loadForecast(track.points.reduce((highest, point) => (point[2] > highest[2] ? point : highest)))), [track, rough]);
   const [day, setDay] = useState(0);
   const [part, setPart] = useState<"difficulty" | "weather">("difficulty");
 
-  useEffect(() => {
-    if (rough) return;
-    let current = true;
-    setForecast(undefined);
-    const top = track.points.reduce((highest, point) => (point[2] > highest[2] ? point : highest));
-    during(loadForecast(top))
-      .then((loaded) => { if (current) setForecast(loaded); }, () => { if (current) setForecast(null); });
-    return () => { current = false; };
-  }, [track, rough]);
-
   const { grade, exposure } = summary;
-  const at = ({ from }: Passage) => format.kilometre(distances[from]);
+  const at = ({ from }: Passage) => format.mark(distances[from]);
   const showPassage = ({ from, to }: Passage) => useStore.setState({ focus: { bounds: boundsOf(track.points.slice(from, to + 1)) }, cursor: from });
   const passageButton = (passage: Passage) =>
     <Button variant="link" className="h-auto p-0" onClick={() => showPassage(passage)}>{t.showPassage}</Button>;
@@ -115,6 +106,8 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
   const excess = [
     grade.level > limits.grade && t.tooHard(gradeName, `T${limits.grade}`),
     (exposure.level ?? 0) > limits.exposure && t.tooExposed(`E${exposure.level}`, `E${limits.exposure}`),
+    isBeyond(summary.distance, "distance", range) && t.tooFar(format.length(summary.distance), format.length(range.distance[1])),
+    isBeyond(summary.hours, "duration", range) && t.tooLong(format.hours(summary.hours), format.hours(range.duration[1])),
   ].filter((reason) => reason !== false);
   const uncertain = grade.estimated > 0 || exposure.unknown > 0 || exposure.atLeast;
 
@@ -133,14 +126,9 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
           <Button variant="secondary" className="flex-1" onClick={() => goBack(true)}><ArrowLeftRight />{t.sameWayBack}</Button>
         </div>
       )}
-      <Card>
-        <AllFigures summary={summary} />
-        <Weight />
-      </Card>
+      <Card><AllFigures summary={summary} /></Card>
       <Card title={t.profile}><Profile track={track} /></Card>
-      <ToggleGroup type="single" outline className="w-full" value={part} onValueChange={(value) => value && setPart(value as typeof part)}>
-        {(["difficulty", "weather"] as const).map((name) => <ToggleGroupItem key={name} value={name} className="flex-1">{t[name]}</ToggleGroupItem>)}
-      </ToggleGroup>
+      <Choice label={t.details} value={part} onChange={setPart} options={[["difficulty", t.difficulty], ["weather", t.weather]]} />
 
       {part === "weather" && (forecast
         ? <Weather forecast={forecast} highest={summary.highest} reasons={conditions!.reasons} day={day} onDay={setDay} />
@@ -151,13 +139,13 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
           aside={<Rating>{t.grades[grade.level]}<Level scale="T" level={grade.level} atLeast={grade.estimated > 0} /></Rating>}
         >
           <p>
-            {grade.length > summary.distance * 0.99 ? t.gradeAll(gradeName) : (
+            {grade.length > summary.distance * ALL ? t.gradeAll(gradeName) : (
               <>{t.gradeReason(gradeName, format.length(grade.length), at(grade.longest))} {passageButton(grade.longest)}</>
             )}
           </p>
           {grade.doubtful > 0 && <p>{t.doubtful(format.length(grade.doubtful))}</p>}
           {summary.equipped > 0 && <p>{t.equipped(format.length(summary.equipped))}</p>}
-          <Notes>{[grade.estimated >= 0.005 && t.estimated(format.percent(grade.estimated))]}</Notes>
+          <Notes>{[grade.estimated >= TOLD && t.estimated(format.percent(grade.estimated))]}</Notes>
         </Card>
 
         <Card
@@ -176,7 +164,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
           {exposure.level !== null && exposure.atLeast && <p>{t.exposureAtLeast}</p>}
           <Notes>{[
             exposure.mapped !== null && exposure.level !== exposure.mapped && t.exposureRange(`E${exposure.mapped}`),
-            exposure.level !== null && !exposure.atLeast && t.reliefPrecision,
+            exposure.level !== null && !exposure.atLeast && t.reliefPrecision(format.height),
           ]}</Notes>
         </Card>
 
@@ -186,7 +174,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
         </Card>
       </>)}
 
-      <p className="text-xs text-muted-foreground">{t.safety}</p>
+      <p className="caption">{t.safety}</p>
     </>
   );
 }

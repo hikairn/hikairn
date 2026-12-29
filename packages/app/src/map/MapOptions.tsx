@@ -4,9 +4,9 @@ import { useI18n } from "../i18n.ts";
 import { Swatch } from "../Level.tsx";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
+import { Choice } from "../ui/choice.tsx";
+import { Flyout } from "../ui/flyout.tsx";
 import { Picker } from "../ui/picker.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
-import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 
 /** What each colour of the trails means, with the unknown one last. */
 function useLevels() {
@@ -44,13 +44,10 @@ function Choices() {
   const { basemap, colour } = useParts("basemap", "colour");
   return (
     <>
-      <ToggleGroup
-        type="single" outline small className="max-md:w-full" aria-label={t.basemap} value={basemap}
-        onValueChange={(value) => value && useStore.setState({ basemap: value as typeof basemap })}
-      >
-        <ToggleGroupItem value="map" className="flex-1"><Map />{t.map}</ToggleGroupItem>
-        <ToggleGroupItem value="satellite" className="flex-1"><Satellite />{t.satellite}</ToggleGroupItem>
-      </ToggleGroup>
+      <Choice
+        small className="md:w-fit" label={t.basemap} value={basemap} onChange={(value) => useStore.setState({ basemap: value })}
+        options={[["map", <><Map />{t.map}</>], ["satellite", <><Satellite />{t.satellite}</>]]}
+      />
       <Picker
         size="sm" className="w-32 max-md:w-full" label={t.colourBy} value={colour} onChange={(value: ColourMode) => useStore.setState({ colour: value })}
         options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}
@@ -65,12 +62,9 @@ export function MapOptions() {
   return (
     <>
       <div className="floating flex w-fit items-center gap-2 p-1.5 max-md:hidden"><Choices /><Legend /></div>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="floating" className="w-fit px-2! md:hidden" aria-label={t.mapOptions} title={t.mapOptions}><Layers /><Legend /></Button>
-        </PopoverTrigger>
-        <PopoverContent side="top" className="grid w-72 gap-4" aria-label={t.mapOptions}><Choices /><Meanings /></PopoverContent>
-      </Popover>
+      <Flyout label={t.mapOptions} side="top" button={<Button variant="floating" className="w-fit px-2! md:hidden"><Layers /><Legend /></Button>}>
+        <Choices /><Meanings />
+      </Flyout>
     </>
   );
 }

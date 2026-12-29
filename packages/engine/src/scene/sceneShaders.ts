@@ -1,3 +1,4 @@
+import { float, terrariumShader } from "@hikairn/engine";
 import { airShader, skyAndAirShader } from "./airShaders.ts";
 import { cloudShader } from "./clouds.ts";
 import { contourShader } from "./contourShader.ts";
@@ -20,8 +21,23 @@ ${projectShader}
 ${airShader}
 ${skyAndAirShader}`;
 
+/** What the places of the ground tell its pixels, in relief or not. */
+const passed = (way: "in" | "out") => `
+/** Place in the tile, then from the origin. */
+${way} vec4 v_place;
+/** Way from the eye as felt there, in metres, then height. */
+${way} vec4 v_way;
+/** Light of the sun on ground that faces it, then share of it that flat ground gets. */
+${way} vec4 v_sun;
+${way} vec3 v_sky;
+${way} vec3 v_added;
+${way} vec3 v_clear;
+/** The sky that water mirrors, and how much of it. */
+${way} vec4 v_mirrored;`;
+
 /** Places the ground, and works out all that changes slowly from a place to the next: the light of the hour, the air, what water mirrors. */
 export const groundVertexShader = `${start}
+${terrariumShader}
 /** North west corner of the tile, and its width. */
 uniform vec3 u_tile;
 uniform sampler2D u_ground;
@@ -30,32 +46,25 @@ uniform float u_hanging;
 /** Whether to draw, instead of the tile, what goes on from it to a pole: 1 for the south, -1 for the north, 0 for neither. */
 uniform float u_pole;
 
-/** Place in the tile, then from the origin. */
-out vec4 v_place;
-/** Way from the eye as felt there, in metres, then height. */
-out vec4 v_way;
-/** Light of the sun on ground that faces it, then share of it that flat ground gets. */
-out vec4 v_sun;
-out vec3 v_sky;
-out vec3 v_added;
-out vec3 v_clear;
-/** The sky that water mirrors, and how much of it. */
-out vec4 v_mirrored;
+${passed("out")}
+
+/** Tiles from the last one after which the pole is close, then as good as reached. */
+const vec2 POLE = vec2(3.0, 9.0);
+/** Share of the light that still water mirrors, seen from straight above. */
+const float MIRROR = 0.02;
 
 void main() {
   ivec2 corner = ivec2(gl_VertexID % ${CORNERS}, gl_VertexID / ${CORNERS}) - 1;
   ivec2 inside = clamp(corner, 0, ${SQUARES});
-  vec2 part = vec2(inside) / ${SQUARES.toFixed(1)};
+  vec2 part = vec2(inside) / ${float(SQUARES)};
   vec2 place = u_tile.xy + part * u_tile.z;
   if (u_pole != 0.0) {
-    // Three tiles further, the pole is close. The last row is on it, as good as.
-    float beyond = corner.y > ${SQUARES} ? 9.0 : 3.0 * part.y;
+    float beyond = corner.y > ${SQUARES} ? POLE.y : POLE.x * part.y;
     part.y = max(u_pole, 0.0);
     inside.y = int(part.y) * ${SQUARES};
     place.y = u_tile.y + (part.y + u_pole * beyond) * u_tile.z;
   }
-  vec4 written = texelFetch(u_ground, inside + ${BORDER}, 0) * 255.0;
-  float height = written.r * 256.0 + written.g + written.b / 256.0 - 32768.0;
+  float height = heightOf(texelFetch(u_ground, inside + ${BORDER}, 0));
   vec3 point = pointAt(place, height);
   gl_Position = screenOf(corner == inside || u_pole != 0.0 ? point : pointAt(place, height - u_hanging));
 
@@ -70,7 +79,7 @@ void main() {
   v_added = air.light;
   v_clear = air.clear;
   // Lakes and seas are still: they keep the colour of the map, and mirror the sky as much as they are seen from the side.
-  v_mirrored = vec4(skySeen(vec3(ray.xy, max(-ray.z, 0.01)), sun, false), 0.02 + 0.98 * pow(1.0 - clamp(-ray.z, 0.0, 1.0), 5.0));
+  v_mirrored = vec4(skySeen(vec3(ray.xy, max(-ray.z, 0.01)), sun, false), MIRROR + (1.0 - MIRROR) * pow(1.0 - clamp(-ray.z, 0.0, 1.0), 5.0));
 }`;
 
 /** Places a quarter of a tile on the flat map. The camera is above its centre, and there is no air in between. */
@@ -87,13 +96,7 @@ uniform vec2 u_quarter;
 uniform vec4 u_piece;
 uniform float u_metres;
 uniform float u_reach;
-out vec4 v_place;
-out vec4 v_way;
-out vec4 v_sun;
-out vec3 v_sky;
-out vec3 v_added;
-out vec3 v_clear;
-out vec4 v_mirrored;
+${passed("out")}
 
 void main() {
   vec2 part = 0.5 * (u_quarter + vec2(gl_VertexID % 2, gl_VertexID / 2));
@@ -114,13 +117,7 @@ void main() {
 export const groundFragmentShader = (flat: boolean) => `#version 300 es
 precision highp float;
 precision highp int;
-in vec4 v_place;
-in vec4 v_way;
-in vec4 v_sun;
-in vec3 v_sky;
-in vec3 v_added;
-in vec3 v_clear;
-in vec4 v_mirrored;
+${passed("in")}
 /** What the map paints. */
 uniform sampler2D u_painted;
 /** The tile in the piece of ground that lights it: its corner, its width, then the picture of the piece, or -1 when there is none. */
@@ -136,9 +133,6 @@ ${coverShader}
 ${toneShader}
 ${pixelNoiseShader}
 
-/** Light that a colour sends back, for each part of what it gets. */
-vec3 reflectedBy(vec3 colour) { return pow(colour, vec3(2.2)); }
-
 void main() {
   float distance = length(v_way.xyz);
   vec2 inside = u_piece.xy + v_place.xy * u_piece.z;
@@ -148,10 +142,10 @@ void main() {
   // Beyond the map, there is sea in the north and ice in the south.
   vec3 received = lit ? receivedIn(light) : vec3(v_sun.a, 1.0, u_origin + v_place.w < 0.0 ? 1.0 : 0.0);
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
-  vec3 own = reflectedBy(covered(painted, v_place.zw, distance));
-  if (lit && u_contours.x > 0.0) own = mix(own, reflectedBy(u_contour), contourAt(heightIn(inside * float(ACROSS), int(u_piece.w)), v_way.xyz, distance) * (1.0 - received.z));
+  vec3 own = lightIn(covered(painted, v_place.zw, distance));
+  if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(heightIn(inside * float(ACROSS), int(u_piece.w)), v_way.xyz, distance) * (1.0 - received.z));
   vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * received.z);
-  colour = vec4(coloursOf(seen * v_clear + v_added) + (pixelNoise() - 0.5) / 255.0, 1.0);
+  colour = vec4(coloursOf(seen * v_clear + v_added) + pixelNoise(), 1.0);
 }`;
 
 /** Covers the whole screen, behind everything. */
@@ -174,12 +168,14 @@ ${pixelNoiseShader}
 const vec3 SPACE = vec3(0.002);
 /** Half the angle of the sun in the sky. */
 const float SUN_ANGLE = 0.00465;
+/** Its light in the sky, far weaker than the real one, which no screen could show. */
+const float SUN_LIGHT = 20.0;
 
 void main() {
   vec3 ray = normalize(u_rays * vec3(v_place, 1.0));
   vec3 sun = sunAt(u_eyePlace);
   // From space, a pixel can be larger than the sun.
   float inside = 1.0 - smoothstep(SUN_ANGLE, SUN_ANGLE + 1.5 * u_pixelAngle, length(ray - sun));
-  vec3 light = SPACE + sunThrough(u_eyeHeight, ray.z) * inside * 20.0 * u_airShown + skySeen(ray, sun, true);
-  colour = vec4(coloursOf(throughClouds(light, u_eyePlace, u_eyeHeight, ray, sun)) + (pixelNoise() - 0.5) / 255.0, 1.0);
+  vec3 light = SPACE + sunThrough(u_eyeHeight, ray.z) * inside * SUN_LIGHT * u_airShown + skySeen(ray, sun, true);
+  colour = vec4(coloursOf(throughClouds(light, u_eyePlace, u_eyeHeight, ray, sun)) + pixelNoise(), 1.0);
 }`;

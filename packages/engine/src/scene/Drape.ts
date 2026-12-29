@@ -1,6 +1,7 @@
+import { cornerFrom, quartersOf } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import type { Ground } from "./Ground.ts";
+import { type Ground, UNLIT } from "./Ground.ts";
 import { createProgram } from "./programs.ts";
 import { CORNERS, groundFragmentShader, groundVertexShader } from "./sceneShaders.ts";
 import type { View } from "./view.ts";
@@ -42,18 +43,17 @@ export class Drape {
     gl.bindVertexArray(this.mesh);
     gl.disable(gl.CULL_FACE);
     twgl.setUniforms(program, { ...uniforms, u_hanging: map.terrain.getSkirtLength(map.getZoom()) });
-    for (const { tile, zoom, x, y, heights } of ground.surface.drawnTiles()) {
-      const painted = tile.getRTT(0)?.texture.texture;
+    for (const { mapTile, heights, ...tile } of ground.surface.drawnTiles()) {
+      const painted = mapTile.getRTT(0)?.texture.texture;
       if (!painted) continue;
-      const size = 1 / 2 ** zoom;
-      twgl.setUniforms(program, { u_tile: [x * size - origin[0], y * size - origin[1], size], u_ground: heights, u_painted: painted, u_pole: 0 });
-      for (let quarter = 0; quarter < 4; quarter++) {
-        twgl.setUniforms(program, { u_piece: ground.lightOf(zoom, x, y, quarter) });
-        gl.drawElements(gl.TRIANGLES, QUARTER, gl.UNSIGNED_SHORT, quarter * QUARTER * triangles.BYTES_PER_ELEMENT);
-      }
+      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile), u_ground: heights, u_painted: painted, u_pole: 0 });
+      quartersOf(tile).forEach((quarter, i) => {
+        twgl.setUniforms(program, { u_piece: ground.lightOf(tile, quarter) });
+        gl.drawElements(gl.TRIANGLES, QUARTER, gl.UNSIGNED_SHORT, i * QUARTER * triangles.BYTES_PER_ELEMENT);
+      });
       for (const pole of [-1, 1]) {
-        if (y !== (pole < 0 ? 0 : 2 ** zoom - 1)) continue;
-        twgl.setUniforms(program, { u_piece: [0, 0, 1, -1], u_pole: pole });
+        if (tile.y !== (pole < 0 ? 0 : 2 ** tile.zoom - 1)) continue;
+        twgl.setUniforms(program, { u_piece: UNLIT, u_pole: pole });
         gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
       }
     }

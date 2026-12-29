@@ -1,6 +1,7 @@
+import { heldBy, modulo } from "@hikairn/engine";
 import type { VectorTileFeature } from "@mapbox/vector-tile";
 import { MAP_TILES_ZOOM } from "./sources.ts";
-import { mapTiles, readLayers } from "./vectorTiles.ts";
+import { AREA, featuresOf, mapTiles, readLayers } from "./vectorTiles.ts";
 
 /** Surfaces of the base map to paint in a colour. */
 export interface Paint {
@@ -11,22 +12,21 @@ export interface Paint {
 
 /** Reads what the base map says of a tile, to paint some of its surfaces. Their colours add up. */
 export async function openMap(z: number, x: number, y: number) {
-  const up = Math.max(z - MAP_TILES_ZOOM, 0);
-  const layers = await readLayers(await mapTiles(), z - up, x >> up, y >> up);
-  const [column, row] = [x, y].map((place) => place & (2 ** up - 1));
+  const held = heldBy({ zoom: z, x, y }, MAP_TILES_ZOOM);
+  const layers = await readLayers(await mapTiles(), held.zoom, held.x, held.y);
+  /** Tiles like this one across the one that was read, then its place among them. */
+  const across = 2 ** (z - held.zoom);
+  const [column, row] = [x, y].map((place) => modulo(place, across));
 
   /** Pixels of a square picture of the tile, or `null` when it holds none of these surfaces. */
   return function paint(paints: Paint[], size: number) {
-    const shapes = paints.flatMap(({ layer: name, wanted, colour }) => {
-      const layer = layers[name];
-      const features = Array.from({ length: layer?.length ?? 0 }, (_, i) => layer.feature(i));
-      return features.filter(({ type, properties }) => type === 3 && wanted(properties)).map((feature) => ({ feature, colour }));
-    });
+    const shapes = paints.flatMap(({ layer, wanted, colour }) =>
+      featuresOf(layers[layer], AREA).filter(({ properties }) => wanted(properties)).map((feature) => ({ feature, colour })));
     if (!shapes.length) return null;
     const context = new OffscreenCanvas(size, size).getContext("2d", { alpha: false, willReadFrequently: true })!;
     context.globalCompositeOperation = "lighter";
     for (const { feature, colour } of shapes) {
-      const scale = (size * 2 ** up) / feature.extent;
+      const scale = (size * across) / feature.extent;
       context.fillStyle = colour;
       context.beginPath();
       for (const ring of feature.loadGeometry()) {

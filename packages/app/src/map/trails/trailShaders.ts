@@ -1,4 +1,5 @@
-import { EDGES_FADE, EDGES_GONE, FADE, GONE } from "../distance.ts";
+import { ramp } from "../../colours.ts";
+import { BAND_BIT, LEVEL_BITS } from "../../data/lines.ts";
 import { groundShader, lightShader, projectShader, skyAndAirShader, surfaceShader, toneShader } from "@hikairn/engine/scene";
 
 /** What is known of the ground at each point of a trail, with how many numbers. It only changes with the ground. */
@@ -118,9 +119,10 @@ uniform float u_width;
 uniform int u_shift;
 uniform bool u_edge;
 uniform bool u_glow;
-uniform float u_shown;
+/** Distances where trails start to fade, then are gone, the centre of the view being at 1. */
+uniform vec2 u_fades;
 uniform float u_opacity;
-uniform vec3 u_ramp[7];
+uniform vec3 u_ramp[${ramp.length + 1}];
 uniform vec3 u_ink;
 
 out vec2 v_place;
@@ -129,6 +131,18 @@ out vec3 v_along;
 flat out vec4 v_colour;
 ${flat ? onFlat : onRelief}
 
+/** Closest that a trail is drawn, the centre of the view being at 1. */
+const float CLOSEST = 0.02;
+/** How fast trails get thinner with the distance, then their thinnest and their widest, compared to the centre of the view. */
+const float THINNING_POWER = -0.7;
+const vec2 THINNEST_WIDEST = vec2(0.3, 1.25);
+/** Width of those without a rating, compared to the others. */
+const float UNKNOWN_WIDTH = 0.7;
+/** Least cosine of half a bend for its two segments to share a corner. */
+const float GENTLE = 0.6;
+/** Shade and opacity of the edge. */
+const vec2 EDGE_LOOK = vec2(0.35, 0.55);
+
 vec2 placeOf(vec3 point) { return u_tile.xy + point.xy * u_tile.z; }
 vec4 seenAt(vec3 point, vec4 ground) { return onScreen(placeOf(point), ground.x); }
 vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
@@ -136,12 +150,11 @@ vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   int levels = int(a_levels);
-  if (a_from.z != a_to.z || u_shown == 0.0 || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
+  if (a_from.z != a_to.z || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
   vec4 from = seenAt(a_from, a_groundFrom);
   vec4 to = seenAt(a_to, a_groundTo);
-  vec2 fades = u_edge ? vec2(${EDGES_FADE.toFixed(1)}, ${EDGES_GONE.toFixed(1)}) : vec2(${FADE.toFixed(1)}, ${GONE.toFixed(1)});
-  float closest = u_eyeReach * 0.02;
-  if (max(from.w, to.w) < closest || min(from.w, to.w) > fades.y * u_eyeReach) return;
+  float closest = u_eyeReach * CLOSEST;
+  if (max(from.w, to.w) < closest || min(from.w, to.w) > u_fades.y * u_eyeReach) return;
 
   // Cut what passes behind the camera.
   float start = from.w < closest ? (closest - from.w) / (to.w - from.w) : 0.0;
@@ -165,17 +178,17 @@ void main() {
     if (length(step) > 0.001) {
       vec2 bisector = along + normalize(step);
       float cosine = length(bisector) * 0.5;
-      shared = cosine > 0.6;
+      shared = cosine > GENTLE;
       if (shared) normal = vec2(-bisector.y, bisector.x) / (2.0 * cosine * cosine);
     }
   }
 
-  bool band = (levels & 512) != 0;
-  int level = (levels >> u_shift) & 7;
+  bool band = (levels & ${BAND_BIT}) != 0;
+  int level = (levels >> u_shift) & ${LEVEL_BITS};
   vec4 position = atEnd ? last : first;
   float away = position.w / u_eyeReach;
   float known = band || level > 0 ? 1.0 : 0.0;
-  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * mix(0.7, 1.0, known) * mix(0.5, 1.0, u_shown);
+  float width = u_width * clamp(pow(away, THINNING_POWER), THINNEST_WIDEST.x, THINNEST_WIDEST.y) * mix(UNKNOWN_WIDTH, 1.0, known);
   float reached = width * 0.5 + 1.0;
   // The other ends are round.
   float beyond = shared ? 0.0 : reached;
@@ -189,10 +202,10 @@ void main() {
   gl_Position = position;
   settle(placeOf(mix(a_from, a_to, share)), share, away, width);
 
-  float opacity = u_shown * u_opacity * (1.0 - smoothstep(fades.x, fades.y, away));
+  float opacity = u_opacity * (1.0 - smoothstep(u_fades.x, u_fades.y, away));
   vec3 own = band ? u_ink : mix(u_ramp[0], u_ramp[level], known);
   // The edge is a darker shade of the trail. From afar it would only blur the map.
-  v_colour = u_edge ? vec4(own * 0.35, 0.55 * known * opacity) : vec4(own, opacity);
+  v_colour = u_edge ? vec4(own * EDGE_LOOK.x, EDGE_LOOK.y * known * opacity) : vec4(own, opacity);
 }`;
 
 const inTheScene = `
@@ -201,7 +214,7 @@ in vec3 v_added;
 in vec3 v_clear;
 ${toneShader}
 /** In the light and the air of the ground. The exposure is taken back, for the colours to stay those of the legend. */
-vec3 seen(vec3 colour) { return coloursOf(pow(colour, vec3(2.2)) / u_exposed * v_light * v_clear + v_added); }`;
+vec3 seen(vec3 colour) { return coloursOf(lightIn(colour) / u_exposed * v_light * v_clear + v_added); }`;
 
 const asInTheLegend = `
 vec3 seen(vec3 colour) { return colour; }`;

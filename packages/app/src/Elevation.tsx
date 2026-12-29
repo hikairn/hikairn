@@ -4,6 +4,8 @@ import { type ColourMode, colourOf, levelAt, runs } from "./colours.ts";
 
 const WIDTH = 1000;
 const HEIGHT = 100;
+/** Space left over the highest point and under the lowest one. */
+const [ABOVE, BELOW] = [2, 6];
 /** Smallest height range drawn, so that flat walks look flat, in metres. */
 const MIN_RANGE = 200;
 
@@ -14,7 +16,7 @@ export function Elevation({ track, colour, cursor }: { track: Track; colour: Col
     const [low, high] = track.points.reduce(([min, max], [, , z]) => [Math.min(min, z), Math.max(max, z)], [Infinity, -Infinity]);
     const range = Math.max(MIN_RANGE, high - low);
     const x = (i: number) => ((distances[i] / distances.at(-1)!) * WIDTH).toFixed(1);
-    const y = (i: number) => (HEIGHT - 6 - ((track.points[i][2] - low) / range) * (HEIGHT - 8)).toFixed(1);
+    const y = (i: number) => (HEIGHT - BELOW - ((track.points[i][2] - low) / range) * (HEIGHT - ABOVE - BELOW)).toFixed(1);
     const areas = runs(track.grade.length, (i) => levelAt(track, i, colour, distances)).map(({ from, to, key }) => {
       const top = Array.from({ length: to - from + 1 }, (_, k) => `L${x(from + k)} ${y(from + k)}`).join("");
       return <path key={from} d={`M${x(from)} ${HEIGHT}${top}V${HEIGHT}Z`} fill={colourOf(key)} />;

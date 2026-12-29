@@ -1,7 +1,7 @@
 import { ANTENNAS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
-import { fromTile, modulo, worldMetres } from "@hikairn/engine";
+import { fromTile, modulo, squareOf, worldMetres } from "@hikairn/engine";
 import { expose, transfer } from "comlink";
-import { find, once } from "./fetch.ts";
+import { find, findBitmap, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Tiles of relief that neighbouring pictures share. */
@@ -12,10 +12,8 @@ const PICTURES = 2 ** ZOOM;
 const FILES = PICTURES / 2;
 
 /** A tile of relief, or `null` at sea. Its colours are heights, so nothing may change them. */
-const loadRelief = once(async (x: number, y: number) => {
-  const response = y >= 0 && y < PICTURES ? await find(tileUrl(RELIEF_TILES, ZOOM, x, y)) : null;
-  return response && createImageBitmap(await response.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
-}, KEPT);
+const loadRelief = once(async (x: number, y: number) =>
+  (y >= 0 && y < PICTURES ? findBitmap(tileUrl(RELIEF_TILES, ZOOM, x, y), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null), KEPT);
 
 const loadAntennas = once(async (x: number, y: number) => {
   const response = await find(location.origin + tileUrl(ANTENNAS, ZOOM - 1, x, y));
@@ -56,8 +54,7 @@ const api = {
     const antennas = await antennasAround(x, y, reach);
     if (!antennas.length) return null;
     const around = Math.ceil(reach / SIZE);
-    const across = 2 * around + 1;
-    const relief = await Promise.all(Array.from({ length: across * across }, (_, i) => loadRelief(modulo(x - around + (i % across), PICTURES), y - around + Math.floor(i / across))));
+    const relief = await Promise.all(squareOf(x - around, y - around, 2 * around + 1).map(([column, row]) => loadRelief(modulo(column, PICTURES), row)));
     const painted = last.then(() => {
       if (!painter || painter.gl.isContextLost()) painter = new Painter();
       return painter.paint({ metres, around, relief }, antennas);

@@ -10,8 +10,12 @@ interface Exports extends WebAssembly.Exports {
 }
 type Bytes = Uint8Array | Uint8ClampedArray;
 
+/** Power by which screens darken the colours that they are given. */
+const GAMMA = 2.2;
 /** What haze and noise add to any colour, 5 % of the light. */
-const FAINT = 255 * 0.05 ** (1 / 2.2);
+const FAINT = 255 * 0.05 ** (1 / GAMMA);
+/** Bytes that the memory grows by, a rule of WebAssembly. */
+const PAGE = 65536;
 /** Adding to this makes a colour lighter or darker, the less the closer it is to black or to white. */
 export const toneOf = (value: number) => Math.log((value + FAINT) / (255 + FAINT - value));
 
@@ -23,7 +27,7 @@ export function open(instance: WebAssembly.Instance) {
   /** Makes room for some bytes. */
   const hold = (bytes: number) => {
     const missing = first + bytes - memory.buffer.byteLength;
-    if (missing > 0) memory.grow(Math.ceil(missing / 65536));
+    if (missing > 0) memory.grow(Math.ceil(missing / PAGE));
   };
   const put = (bytes: Bytes, at: number) => new Uint8Array(memory.buffer).set(bytes, at);
 

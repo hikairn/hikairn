@@ -1,3 +1,4 @@
+import { SITE } from "@hikairn/app/site";
 import type { FromPhone, ToPhone } from "@hikairn/engine";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
@@ -7,10 +8,11 @@ import { Linking, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as recorder from "./recorder.ts";
+import { themes } from "./theme.ts";
 import { Unreachable } from "./Unreachable.tsx";
 
 /** The site keeps itself on the phone the first time, then opens without a network. What the user saves belongs to this address. */
-const SITE = "https://hikairn.pages.dev/";
+const HOME = `${SITE}/`;
 
 async function share(name: string, content: string) {
   const file = new File(Paths.cache, `${name.replace(/[/\\:*?"<>|]/g, " ").trim()}.gpx`);
@@ -23,7 +25,7 @@ async function share(name: string, content: string) {
 /** The site is the whole interface. The app only adds what a page cannot do. */
 export function App() {
   const page = useRef<WebView<object>>(null);
-  const dark = useColorScheme() === "dark";
+  const theme = themes[useColorScheme() === "dark" ? "dark" : "light"];
   useEffect(() => void recorder.carryOn(), []);
 
   const tell = (message: FromPhone) =>
@@ -42,19 +44,19 @@ export function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: dark ? "#1b1b1b" : "#ffffff" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
         <StatusBar style="auto" />
         <WebView<object>
-          ref={page} source={{ uri: SITE }} applicationNameForUserAgent="Hikairn" style={{ flex: 1 }}
+          ref={page} source={{ uri: HOME }} applicationNameForUserAgent="Hikairn" style={{ flex: 1 }}
           geolocationEnabled domStorageEnabled setSupportMultipleWindows={false} overScrollMode="never"
           onMessage={({ nativeEvent }) => void receive(JSON.parse(nativeEvent.data))}
           onShouldStartLoadWithRequest={({ url }) => {
-            if (url.startsWith(SITE)) return true;
+            if (url.startsWith(HOME)) return true;
             Linking.openURL(url);
             return false;
           }}
           onRenderProcessGone={() => page.current?.reload()}
-          renderError={() => <Unreachable dark={dark} retry={() => page.current?.reload()} />}
+          renderError={() => <Unreachable theme={theme} retry={() => page.current?.reload()} />}
         />
       </SafeAreaView>
     </SafeAreaProvider>

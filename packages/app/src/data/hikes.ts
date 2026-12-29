@@ -1,5 +1,4 @@
-import { analyse, type Bounds, boundsOf, fromTile, join, type LonLat, type Mapped, readTags, SPACING, type Tags, type Track } from "@hikairn/engine";
-import CheapRuler from "cheap-ruler";
+import { analyse, type Bounds, boundsOf, fromTile, join, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
@@ -19,7 +18,8 @@ const LONG_SPACING = 100;
 /** Points rated at once, so that the fine relief of a long walk is never in memory as a whole. */
 const STRETCH = 1000;
 /** Requests at the same time, to stay light on a volunteer service. */
-const queue = pLimit(6);
+const AT_ONCE = 6;
+const queue = pLimit(AT_ONCE);
 
 export interface Hike {
   id: number;
@@ -93,7 +93,7 @@ function follow(ways: Way[]) {
   for (const { tags, geometry } of ways) {
     let line = geometry.coordinates.map(toLonLat);
     if (line.length < 2) continue;
-    const ruler = new CheapRuler(line[0][1], "meters");
+    const ruler = rulerAt(line[0]);
     const mapped = Array.from({ length: line.length - 1 }, () => readTags(tags));
     const part = parts.at(-1);
     const near = (point: LonLat) => Math.min(ruler.distance(point, line[0]), ruler.distance(point, line.at(-1)!));

@@ -8,10 +8,10 @@ import { groundSource } from "../data/ground.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
 import { useWalk } from "../useOuting.ts";
-import { useTheme } from "../useTheme.ts";
+import { useTheme } from "../theme.ts";
 import { areaOf } from "./area.ts";
 import { contourTiles, createMap } from "./createMap.ts";
-import { looks } from "./looks.ts";
+import { lookOf } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
 import { cursorFeature, drawArrow, showOverlay, wayFeature, withOverlay } from "./overlay.ts";
@@ -19,7 +19,7 @@ import { PointPopup } from "./PointPopup.tsx";
 import { receptionCover } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { RouteMarkers } from "./RouteMarkers.tsx";
-import { createStyle, MAX_PITCH, palettes, USUAL_PITCH } from "./style.ts";
+import { createStyle, MAX_PITCH, USUAL_PITCH } from "./style.ts";
 import { legAt, type Target, targetAt } from "./targets.ts";
 import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
@@ -29,31 +29,34 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 
 const NONE: LonLat[][] = [];
 
-/** Space around a route so that it stays clear of the panels. */
-const clearance = () =>
-  (matchMedia("(width >= 48rem)").matches ? { top: 80, right: 80, bottom: 90, left: 440 } : { top: 120, right: 70, bottom: innerHeight * 0.6, left: 30 });
+/** Space around a route so that it stays clear of the panels, in pixels: a column on wide screens, and a sheet at the bottom of phones. */
+const BESIDE_COLUMN = { top: 80, right: 80, bottom: 90, left: 440 };
+const [OVER_SHEET, SHEET] = [{ top: 120, right: 70, left: 30 }, 0.6];
+const clearance = () => (matchMedia("(width >= 48rem)").matches ? BESIDE_COLUMN : { ...OVER_SHEET, bottom: innerHeight * SHEET });
+/** Closest that the map gets to show an area. */
+const CLOSEST = 16;
 
 export function HikeMap() {
   const { locale } = useI18n();
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
-  const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
+  const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange" | "setUnits"> | null>(null);
   const [{ ground, relief, plane }] = useState(() => {
     const ground = new Ground(groundSource);
     return { ground, relief: { trails: new TrailLayer(ground, false), scene: new Scene(ground) }, plane: { trails: new TrailLayer(ground, true), scene: new FlatScene(ground) } };
   });
   const buttons = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<Target | null>(null);
-  const { basemap, flat, reception, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment, list, outing } = useParts(
-    "basemap", "flat", "reception", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment", "list", "outing",
+  const { basemap, flat, reception, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment, list, outing, units } = useParts(
+    "basemap", "flat", "reception", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment", "list", "outing", "units",
   );
   /** Whether the map has no relief. It only loses it once it is seen straight from above, and gets it back before it tilts. */
   const [level, setLevel] = useState(flat);
   const { trails, scene } = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
   const palette = basemap === "satellite" ? "satellite" : theme;
-  const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0, flat: level });
+  const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level });
 
   const walking = !!useWalk();
   const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
@@ -89,7 +92,8 @@ export function HikeMap() {
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
     // At once, as our layers for a mode cannot be drawn in the other one.
     tools?.arrange();
-  }, [map, palette, locale, level]);
+  }, [map, palette, locale, units, level]);
+  useEffect(() => tools?.setUnits(units), [tools, units]);
   useEffect(() => {
     if (!map || (flat && map.getMaxPitch() === 0)) return;
     if (!flat && level) return setLevel(false);
@@ -103,9 +107,9 @@ export function HikeMap() {
     map.easeTo({ pitch: flat ? 0 : USUAL_PITCH, animate: !reducedMotion() });
     return () => void map.off("moveend", lock);
   }, [map, flat, level]);
-  useEffect(() => ground.set(moment, looks[palette]), [ground, moment, palette]);
+  useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
   useEffect(() => scene.setCover(reception ? receptionCover : null), [scene, reception]);
-  useEffect(() => trails.setLook(colour, palettes[palette].ink), [trails, colour, palette]);
+  useEffect(() => trails.setColour(colour), [trails, colour]);
 
   const track = selection?.track ?? preview ?? undefined;
   const lines = selection?.lines ?? NONE;
@@ -121,7 +125,7 @@ export function HikeMap() {
   useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
 
   useEffect(() => {
-    if (focus) map?.fitBounds(focus.bounds, { padding: clearance(), maxZoom: 16, pitch: focus.above ? 0 : map.getPitch(), animate: !reducedMotion() });
+    if (focus) map?.fitBounds(focus.bounds, { padding: clearance(), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch(), animate: !reducedMotion() });
   }, [map, focus]);
 
   return (

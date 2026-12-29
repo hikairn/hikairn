@@ -1,10 +1,12 @@
-import { createProgram, type Ground, type Place } from "@hikairn/engine/scene";
+import type { Place } from "@hikairn/engine";
+import { createProgram, type Ground } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { POINT_SIZE } from "../../data/lines.ts";
 import { fragmentShader, nothingShader, POINT_VALUES, pointShader, vertexShader } from "./trailShaders.ts";
 
-const FLOATS = 4;
+/** Bytes of a number. */
+const FLOAT = Float32Array.BYTES_PER_ELEMENT;
 
 export interface Shape {
   data?: Float32Array;
@@ -119,13 +121,13 @@ export class TrailShapes {
     if (this.pointProgram) {
       buffers.push(gl.createBuffer());
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
-      gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOATS, gl.STATIC_COPY);
+      gl.bufferData(gl.ARRAY_BUFFER, points * values * FLOAT, gl.STATIC_COPY);
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
     }
     // One instance for each segment, which reads the points around it.
     const column = (from: 0 | 1, point: number, first: number, numComponents = 4, divisor = 1) => {
-      const stride = [POINT_SIZE, values][from] * FLOATS;
-      return { buffer: buffers[from], numComponents, type: gl.FLOAT, stride, offset: point * stride + first * FLOATS, divisor };
+      const stride = [POINT_SIZE, values][from] * FLOAT;
+      return { buffer: buffers[from], numComponents, type: gl.FLOAT, stride, offset: point * stride + first * FLOAT, divisor };
     };
     const place = (point: number) => column(0, point, 0, 3);
     const ground = (point: number) => column(1, point, 0, POINT_VALUES.p_ground);

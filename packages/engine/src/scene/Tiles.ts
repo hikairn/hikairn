@@ -1,18 +1,13 @@
-import { modulo } from "@hikairn/engine";
+import { modulo, type Place } from "@hikairn/engine";
 import pLimit from "p-limit";
 
 /** Waiting time before what failed is asked again, in milliseconds. */
 const RETRY = 5000;
 
-/** A tile of the usual web maps. */
-export interface Place {
-  zoom: number;
-  x: number;
-  y: number;
-}
-
+/** More than the finest zoom. */
+const ZOOMS = 32;
 /** A number for each tile, shared by the copies of the world side by side. */
-const keyOf = ({ zoom, x, y }: Place) => (y * 2 ** zoom + modulo(x, 2 ** zoom)) * 32 + zoom;
+const keyOf = ({ zoom, x, y }: Place) => (y * 2 ** zoom + modulo(x, 2 ** zoom)) * ZOOMS + zoom;
 
 interface Settings<T> {
   /** Loads a tile, or `null` where there is nothing. */
@@ -52,8 +47,13 @@ export class Tiles<T> {
     return this.wanted.has(key) && !this.held.has(key) && !this.failed.has(key);
   }
 
+  /** Whether a tile in view could not be had. */
+  get failing() {
+    return [...this.failed].some((key) => this.wanted.has(key));
+  }
+
   get inView() {
-    return [...this.wanted.keys()].flatMap((key) => this.held.get(key) ?? []);
+    return [...this.wanted.keys()].map((key) => this.held.get(key)).filter((value) => value !== undefined && value !== null);
   }
 
   /** Says which tiles are in view, the first ones to load first. */

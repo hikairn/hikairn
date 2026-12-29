@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Strings } from "./languages/en.ts";
+import { measuresOf, type Units } from "./units.ts";
 
 export type { Strings };
 
@@ -25,14 +26,24 @@ export function nameOf(locale: Locale) {
   return name[0].toLocaleUpperCase(locale) + name.slice(1);
 }
 
-export function formatter(locale: Locale) {
+export function formatter(locale: Locale, units: Units) {
+  const measures = measuresOf(units);
   const number = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits, signDisplay: "negative" });
+  type Kind = "height" | "distance" | "speed" | "snow";
+  const measure = (kind: Kind, value: number, digits?: number) => `${number(value / measures[kind].size, digits)} ${measures[kind].unit}`;
+  const height = (metres: number) => measure("height", metres);
   return {
     number,
-    metres: (value: number) => `${number(value)} m`,
-    /** Rounds to 10 m, or to 0.1 km from one kilometre. */
-    length: (metres: number) => (metres < 995 ? `${number(Math.max(10, Math.round(metres / 10) * 10))} m` : `${number(metres / 1000, 1)} km`),
-    kilometre: (metres: number) => `km ${number(metres / 1000, 1)}`,
+    measures,
+    measure,
+    height,
+    /** Rounds what is short to a step, and the rest to a tenth. */
+    length: (metres: number) => {
+      const step = measures.step * measures.height.size;
+      return metres < measures.short ? height(Math.max(1, Math.round(metres / step)) * step) : measure("distance", metres, 1);
+    },
+    /** A place along a way. */
+    mark: (metres: number) => `${measures.distance.unit} ${number(metres / measures.distance.size, 1)}`,
     /** Rounded to 10 kcal, as it is an estimate. */
     energy: (kilocalories: number) => `${number(Math.round(kilocalories / 10) * 10)} kcal`,
     hours: (hours: number) => {

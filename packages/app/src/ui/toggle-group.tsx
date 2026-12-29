@@ -19,7 +19,7 @@ export function ToggleGroupItem({ className, ...props }: ComponentProps<typeof P
   return (
     <Primitive.Item
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,box-shadow] outline-none first:rounded-l-md last:rounded-r-md hover:bg-muted focus:z-10 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=on]:bg-selected data-[state=on]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center justify-center gap-2 px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,box-shadow] focus-ring first:rounded-l-md last:rounded-r-md hover:bg-muted focus:z-10 focus-visible:border-ring data-[state=on]:bg-selected data-[state=on]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
         small ? "h-8 pointer-coarse:h-10" : "h-10",
         outline && "border border-l-0 border-input first:border-l hover:text-accent-foreground",
         className,

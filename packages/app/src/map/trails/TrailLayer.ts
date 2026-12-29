@@ -1,29 +1,31 @@
-import { distancesOf, type LonLat, type Track, toTile } from "@hikairn/engine";
-import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
+import { clamp, cornerFrom, type LonLat, mix, type Track, toTile } from "@hikairn/engine";
+import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { type ColourMode, levelAt, ramp, unknownColour } from "../../colours.ts";
-import { layOut, type Levels, type Line, waysOf } from "../../data/lines.ts";
+import { type ColourMode, OWN_COLOUR, PAPER, ramp, unknownColour } from "../../colours.ts";
+import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
-import { TRAIL_ZOOM } from "../../store.ts";
-import { createSquareProgram, drawSquare, flatViewOf, type Ground, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
-import { EDGES_GONE, GONE } from "../distance.ts";
+import { createSquareProgram, drawSquare, flatViewOf, type Ground, GroundLayer, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
+import { trailsUpTo } from "../distance.ts";
 import { type Drawn, type Shape, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
-import { type DrawnTrails, FIRST_ZOOM, TrailTiles } from "./TrailTiles.ts";
+import { type DrawnTrails, TrailTiles } from "./TrailTiles.ts";
 
-const UNRATED: Levels = { grade: -1, exposure: -1, slope: -1 };
-/** Hikes stand out by a glow of ink under the ways that they follow. */
+/** Hikes stand out by a white glow under the ways that they follow. A dark one would look like a shadow. */
 const BAND: Levels = { ...UNRATED, band: true };
 /** Strength of the glow of the hikes, then of those under the pointer. */
-const GLOW = 0.45;
-const POINTED_GLOW = 0.85;
-/** Colour of what was walked. */
-const WALKED = "#1476ff";
+const GLOW = 0.8;
+const POINTED_GLOW = 1;
+/** Zooms over which lines get wider. */
+const GROWING = [10, 15] as const;
+/** Widths at both ends of these zooms, in points. */
+const WIDTHS = { glow: [5, 13], pointedGlow: [6, 15], edge: [1.6, 5.5], line: [0.8, 3] } as const;
+/** The same for the route and for what was walked, which show at any zoom and at any distance. */
+const [OWN_EDGE, OWN_LINE] = [9, 5.5];
+const EVERYWHERE = [1e6, 1e7] as const;
+/** Coarsest zoom that they are laid out for. */
+const OWN_ZOOM = 10;
 const COLOURS = [unknownColour, ...ramp].flatMap(toRgb);
-
-/** Where the levels of each mode are in the packed number. */
-const SHIFTS: Record<ColourMode, number> = { grade: 0, exposure: 3, slope: 6 };
 
 /** Lines that belong to no tile, with their shape for the zoom where they were last seen. */
 interface Own {
@@ -43,20 +45,16 @@ const bandOf = (hikes: Hike[]) => waysOf(hikes).map((points): Line => ({ points,
  * Trails drawn over the relief. MapLibre paints lines on the ground, which stretches them on cliffs and close to the camera.
  * These keep the same width everywhere. The flat map has its own, without any height.
  */
-export class TrailLayer implements CustomLayerInterface {
+export class TrailLayer extends GroundLayer {
   readonly id: string;
-  readonly type = "custom";
   readonly renderingMode = "3d";
 
-  private map!: MapLibre;
-  private gl?: WebGL2RenderingContext;
-  private ground: Ground;
   private flat: boolean;
   private shapes!: TrailShapes;
   private glow!: twgl.ProgramInfo;
   private tiles?: TrailTiles;
   private drawn: DrawnTrails[] = [];
-  private look: { colour: ColourMode; ink: string } = { colour: "grade", ink: "#000000" };
+  private colour: ColourMode = "grade";
   private track: Own = { lines: [] };
   private walked: Own = { lines: [] };
   /** The band under the hikes of each tile. */
@@ -66,34 +64,25 @@ export class TrailLayer implements CustomLayerInterface {
   private old: Shape[] = [];
 
   constructor(ground: Ground, flat: boolean) {
-    this.ground = ground;
+    super(ground);
     this.flat = flat;
     this.id = flat ? "flat-trails" : "trails";
   }
 
-  onAdd(map: MapLibre, gl: WebGL2RenderingContext) {
-    this.map = map;
-    this.ground.start(map, gl);
-    // A new style takes the layer away and puts it back, so what it made lasts as long as the map.
-    if (this.gl === gl) return;
-    this.gl = gl;
-    this.shapes = new TrailShapes(map, gl, this.flat ? null : this.ground);
+  protected prepare(gl: WebGL2RenderingContext) {
+    this.shapes = new TrailShapes(this.map, gl, this.flat ? null : this.ground);
     this.glow = createSquareProgram(gl, glowShader);
-    this.tiles = new TrailTiles(map, this.shapes);
-    this.ground.wait();
+    this.tiles = new TrailTiles(this.map, this.shapes);
   }
 
-  setLook(colour: ColourMode, ink: string) {
-    this.look = { colour, ink };
+  setColour(colour: ColourMode) {
+    this.colour = colour;
     this.map?.triggerRepaint();
   }
 
   /** Shows a route above the other trails, or its bare lines until it is rated. */
   setTrack(track: Track | undefined, lines: LonLat[][]) {
-    const distances = track && distancesOf(track);
-    this.replace("track", track ? [{ points: track.points, levels: (i) => ({
-      grade: levelAt(track, i, "grade", distances!), exposure: levelAt(track, i, "exposure", distances!), slope: levelAt(track, i, "slope", distances!),
-    }) }] : lines.map((points) => ({ points, levels: () => UNRATED })));
+    this.replace("track", track ? [ratedLine(track)] : lines.map((points) => ({ points, levels: () => UNRATED })));
   }
 
   /** Shows what was walked, between pauses. */
@@ -124,7 +113,7 @@ export class TrailLayer implements CustomLayerInterface {
   /** Lays lines out for the zoom, like the tiles of trails. From afar, all their points would be smaller than a pixel. It waits for the zoom to settle. */
   private seen(own: Own): Drawn[] {
     if (!own.lines.length) return [];
-    const zoom = Math.min(TRAIL_TILES_ZOOM, Math.max(FIRST_ZOOM, Math.floor(this.map.getZoom())));
+    const zoom = clamp(Math.floor(this.map.getZoom()), OWN_ZOOM, TRAIL_TILES_ZOOM);
     if (own.drawn && own.drawn.zoom !== zoom && this.map.isZooming()) this.map.triggerRepaint();
     else if (own.drawn?.zoom !== zoom) {
       if (own.drawn) this.old.push(own.drawn.shape);
@@ -139,21 +128,21 @@ export class TrailLayer implements CustomLayerInterface {
   }
 
   /** On the flat map, everything is as far as the centre. */
-  private lookFlat(input: CustomRenderMethodInput) {
+  private lookFlat(input: CustomRenderMethodInput, gone: number) {
     const { origin, uniforms } = flatViewOf(this.map, input);
-    return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1), uniforms };
+    return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1, gone), uniforms };
   }
 
-  private lookOnRelief(input: CustomRenderMethodInput) {
+  private lookOnRelief(input: CustomRenderMethodInput, gone: number) {
     const { ground } = this;
     const view = viewOf(this.map, input);
     const { origin, uniforms } = view;
     const sight = sightOf(view, ground.range);
-    const places = this.tiles!.places(ground.surface.tiles, (zoom, x, y) => {
-      const size = 1 / 2 ** zoom;
-      const away = sight([x * size, y * size], size);
+    const places = this.tiles!.places(ground.surface.tiles, (tile) => {
+      const [x, y, size] = cornerFrom([0, 0], tile);
+      const away = sight([x, y], size);
       return away === null ? null : away / uniforms.u_metres / uniforms.u_reach;
-    });
+    }, gone);
     return { origin, places, uniforms: { ...ground.uniforms(origin), ...uniforms, ...ground.sky } };
   }
 
@@ -169,7 +158,7 @@ export class TrailLayer implements CustomLayerInterface {
   private endGlow(gl: WebGL2RenderingContext) {
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ZERO);
-    drawSquare(gl, this.glow, { u_ink: toRgb(this.look.ink) }, true);
+    drawSquare(gl, this.glow, { u_ink: toRgb(PAPER) }, true);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
@@ -178,14 +167,17 @@ export class TrailLayer implements CustomLayerInterface {
     this.drawn = [];
     const { flat } = this;
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
-    if ((zoom < TRAIL_ZOOM && !own.length) || !this.ground.ready) return;
+    const fades = trailsUpTo(zoom);
+    // Straight ahead, the centre is the closest ground, so nothing shows before it is reached.
+    const shown = fades[1] > 1;
+    if ((!shown && !own.length) || !this.ground.ready) return;
     const { program } = this.shapes;
     const { fov, nearZ, farZ } = input;
-    const { origin, places, uniforms } = flat ? this.lookFlat(input) : this.lookOnRelief(input);
+    const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(input, fades[1]);
     const pixelRatio = this.map.getPixelRatio();
     const context = gl as unknown as WebGLRenderingContext;
 
-    const glows = (hikes: Own[]) => (zoom > TRAIL_ZOOM ? hikes.flatMap((own) => this.seen(own)) : []);
+    const glows = (hikes: Own[]) => (shown ? hikes.flatMap((own) => this.seen(own)) : []);
     const [hikes, pointed] = [glows([...this.hikes.values()]), glows([this.pointed])];
     this.shapes.prepare([...places, ...hikes, ...pointed, ...own]);
     gl.useProgram(program.program);
@@ -196,15 +188,13 @@ export class TrailLayer implements CustomLayerInterface {
       ...uniforms, u_eyeReach: reachOf(this.map, fov),
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
-      u_ramp: COLOURS, u_ink: toRgb(this.look.ink), u_shift: SHIFTS[this.look.colour],
-      // They come in little by little from the zoom where they are loaded.
-      u_shown: Math.min(1, Math.max(0, zoom - TRAIL_ZOOM)),
+      u_ramp: COLOURS, u_ink: toRgb(OWN_COLOUR), u_shift: SHIFTS[this.colour],
+      u_fades: fades,
     });
 
-    const draw = ({ zoom, x, y, shape, clip }: Drawn) => {
+    const draw = ({ shape, clip, ...tile }: Drawn) => {
       if (!shape.segments) return;
-      const size = 1 / 2 ** zoom;
-      twgl.setUniforms(program, { u_clip: clip, u_tile: [x * size - origin[0], y * size - origin[1], size] });
+      twgl.setUniforms(program, { u_clip: clip, u_tile: cornerFrom(origin, tile) });
       twgl.setBuffersAndAttributes(context, program, shape.segments);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
@@ -212,26 +202,26 @@ export class TrailLayer implements CustomLayerInterface {
       for (const [width, isEdge] of [[edge, true], [line, false]] as const) {
         if (!width) continue;
         twgl.setUniforms(program, { u_width: width * pixelRatio, u_edge: isEdge });
-        for (const place of shown) if (place.away < (isEdge ? EDGES_GONE : GONE)) draw(place);
+        for (const place of shown) draw(place);
       }
     };
-    const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
+    const grow = ([far, near]: readonly [number, number]) => mix(far, near, clamp((zoom - GROWING[0]) / (GROWING[1] - GROWING[0])));
     if (hikes.length || pointed.length) {
       twgl.setUniforms(program, { u_glow: true, u_opacity: GLOW });
       this.startGlow(gl);
-      drawAll(hikes, 0, grow(5, 13));
+      drawAll(hikes, 0, grow(WIDTHS.glow));
       twgl.setUniforms(program, { u_opacity: POINTED_GLOW });
-      drawAll(pointed, 0, grow(6, 15));
+      drawAll(pointed, 0, grow(WIDTHS.pointedGlow));
       this.endGlow(gl);
       gl.useProgram(program.program);
       gl.depthMask(false);
       if (!flat) gl.enable(gl.DEPTH_TEST);
     }
     twgl.setUniforms(program, { u_glow: false, u_opacity: 1 });
-    if (zoom >= TRAIL_ZOOM) this.drawn = places;
-    drawAll(places, grow(1.6, 5.5), grow(0.8, 3));
-    twgl.setUniforms(program, { u_shown: 1, u_ink: toRgb(WALKED) });
-    drawAll(own, 9, 5.5);
+    this.drawn = places;
+    drawAll(places, grow(WIDTHS.edge), grow(WIDTHS.line));
+    twgl.setUniforms(program, { u_fades: EVERYWHERE });
+    drawAll(own, OWN_EDGE, OWN_LINE);
 
     gl.bindVertexArray(null);
     gl.depthMask(true);

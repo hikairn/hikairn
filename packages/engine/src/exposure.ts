@@ -1,3 +1,4 @@
+import { radians, stepOf } from "./numbers.ts";
 import type { Heights } from "./relief.ts";
 import type { LonLat } from "./track.ts";
 
@@ -23,7 +24,7 @@ type Read = (east: number, north: number) => number;
 /** Height lost along the steepest descent before the ground is gentle enough to stop. */
 function fallHeight(read: Read, x: number, y: number): number {
   const { levels, slidingSlope, reach, step } = exposureRules;
-  const steep = Math.tan((slidingSlope * Math.PI) / 180) * step;
+  const steep = Math.tan(radians(slidingSlope)) * step;
   let elevation = read(x, y);
   let crossed = 0;
   let fall = 0;
@@ -43,8 +44,6 @@ function fallHeight(read: Read, x: number, y: number): number {
   return fall;
 }
 
-const toLevel = (fall: number) => exposureRules.levels.filter((height) => fall >= height).length;
-
 export interface Exposure {
   left: number;
   right: number;
@@ -54,14 +53,14 @@ export interface Exposure {
 /** Exposure on both sides of a point, for someone walking along `bearing` (degrees). */
 export function exposureAround(heights: Heights, point: LonLat, bearing: number): Exposure {
   const { trackError, step } = exposureRules;
-  const angle = (bearing * Math.PI) / 180;
+  const angle = radians(bearing);
   const read = heights.around(point);
 
   /** Some metres to the right of the point. */
   const aside = (metres: number) => [Math.cos(angle) * metres, -Math.sin(angle) * metres] as const;
   const sideLevel = (shift: number, side: 1 | -1) => {
     const edge = aside(shift + side * step);
-    return read(...edge) > read(...aside(shift)) ? 0 : toLevel(fallHeight(read, ...edge));
+    return read(...edge) > read(...aside(shift)) ? 0 : stepOf(fallHeight(read, ...edge), exposureRules.levels);
   };
   const shifts = [0, -trackError, trackError];
   const left = shifts.map((shift) => sideLevel(shift, -1));

@@ -1,9 +1,10 @@
-import CheapRuler from "cheap-ruler";
+import type CheapRuler from "cheap-ruler";
 import KDBush from "kdbush";
 import createGraph from "ngraph.graph";
 import { aStar } from "ngraph.path";
 import type { Mapped } from "./analyse.ts";
-import { exposureAt, join, type LonLat, slice, type Track, type Trail, UNKNOWN } from "./track.ts";
+import { rulerAt } from "./ruler.ts";
+import { exposureAt, join, type LonLat, ORIGIN, segmentAt, slice, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
 export interface Limits {
   grade: number;
@@ -26,6 +27,8 @@ export type RouteResult =
 const FORBIDDEN = 1000;
 /** Trails that end this close to another one are connected to it, in metres. A little over half the spacing of points. */
 export const SAME_PLACE = 7;
+/** Furthest that a line can be from the trail that describes it, in metres. */
+const BESIDE = 25;
 
 /** Finds trails near a point, and where trails meet. */
 export class TrailIndex {
@@ -36,7 +39,7 @@ export class TrailIndex {
 
   constructor(trails: Trail[]) {
     this.trails = trails;
-    this.ruler = new CheapRuler(trails[0]?.points[0][1] ?? 0, "meters");
+    this.ruler = rulerAt(trails[0]?.points[0] ?? [0, 0]);
     this.stops = trails.flatMap((trail) => trail.points.map((_, index) => ({ trail, index })));
     this.tree = new KDBush(this.stops.length);
     for (const { trail, index } of this.stops) this.tree.add(...this.toMetres(trail.points[index]));
@@ -65,16 +68,16 @@ export class TrailIndex {
   }
 
   /** What the map says at a point, taken from the closest trail. */
-  describe(point: LonLat, within = 25): Mapped | undefined {
+  describe(point: LonLat, within = BESIDE): Mapped | undefined {
     const stop = this.nearest(point, within);
     if (!stop) return;
     const { trail } = stop;
-    const segment = Math.min(stop.index, trail.grade.length - 1);
+    const segment = segmentAt(trail, stop.index);
     return {
       kind: trail.kind,
-      grade: "od".includes(trail.source[segment]) ? +trail.grade[segment] : undefined,
+      grade: trail.source[segment] === ORIGIN.mapped || trail.source[segment] === ORIGIN.doubtful ? +trail.grade[segment] : undefined,
       visibility: trail.visibility[segment] === UNKNOWN ? undefined : +trail.visibility[segment],
-      equipped: trail.equipped[segment] === "1",
+      equipped: trail.equipped[segment] === YES,
     };
   }
 
@@ -113,7 +116,7 @@ class Network {
   private cuts: Map<string, number[]>;
 
   constructor(index: TrailIndex) {
-    this.ruler = new CheapRuler(index.trails[0].points[0][1], "meters");
+    this.ruler = rulerAt(index.trails[0].points[0]);
     const junctions = index.junctions();
     const cuts = new Map(index.trails.map((trail) => [trail.id, new Set([0, trail.points.length - 1])]));
     for (const { trail, index } of junctions.flat()) cuts.get(trail.id)!.add(index);

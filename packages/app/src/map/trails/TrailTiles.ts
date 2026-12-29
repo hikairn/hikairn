@@ -1,16 +1,13 @@
-import { fromTile, type LonLat, modulo, toTile, worldMetres } from "@hikairn/engine";
-import { type Place, Tiles } from "@hikairn/engine/scene";
+import { clamp, fromTile, heldBy, type LonLat, modulo, type Place, quartersOf, toTile, worldMetres } from "@hikairn/engine";
+import { Tiles } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
 import { mapTrails } from "../../data/rating.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import type { TrailSet } from "../../data/trails.ts";
-import { HIKE_ZOOM } from "../../store.ts";
-import { GONE } from "../distance.ts";
+import { TRAIL_ZOOM } from "../zooms.ts";
 import { type Drawn, type Shape, type TrailShapes, WHOLE } from "./TrailShapes.ts";
 
-/** Zoom of the first tiles, which are also used from further away. */
-export const FIRST_ZOOM = 10;
 /** Tiles loaded at the same time. */
 const ASKED = 8;
 
@@ -25,7 +22,7 @@ export interface DrawnTrails extends Drawn {
   points: Float32Array;
 }
 /** How far a tile starts, or nothing where it is out of view. */
-type Distance = (zoom: number, x: number, y: number) => number | null;
+type Distance = (tile: Place) => number | null;
 
 /** Chooses and loads the trails of the view. */
 export class TrailTiles {
@@ -66,7 +63,7 @@ export class TrailTiles {
         const a = this.map.project(fromTile([x + ax, y + ay], zoom));
         const b = this.map.project(fromTile([x + bx, y + by], zoom));
         const dx = b.x - a.x, dy = b.y - a.y;
-        const t = Math.max(0, Math.min(1, ((pointer.x - a.x) * dx + (pointer.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const t = clamp(((pointer.x - a.x) * dx + (pointer.y - a.y) * dy) / (dx * dx + dy * dy || 1));
         const distance = Math.hypot(a.x + t * dx - pointer.x, a.y + t * dy - pointer.y);
         if (distance >= radius) continue;
         const u = ax + t * (bx - ax), v = ay + t * (by - ay);
@@ -79,44 +76,41 @@ export class TrailTiles {
   }
 
   /** Trails on some tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
-  places(ground: Place[], distance: Distance): DrawnTrails[] {
+  places(ground: Place[], distance: Distance, gone: number): DrawnTrails[] {
     type Square = Place & { away: number };
-    const split = (zoom: number, x: number, y: number): Square[] => {
-      const away = distance(zoom, x, y);
-      if (away === null || away >= GONE) return [];
-      if (zoom >= FIRST_ZOOM) return [{ zoom, x, y, away }];
-      return [0, 1, 2, 3].flatMap((i) => split(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
+    const split = (tile: Place): Square[] => {
+      const away = distance(tile);
+      if (away === null || away >= gone) return [];
+      return tile.zoom >= TRAIL_ZOOM ? [{ ...tile, away }] : quartersOf(tile).flatMap(split);
     };
-    const squares = new Map(ground.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map(({ zoom, x, y }) => {
-      const up = Math.max(zoom - TRAIL_TILES_ZOOM, 0);
-      const square = [zoom - up, x >> up, y >> up] as const;
-      return [square.join(), square];
+    const squares = new Map(ground.filter(({ zoom }) => zoom >= TRAIL_ZOOM - 1).map((tile) => {
+      const square = heldBy(tile, TRAIL_TILES_ZOOM);
+      return [Object.values(square).join(), square];
     }));
-    const tiles = [...squares.values()].flatMap((square) => split(...square));
+    const tiles = [...squares.values()].flatMap(split);
     this.rated.want(tiles);
     this.mapped.want(tiles.filter((tile) => !this.rated.get(tile)));
-    // Those of smaller zooms would ask the service for too many of its tiles.
-    this.hikes.want(this.map.getZoom() < HIKE_ZOOM ? [] : tiles.filter(({ zoom }) => zoom >= HIKE_ZOOM));
-    return tiles.flatMap(({ zoom, x, y, away }): DrawnTrails[] => {
-      const place = (from: Tiles<Trails>, zoom: number, x: number, y: number, clip = WHOLE): DrawnTrails[] => {
-        const tile = { zoom, x, y };
+    this.hikes.want(tiles);
+    return tiles.flatMap(({ away, ...own }): DrawnTrails[] => {
+      const { zoom, x, y } = own;
+      const place = (from: Tiles<Trails>, tile: Place, clip = WHOLE): DrawnTrails[] => {
         const trails = from.get(tile);
         if (!trails) return [];
         return [{ ...tile, shape: trails.shape, points: trails.points, clip, away }];
       };
       const parent = (from: Tiles<Trails>) => {
-        for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
+        for (let up = 1; zoom - up >= TRAIL_ZOOM; up++) {
           const span = 2 ** up;
           const [left, top] = [modulo(x, span) / span, (y % span) / span];
-          const found = place(from, zoom - up, x >> up, y >> up, [left, top, left + 1 / span, top + 1 / span]);
+          const found = place(from, heldBy(own, zoom - up), [left, top, left + 1 / span, top + 1 / span]);
           if (found.length) return found;
         }
         return [];
       };
-      const children = (from: Tiles<Trails>) => [0, 1, 2, 3].map((i) => place(from, zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
+      const children = (from: Tiles<Trails>) => quartersOf(own).map((tile) => place(from, tile));
       const closest = (from: Tiles<Trails>) => {
-        const own = place(from, zoom, x, y);
-        if (own.length) return own;
+        const found = place(from, own);
+        if (found.length) return found;
         const finer = children(from);
         return finer.every(({ length }) => length) ? finer.flat() : parent(from);
       };
@@ -124,7 +118,7 @@ export class TrailTiles {
       // Ratings that are known stay until the next ones, rather than give way to trails without any.
       const known = closest(this.rated);
       if (known.length) return [...known, ...hikes];
-      const mapped = place(this.mapped, zoom, x, y);
+      const mapped = place(this.mapped, own);
       if (mapped.length) return [...mapped, ...hikes];
       const coarser = parent(this.mapped);
       return [...(coarser.length ? coarser : children(this.mapped).flat()), ...hikes];

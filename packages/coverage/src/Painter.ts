@@ -1,3 +1,4 @@
+import { SEA_LEVEL } from "@hikairn/engine";
 import * as twgl from "twgl.js";
 import { REACH } from "./model.ts";
 import { antennaShader, BLOCK, colourShader, screenShader, signalShader, weakestShader, WHOLE } from "./shaders.ts";
@@ -25,6 +26,9 @@ async function finished(gl: WebGL2RenderingContext) {
   gl.deleteSync(sync);
 }
 
+/** Numbers for each antenna, on two bytes each. */
+const [NUMBERS, BYTES] = [2, 2];
+
 /** Draws where phones find a network, on a graphics card of its own. */
 export class Painter {
   private canvas = new OffscreenCanvas(SIZE, SIZE);
@@ -48,18 +52,19 @@ export class Painter {
   /** Puts the tiles of relief side by side. */
   private lay({ around, relief }: Ground) {
     const { gl } = this;
-    const side = (2 * around + 1) * SIZE;
+    const across = 2 * around + 1;
+    const side = across * SIZE;
     if (this.relief?.width !== side) {
       if (this.relief) gl.deleteTexture(this.relief.attachments[0]);
       this.relief = twgl.createFramebufferInfo(gl, [{ internalFormat: gl.RGBA8, minMag: gl.NEAREST, wrap: gl.CLAMP_TO_EDGE }], side, side);
     }
     twgl.bindFramebufferInfo(gl, this.relief);
     // The height of the sea, where there is no tile.
-    gl.clearColor(128 / 255, 0, 0, 1);
+    gl.clearColor(...SEA_LEVEL);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindTexture(gl.TEXTURE_2D, this.relief.attachments[0]);
     relief.forEach((tile, i) => {
-      if (tile) gl.texSubImage2D(gl.TEXTURE_2D, 0, (i % (2 * around + 1)) * SIZE, Math.floor(i / (2 * around + 1)) * SIZE, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+      if (tile) gl.texSubImage2D(gl.TEXTURE_2D, 0, (i % across) * SIZE, Math.floor(i / across) * SIZE, gl.RGBA, gl.UNSIGNED_BYTE, tile);
     });
   }
 
@@ -83,14 +88,14 @@ export class Painter {
       gl.clear(gl.COLOR_BUFFER_BIT);
     }
     const buffers: twgl.BufferInfo = {
-      ...this.corners, attribs: { ...this.corners.attribs, antenna: { buffer: twgl.createBufferFromTypedArray(gl, antennas), numComponents: 2, type: gl.SHORT, normalize: false, divisor: 1 } },
+      ...this.corners, attribs: { ...this.corners.attribs, antenna: { buffer: twgl.createBufferFromTypedArray(gl, antennas), numComponents: NUMBERS, type: gl.SHORT, normalize: false, divisor: 1 } },
     };
-    const count = antennas.length / 2;
+    const count = antennas.length / NUMBERS;
     const fewest = Math.ceil(LEAST / (REACH / ground.metres) ** 3);
     let more = fewest;
     for (let from = 0; from < count;) {
       const start = performance.now();
-      buffers.attribs!.antenna.offset = from * 4;
+      buffers.attribs!.antenna.offset = from * NUMBERS * BYTES;
       twgl.bindFramebufferInfo(gl, this.drawn);
       gl.useProgram(this.signal.program);
       twgl.setBuffersAndAttributes(gl, this.signal, buffers);

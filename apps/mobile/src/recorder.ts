@@ -1,4 +1,4 @@
-import { countFar, FAR, type FromPhone, isStep, type Outing } from "@hikairn/engine";
+import { countFar, FAR, type FromPhone, isStep, type Outing, STEP } from "@hikairn/engine";
 import { randomUUID } from "expo-crypto";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
@@ -7,6 +7,10 @@ import * as storage from "./storage.ts";
 
 const TASK = "outing";
 const WARNINGS = "warnings";
+/** Shortest time between two positions, in milliseconds. */
+const OFTEN = 2000;
+/** How the phone shakes for a warning: rests and shakes in turn, in milliseconds. */
+const SHAKES = [0, 600, 200, 600, 200, 600];
 
 let outing: Outing | null = storage.read();
 /** Positions in a row that were off the route. */
@@ -49,7 +53,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
 async function follow({ name, texts }: Outing) {
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) return;
   await Location.startLocationUpdatesAsync(TASK, {
-    accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5, timeInterval: 2000,
+    accuracy: Location.Accuracy.BestForNavigation, distanceInterval: STEP, timeInterval: OFTEN,
     activityType: Location.ActivityType.Fitness, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
     foregroundService: { notificationTitle: name, notificationBody: texts.recording, killServiceOnDestroy: false },
   });
@@ -69,7 +73,7 @@ export async function start({ name, line, texts }: Pick<Outing, "name" | "line" 
   if (!granted) return tell({ type: "refused" });
   // Without this one, the walk is still recorded.
   await Notifications.setNotificationChannelAsync(WARNINGS, {
-    name: "Hikairn", importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 600, 200, 600, 200, 600],
+    name: "Hikairn", importance: Notifications.AndroidImportance.MAX, vibrationPattern: SHAKES,
   });
   await Notifications.requestPermissionsAsync();
   // Two touches ask for two walks.

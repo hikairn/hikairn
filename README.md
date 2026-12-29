@@ -12,10 +12,10 @@ Node 24 or later.
 
 ```sh
 npm install
-npm run antennas # phone antennas, see below. Needs the GitHub command line
 npm run dev      # http://localhost:4321, French under /fr/
 npm test         # ratings and sun
 npm run check    # types
+npm run antennas # phone antennas, to publish the site. Needs the GitHub command line
 npm run build    # static site in apps/web/dist
 ```
 
@@ -52,7 +52,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## How the phone reception is worked out
 
-1. `.github/workflows/antennas.yml` cuts the antennas of the whole world into small files, once, and keeps them in a release of the repository. `npm run antennas` puts them in the site.
+1. `.github/workflows/antennas.yml` cuts the antennas of the whole world into small files, once, and keeps them in a release of the repository. `npm run antennas` puts them in the site. While developing, those of the published site stand in for them.
 2. `data/reception.worker.ts` loads the antennas and the relief around a place once the map is close enough.
 3. `packages/coverage` works out the signal on the graphics card: how it fades with distance (Hata, open country, 800 MHz), then what crests take away (Bullington's method, ITU-R P.526).
 

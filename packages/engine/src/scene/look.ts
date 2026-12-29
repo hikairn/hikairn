@@ -1,5 +1,4 @@
-import { brightness } from "./air.ts";
-import { CONTRAST, GREY } from "./tone.ts";
+import { brightness, CONTRAST, GAMMA, GREY } from "./tone.ts";
 
 /** Red, green and blue from 0 to 1. */
 export const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -18,6 +17,6 @@ export interface Look {
 
 /** How long to expose the picture for bare ground to show in its own colour. */
 export function exposureOf({ bare }: Look) {
-  const reflected = brightness(toRgb(bare).map((value) => value ** 2.2));
+  const reflected = brightness(toRgb(bare).map((value) => value ** GAMMA));
   return (GREY / reflected) * (reflected / GREY) ** (1 / CONTRAST ** 2);
 }

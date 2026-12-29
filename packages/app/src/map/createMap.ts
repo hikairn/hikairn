@@ -7,7 +7,9 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
-import { CONTOURS } from "./contours.ts";
+import { INK, OWN_COLOUR, PAPER } from "../colours.ts";
+import { measuresOf, type Units } from "../units.ts";
+import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, keepDetail } from "./maplibre/index.ts";
 import { drawPhoto } from "./photos.ts";
@@ -15,11 +17,13 @@ import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
 
-const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", maxzoom: 13, minzoom: 11, sparse: true, worker: true });
+const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", ...CONTOUR_RELIEF, sparse: true, worker: true });
 contours.setupMaplibre({ addProtocol });
 addProtocol("photo", drawPhoto);
 /** Address of the heights written on the stronger contour lines, worked out from the relief. The scene draws the lines themselves. */
-export const contourTiles = contours.contourProtocolUrl({ thresholds: Object.fromEntries(Object.entries(CONTOURS).map(([zoom, [, strong]]) => [zoom, strong])) });
+export const contourTiles = (units: Units) => contours.contourProtocolUrl({
+  multiplier: 1 / measuresOf(units).height.size, thresholds: Object.fromEntries(Object.entries(CONTOURS[units]).map(([zoom, [, strong]]) => [zoom, strong])),
+});
 
 /** View on the first visit. The address then remembers the last one. */
 const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
@@ -57,6 +61,8 @@ export function createMap({ container, style, layers, buttons }: Settings) {
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
+  // The colours of what is on the map, for its style sheet.
+  for (const [name, colour] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOUR]]) container.style.setProperty(name, colour);
 
   const added = new Set<string>();
   /** Puts our layers in the style. */
@@ -86,9 +92,10 @@ export function createMap({ container, style, layers, buttons }: Settings) {
   const { buttons: group, follow } = addLocate(map);
   group.prepend(buttons);
   map.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }), "bottom-right");
-  map.addControl(new ScaleControl({ maxWidth: 100 }), "bottom-right");
+  const scale = new ScaleControl({ maxWidth: 100 });
+  map.addControl(scale, "bottom-right");
   // The credits are read once, then fold behind their button.
   const folding = setTimeout(() => container.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
   map.once("remove", () => clearTimeout(folding));
-  return { map, follow, arrange };
+  return { map, follow, arrange, setUnits: (units: Units) => scale.setUnit(units) };
 }

@@ -1,4 +1,6 @@
+import { float } from "@hikairn/engine";
 import { sunShader } from "./groundShaders.ts";
+import { LUMINANCE } from "./tone.ts";
 import { placeShader } from "./view.ts";
 
 /** Sizes of the tables, in pixels. */
@@ -12,8 +14,6 @@ export const LOWEST = -18;
 export const HIGHEST = 90;
 /** Height of Everest, in metres. No ground is higher. */
 export const SUMMIT = 8849;
-
-const float = (value: number) => value.toFixed(1);
 
 /**
  * What the air does to light. This is the model of Unreal Engine, by Sébastien Hillaire: "A Scalable and Production Ready
@@ -29,6 +29,8 @@ const vec3 OZONE = vec3(3.06e-6, 1.69e-6, 0.0);
 /** Heights over which molecules, then haze, get rarer. Summits stand above most of the haze, hence their deep blue sky. */
 const vec2 THINNING = vec2(8000.0, 1200.0);
 const float TOP = 80000.0;
+/** Height where there is the most ozone, and how far from it there is some. */
+const vec2 OZONE_LAYER = vec2(25000.0, 15000.0);
 
 uniform sampler2D u_clearTable;
 uniform sampler2D u_glowTable;
@@ -36,6 +38,11 @@ uniform sampler2D u_skyLightTable;
 /** Light of the sun before it crosses the air. */
 uniform vec3 u_sunOutside;
 uniform float u_exposure;
+
+/** Sine of the angle between the middle of the sun and its edge, as seen from the ground. */
+const float SUN_EDGE = 0.005;
+/** Share of its colour that the light of the sky keeps. The eye gets used to the blue of the shade, and sees a little less of it than there is. */
+const float KEPT_BLUE = 0.8;
 
 /** Light of the moon spread by the sky. It comes from everywhere, so a night has no shadow. */
 const vec3 MOONLIGHT = vec3(0.035, 0.045, 0.07);
@@ -66,7 +73,7 @@ vec3 sunThrough(float height, float rise) {
   float inside = clamp(height, 0.0, TOP);
   float horizon = horizonAt(inside);
   // The sun is a disc, which the Earth hides little by little.
-  return smoothstep(-0.005, 0.005, rise - horizon) * textureLod(u_clearTable, inTable(clearPlace(inside, max(rise, horizon)), vec2(${CLEAR})), 0.0).rgb;
+  return smoothstep(-SUN_EDGE, SUN_EDGE, rise - horizon) * textureLod(u_clearTable, inTable(clearPlace(inside, max(rise, horizon)), vec2(${CLEAR})), 0.0).rgb;
 }
 
 /** Light that has already been scattered several times. */
@@ -80,8 +87,7 @@ vec3 skyLight(float height, vec3 sun) {
   float altitude = (degrees(asin(clamp(sun.z, -1.0, 1.0))) - ${float(LOWEST)}) / ${float(HIGHEST - LOWEST)};
   vec2 place = inTable(vec2(altitude, clamp(height, 0.0, ${float(SUMMIT)}) / ${float(SUMMIT)}), vec2(${SKY_LIGHT[0]}, ${SKY_LIGHT[1] / 2}));
   vec3 light = u_sunOutside * u_exposure * textureLod(u_skyLightTable, vec2(place.x, place.y * 0.5), 0.0).rgb;
-  // The eye gets used to the blue of the shade, and sees a little less of it than there is.
-  return mix(vec3(dot(light, vec3(0.21, 0.72, 0.07))), light, 0.8) + MOONLIGHT;
+  return mix(vec3(dot(light, vec3(${LUMINANCE}))), light, KEPT_BLUE) + MOONLIGHT;
 }`;
 
 /** Follows a line through the air. A shader that uses it says where the sun shines. */
@@ -118,12 +124,13 @@ struct Medium {
 /** The air of a step, from one height to another. */
 Medium airBetween(float from, float to) {
   vec2 amounts = vec2(density(from, to, THINNING.x), density(from, to, THINNING.y));
-  float ozone = max(1.0 - abs(0.5 * (from + to) - 25000.0) / 15000.0, 0.0);
+  float ozone = max(1.0 - abs(0.5 * (from + to) - OZONE_LAYER.x) / OZONE_LAYER.y, 0.0);
   return Medium(amounts, MOLECULES * amounts.x + HAZE * amounts.y, MOLECULES * amounts.x + HAZE_LOST * amounts.y + OZONE * ozone);
 }
 
 /** \`towards\` is the cosine of the angle with the sun, and \`share\` how much of the air counts. */
 Air airAlong(float height, float rise, float from, float to, int steps, float share, float towards, vec3 sun) {
+  // How much haze sends light forward, from 0 for evenly to 1.
   const float SPREAD = 0.8;
   float molecules = 3.0 / (16.0 * PI) * (1.0 + towards * towards);
   float haze = 3.0 / (8.0 * PI) * (1.0 - SPREAD * SPREAD) * (1.0 + towards * towards)
@@ -152,8 +159,17 @@ precision highp int;
 in vec2 v_place;
 layout(location = 0) out vec4 colour;`;
 
+/** Looks in directions all around, SIDES times SIDES of them. */
+const aroundShader = `
+const int SIDES = 8;
+float turnOf(int i) { return 2.0 * PI * (float(i % SIDES) + 0.5) / float(SIDES); }
+/** Place of a direction among those from the first to the last height, from 0 to 1. */
+float shareOf(int i) { return (float(i / SIDES) + 0.5) / float(SIDES); }
+vec3 rayTo(float turn, float rise) { return vec3(vec2(cos(turn), sin(turn)) * sqrt(1.0 - rise * rise), rise); }`;
+
 /** What is left of the light that crosses the air up to space. */
 export const clearShader = `${target}
+const int STEPS = 64;
 ${placeShader}
 ${airShader}
 ${lineShader}
@@ -167,7 +183,7 @@ void main() {
   float shortest = TOP - height;
   float distance = shortest + place.x * (horizon + longest - shortest);
   float rise = distance == 0.0 ? 1.0 : clamp((longest * longest - horizon * horizon - distance * distance) / (2.0 * (EARTH_RADIUS + height) * distance), -1.0, 1.0);
-  colour = vec4(airAlong(height, rise, 0.0, distance, 64, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
+  colour = vec4(airAlong(height, rise, 0.0, distance, STEPS, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
 }`;
 
 /** Light scattered twice or more, as if it came from everywhere. Each time gives the same share of the one before, so the sum is known. */
@@ -175,6 +191,7 @@ export const glowShader = `${target}
 ${placeShader}
 ${airShader}
 ${lineShader}
+${aroundShader}
 float sunInAir(float away, float height) { return 1.0; }
 
 /** Share of the light that the ground sends back. */
@@ -187,12 +204,10 @@ void main() {
   vec3 sun = vec3(sqrt(1.0 - sunRise * sunRise), 0.0, sunRise);
   vec3 once = vec3(0.0);
   vec3 kept = vec3(0.0);
-  const int SIDES = 8;
   const int STEPS = 20;
   for (int i = 0; i < SIDES * SIDES; i++) {
-    float turn = 2.0 * PI * (float(i % SIDES) + 0.5) / float(SIDES);
-    float rise = 1.0 - 2.0 * (float(i / SIDES) + 0.5) / float(SIDES);
-    vec3 ray = vec3(vec2(cos(turn), sin(turn)) * sqrt(1.0 - rise * rise), rise);
+    float rise = 1.0 - 2.0 * shareOf(i);
+    vec3 ray = rayTo(turnOf(i), rise);
     float towards = dot(ray, sun);
     float radius = EARTH_RADIUS + height;
     bool down = rise < horizonAt(height);
@@ -226,22 +241,22 @@ export const skyLightShader = `${target}
 ${placeShader}
 ${airShader}
 ${lineShader}
+${aroundShader}
 float sunInAir(float away, float height) { return 1.0; }
 
 void main() {
+  const int STEPS = 16;
   ivec2 pixel = ivec2(gl_FragCoord.xy);
   const int ROWS = ${SKY_LIGHT[1] / 2};
   float altitude = radians(${float(LOWEST)} + float(pixel.x) / ${float(SKY_LIGHT[0] - 1)} * ${float(HIGHEST - LOWEST)});
   float height = float(pixel.y % ROWS) / float(ROWS - 1) * ${float(SUMMIT)};
   vec3 sun = vec3(cos(altitude), 0.0, sin(altitude));
   vec3 light = vec3(0.0);
-  const int SIDES = 8;
   for (int i = 0; i < SIDES * SIDES; i++) {
-    float turn = 2.0 * PI * (float(i % SIDES) + 0.5) / float(SIDES);
     // Spread so that each direction gives the same share of the light of flat ground.
-    float rise = sqrt((float(i / SIDES) + 0.5) / float(SIDES));
-    vec3 ray = vec3(vec2(cos(turn), sin(turn)) * sqrt(1.0 - rise * rise), rise);
-    light += airAlong(height, rise, 0.0, toTop(height, rise), 16, 1.0, dot(ray, sun), sun).light;
+    float rise = sqrt(shareOf(i));
+    vec3 ray = rayTo(turnOf(i), rise);
+    light += airAlong(height, rise, 0.0, toTop(height, rise), STEPS, 1.0, dot(ray, sun), sun).light;
   }
   light *= PI / float(SIDES * SIDES);
   if (pixel.y >= ROWS) light += sunThrough(height, sun.z) * max(sun.z, 0.0);
@@ -264,17 +279,18 @@ vec2 skyEnds(float height) {
   return vec2(low, height < TOP ? 0.5 * PI : -acos((EARTH_RADIUS + TOP) / (EARTH_RADIUS + height)));
 }
 
+/** How far the air counts beyond the horizon, in metres. */
+const float BEYOND = 340000.0;
+
 /** Distances between which the air counts along a line, from its entry in the air to the ground. */
 vec2 airEnds(float height, float rise) {
-  if (height < TOP) return vec2(0.0, toHorizon(max(height, 0.0)) + 340000.0);
+  if (height < TOP) return vec2(0.0, toHorizon(max(height, 0.0)) + BEYOND);
   float radius = EARTH_RADIUS + height;
   float closest = -radius * rise;
   float inside = closest * closest - height * (2.0 * EARTH_RADIUS + height);
   float entry = closest - sqrt(max(inside + TOP * (2.0 * EARTH_RADIUS + TOP), 0.0));
   return vec2(entry, max(closest - sqrt(max(inside, 0.0)), entry + 1.0));
-}
-
-`;
+}`;
 
 /** The sky by direction, seen from the eye in the lower half and from the ground in the upper one. */
 export const skyShader = `${target}
@@ -285,6 +301,7 @@ ${sunShader}
 float sunInAir(float away, float height) { return 1.0; }
 
 void main() {
+  const int STEPS = 32;
   ivec2 pixel = ivec2(gl_FragCoord.xy);
   const int ROWS = ${SKY[1] / 2};
   float height = max(pixel.y < ROWS ? u_eyeHeight : u_groundHeight, 0.0);
@@ -299,7 +316,7 @@ void main() {
   float radius = EARTH_RADIUS + height;
   float from = height < TOP ? 0.0 : airEnds(height, rise).x;
   float to = height < TOP ? toTop(height, rise) : -2.0 * radius * rise - from;
-  colour = vec4(airAlong(height, rise, from, to, 32, 1.0, towards, sun).light, 1.0);
+  colour = vec4(airAlong(height, rise, from, to, STEPS, 1.0, towards, sun).light, 1.0);
 }`;
 
 /** Reads the sky of the view, and works out the air in front of a place. */
@@ -326,6 +343,7 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
 
 /** The air between the eye and a place: the light that it adds, and the share of that of the place that gets through. */
 Air airBefore(vec3 point) {
+  const int STEPS = 3;
   vec3 way = wayTo(point, u_eyePlace);
   float distance = max(length(way), 1.0);
   vec3 ray = way / distance;
@@ -335,7 +353,7 @@ Air airBefore(vec3 point) {
   float to = clamp(distance, ends.x, ends.y);
   // The colours of a map are those seen from straight above, so only the rest of the way counts.
   float rise = ((EARTH_RADIUS + eye) * ray.z + to) / (EARTH_RADIUS + heightAlong(eye, ray.z, to));
-  Air air = airAlong(eye, ray.z, ends.x, to, 3, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
+  Air air = airAlong(eye, ray.z, ends.x, to, STEPS, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
   air.light *= u_sunOutside * u_exposure * PI * u_airShown;
   return air;
 }`;

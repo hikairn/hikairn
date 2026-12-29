@@ -1,7 +1,6 @@
-import { modulo, TILE_SIZE } from "@hikairn/engine";
+import { modulo, type Place, squareOf, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
 import { LOOKED } from "./shadeShaders.ts";
-import type { Place } from "./Tiles.ts";
 
 /** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
 const AHEAD = 1;
@@ -33,8 +32,8 @@ export class Windows {
 
   /** All that the windows hold, in the order of the shaders, or `null` out of the world. */
   places() {
-    return this.origins.flatMap(([west, north], level) => Array.from({ length: SPAN * SPAN }, (_, i) => {
-      const place = { zoom: this.finest - level, x: west + (i % SPAN), y: north + Math.floor(i / SPAN) };
+    return this.origins.flatMap(([west, north], level) => squareOf(west, north, SPAN).map(([x, y]) => {
+      const place = { zoom: this.finest - level, x, y };
       return this.holds(place) ? place : null;
     }));
   }
@@ -53,8 +52,8 @@ export class Windows {
     });
   }
 
-  /** Places that hold a square of the world, given by its zoom, column and row, the finest first. */
-  *around(zoom: number, x: number, y: number) {
+  /** The place itself and those that hold it, the finest first. */
+  *around({ zoom, x, y }: Place) {
     for (let level = Math.min(zoom, this.finest); level > this.finest - LEVELS && level >= 0; level--) {
       const place = { zoom: level, x: Math.floor(x / 2 ** (zoom - level)), y: Math.floor(y / 2 ** (zoom - level)) };
       if (this.holds(place)) yield place;
