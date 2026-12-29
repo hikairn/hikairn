@@ -15,6 +15,7 @@
     "@photostructure/tz-lookup": "^11.8.0",
     "@rando/coverage": "^0.0.0",
     "@rando/engine": "^0.0.0",
+    "@rando/pixels": "^0.0.0",
     "cheap-ruler": "^4.1.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

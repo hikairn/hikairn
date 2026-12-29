@@ -15,7 +15,6 @@ export default {
   trailsFailed: "Die Wege konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   hikesFailed: "Die Touren konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   zoomForReception: "Zoome hinein, um den Empfang zu sehen.",
-  zoomIn: "Zoome hinein, um alle Wege einzufärben.",
   zoomForHikes: "Zoome in die Karte, um die Touren zu sehen.",
   noHikes: "Keine markierte Tour hier. Du kannst deine eigene Route zeichnen.",
   exposureLater: "Die Ausgesetztheit wird beim Öffnen einer Tour berechnet.",
@@ -53,7 +52,7 @@ export default {
   exposureMeanings: [
     "Ein Sturz würde wohl nach weniger als 2 m enden.", "Wahrscheinlicher Sturz von 2 bis 5 m.", "Wahrscheinlicher Sturz von 5 bis 15 m.", "Wahrscheinlicher Sturz von 15 bis 50 m.", "Wahrscheinlicher Sturz von mehr als 50 m.",
   ],
-  ratingLimits: "Die Technik folgt der Skala des Schweizer Alpen-Clubs, bei trockenem Boden. Die Ausgesetztheit ist berechnet und wurde noch nicht im Gelände geprüft. Bäume können einen Abgrund verdecken. Ein gestrichelter Weg oder das Zeichen ≥ bedeutet, dass die Bewertung nur aus dem Relief stammt: Der Weg kann schwieriger oder ausgesetzter sein, und Gletscher sind nicht berücksichtigt. Eine weiße Linie ist eine Straße zwischen zwei Wegen.",
+  ratingLimits: "Die Technik folgt der Skala des Schweizer Alpen-Clubs, bei trockenem Boden. Die Ausgesetztheit ist berechnet und wurde noch nicht im Gelände geprüft. Bäume können einen Abgrund verdecken. Das Zeichen ≥ bedeutet, dass die Bewertung nur aus dem Relief stammt: Der Weg kann schwieriger oder ausgesetzter sein, und Gletscher sind nicht berücksichtigt. Von weitem liest die Karte ein gröberes Relief und kann einen Abgrund übersehen: Geh näher heran oder öffne eine Wanderung, um ihn zu sehen.",
   slopes: ["Unter 15 %", "15 bis 30 %", "30 bis 45 %", "Über 45 %"],
   unknown: "unbekannt",
 

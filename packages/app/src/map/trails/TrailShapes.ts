@@ -94,16 +94,16 @@ export class TrailShapes {
       const stride = [POINT_SIZE, values][from] * FLOATS;
       return { buffer: buffers[from], numComponents, type: gl.FLOAT, stride, offset: point * stride + first * FLOATS, divisor };
     };
-    const place = (point: number) => column(0, point, 0);
+    const place = (point: number) => column(0, point, 0, 3);
     const ground = (point: number) => column(1, point, 0, POINT_VALUES.p_ground);
     const received = (point: number) => column(1, point, POINT_VALUES.p_ground, POINT_VALUES.p_received);
     shape.buffers = buffers;
     shape.count = Math.max(0, points - 3);
-    shape.points = twgl.createVertexArrayInfo(context, this.pointProgram, { numElements: points, attribs: { a_point: column(0, 0, 0, 4, 0) } });
+    shape.points = twgl.createVertexArrayInfo(context, this.pointProgram, { numElements: points, attribs: { a_point: column(0, 0, 0, 3, 0) } });
     shape.segments = twgl.createVertexArrayInfo(context, this.program, {
       numElements: 4,
       attribs: {
-        a_before: place(0), a_from: place(1), a_to: place(2), a_after: place(3), a_levels: column(0, 1, 4, 1),
+        a_before: place(0), a_from: place(1), a_to: place(2), a_after: place(3), a_levels: column(0, 1, 3, 1),
         a_groundBefore: ground(0), a_groundFrom: ground(1), a_groundTo: ground(2), a_groundAfter: ground(3), a_receivedFrom: received(1), a_receivedTo: received(2),
       },
     });

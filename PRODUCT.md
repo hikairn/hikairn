@@ -111,7 +111,7 @@ Each zoom of the photos only adds the details that the one before could not show
 | DIF-2 | Rate a hike by its hardest passage, with its length | Done |
 | DIF-3 | Explain the rating in sentences: where, how many metres, why | Done |
 | DIF-4 | Show the hardest passage in one gesture | Done |
-| DIF-5 | Tell a surveyed grade from an estimated one (dashes, ≥ sign) | Done |
+| DIF-5 | Tell a surveyed grade from an estimated one (≥ sign) | Done |
 | DIF-6 | Point out a grade that the relief strongly contradicts | Done |
 | DIF-7 | Filter trails and hikes by maximum technique and exposure | Done |
 | DIF-8 | Find a route that stays within these limits | Done |
@@ -268,6 +268,7 @@ Photos of Esri are sharper, but every visit would use a shared quota. They are k
 ## 13. Architecture
 
 - `packages/engine`: difficulty, exposure, routes and a separate landscape renderer.
+- `packages/pixels`: work on whole pictures, in WebAssembly.
 - `packages/coverage`: antennas and phone reception.
 - `packages/app`: the whole interface, written once in React.
 - `apps/web`: Astro, which publishes the interface on the web.

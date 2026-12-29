@@ -88,7 +88,6 @@ in vec4 v_mirrored;
 uniform sampler2D u_painted;
 /** The tile in the piece of ground that lights it: its corner, its width, then the picture of the piece, or -1 when there is none. */
 uniform vec4 u_piece;
-uniform vec3 u_ice;
 uniform float u_origin;
 uniform float u_metres;
 uniform float u_reach;
@@ -98,9 +97,7 @@ ${receivedInShader}
 ${contourShader}
 ${coverShader}
 ${toneShader}
-
-/** Latitude where maps end in the south, as places are given. Their last row goes on to the pole, and holds some sea under the ice shelves, which would reach it. */
-const float MAPS_END = 0.9952;
+${pixelNoiseShader}
 
 /** Light that a colour sends back, for each part of what it gets. */
 vec3 reflectedBy(vec3 colour) { return pow(colour, vec3(2.2)); }
@@ -111,12 +108,13 @@ void main() {
   bool lit = u_piece.w >= 0.0;
   // The first and the last pixels of a light are on the sides of its piece.
   vec4 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(u_piece.w, 0.0)));
-  vec3 received = lit ? receivedIn(light) : vec3(v_sun.a, 1.0, 0.0);
-  vec3 painted = u_origin + v_place.w > MAPS_END ? u_ice : texture(u_painted, vec2(v_place.x, 1.0 - v_place.y)).rgb;
+  // Beyond the map, there is sea in the north and ice in the south.
+  vec3 received = lit ? receivedIn(light) : vec3(v_sun.a, 1.0, u_origin + v_place.w < 0.0 ? 1.0 : 0.0);
+  vec3 painted = texture(u_painted, vec2(v_place.x, 1.0 - v_place.y)).rgb;
   vec3 own = reflectedBy(covered(painted, v_place.zw, distance));
   if (lit && u_contours.x > 0.0) own = mix(own, reflectedBy(u_contour), contourAt(heightIn(inside * float(ACROSS), int(u_piece.w)), v_way.xyz, distance) * (1.0 - received.z));
   vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * received.z);
-  colour = vec4(coloursOf(seen * v_clear + v_added), 1.0);
+  colour = vec4(coloursOf(seen * v_clear + v_added) + (pixelNoise() - 0.5) / 255.0, 1.0);
 }`;
 
 /** Covers the whole screen, behind everything. */
@@ -146,6 +144,5 @@ void main() {
   // From space, a pixel can be larger than the sun.
   float inside = 1.0 - smoothstep(SUN_ANGLE, SUN_ANGLE + 1.5 * u_pixelAngle, length(ray - sun));
   vec3 light = SPACE + sunThrough(u_eyeHeight, ray.z) * inside * 20.0 * u_airShown + skySeen(ray, sun, true);
-  // A little noise hides the steps between close shades of the sky.
   colour = vec4(coloursOf(throughClouds(light, u_eyePlace, u_eyeHeight, ray, sun)) + (pixelNoise() - 0.5) / 255.0, 1.0);
 }`;

@@ -15,7 +15,6 @@ export default {
   trailsFailed: "De paden konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   hikesFailed: "De tochten konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   zoomForReception: "Zoom in om het bereik te zien.",
-  zoomIn: "Zoom in om alle paden te kleuren.",
   zoomForHikes: "Zoom in op de kaart om de tochten te zien.",
   noHikes: "Geen gemarkeerde tocht hier. Je kunt je eigen route tekenen.",
   exposureLater: "De blootstelling wordt berekend als je een tocht opent.",
@@ -53,7 +52,7 @@ export default {
   exposureMeanings: [
     "Een val stopt waarschijnlijk binnen 2 m.", "Waarschijnlijke val van 2 tot 5 m.", "Waarschijnlijke val van 5 tot 15 m.", "Waarschijnlijke val van 15 tot 50 m.", "Waarschijnlijke val van meer dan 50 m.",
   ],
-  ratingLimits: "De techniek volgt de schaal van de Zwitserse Alpenclub, op droge grond. De blootstelling is berekend en nog niet in het terrein gecontroleerd. Bomen kunnen een afgrond verbergen. Een gestippeld pad of het teken ≥ betekent dat de beoordeling alleen uit het reliëf komt: de weg kan moeilijker of meer blootgesteld zijn, en gletsjers tellen niet mee. Een witte lijn is een weg tussen twee paden.",
+  ratingLimits: "De techniek volgt de schaal van de Zwitserse Alpenclub, op droge grond. De blootstelling is berekend en nog niet in het terrein gecontroleerd. Bomen kunnen een afgrond verbergen. Het teken ≥ betekent dat de beoordeling alleen uit het reliëf komt: de weg kan moeilijker of meer blootgesteld zijn, en gletsjers tellen niet mee. Van veraf leest de kaart een grover reliëf en kan ze een afgrond missen: kom dichterbij of open een wandeling om die te zien.",
   slopes: ["Minder dan 15%", "15 tot 30%", "30 tot 45%", "Meer dan 45%"],
   unknown: "onbekend",
 

@@ -2,7 +2,7 @@ import CheapRuler from "cheap-ruler";
 import { DOMParser } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
-  analyse, findRoute, linkTrails, type LonLat, parseGpx, Relief, type RouteResult, slice, summarise, TILE_SIZE, toGpx, type Trail, TrailIndex,
+  analyse, findRoute, type LonLat, parseGpx, Relief, type RouteResult, slice, summarise, TILE_SIZE, toGpx, type Trail, TrailIndex,
 } from "../src/index.ts";
 
 const origin: LonLat = [6.4, 44.9];
@@ -64,32 +64,6 @@ describe("exposure", () => {
     const coarse = async (drop: number) => summarise(await analyse(north, terrain((east) => 1000 - drop * east, 12))).exposure;
     expect(await coarse(2)).toMatchObject({ level: 4, side: "right", unknown: 0, atLeast: true });
     expect(await coarse(0.1)).toMatchObject({ level: null, mapped: null, longest: null });
-  });
-});
-
-describe("links between trails", () => {
-  const road = [at(0, 0), at(0, 600)];
-  const lengthOf = (line: LonLat[]) => ruler.lineDistance(line);
-
-  it("follows the road from a trail to the next one, and no further", () => {
-    const links = linkTrails([[at(-300, 100), at(0, 100)], [at(0, 400), at(300, 400)]], [road]);
-    expect(links).toHaveLength(1);
-    expect(Math.abs(lengthOf(links[0]) - 300)).toBeLessThan(12);
-  });
-
-  it("closes a loop whose both ends are on the road", () => {
-    expect(linkTrails([[at(0, 100), at(300, 200), at(0, 400)]], [road])).toHaveLength(1);
-  });
-
-  it("joins neighbours only, across roads that meet", () => {
-    const crossing = [at(0, 300), at(500, 300)];
-    const trails = [[at(-300, 0), at(0, 0)], [at(-300, 200), at(0, 200)], [at(500, 300), at(800, 300)]];
-    expect(linkTrails(trails, [road, crossing]).map((link) => Math.round(lengthOf(link))).sort()).toEqual([200, 600]);
-  });
-
-  it("ignores trails that go on, and those too far apart", () => {
-    expect(linkTrails([[at(-300, 100), at(0, 100)], [at(0, 100), at(300, 100)], [at(0, 400), at(300, 400)]], [road])).toEqual([]);
-    expect(linkTrails([[at(-300, 0), at(0, 0)], [at(0, 2000), at(300, 2000)]], [[at(0, 0), at(0, 2000)]])).toEqual([]);
   });
 });
 

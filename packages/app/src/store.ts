@@ -40,14 +40,14 @@ interface State {
   area: LonLat[];
   bounds: Bounds | null;
   zoom: number;
-  /** Whether the relief is fine enough to judge the drop beside any visible trail. */
-  exposureKnown: boolean;
   /** Trails rated so far. */
   index: TrailIndex | null;
   stops: Stop[];
   selection: Selection | null;
   /** Marked hikes around the place that is looked at, or `null` while they are not known. */
   hikes: Hike[] | null;
+  /** The same, as they came for each tile. */
+  hikeTiles: Hike[][];
   /** Those under the pointer. */
   pointed: Hike[];
   /** Hike pointed at in the list. */
@@ -75,7 +75,7 @@ interface State {
 
 /** Zoom from which trails are drawn. */
 export const TRAIL_ZOOM = 9;
-/** Zoom from which every visible trail can be rated without too many downloads. The phone reception shows from there too. */
+/** Zoom from which routes can rate all that is in view without too many downloads. The phone reception shows from there too. */
 export const RATING_ZOOM = 12;
 /** Zoom from which the hikes of the visible area are known. */
 export const HIKE_ZOOM = 11;
@@ -127,11 +127,11 @@ export const useStore = create<State>()(
         area: [],
         bounds: null,
         zoom: 0,
-        exposureKnown: true,
         index: null,
         stops: [],
         selection: null,
         hikes: null,
+        hikeTiles: [],
         pointed: [],
         preview: null,
         cursor: null,

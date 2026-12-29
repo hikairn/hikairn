@@ -8,7 +8,7 @@ import { Input } from "../ui/input.tsx";
 
 /** Half the width of the area shown around a place, in degrees. */
 const VIEW = 0.025;
-const TYPING_PAUSE = 350;
+const TYPING_PAUSE = 150;
 
 export function Search() {
   const { locale, t } = useI18n();

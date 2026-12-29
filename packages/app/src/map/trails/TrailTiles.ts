@@ -1,11 +1,10 @@
 import { fromTile, type LonLat, modulo, toTile, worldMetres } from "@rando/engine";
 import { type Ground, type Place, Tiles } from "@rando/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
-import { hasExposure, POINT_SIZE } from "../../data/lines.ts";
+import { POINT_SIZE } from "../../data/lines.ts";
 import { rating } from "../../data/rating.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
-import { RATING_ZOOM } from "../../store.ts";
-import { GONE, workedOutUpTo } from "../distance.ts";
+import { GONE } from "../distance.ts";
 import { type Drawn, type Shape, type TrailShapes, WHOLE } from "./TrailShapes.ts";
 
 /** Zoom of the first tiles, which are also used from further away. */
@@ -18,7 +17,10 @@ interface Trails {
   shape: Shape;
   /** Its points, to find the one that is pointed at. */
   points: Float32Array;
-  exposed: boolean;
+}
+/** The same in their place. */
+export interface DrawnTrails extends Drawn {
+  points: Float32Array;
 }
 /** How far a tile starts, or nothing where it is out of view. */
 type Distance = (zoom: number, x: number, y: number) => number | null;
@@ -38,32 +40,24 @@ export class TrailTiles {
       atOnce: ASKED,
       load: async ({ zoom, x, y }) => {
         const points = await rating.trailLines(zoom, x, y, rated);
-        const exposed = points.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value));
-        return { points, exposed, shape: { data: points, buffers: [], count: 0 } };
+        return { points, shape: { data: points, buffers: [], count: 0 } };
       },
       free: ({ shape }) => shapes.free(shape),
       ready: () => map.triggerRepaint(),
     }));
   }
 
-  /** What is known of the trails of a tile. */
-  private at(place: Place) {
-    return this.rated.get(place) ?? this.mapped.get(place);
-  }
-
   /** Restrict the search on the ground, then measure the distance on the screen. */
-  nearest(drawn: Drawn[], place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
+  nearest(drawn: DrawnTrails[], place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
     const reach = within / worldMetres(place[1]);
     let found: LonLat | null = null;
-    for (const { zoom, x, y, clip } of drawn) {
-      const points = this.at({ zoom, x, y })?.points;
-      if (!points) continue;
+    for (const { zoom, x, y, clip, points } of drawn) {
       const [px, py] = toTile(place, zoom);
       const left = px - x, top = py - y, margin = reach * 2 ** zoom;
       if (Math.max(-left, left - 1, -top, top - 1) > margin) continue;
       for (let from = 0; from + POINT_SIZE < points.length; from += POINT_SIZE) {
         const to = from + POINT_SIZE;
-        if (points[from + 3] < 0 || points[from + 3] !== points[to + 3]) continue;
+        if (points[from + 2] < 0 || points[from + 2] !== points[to + 2]) continue;
         const ax = points[from], ay = points[from + 1], bx = points[to], by = points[to + 1];
         if (left < Math.min(ax, bx) - margin || left > Math.max(ax, bx) + margin ||
             top < Math.min(ay, by) - margin || top > Math.max(ay, by) + margin) continue;
@@ -82,21 +76,13 @@ export class TrailTiles {
     return found;
   }
 
-  /** Whether the relief is fine enough to judge the drop beside any visible trail. */
-  exposureKnown() {
-    const rated = this.rated.inView.filter(({ shape }) => shape.count);
-    return !rated.length || rated.some(({ exposed }) => exposed);
-  }
-
   /** Trails on the tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
-  places(distance: Distance): Drawn[] {
-    const rated = workedOutUpTo(this.map.getZoom());
+  places(distance: Distance): DrawnTrails[] {
     type Square = Place & { away: number };
-    /** Tiles too coarse to be rated are split where ratings show. */
     const split = (zoom: number, x: number, y: number): Square[] => {
       const away = distance(zoom, x, y);
       if (away === null || away >= GONE) return [];
-      if (zoom >= FIRST_ZOOM && (zoom >= RATING_ZOOM || away >= rated)) return [{ zoom, x, y, away }];
+      if (zoom >= FIRST_ZOOM) return [{ zoom, x, y, away }];
       return [0, 1, 2, 3].flatMap((i) => split(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
     };
     const squares = new Map(this.ground.surface.tiles().filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map(({ zoom, x, y }) => {
@@ -105,22 +91,36 @@ export class TrailTiles {
       return [square.join(), square];
     }));
     const tiles = [...squares.values()].flatMap((square) => split(...square));
-    this.rated.want(tiles.filter(({ zoom, away }) => zoom >= RATING_ZOOM && away < rated));
+    this.rated.want(tiles);
     this.mapped.want(tiles.filter((tile) => !this.rated.get(tile)));
-    return tiles.flatMap(({ zoom, x, y, away }): Drawn[] => {
-      const place = (zoom: number, x: number, y: number, clip = WHOLE): Drawn[] => {
-        const trails = this.at({ zoom, x, y });
-        return trails ? [{ zoom, x, y, shape: trails.shape, clip, away }] : [];
+    return tiles.flatMap(({ zoom, x, y, away }): DrawnTrails[] => {
+      const place = (from: Tiles<Trails>, zoom: number, x: number, y: number, clip = WHOLE): DrawnTrails[] => {
+        const tile = { zoom, x, y };
+        const trails = from.get(tile);
+        if (!trails) return [];
+        return [{ ...tile, shape: trails.shape, points: trails.points, clip, away }];
       };
-      const own = place(zoom, x, y);
+      const parent = (from: Tiles<Trails>) => {
+        for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
+          const span = 2 ** up;
+          const [left, top] = [modulo(x, span) / span, (y % span) / span];
+          const found = place(from, zoom - up, x >> up, y >> up, [left, top, left + 1 / span, top + 1 / span]);
+          if (found.length) return found;
+        }
+        return [];
+      };
+      const children = (from: Tiles<Trails>) => [0, 1, 2, 3].map((i) => place(from, zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
+      const own = place(this.rated, zoom, x, y);
       if (own.length) return own;
-      for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
-        const span = 2 ** up;
-        const [left, top] = [modulo(x, span) / span, (y % span) / span];
-        const parent = place(zoom - up, x >> up, y >> up, [left, top, left + 1 / span, top + 1 / span]);
-        if (parent.length) return parent;
-      }
-      return [0, 1, 2, 3].flatMap((i) => place(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
+      // Ratings that are known stay until the next ones, rather than give way to trails without any.
+      const finer = children(this.rated);
+      if (finer.every(({ length }) => length)) return finer.flat();
+      const known = parent(this.rated);
+      if (known.length) return known;
+      const mapped = place(this.mapped, zoom, x, y);
+      if (mapped.length) return mapped;
+      const coarser = parent(this.mapped);
+      return coarser.length ? coarser : children(this.mapped).flat();
     });
   }
 }

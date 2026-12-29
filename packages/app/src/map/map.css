@@ -1,7 +1,5 @@
 /* MapLibre builds its own controls. These rules give them the look of the rest. */
 .maplibregl-map { font: inherit; }
-/* It appears once it is lit. */
-.maplibregl-canvas { transition: opacity .3s; }
 
 /* Under the language and the theme. */
 .maplibregl-ctrl-top-right { top: 6.25rem; right: .75rem; }

@@ -27,13 +27,11 @@ export function toTile([lon, lat]: LonLat, zoom: number): [x: number, y: number]
 export const fromTile = ([x, y]: readonly [x: number, y: number], zoom: number): LonLat =>
   [(x / 2 ** zoom - 0.5) * 360, (Math.atan(Math.sinh((0.5 - y / 2 ** zoom) * 2 * Math.PI)) * 180) / Math.PI];
 
-/** Decodes the red, green and blue bytes of a Terrarium tile. */
-export function decodeTerrarium(pixels: ArrayLike<number>, channels: number): Float32Array {
-  const elevations = new Float32Array(pixels.length / channels);
-  for (let i = 0, p = 0; i < elevations.length; i++, p += channels) {
-    elevations[i] = pixels[p] * 256 + pixels[p + 1] + pixels[p + 2] / 256 - 32768;
-  }
-  return elevations;
+/** Height between four pixels, from the two above to the two below. */
+function between(a: number, b: number, c: number, d: number, across: number, down: number) {
+  const upper = a + (b - a) * across;
+  const lower = c + (d - c) * across;
+  return upper + (lower - upper) * down;
 }
 
 /** Heights around some points, read without waiting. Positions are counted in tiles of the finest zoom. */
@@ -77,6 +75,11 @@ export class Heights {
       const px = (x * level.scale - column) * TILE_SIZE - 0.5;
       const py = (y * level.scale - row) * TILE_SIZE - 0.5;
       const [left, top] = [Math.floor(px), Math.floor(py)];
+      // Nearly always, all four are in the tile. Ratings read millions of them.
+      if (left >= 0 && top >= 0 && left < TILE_SIZE - 1 && top < TILE_SIZE - 1) {
+        const at = top * TILE_SIZE + left;
+        return between(tile[at], tile[at + 1], tile[at + TILE_SIZE], tile[at + TILE_SIZE + 1], px - left, py - top);
+      }
       /** Past a missing neighbour, the edge is repeated. */
       const pixel = (across: number, down: number) => {
         const [aside, below] = [Math.floor(across / TILE_SIZE), Math.floor(down / TILE_SIZE)];
@@ -85,9 +88,7 @@ export class Heights {
         const inside = (place: number) => Math.min(Math.max(place, 0), TILE_SIZE - 1);
         return tile[inside(down) * TILE_SIZE + inside(across)];
       };
-      const upper = pixel(left, top) + (pixel(left + 1, top) - pixel(left, top)) * (px - left);
-      const lower = pixel(left, top + 1) + (pixel(left + 1, top + 1) - pixel(left, top + 1)) * (px - left);
-      return upper + (lower - upper) * (py - top);
+      return between(pixel(left, top), pixel(left + 1, top), pixel(left, top + 1), pixel(left + 1, top + 1), px - left, py - top);
     }
     return 0;
   }

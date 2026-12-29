@@ -6,3 +6,6 @@ dist/
 .taste-skill/
 reference/
 apps/web/public/antennas/
+
+# Built by npm install.
+packages/pixels/src/pixels.wasm

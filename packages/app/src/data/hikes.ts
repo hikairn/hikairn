@@ -1,22 +1,17 @@
-import { analyse, type Bounds, boundsOf, fromTile, type LonLat, type Mapped, readTags, type Tags, toTile, type Track } from "@rando/engine";
+import { analyse, type Bounds, boundsOf, fromTile, type LonLat, type Mapped, readTags, type Tags, type Track } from "@rando/engine";
 import CheapRuler from "cheap-ruler";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
+import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM } from "./sources.ts";
 
 const API = "https://hiking.waymarkedtrails.org/api/v1";
 /** Width of the world for the service, which counts from its centre. */
 const WORLD = 2 * 20037508.34;
 /** International hikes cross whole countries and weigh several megabytes each. */
 const TOO_LONG = "INT";
-/** Hikes that the service names at once, at most, starting with the longest ones. */
-const MOST = 100;
-/** Hikes whose outlines are asked for at once. */
+/** Hikes whose names are asked for at once. */
 const TOGETHER = 200;
-/** Side of the smallest area that is searched on its own, in metres at the equator. */
-const SMALLEST = 5000;
-/** Areas that are remembered. */
-const KEPT = 8;
 /** Ways further apart than this belong to different parts of a hike, in metres. */
 const GAP = 60;
 /** Walks of several days are rated on a lighter relief, and those that cross countries are left out. In metres. */
@@ -28,15 +23,8 @@ const queue = pLimit(6);
 export interface Hike {
   id: number;
   name: string;
-  /** Its parts in the area where it was found. */
+  /** Its parts in the tiles where it was found. */
   lines: { points: LonLat[]; bounds: Bounds }[];
-}
-
-interface Name {
-  id: number;
-  name?: string;
-  ref?: string;
-  group: string;
 }
 
 type Outline = { type: "LineString"; coordinates: [x: number, y: number][] } | { type: "MultiLineString"; coordinates: [x: number, y: number][][] };
@@ -55,36 +43,48 @@ type RoutePart = Way | Part;
 
 const isWay = (part: RoutePart): part is Way => part.route_type === "base";
 
-function toMetres(point: LonLat): [number, number] {
-  const [x, y] = toTile(point, 0);
-  return [(x - 0.5) * WORLD, (0.5 - y) * WORLD];
-}
 const toLonLat = ([x, y]: [number, number]) => fromTile([x / WORLD + 0.5, 0.5 - y / WORLD], 0);
 
-/** Names of the hikes of an area. When there are too many for one answer, each quarter is asked for. */
-async function namesIn([west, south, east, north]: Bounds): Promise<Name[]> {
-  const { results } = await queue(() => getJson<{ results: Name[] }>(`${API}/list/by_area?bbox=${[west, south, east, north].map(Math.round)}&limit=${MOST}`));
-  if (results.length < MOST || east - west < SMALLEST) return results;
-  const [middle, centre] = [(west + east) / 2, (south + north) / 2];
-  const quarters: Bounds[] = [[west, south, middle, centre], [middle, south, east, centre], [west, centre, middle, north], [middle, centre, east, north]];
-  return (await Promise.all(quarters.map(namesIn))).flat();
+/** What a tile holds: ways with the hikes that follow them, and signposts. */
+interface Tile {
+  features: { geometry: Outline; properties: { type: string; top_relations?: number[] } }[];
+}
+interface Name {
+  id: number;
+  name?: string;
+  ref?: string;
+  group: string;
+}
+const names = new Map<number, Name>();
+
+/** Learns the names of some hikes. */
+async function learn(ids: number[]) {
+  const unknown = ids.filter((id) => !names.has(id));
+  const groups = Array.from({ length: Math.ceil(unknown.length / TOGETHER) }, (_, i) => unknown.slice(i * TOGETHER, (i + 1) * TOGETHER));
+  await Promise.all(groups.map(async (group) => {
+    const { results } = await queue(() => getJson<{ results: Name[] }>(`${API}/list/by_ids?relations=${group}`));
+    for (const name of results) names.set(name.id, name);
+  }));
 }
 
-/** Marked hikes of an area, with their outlines there. */
-export const listHikes = once(async ([west, south, east, north]: Bounds): Promise<Hike[]> => {
-  const box: Bounds = [...toMetres([west, south]), ...toMetres([east, north])];
-  const names = new Map((await namesIn(box)).filter(({ name, ref, group }) => group !== TOO_LONG && /\p{L}/u.test(name ?? ref ?? "")).map((name) => [name.id, name]));
-  const ids = [...names.keys()];
-  const groups = Array.from({ length: Math.ceil(ids.length / TOGETHER) }, (_, i) => ids.slice(i * TOGETHER, (i + 1) * TOGETHER));
-  const answers = await Promise.all(groups.map((group) => queue(() => getJson<{ features: { id: number; geometry: Outline }[] }>(
-    `${API}/list/segments?bbox=${box.map(Math.round)}&relations=${group}`,
-  ))));
-  return answers.flatMap(({ features }) => features).map(({ id, geometry }) => {
-    const { name, ref } = names.get(id)!;
+/** Marked hikes of a tile, with their outlines there. */
+export const listHikes = once(async (x: number, y: number): Promise<Hike[]> => {
+  const { features = [] } = await queue(() => getJson<Partial<Tile>>(`${API}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`));
+  const hikes = new Map<number, Hike["lines"]>();
+  for (const { geometry, properties: { type, top_relations: ids = [] } } of features) {
+    if (type !== "way") continue;
     const parts = geometry.type === "LineString" ? [geometry.coordinates] : geometry.coordinates;
-    return { id, name: name ?? ref!, lines: parts.map((part) => part.map(toLonLat)).map((points) => ({ points, bounds: boundsOf(points) })) };
+    const lines = parts.map((part) => part.map(toLonLat)).map((points) => ({ points, bounds: boundsOf(points) }));
+    for (const id of ids) hikes.set(id, [...(hikes.get(id) ?? []), ...lines]);
+  }
+  await learn([...hikes.keys()]);
+  return [...hikes].flatMap(([id, lines]) => {
+    const { name, ref, group } = names.get(id) ?? {};
+    const shown = name ?? ref ?? "";
+    // Those with only a number are links between signposts.
+    return group !== TOO_LONG && /\p{L}/u.test(shown) ? [{ id, name: shown, lines }] : [];
   });
-}, KEPT);
+}, HIKE_TILES_KEPT);
 
 /** Lines up the ways of a hike and keeps its longest unbroken part. */
 function follow(ways: Way[]) {

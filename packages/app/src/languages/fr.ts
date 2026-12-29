@@ -15,7 +15,6 @@ export default {
   trailsFailed: "Les sentiers n'ont pas pu être chargés. Déplace la carte pour réessayer.",
   hikesFailed: "Les randos n'ont pas pu être chargées. Déplace la carte pour réessayer.",
   zoomForReception: "Zoome pour voir la réception.",
-  zoomIn: "Zoome pour colorer tous les sentiers.",
   zoomForHikes: "Zoome sur la carte pour voir les randos.",
   noHikes: "Aucune rando balisée ici. Tu peux tracer ton itinéraire.",
   exposureLater: "L'exposition est calculée à l'ouverture d'une rando.",
@@ -53,7 +52,7 @@ export default {
   exposureMeanings: [
     "Une chute s'arrêterait sans doute en moins de 2 m.", "Chute probable de 2 à 5 m.", "Chute probable de 5 à 15 m.", "Chute probable de 15 à 50 m.", "Chute probable de plus de 50 m.",
   ],
-  ratingLimits: "La technique suit l'échelle du Club alpin suisse, sur terrain sec. L'exposition est calculée et n'a pas encore été vérifiée sur le terrain. Les arbres peuvent cacher le vide. Un sentier en pointillés ou le signe ≥ veut dire que la note vient du relief seul : le passage peut être plus dur ou plus exposé, et les glaciers ne sont pas comptés. Un trait blanc est une route entre deux sentiers.",
+  ratingLimits: "La technique suit l'échelle du Club alpin suisse, sur terrain sec. L'exposition est calculée et n'a pas encore été vérifiée sur le terrain. Les arbres peuvent cacher le vide. Le signe ≥ veut dire que la note vient du relief seul : le passage peut être plus dur ou plus exposé, et les glaciers ne sont pas comptés. De loin, la carte lit un relief plus grossier et peut manquer un vide : approche-toi ou ouvre une randonnée pour le voir.",
   slopes: ["Moins de 15 %", "15 à 30 %", "30 à 45 %", "Plus de 45 %"],
   unknown: "inconnue",
 

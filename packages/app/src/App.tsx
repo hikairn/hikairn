@@ -8,7 +8,7 @@ import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
 import { Result } from "./panel/Result.tsx";
 import { Search } from "./panel/Search.tsx";
-import { RATING_ZOOM, TRAIL_ZOOM, useParts } from "./store.ts";
+import { RATING_ZOOM, useParts } from "./store.ts";
 import { Button } from "./ui/button.tsx";
 
 function Toolbar() {
@@ -26,12 +26,11 @@ function Toolbar() {
 /** What the map is doing or waiting for. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { busy, notice, colour, reception, zoom, exposureKnown, stops, undoStop, close } = useParts(
-    "busy", "notice", "colour", "reception", "zoom", "exposureKnown", "stops", "undoStop", "close",
+  const { busy, notice, reception, zoom, stops, undoStop, close } = useParts(
+    "busy", "notice", "reception", "zoom", "stops", "undoStop", "close",
   );
-  const tooFar = zoom < RATING_ZOOM && (reception ? t.zoomForReception : zoom >= TRAIL_ZOOM ? t.zoomIn : null);
-  const tooCoarse = colour === "exposure" && zoom >= RATING_ZOOM && !exposureKnown;
-  const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar || (tooCoarse ? t.exposureUnknown : null);
+  const tooFar = reception && zoom < RATING_ZOOM;
+  const message = notice ? t[notice] : busy ? t[busy] : stops.length ? t.nextStop : tooFar ? t.zoomForReception : null;
   return (
     <div role="status" className="min-w-0">
       {message && (

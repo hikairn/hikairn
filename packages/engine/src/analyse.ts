@@ -3,8 +3,8 @@ import { EXPOSURE_MARGIN, exposureAround } from "./exposure.ts";
 import type { Relief } from "./relief.ts";
 import { type LonLat, type Point, type Track, type Trail, UNKNOWN } from "./track.ts";
 
-/** Longest segment kept, in metres. */
-const SPACING = 12;
+/** Longest segment kept, in metres, on the finest relief. */
+export const SPACING = 12;
 /** Elevations are averaged this far on both sides, in metres, to hide the noise of the relief. */
 const SMOOTHING = 20;
 /** Stretch over which the slope is measured, in metres. Shorter, it would mostly show the errors of the mapped line. */
@@ -21,12 +21,12 @@ export interface Mapped {
 }
 
 /** Splits long segments. `origin[i]` is the segment of `line` that new segment `i` comes from. */
-export function densify(line: LonLat[], ruler: CheapRuler) {
+export function densify(line: LonLat[], ruler: CheapRuler, spacing = SPACING) {
   const points: LonLat[] = [line[0]];
   const origin: number[] = [];
   for (let i = 1; i < line.length; i++) {
     const [from, to] = [line[i - 1], line[i]];
-    const parts = Math.max(1, Math.ceil(ruler.distance(from, to) / SPACING));
+    const parts = Math.max(1, Math.ceil(ruler.distance(from, to) / spacing));
     for (let part = 1; part <= parts; part++) {
       const t = part / parts;
       points.push([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]);
@@ -72,9 +72,10 @@ export async function analyse(
   line: LonLat[],
   relief: Relief,
   describe: (segment: number, middle: LonLat) => Mapped | undefined = () => undefined,
+  spacing = SPACING,
 ): Promise<Track> {
   const ruler = new CheapRuler(line[0][1], "meters");
-  const { points, origin } = densify(line, ruler);
+  const { points, origin } = densify(line, ruler, spacing);
   const heights = await relief.near(points, EXPOSURE_MARGIN);
 
   const distances = [0];

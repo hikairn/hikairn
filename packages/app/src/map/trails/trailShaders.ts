@@ -9,8 +9,8 @@ export const pointShader = `#version 300 es
 precision highp float;
 precision highp int;
 
-/** Position in the tile, distance along the line, and line. */
-in vec4 a_point;
+/** Position in the tile, and line. */
+in vec3 a_point;
 
 uniform vec3 u_tile;
 uniform int u_ownLevel;
@@ -42,11 +42,11 @@ export const vertexShader = `#version 300 es
 precision highp float;
 precision highp int;
 
-/** Position in the tile, distance along the line, and line. */
-in vec4 a_before;
-in vec4 a_from;
-in vec4 a_to;
-in vec4 a_after;
+/** Position in the tile, and line. */
+in vec3 a_before;
+in vec3 a_from;
+in vec3 a_to;
+in vec3 a_after;
 in float a_levels;
 /** Heights and normals of the ground there, then what it receives. */
 in vec4 a_groundBefore;
@@ -71,14 +71,12 @@ uniform vec3 u_ramp[7];
 uniform vec3 u_ink;
 
 out vec2 v_place;
-out float v_distance;
 out vec3 v_across;
 out vec3 v_along;
 out vec3 v_light;
 out vec3 v_added;
 out vec3 v_clear;
 flat out vec4 v_colour;
-flat out float v_dashed;
 
 ${groundShader}
 ${lightShader}
@@ -89,7 +87,7 @@ ${skyAndAirShader}
 const float SHADE = 0.6;
 const float VEIL = 0.4;
 
-vec2 placeOf(vec4 point) { return u_tile.xy + point.xy * u_tile.z; }
+vec2 placeOf(vec3 point) { return u_tile.xy + point.xy * u_tile.z; }
 vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
 
 /**
@@ -107,7 +105,7 @@ float forward(vec2 place, float height, float distance, vec3 normal) {
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   int levels = int(a_levels);
-  if (a_from.w != a_to.w || u_shown == 0.0 || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
+  if (a_from.z != a_to.z || u_shown == 0.0 || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
   vec4 from = screenOf(pointAt(placeOf(a_from), a_groundFrom.x));
   vec4 to = screenOf(pointAt(placeOf(a_to), a_groundTo.x));
   vec2 fades = u_edge ? vec2(${EDGES_FADE.toFixed(1)}, ${EDGES_GONE.toFixed(1)}) : vec2(${FADE.toFixed(1)}, ${GONE.toFixed(1)});
@@ -129,9 +127,9 @@ void main() {
 
   // Both segments of a gentle bend share its corner, so that nothing overlaps.
   bool shared = false;
-  vec4 beside = atEnd ? a_after : a_before;
+  vec3 beside = atEnd ? a_after : a_before;
   vec4 neighbour = screenOf(pointAt(placeOf(beside), (atEnd ? a_groundAfter : a_groundBefore).x));
-  if (beside.w == a_from.w && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
+  if (beside.z == a_from.z && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
     vec2 step = atEnd ? toScreen(neighbour) - toScreen(last) : toScreen(first) - toScreen(neighbour);
     if (length(step) > 0.001) {
       vec2 bisector = along + normalize(step);
@@ -141,12 +139,12 @@ void main() {
     }
   }
 
-  bool road = (levels & 2048) != 0;
-  bool band = (levels & 4096) != 0;
-  bool unknown = !road && !band && ((levels >> u_shift) & 7) == 0;
+  bool band = (levels & 512) != 0;
+  int level = (levels >> u_shift) & 7;
   vec4 position = atEnd ? last : first;
   float away = position.w / u_eyeReach;
-  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0) * mix(0.5, 1.0, u_shown);
+  float known = band || level > 0 ? 1.0 : 0.0;
+  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * mix(0.7, 1.0, known) * mix(0.5, 1.0, u_shown);
   float reached = width * 0.5 + 1.0;
   // The other ends are round.
   float beyond = shared ? 0.0 : reached;
@@ -155,7 +153,6 @@ void main() {
 
   float share = atEnd ? stop : start;
   v_place = mix(a_from.xy, a_to.xy, share);
-  v_distance = mix(a_from.z, a_to.z, share);
   v_across = vec3(side * reached, width * 0.5, 1.0) * position.w;
   v_along = vec3(atEnd ? size + beyond : -beyond, size, 1.0) * position.w;
   vec2 place = placeOf(mix(a_from, a_to, share));
@@ -169,28 +166,23 @@ void main() {
   gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw))) - 1.0);
 
   float opacity = u_shown * (1.0 - smoothstep(fades.x, fades.y, away));
-  vec3 own = band ? u_ink : road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
+  vec3 own = band ? u_ink : mix(u_ramp[0], u_ramp[level], known);
   // The edge is a darker shade of the trail. From afar it would only blur the map.
-  v_colour = u_edge ? vec4(own * 0.35, (unknown ? 0.0 : 0.55) * opacity) : vec4(own, opacity * (road ? 0.85 : 1.0));
-  bool unsure = (u_shift == 0 && (levels & 512) != 0) || (u_shift == 3 && ((levels >> 3) & 7) > 0 && (levels & 1024) != 0);
-  v_dashed = !u_edge && unsure ? 1.0 : 0.0;
+  v_colour = u_edge ? vec4(own * 0.35, 0.55 * known * opacity) : vec4(own, opacity);
 }`;
 
 export const fragmentShader = `#version 300 es
 precision highp float;
 
 in vec2 v_place;
-in float v_distance;
 in vec3 v_across;
 in vec3 v_along;
 in vec3 v_light;
 in vec3 v_added;
 in vec3 v_clear;
 flat in vec4 v_colour;
-flat in float v_dashed;
 
 uniform vec4 u_clip;
-uniform float u_dash;
 
 out vec4 colour;
 ${toneShader}
@@ -201,14 +193,6 @@ void main() {
   vec2 along = v_along.xy / v_along.z;
   float outside = length(vec2(across.x, max(max(-along.x, along.x - along.y), 0.0)));
   float opacity = v_colour.a * clamp(across.y + 0.5 - outside, 0.0, 1.0);
-
-  float position = v_distance / u_dash;
-  float blur = fwidth(position);
-  if (v_dashed > 0.5) {
-    float dash = smoothstep(-blur, blur, 0.3 - abs(fract(position) - 0.5));
-    // Dashes too small to be seen blend into a lighter line.
-    opacity *= mix(mix(0.25, 1.0, dash), 0.7, smoothstep(0.2, 0.5, blur));
-  }
   // In the light and the air of the ground. The exposure is taken back, for the colours to stay those of the legend.
   colour = vec4(coloursOf(pow(v_colour.rgb, vec3(2.2)) / u_exposed * v_light * v_clear + v_added), 1.0) * opacity;
 }`;

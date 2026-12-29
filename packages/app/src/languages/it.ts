@@ -15,7 +15,6 @@ export default {
   trailsFailed: "Non è stato possibile caricare i sentieri. Sposta la mappa per riprovare.",
   hikesFailed: "Non è stato possibile caricare le escursioni. Sposta la mappa per riprovare.",
   zoomForReception: "Ingrandisci per vedere la copertura.",
-  zoomIn: "Ingrandisci per colorare tutti i sentieri.",
   zoomForHikes: "Ingrandisci la mappa per vedere le escursioni.",
   noHikes: "Nessuna escursione segnalata qui. Puoi tracciare il tuo percorso.",
   exposureLater: "L'esposizione viene calcolata quando apri un'escursione.",
@@ -53,7 +52,7 @@ export default {
   exposureMeanings: [
     "Una caduta si fermerebbe probabilmente entro 2 m.", "Caduta probabile da 2 a 5 m.", "Caduta probabile da 5 a 15 m.", "Caduta probabile da 15 a 50 m.", "Caduta probabile di oltre 50 m.",
   ],
-  ratingLimits: "La tecnica segue la scala del Club Alpino Svizzero, su terreno asciutto. L'esposizione è calcolata e non è ancora stata verificata sul terreno. Gli alberi possono nascondere il vuoto. Un sentiero tratteggiato o il segno ≥ significa che la valutazione viene solo dal rilievo: il passaggio può essere più difficile o più esposto, e i ghiacciai non sono considerati. Una linea bianca è una strada tra due sentieri.",
+  ratingLimits: "La tecnica segue la scala del Club Alpino Svizzero, su terreno asciutto. L'esposizione è calcolata e non è ancora stata verificata sul terreno. Gli alberi possono nascondere il vuoto. Il segno ≥ significa che la valutazione viene solo dal rilievo: il passaggio può essere più difficile o più esposto, e i ghiacciai non sono considerati. Da lontano la mappa legge un rilievo più grossolano e può non mostrare il vuoto: avvicinati o apri un'escursione per vederlo.",
   slopes: ["Meno del 15%", "Dal 15 al 30%", "Dal 30 al 45%", "Oltre il 45%"],
   unknown: "sconosciuta",
 

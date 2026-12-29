@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "@rando/engine";
+import { modulo, TILE_SIZE } from "@rando/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
 import { LOOKED } from "./shadeShaders.ts";
 import type { Place } from "./Tiles.ts";
@@ -37,6 +37,12 @@ export class Windows {
       const place = { zoom: this.finest - level, x: west + (i % SPAN), y: north + Math.floor(i / SPAN) };
       return this.holds(place) ? place : null;
     }));
+  }
+
+  /** A piece is the same in every copy of the world, side by side. This is its place in the one that the window of its level crosses. */
+  copyOf({ zoom, x, y }: Place): Place {
+    const [west] = this.origins[this.finest - zoom];
+    return { zoom, x: west + modulo(x - west, 2 ** zoom), y };
   }
 
   /** Where a place of the world is in the window of each level, in pixels. */

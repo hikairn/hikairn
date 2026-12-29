@@ -1,7 +1,6 @@
 export * from "./analyse.ts";
 export * from "./exposure.ts";
 export * from "./gpx.ts";
-export * from "./links.ts";
 export * from "./relief.ts";
 export * from "./route.ts";
 export * from "./summary.ts";

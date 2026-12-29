@@ -135,10 +135,10 @@ export class Ground {
   private light(pieces: Pieces) {
     const { moment, windows: { finest } } = this;
     const queue = this.shown().found
-      .filter((piece) => piece.lit?.moment !== moment && [...this.windows.lookedAtFrom(piece)].every((place) => pieces.at(place) !== undefined))
+      .filter((piece) => piece.lit?.moment !== moment && [...this.windows.lookedAtFrom(this.windows.copyOf(piece))].every((place) => pieces.at(place) !== undefined))
       .sort((a, b) => (a.lit?.at ?? 0) - (b.lit?.at ?? 0) || b.zoom - a.zoom);
     const now = queue.slice(0, this.take(queue.length));
-    for (const piece of now) this.lighting.light(piece, moment, { ...this.uniformsOf(piece), u_ownLevel: finest - piece.zoom });
+    for (const piece of now) this.lighting.light(piece, moment, { ...this.uniformsOf(this.windows.copyOf(piece)), u_ownLevel: finest - piece.zoom });
     if (now.length) this.version++;
     this.stale = queue.length > now.length;
     if (this.stale) this.map.triggerRepaint();
@@ -228,7 +228,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),
       u_exposure: this.air.exposureAt(sun.altitude) ** this.between(...USED), u_exposed: exposureOf(look),
-      u_airShown: look.air, u_ice: toRgb(look.ice), u_wall: toRgb(look.wall),
+      u_airShown: look.air, u_wall: toRgb(look.wall),
       u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }

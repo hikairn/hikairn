@@ -13,7 +13,6 @@ const en = {
   trailsFailed: "The trails could not be loaded. Move the map to try again.",
   hikesFailed: "The hikes could not be loaded. Move the map to try again.",
   zoomForReception: "Zoom in to see the reception.",
-  zoomIn: "Zoom in to colour every trail.",
   zoomForHikes: "Zoom in on the map to see the hikes.",
   noHikes: "No marked hike here. You can draw your own route.",
   exposureLater: "Exposure is worked out when you open a hike.",
@@ -51,7 +50,7 @@ const en = {
   exposureMeanings: [
     "A fall would likely stop within 2 m.", "Likely fall of 2 to 5 m.", "Likely fall of 5 to 15 m.", "Likely fall of 15 to 50 m.", "Likely fall of more than 50 m.",
   ],
-  ratingLimits: "Technique follows the Swiss Alpine Club scale, on dry ground. Exposure is computed and has not been checked on the ground yet. Trees can hide a drop. A dashed trail or the sign ≥ means that the rating comes from the relief alone: the way may be harder or more exposed, and glaciers are not counted. A white line is a road between two trails.",
+  ratingLimits: "Technique follows the Swiss Alpine Club scale, on dry ground. Exposure is computed and has not been checked on the ground yet. Trees can hide a drop. The sign ≥ means that the rating comes from the relief alone: the way may be harder or more exposed, and glaciers are not counted. From afar, the map reads a coarser relief and can miss a drop: come closer or open a hike to see it.",
   slopes: ["Under 15%", "15 to 30%", "30 to 45%", "Over 45%"],
   unknown: "unknown",
 

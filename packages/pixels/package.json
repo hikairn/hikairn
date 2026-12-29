@@ -1,0 +1,16 @@
+{
+  "name": "@rando/pixels",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "npm run build",
+    "build": "asc assembly/index.ts --outFile src/pixels.wasm --optimize --optimizeLevel 3 --runtime stub --enable simd"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "assemblyscript": "^0.28.21"
+  }
+}

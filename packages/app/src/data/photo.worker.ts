@@ -1,6 +1,6 @@
+import { pixels, toneOf } from "@rando/pixels";
 import { expose, transfer } from "comlink";
 import { find, once } from "./fetch.ts";
-import { changeTones, toneOf } from "./photoTones.ts";
 import { PHOTO_TILES, tileUrl } from "./sources.ts";
 
 /** Tones read across a picture, in each direction. */
@@ -74,9 +74,9 @@ const api = {
   async photo(z: number, x: number, y: number) {
     const [picture, changes] = await Promise.all([load(z, x, y), changesDownTo(z, x, y)]);
     if (!picture) return null;
-    const pixels = read(picture, picture.width);
-    changeTones(pixels.data, changes.map(Math.exp));
-    const photo = await createImageBitmap(pixels);
+    const image = read(picture, picture.width);
+    (await pixels).changeTones(image.data, changes);
+    const photo = await createImageBitmap(image);
     return transfer(photo, [photo]);
   },
 };

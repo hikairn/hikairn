@@ -8,8 +8,6 @@ export const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i,
 export interface Look {
   /** Ground where the map paints nothing. */
   bare: string;
-  /** Ground around the South Pole. */
-  ice: string;
   /** Light of the sky and of the haze, 1 being that of the day. */
   air: number;
   /** Walls and roofs. */

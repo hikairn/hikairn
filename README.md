@@ -30,6 +30,7 @@ tailscale serve --bg --http=80 http://localhost:4321
 | Folder | Content |
 |---|---|
 | `packages/engine` | Technique, exposure, summaries, routing and GPX. The separate `@rando/engine/scene` entry point draws the landscape. |
+| `packages/pixels` | Work on whole pictures, with the SIMD of WebAssembly. Written in AssemblyScript. `npm install` builds it, and `npm run build -w @rando/pixels` does it again after a change. |
 | `packages/coverage` | Antennas and phone reception. `cut.ts` prepares the antennas, the rest works out the reception in the browser. |
 | `packages/app` | The whole interface, in React. `map` draws, `data` reads the sources, `panel` shows the results, `ui` holds the shared controls. |
 | `apps/web` | Astro site that publishes the interface. |
@@ -47,7 +48,7 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 ## Where the hikes come from
 
-`useHikes.ts` asks Waymarked Trails for the hikes of the place that is looked at, with their outlines. The list, the names under the pointer and the choice in a touched point all read this one answer, so a hike in the list can always be seen on the map. `map/area.ts` tells which ground is looked at, as a tilted view goes on up to the horizon.
+`useHikes.ts` asks for the hikes of the place that is looked at, with their outlines, one tile at a time. `data/hikes.ts` reads the tiles of Waymarked Trails. The list, the names under the pointer and the choice in a touched point all read this one answer, so a hike in the list can always be seen on the map. `map/area.ts` tells which ground is looked at, as a tilted view goes on up to the horizon.
 
 ## How the phone reception is worked out
 

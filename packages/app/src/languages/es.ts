@@ -15,7 +15,6 @@ export default {
   trailsFailed: "No se han podido cargar los senderos. Mueve el mapa para volver a intentarlo.",
   hikesFailed: "No se han podido cargar las rutas. Mueve el mapa para volver a intentarlo.",
   zoomForReception: "Acércate para ver la cobertura.",
-  zoomIn: "Acércate para colorear todos los senderos.",
   zoomForHikes: "Acércate en el mapa para ver las rutas.",
   noHikes: "No hay ninguna ruta señalizada aquí. Puedes trazar tu propio itinerario.",
   exposureLater: "La exposición se calcula al abrir una ruta.",
@@ -53,7 +52,7 @@ export default {
   exposureMeanings: [
     "Una caída se detendría probablemente en menos de 2 m.", "Caída probable de 2 a 5 m.", "Caída probable de 5 a 15 m.", "Caída probable de 15 a 50 m.", "Caída probable de más de 50 m.",
   ],
-  ratingLimits: "La técnica sigue la escala del Club Alpino Suizo, en terreno seco. La exposición está calculada y aún no se ha comprobado sobre el terreno. Los árboles pueden ocultar el vacío. Un sendero discontinuo o el signo ≥ significa que la valoración viene solo del relieve: el paso puede ser más difícil o más expuesto, y los glaciares no se tienen en cuenta. Una línea blanca es una carretera entre dos senderos.",
+  ratingLimits: "La técnica sigue la escala del Club Alpino Suizo, en terreno seco. La exposición está calculada y aún no se ha comprobado sobre el terreno. Los árboles pueden ocultar el vacío. El signo ≥ significa que la valoración viene solo del relieve: el paso puede ser más difícil o más expuesto, y los glaciares no se tienen en cuenta. De lejos, el mapa lee un relieve más basto y puede no mostrar el vacío: acércate o abre una ruta para verlo.",
   slopes: ["Menos del 15 %", "Del 15 al 30 %", "Del 30 al 45 %", "Más del 45 %"],
   unknown: "desconocida",
 

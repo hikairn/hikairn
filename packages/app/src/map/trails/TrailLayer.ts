@@ -1,4 +1,4 @@
-import { distancesOf, type LonLat, type Track, toTile, worldMetres } from "@rando/engine";
+import { distancesOf, type LonLat, type Track, toTile } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { type ColourMode, levelAt, ramp, unknownColour } from "../../colours.ts";
@@ -6,10 +6,10 @@ import { layOut, type Levels, type Line } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import { TRAIL_ZOOM } from "../../store.ts";
-import { type Ground, reachOf, sightOf, toRgb, viewOf, worldSize } from "@rando/engine/scene";
+import { type Ground, reachOf, sightOf, toRgb, viewOf } from "@rando/engine/scene";
 import { EDGES_GONE, GONE } from "../distance.ts";
 import { type Drawn, type Shape, TrailShapes, WHOLE } from "./TrailShapes.ts";
-import { FIRST_ZOOM, TrailTiles } from "./TrailTiles.ts";
+import { type DrawnTrails, FIRST_ZOOM, TrailTiles } from "./TrailTiles.ts";
 
 /** Hikes are a band of ink under the trails that they follow. */
 const BAND: Levels = { grade: -1, exposure: -1, slope: -1, band: true };
@@ -26,7 +26,26 @@ function placeOf(lines: Line[]): Drawn | null {
   return { zoom: TRAIL_TILES_ZOOM, x, y, clip: WHOLE, away: 0, shape: { data: layOut(lines, TRAIL_TILES_ZOOM, x, y), buffers: [], count: 0 } };
 }
 
-const bandOf = (hikes: Hike[]) => hikes.flatMap(({ lines }) => lines.map(({ points }): Line => ({ points, levels: () => BAND })));
+/** The ways of some hikes. Many hikes share the same ones, which are drawn once. */
+function bandOf(hikes: Hike[]): Line[] {
+  const seen = new Set<string>();
+  const parts: LonLat[][] = [];
+  for (const { points } of hikes.flatMap(({ lines }) => lines)) {
+    let part: LonLat[] = [];
+    for (let i = 1; i < points.length; i++) {
+      const [from, to] = [points[i - 1], points[i]];
+      const key = from < to ? `${from}/${to}` : `${to}/${from}`;
+      if (seen.has(key)) {
+        part = [];
+        continue;
+      }
+      seen.add(key);
+      if (!part.length) parts.push(part = [from]);
+      part.push(to);
+    }
+  }
+  return parts.map((points) => ({ points, levels: () => BAND }));
+}
 
 /**
  * Trails drawn over the relief. MapLibre paints lines on the ground, which stretches them on cliffs and close to the camera.
@@ -42,10 +61,11 @@ export class TrailLayer implements CustomLayerInterface {
   private ground: Ground;
   private shapes!: TrailShapes;
   private tiles?: TrailTiles;
-  private drawn: Drawn[] = [];
+  private drawn: DrawnTrails[] = [];
   private look: { colour: ColourMode; ink: string } = { colour: "grade", ink: "#000000" };
   private track: Drawn | null = null;
-  private hikes: Drawn | null = null;
+  /** The band under the hikes of each tile. */
+  private hikes = new Map<Hike[], Drawn | null>();
   private pointed: Drawn | null = null;
   /** Shapes that are no longer shown. */
   private old: Shape[] = [];
@@ -72,14 +92,17 @@ export class TrailLayer implements CustomLayerInterface {
   /** Shows a route above the other trails. */
   setTrack(track?: Track) {
     const distances = track && distancesOf(track);
-    this.replace("track", track ? [{ points: track.points, distances, levels: (i) => ({
+    this.replace("track", track ? [{ points: track.points, levels: (i) => ({
       grade: levelAt(track, i, "grade", distances!), exposure: levelAt(track, i, "exposure", distances!), slope: levelAt(track, i, "slope", distances!),
     }) }] : []);
   }
 
   /** Shows which trails belong to a hike. */
-  setHikes(hikes: Hike[]) {
-    this.replace("hikes", bandOf(hikes));
+  setHikes(tiles: Hike[][]) {
+    const before = this.hikes;
+    this.hikes = new Map(tiles.map((hikes) => [hikes, before.get(hikes) ?? placeOf(bandOf(hikes))]));
+    for (const [hikes, place] of before) if (place && !this.hikes.has(hikes)) this.old.push(place.shape);
+    this.map?.triggerRepaint();
   }
 
   /** The same, more strongly, for those under the pointer. */
@@ -87,7 +110,7 @@ export class TrailLayer implements CustomLayerInterface {
     this.replace("pointed", bandOf(hikes));
   }
 
-  private replace(part: "track" | "hikes" | "pointed", lines: Line[]) {
+  private replace(part: "track" | "pointed", lines: Line[]) {
     const before = this[part];
     if (before) this.old.push(before.shape);
     this[part] = placeOf(lines);
@@ -97,10 +120,6 @@ export class TrailLayer implements CustomLayerInterface {
   /** The point of the trails in view that is the closest to the pointer, within some metres of a place and some pixels. */
   nearest(place: LonLat, within: number, pointer: { x: number; y: number }, radius: number) {
     return this.tiles?.nearest(this.drawn, place, within, pointer, radius) ?? null;
-  }
-
-  exposureKnown() {
-    return this.tiles?.exposureKnown() ?? true;
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
@@ -119,11 +138,11 @@ export class TrailLayer implements CustomLayerInterface {
       return away === null ? null : away / uniforms.u_metres / uniforms.u_reach;
     });
     const pixelRatio = this.map.getPixelRatio();
-    const metresPerPixel = worldMetres(this.map.getCenter().lat) / worldSize(this.map.getZoom());
     const context = gl as unknown as WebGLRenderingContext;
     const seen = { ...this.ground.uniforms(origin), ...uniforms, ...this.ground.sky, u_eyeReach: reach };
 
-    this.shapes.readGround([...places, ...[this.hikes, this.pointed, this.track].filter((place) => place !== null)]);
+    const hikes = [...this.hikes.values()].filter((place) => place !== null);
+    this.shapes.readGround([...places, ...hikes, ...[this.pointed, this.track].filter((place) => place !== null)]);
     gl.useProgram(program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -132,8 +151,6 @@ export class TrailLayer implements CustomLayerInterface {
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
       u_ramp: COLOURS, u_ink: toRgb(this.look.ink), u_shift: SHIFTS[this.look.colour],
-      // A power of two, so that dashes stay in place while zooming.
-      u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),
       // They come in little by little from the zoom where they are loaded.
       u_shown: Math.min(1, Math.max(0, zoom - TRAIL_ZOOM)),
     });
@@ -153,7 +170,7 @@ export class TrailLayer implements CustomLayerInterface {
       }
     };
     const grow = (far: number, near: number) => far + (near - far) * Math.min(1, Math.max(0, zoom - FIRST_ZOOM) / 5);
-    if (this.hikes) drawAll([this.hikes], 0, grow(2.2, 7.5));
+    drawAll(hikes, 0, grow(2.2, 7.5));
     if (this.pointed) drawAll([this.pointed], 0, grow(6, 14));
     if (zoom >= TRAIL_ZOOM) this.drawn = places;
     drawAll(places, grow(1.6, 5.5), grow(0.8, 3));

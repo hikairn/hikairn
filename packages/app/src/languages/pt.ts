@@ -15,7 +15,6 @@ export default {
   trailsFailed: "Não foi possível carregar os trilhos. Move o mapa para tentar de novo.",
   hikesFailed: "Não foi possível carregar as caminhadas. Move o mapa para tentar de novo.",
   zoomForReception: "Aproxima para ver a cobertura.",
-  zoomIn: "Aproxima para colorir todos os trilhos.",
   zoomForHikes: "Aproxima o mapa para ver as caminhadas.",
   noHikes: "Nenhuma caminhada sinalizada aqui. Podes traçar o teu próprio percurso.",
   exposureLater: "A exposição é calculada quando abres uma caminhada.",
@@ -53,7 +52,7 @@ export default {
   exposureMeanings: [
     "Uma queda pararia provavelmente em menos de 2 m.", "Queda provável de 2 a 5 m.", "Queda provável de 5 a 15 m.", "Queda provável de 15 a 50 m.", "Queda provável de mais de 50 m.",
   ],
-  ratingLimits: "A técnica segue a escala do Clube Alpino Suíço, em terreno seco. A exposição é calculada e ainda não foi verificada no terreno. As árvores podem esconder o vazio. Um trilho tracejado ou o sinal ≥ significa que a avaliação vem só do relevo: a passagem pode ser mais difícil ou mais exposta, e os glaciares não são contados. Uma linha branca é uma estrada entre dois trilhos.",
+  ratingLimits: "A técnica segue a escala do Clube Alpino Suíço, em terreno seco. A exposição é calculada e ainda não foi verificada no terreno. As árvores podem esconder o vazio. O sinal ≥ significa que a avaliação vem só do relevo: a passagem pode ser mais difícil ou mais exposta, e os glaciares não são contados. De longe, o mapa lê um relevo mais grosseiro e pode não mostrar o vazio: aproxima-te ou abre uma caminhada para o ver.",
   slopes: ["Menos de 15%", "15 a 30%", "30 a 45%", "Mais de 45%"],
   unknown: "desconhecida",
 

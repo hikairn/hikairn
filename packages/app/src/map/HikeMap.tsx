@@ -39,8 +39,8 @@ export function HikeMap() {
   });
   const buttons = useMemo(() => document.createElement("div"), []);
   const [touched, setTouched] = useState<Target | null>(null);
-  const { basemap, flat, reception, colour, stops, hikes, pointed, selection, preview, cursor, focus, moment } = useParts(
-    "basemap", "flat", "reception", "colour", "stops", "hikes", "pointed", "selection", "preview", "cursor", "focus", "moment",
+  const { basemap, flat, reception, colour, stops, hikes, hikeTiles, pointed, selection, preview, cursor, focus, moment } = useParts(
+    "basemap", "flat", "reception", "colour", "stops", "hikes", "hikeTiles", "pointed", "selection", "preview", "cursor", "focus", "moment",
   );
   const palette = basemap === "satellite" ? "satellite" : theme;
   const style = () => createStyle({ palette, locale, contourTiles, pitch: map?.getPitch() ?? 0 });
@@ -63,7 +63,6 @@ export function HikeMap() {
       report();
     });
     instance.on("moveend", report);
-    instance.on("idle", () => useStore.setState({ exposureKnown: trails.exposureKnown() }));
     instance.on("click", click);
     return () => instance.remove();
   }, []);
@@ -85,7 +84,7 @@ export function HikeMap() {
 
   const track = selection?.track ?? preview ?? undefined;
   useEffect(() => trails.setTrack(track), [trails, track]);
-  useEffect(() => trails.setHikes(hikes ?? []), [trails, hikes]);
+  useEffect(() => trails.setHikes(hikeTiles), [trails, hikeTiles]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);
   useHikes();
   useEffect(() => showOverlay(map, "stops", stopFeatures(stops)), [map, stops]);
