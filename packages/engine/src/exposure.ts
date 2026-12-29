@@ -2,7 +2,7 @@ import type { Heights } from "./relief.ts";
 import type { LonLat } from "./track.ts";
 
 /** Starting values, to be calibrated against real hikes. Lengths are in metres. */
-export const exposureRules = {
+const exposureRules = {
   /** Heights of fall that start levels E1, E2, E3 and E4. */
   levels: [2, 5, 15, 50],
   /** Slope above which a person keeps sliding, in degrees. */

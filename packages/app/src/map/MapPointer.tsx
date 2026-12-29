@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { type Target, targetAt, titleOf } from "./targets.ts";
-import type { TrailLayer } from "./TrailLayer.ts";
+import type { TrailLayer } from "./trails/TrailLayer.ts";
 
 /** Names that are written, at most. */
 const NAMED = 5;

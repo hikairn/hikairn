@@ -41,7 +41,7 @@ A phone app will reuse `packages/app` in a thin Expo shell.
 1. `data/trails.ts` reads the trails of a tile, in a worker, and joins those separated by a short road.
 2. `data/relief.ts` gives the heights along and beside each trail.
 3. `engine` keeps the mapped technique grade, or estimates one up to T4, then follows the slope on both sides to find how far a fall would go.
-4. `data/lines.ts` lays the result out for the graphics card, and `map/TrailLayer.ts` draws it on the ground.
+4. `data/lines.ts` lays the result out for the graphics card, and `map/trails/TrailLayer.ts` draws it on the ground.
 
 An estimate is always shown as one, and a missing value is shown as unknown.
 
@@ -72,7 +72,7 @@ npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
 | Renderer files | Role |
 |---|---|
 | `Tiles.ts` | Loads the tiles in view and forgets the others, for the relief, the buildings, the trails and the reception |
-| `Ground.ts`, `Pieces.ts` | Keep the relief around the camera and load what casts shadows into the view |
+| `Ground.ts`, `Windows.ts`, `Pieces.ts` | Keep the relief around the camera and load what casts shadows into the view |
 | `view.ts` | Places everything on the globe, at any zoom, in metres from the centre of the view |
 | `Pace.ts` | Shares out the work between the pictures, as much in each as the graphics card can do in time |
 | `Lighting.ts`, `shadeShaders.ts` | Trace rays towards the sun and gather light from the sky and neighbouring slopes |
@@ -80,7 +80,7 @@ npx wrangler pages deploy apps/web/dist --project-name=rando --branch=main
 | `Surface.ts`, `contourShader.ts` | Draw the relief and its contour lines |
 | `Scene.ts`, `sceneShaders.ts`, `tone.ts` | Combine the light, surface colours and atmosphere before applying exposure |
 
-The app draws trails with `map/TrailLayer.ts` and `map/trailShaders.ts`. They use the same terrain and camera as the landscape. Their width is measured on the screen.
+The app chooses the trails with `map/trails/TrailTiles.ts`, puts them on the graphics card with `map/trails/TrailShapes.ts` and draws them with `map/trails/TrailLayer.ts` and `map/trails/trailShaders.ts`. They use the same terrain and camera as the landscape. Their width is measured on the screen.
 
 ## Sources
 

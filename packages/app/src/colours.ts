@@ -9,7 +9,7 @@ export const unknownColour = "#7d858f";
 /** Slopes from which each step after the first one starts. */
 export const SLOPE_LIMITS = [0.15, 0.3, 0.45];
 
-export const slopeLevel = (slope: number) => SLOPE_LIMITS.filter((limit) => slope >= limit).length;
+const slopeLevel = (slope: number) => SLOPE_LIMITS.filter((limit) => slope >= limit).length;
 
 /** Step of the ramp for a segment, or -1 when unknown. */
 export function levelAt(track: Track, segment: number, mode: ColourMode, distances: number[]): number {

@@ -4,7 +4,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
 import type { Strings } from "../i18n.ts";
 import { PLACE_LAYERS } from "./style.ts";
-import type { TrailLayer } from "./TrailLayer.ts";
+import type { TrailLayer } from "./trails/TrailLayer.ts";
 
 /** How close the pointer must be, in pixels. A finger is less precise. */
 const CLOSE = matchMedia("(pointer: coarse)").matches ? 20 : 10;

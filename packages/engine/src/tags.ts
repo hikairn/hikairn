@@ -3,7 +3,7 @@ import type { Mapped } from "./analyse.ts";
 export type Tags = Record<string, string | undefined>;
 
 /** Grade of each value of the OpenStreetMap tag `sac_scale`. */
-export const SAC_SCALE: Record<string, number> = {
+const SAC_SCALE: Record<string, number> = {
   strolling: 1,
   hiking: 1,
   mountain_hiking: 2,
@@ -15,7 +15,7 @@ export const SAC_SCALE: Record<string, number> = {
 
 const VISIBILITY: Record<string, number> = { excellent: 1, good: 1, intermediate: 2, bad: 3, horrible: 3, no: 3 };
 /** Ways that are trails by nature. The others, such as pavements, only count as trails when they have a grade. */
-export const TRAIL_WAYS = ["path", "track", "bridleway", "via_ferrata"];
+const TRAIL_WAYS = ["path", "track", "bridleway", "via_ferrata"];
 
 /** Reads what the OpenStreetMap tags of a way say about walking on it. */
 export function readTags(tags: Tags): Mapped {

@@ -13,7 +13,7 @@ export const FINE = 14;
 export const WORLD_ZOOM = 12;
 
 /** Returns the elevations of a tile, row by row, or `null` when the tile does not exist. */
-export type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | null>;
+type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | null>;
 
 /** The remainder, never below 0. */
 export const modulo = (value: number, by: number) => ((value % by) + by) % by;

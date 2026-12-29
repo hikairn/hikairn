@@ -1,6 +1,6 @@
 # Rando: what the product must be
 
-This document is the reference for the features, their state and the principles of the project. It brings together the first specification (`cahier-des-charges-appli-rando (1).md`), the plan (`plan-appli-rando.md`) and everything decided since. When they disagree, this document wins. It is updated in the same commit as the code it describes.
+This document is the reference for the features, their state and the principles of the project. It is updated in the same commit as the code it describes.
 
 **State**: **Done**, **Partly**, **To do**, **Later** (not before the rest works), **Dropped**.
 

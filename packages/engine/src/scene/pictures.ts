@@ -19,7 +19,7 @@ export interface Target {
 }
 
 /** Draws what follows into a target. WebGL would otherwise keep the size of the one before. */
-export function aimAt(gl: WebGL2RenderingContext, { framebuffer, size }: Target) {
+function aimAt(gl: WebGL2RenderingContext, { framebuffer, size }: Target) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.viewport(0, 0, ...size);
 }

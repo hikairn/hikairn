@@ -1,4 +1,4 @@
-import { EDGES_FADE, EDGES_GONE, FADE, GONE } from "./distance.ts";
+import { EDGES_FADE, EDGES_GONE, FADE, GONE } from "../distance.ts";
 import { groundShader, lightShader, projectShader, skyAndAirShader, toneShader } from "@rando/engine/scene";
 
 /** What is known of the ground at each point of a trail, with how many numbers. It only changes with the ground. */

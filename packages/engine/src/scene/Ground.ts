@@ -2,24 +2,21 @@ import { fromTile, modulo, TILE_SIZE } from "@rando/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centreGround } from "./camera.ts";
-import { LEVELS, SPAN } from "./groundShaders.ts";
+import { LEVELS } from "./groundShaders.ts";
 import { Lighting } from "./Lighting.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { GroundSource, Sun } from "./source.ts";
-import { LOOKED } from "./shadeShaders.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import type { Place } from "./Tiles.ts";
 import { viewOf } from "./view.ts";
+import { Windows } from "./Windows.ts";
 
 /** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
 const FINEST = 17;
-/** How far ahead of the ground under the camera each window is, at most, in tiles. Further, it would leave out what is close. */
-const AHEAD = 1;
-
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
 
@@ -40,8 +37,7 @@ export class Ground {
   private stale = true;
   /** How many times the ground changed, for those who keep what they read of it. */
   version = 0;
-  private finest = 0;
-  private origins: [x: number, y: number][] = [];
+  private windows!: Windows;
   /** Picture of each piece of the windows, or -1. */
   private layers: number[] = [];
   /** Tiles and windows for which the ground was asked last. */
@@ -95,25 +91,13 @@ export class Ground {
     // From far away, the camera is above what it looks at.
     const close = this.closeness();
     const camera = cameraGround(map, input.fov).map((from, i) => centre[i] + (from - centre[i]) * close);
-    this.finest = Math.min(FINEST, Math.ceil(map.getZoom()));
-    this.origins = [];
-    for (let level = LEVELS - 1; level >= 0; level--) {
-      const zoom = this.finest - level;
-      // The way to the centre gets short on coarse levels, so there is always one that holds the ground under the camera.
-      const ahead = centre.map((to, i) => (to - camera[i]) * 2 ** zoom);
-      const kept = AHEAD / Math.max(...ahead.map(Math.abs), AHEAD);
-      const [west, north] = camera.map((from, i) => Math.round(from * 2 ** zoom + ahead[i] * kept - SPAN / 2));
-      this.origins[level] = [west, north];
-    }
+    this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), centre, camera);
     this.follow(pieces);
     if (pieces.receive(this.take)) {
       this.stale = true;
       this.version++;
     }
-    this.layers = this.origins.flatMap(([west, north], level) => Array.from({ length: SPAN * SPAN }, (_, i) => {
-      const place = { zoom: this.finest - level, x: west + (i % SPAN), y: north + Math.floor(i / SPAN) };
-      return this.holds(place) ? (pieces.at(place)?.layer ?? -1) : -1;
-    }));
+    this.layers = this.windows.places().map((place) => (place && pieces.at(place)?.layer) ?? -1);
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
     if (!this.prepared) {
       if (!allCompiled(gl)) return map.triggerRepaint();
@@ -126,7 +110,7 @@ export class Ground {
       this.ready = performance.now() - this.prepared > PATIENCE || (found.length > 0 && complete && found.every(({ lit }) => lit));
       if (!this.ready) return map.triggerRepaint();
     }
-    this.surface.draw({ finest: this.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
+    this.surface.draw({ finest: this.windows.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
     const view = viewOf(map, input);
     this.sky = this.air.look(view, this.uniforms(view.origin));
   }
@@ -136,42 +120,22 @@ export class Ground {
 
   /** Asks for what the view shows and for what its light looks at. */
   private follow(pieces: Pieces) {
-    const held = `${this.finest}/${this.origins}/${this.surface.tiles().map(({ key }) => key)}`;
+    const held = `${this.windows.finest}/${this.windows.origins}/${this.surface.tiles().map(({ key }) => key)}`;
     if (held === this.held) return;
     this.held = held;
     this.stale = true;
     const wanted = this.quarters().flatMap((quarter) => {
-      const [finest] = this.around(...quarter);
-      return finest ? [finest, ...this.lookedAtFrom(finest)] : [];
+      const [finest] = this.windows.around(...quarter);
+      return finest ? [finest, ...this.windows.lookedAtFrom(finest)] : [];
     });
     pieces.want(wanted.sort((a, b) => a.zoom - b.zoom));
   }
 
-  /** Whether the window of a level holds a place. */
-  private holds({ zoom, x, y }: Place) {
-    const [west, north] = this.origins[this.finest - zoom];
-    return zoom >= 0 && x >= west && x < west + SPAN && y >= north && y < north + SPAN && y >= 0 && y < 2 ** zoom;
-  }
-
-  /** The ground that the light of a piece looks at: from its sides on, always coarser and further. */
-  private *lookedAtFrom({ zoom, x, y }: Place) {
-    const beyond = LOOKED / TILE_SIZE;
-    for (let level = zoom - 1; level > this.finest - LEVELS && level >= 0; level--) {
-      const size = 2 ** (level - zoom);
-      for (let row = Math.floor(y * size - beyond); row < (y + 1) * size + beyond; row++) {
-        for (let column = Math.floor(x * size - beyond); column < (x + 1) * size + beyond; column++) {
-          const place = { zoom: level, x: column, y: row };
-          if (this.holds(place)) yield place;
-        }
-      }
-    }
-  }
-
   /** Lights some of what the view shows: what has no light first, then the oldest. A piece waits for all that its light looks at. */
   private light(pieces: Pieces) {
-    const { finest, moment } = this;
+    const { moment, windows: { finest } } = this;
     const queue = this.shown().found
-      .filter((piece) => piece.lit?.moment !== moment && [...this.lookedAtFrom(piece)].every((place) => pieces.at(place) !== undefined))
+      .filter((piece) => piece.lit?.moment !== moment && [...this.windows.lookedAtFrom(piece)].every((place) => pieces.at(place) !== undefined))
       .sort((a, b) => (a.lit?.at ?? 0) - (b.lit?.at ?? 0) || b.zoom - a.zoom);
     const now = queue.slice(0, this.take(queue.length));
     for (const piece of now) this.lighting.light(piece, moment, { ...this.uniformsOf(piece), u_ownLevel: finest - piece.zoom });
@@ -182,7 +146,7 @@ export class Ground {
 
   /** What the heights of a tile come from: the finest piece that holds it, and which ones are there beside it. */
   private stateOf = (zoom: number, x: number, y: number) => {
-    for (const place of this.around(zoom, x, y)) {
+    for (const place of this.windows.around(zoom, x, y)) {
       if (!this.pieces!.at(place)) continue;
       const beside = Array.from({ length: 9 }, (_, i) => Number(!!this.pieces!.at({ zoom: place.zoom, x: place.x - 1 + (i % 3), y: place.y - 1 + Math.floor(i / 3) })));
       return `${place.zoom}:${beside}`;
@@ -197,15 +161,7 @@ export class Ground {
   private between = (from: number, to: number) => Math.min(1, Math.max(0, (this.map.getZoom() - from) / (to - from)));
 
   /** Finest level that shows something new at a distance, the centre of the view being at 1. */
-  levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
-
-  /** Places of the pieces around the camera that hold a square of the world, given by its zoom, column and row, the finest first. */
-  private *around(zoom: number, x: number, y: number) {
-    for (let level = Math.min(zoom, this.finest); level > this.finest - LEVELS && level >= 0; level--) {
-      const place = { zoom: level, x: Math.floor(x / 2 ** (zoom - level)), y: Math.floor(y / 2 ** (zoom - level)) };
-      if (this.holds(place)) yield place;
-    }
-  }
+  levelAt = (away: number) => Math.min(LEVELS - 1, Math.max(0, Math.floor(this.windows.finest - this.map.getZoom() + 1 + Math.log2(Math.max(away, 0.01)))));
 
   /** The quarters of the tiles of the map, as wide as a piece each. */
   private quarters() {
@@ -217,7 +173,7 @@ export class Ground {
     const found = new Set<Placed>();
     let complete = true;
     for (const quarter of this.quarters()) {
-      for (const place of this.around(...quarter)) {
+      for (const place of this.windows.around(...quarter)) {
         const piece = this.pieces!.at(place);
         if (piece) {
           found.add(piece);
@@ -231,7 +187,7 @@ export class Ground {
 
   /** Where a tile is in the piece that lights one of its quarters: its corner, its width, then the picture of the piece, or -1 without any. */
   lightOf(zoom: number, x: number, y: number, quarter: number) {
-    for (const place of this.around(zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1))) {
+    for (const place of this.windows.around(zoom + 1, 2 * x + (quarter % 2), 2 * y + (quarter >> 1))) {
       const piece = this.pieces!.at(place);
       if (!piece?.lit) continue;
       const size = 2 ** (place.zoom - zoom);
@@ -265,12 +221,9 @@ export class Ground {
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],
-      u_heights: pieces!.heights, u_linearHeights: pieces!.linearHeights, u_level: this.finest - this.map.getZoom() + 1, u_lights: pieces!.lights, u_waters: pieces!.water, u_origin: y,
-      u_pixels: TILE_SIZE * 2 ** this.finest,
-      u_windows: this.origins.flatMap(([west, north], level) => {
-        const scale = 2 ** (this.finest - level);
-        return [(x * scale - west) * TILE_SIZE, (y * scale - north) * TILE_SIZE];
-      }),
+      u_heights: pieces!.heights, u_linearHeights: pieces!.linearHeights, u_level: this.windows.finest - this.map.getZoom() + 1, u_lights: pieces!.lights, u_waters: pieces!.water, u_origin: y,
+      u_pixels: TILE_SIZE * 2 ** this.windows.finest,
+      u_windows: this.windows.from(x, y),
       u_layers: this.layers,
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),

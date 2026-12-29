@@ -6,7 +6,7 @@ export { type Place, Tiles } from "./Tiles.ts";
 
 // For a layer that draws on the ground of the scene, and for what moves the camera.
 export { groundUnder, reachOf, worldSize } from "./camera.ts";
-export { createProgram, isCompiled } from "./programs.ts";
+export { createProgram } from "./programs.ts";
 export { sightOf, viewOf } from "./view.ts";
 export { skyAndAirShader } from "./airShaders.ts";
 export { groundShader } from "./groundShaders.ts";

@@ -6,7 +6,7 @@ import type { ColourMode } from "./colours.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 
-export type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed";
+type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed";
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {

@@ -58,7 +58,7 @@ export function distancesOf({ points }: Track): number[] {
 }
 
 /** German standard DIN 33466: 4 km/h on the flat, 300 m/h up and 500 m/h down. */
-export function walkingHours(distance: number, ascent: number, descent: number): number {
+function walkingHours(distance: number, ascent: number, descent: number): number {
   const flat = distance / 4000;
   const vertical = ascent / 300 + descent / 500;
   return Math.max(flat, vertical) + Math.min(flat, vertical) / 2;

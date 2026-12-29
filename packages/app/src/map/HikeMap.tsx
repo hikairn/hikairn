@@ -20,7 +20,7 @@ import { createStyle, MAX_PITCH, palettes, USUAL_PITCH } from "./style.ts";
 import { type Target, targetAt } from "./targets.ts";
 import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
-import { TrailLayer } from "./TrailLayer.ts";
+import { TrailLayer } from "./trails/TrailLayer.ts";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
