@@ -1,4 +1,4 @@
-import { distancesOf, fromTile, type LonLat, type Track, toTile, worldMetres } from "@rando/engine";
+import { distancesOf, fromTile, type LonLat, modulo, type Track, toTile, worldMetres } from "@rando/engine";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import pLimit from "p-limit";
 import * as twgl from "twgl.js";
@@ -41,11 +41,11 @@ interface Shape {
 }
 interface Tile {
   shape: Shape;
-  /** What was asked for: the trails as they are mapped, then with their ratings. */
-  asked: Set<boolean>;
+  /** What was asked for: the trails as they are mapped, or rated from the tiles of a zoom. Then what is there. */
+  asked: Set<number | null>;
+  from?: number | null;
   /** Its points, to find the one that is pointed at. */
   points?: Float32Array;
-  rated: boolean;
   exposed: boolean;
 }
 interface Place {
@@ -171,7 +171,7 @@ export class TrailLayer implements CustomLayerInterface {
 
   /** Whether the relief is fine enough to judge the drop beside any visible trail. */
   exposureKnown() {
-    const rated = [...this.wanted].map((key) => this.tiles.get(key)).filter((tile) => tile?.rated && tile.shape.count);
+    const rated = [...this.wanted].map((key) => this.tiles.get(key)).filter((tile) => tile?.from && tile.shape.count);
     return !rated.length || rated.some((tile) => tile!.exposed);
   }
 
@@ -208,7 +208,6 @@ export class TrailLayer implements CustomLayerInterface {
       u_dash: 2 ** Math.round(Math.log2(12 * metresPerPixel)),
       // They come in little by little from the zoom where they are loaded.
       u_shown: Math.min(1, Math.max(0, zoom - TRAIL_ZOOM)),
-      u_minor: Math.min(1, Math.max(0, zoom - RATING_ZOOM) / 1.5),
     });
 
     const draw = ({ zoom, x, y, shape, clip }: Place) => {
@@ -269,54 +268,60 @@ export class TrailLayer implements CustomLayerInterface {
     gl.disable(gl.RASTERIZER_DISCARD);
   }
 
-  /** Tiles in view, up to where trails are gone. While one loads, the closest one that covers it stands in. */
+  /** Trails on the tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
   private places(distance: Distance): Place[] {
     const rated = workedOutUpTo(this.map.getZoom());
+    type Square = Pick<Place, "zoom" | "x" | "y" | "away">;
     /** Tiles too coarse to be rated are split where ratings show. */
-    const split = (z: number, x: number, y: number, wrap: number): { z: number; x: number; y: number; wrap: number; away: number }[] => {
-      const away = distance(z, x + wrap * 2 ** z, y);
+    const split = (zoom: number, x: number, y: number): Square[] => {
+      const away = distance(zoom, x, y);
       if (away === null || away >= GONE) return [];
-      if (z >= FIRST_ZOOM && (z >= RATING_ZOOM || away >= rated)) return [{ z, x, y, wrap, away }];
-      return [0, 1, 2, 3].flatMap((i) => split(z + 1, 2 * x + (i % 2), 2 * y + (i >> 1), wrap));
+      if (zoom >= FIRST_ZOOM && (zoom >= RATING_ZOOM || away >= rated)) return [{ zoom, x, y, away }];
+      return [0, 1, 2, 3].flatMap((i) => split(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
     };
-    const tiles = this.map.coveringTiles({ tileSize: 512, maxzoom: LAST_ZOOM }).filter(({ canonical }) => canonical.z >= FIRST_ZOOM - 1)
-      .flatMap(({ canonical: { z, x, y }, wrap }) => split(z, x, y, wrap));
-    this.wanted = new Set(tiles.map(({ z, x, y }) => keyOf(z, x, y)));
-    return tiles.flatMap(({ z, x, y, wrap, away }): Place[] => {
-      const place = (zoom: number, px: number, py: number, clip = WHOLE): Place[] => {
-        const shape = this.tiles.get(keyOf(zoom, px, py))?.shape;
-        return shape?.data || shape?.segments ? [{ zoom, x: px + wrap * 2 ** zoom, y: py, shape, clip, away }] : [];
+    const nameOf = (zoom: number, x: number, y: number) => keyOf(zoom, modulo(x, 2 ** zoom), y);
+    const squares = new Map(this.ground.surface.tiles().filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map(({ zoom, x, y }) => {
+      const up = Math.max(zoom - LAST_ZOOM, 0);
+      const square = [zoom - up, x >> up, y >> up] as const;
+      return [keyOf(...square), square];
+    }));
+    const tiles = [...squares.values()].flatMap((square) => split(...square));
+    this.wanted = new Set(tiles.map(({ zoom, x, y }) => nameOf(zoom, x, y)));
+    return tiles.flatMap(({ zoom, x, y, away }): Place[] => {
+      const place = (zoom: number, x: number, y: number, clip = WHOLE): Place[] => {
+        const shape = this.tiles.get(nameOf(zoom, x, y))?.shape;
+        return shape?.data || shape?.segments ? [{ zoom, x, y, shape, clip, away }] : [];
       };
-      this.load(z, x, y, z >= RATING_ZOOM && away < rated);
-      const own = place(z, x, y);
+      this.load(zoom, modulo(x, 2 ** zoom), y, zoom >= RATING_ZOOM && away < rated);
+      const own = place(zoom, x, y);
       if (own.length) return own;
-      for (let up = 1; z - up >= FIRST_ZOOM; up++) {
+      for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
         const span = 2 ** up;
-        const [left, top] = [(x % span) / span, (y % span) / span];
-        const parent = place(z - up, Math.floor(x / span), Math.floor(y / span), [left, top, left + 1 / span, top + 1 / span]);
+        const [left, top] = [modulo(x, span) / span, (y % span) / span];
+        const parent = place(zoom - up, x >> up, y >> up, [left, top, left + 1 / span, top + 1 / span]);
         if (parent.length) return parent;
       }
-      return [0, 1, 2, 3].flatMap((i) => place(z + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
+      return [0, 1, 2, 3].flatMap((i) => place(zoom + 1, 2 * x + (i % 2), 2 * y + (i >> 1)));
     });
   }
 
-  /** Shows the trails as soon as they are known, then with their ratings where they are wanted. */
+  /** Shows the trails as soon as they are known, then with their ratings where they are wanted. From afar, only a drop needs the finest relief. */
   private load(zoom: number, x: number, y: number, withRatings: boolean) {
     const key = keyOf(zoom, x, y);
-    const tile: Tile = this.tiles.get(key) ?? { shape: { buffers: [], count: 0 }, asked: new Set(), rated: false, exposed: false };
+    const tile: Tile = this.tiles.get(key) ?? { shape: { buffers: [], count: 0 }, asked: new Set(), exposed: false };
     this.tiles.set(key, tile);
-    for (const rated of withRatings ? [false, true] : [false]) {
-      if (tile.asked.has(rated)) continue;
-      tile.asked.add(rated);
+    for (const from of withRatings ? [null, this.look.colour === "exposure" ? LAST_ZOOM : zoom] : [null]) {
+      if (tile.asked.has(from)) continue;
+      tile.asked.add(from);
       this.queue(async () => {
-        if (!this.wanted.has(key)) return void tile.asked.delete(rated);
-        const data = await rating.trailLines(zoom, x, y, rated);
-        if (tile.rated) return;
+        if (!this.wanted.has(key)) return void tile.asked.delete(from);
+        const data = await rating.trailLines(zoom, x, y, from);
+        if ((tile.from ?? 0) > (from ?? 0)) return;
         tile.shape.data = data;
-        Object.assign(tile, { points: data, rated, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
+        Object.assign(tile, { points: data, from, exposed: data.some((value, i) => i % POINT_SIZE === POINT_SIZE - 1 && hasExposure(value)) });
         this.map.triggerRepaint();
       }).catch(() => setTimeout(() => {
-        tile.asked.delete(rated);
+        tile.asked.delete(from);
         this.map.triggerRepaint();
       }, RETRY));
     }

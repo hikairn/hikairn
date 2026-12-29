@@ -1,4 +1,4 @@
-import { decodeTerrarium, Relief, WORLD_ZOOM } from "@rando/engine";
+import { decodeTerrarium, FINE, Relief, WORLD_ZOOM } from "@rando/engine";
 import { once } from "./fetch.ts";
 import { loadPicture } from "./picture.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
@@ -14,9 +14,11 @@ const KEPT = 96;
 /** Nothing that is worked out from the relief should keep the picture of the ground waiting. */
 const loadLater = once((z: number, x: number, y: number) => loadHeights(z, x, y, { priority: "low" }), KEPT);
 
+/** Relief as fine as a zoom asks. */
+export const reliefAt = (zoom: number) => new Relief(loadLater, zoom);
 /** Finest relief available, needed to judge exposure. */
-export const relief = new Relief(loadLater);
+export const relief = reliefAt(FINE);
 /** Lighter relief, without exposure. */
-export const roughRelief = new Relief(loadLater, [WORLD_ZOOM]);
+export const roughRelief = reliefAt(WORLD_ZOOM);
 /** Relief for the outline of walks of several days, about 110 m per pixel in the Alps. */
-export const distantRelief = new Relief(loadLater, [WORLD_ZOOM - 3]);
+export const distantRelief = reliefAt(WORLD_ZOOM - 3);

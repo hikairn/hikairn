@@ -33,14 +33,15 @@ export interface Piece {
   zoom: number;
   x: number;
   y: number;
-  /** Whether its ground was answered and is in place, or there is none. */
-  asked: boolean;
+  /** Whether its ground is on its way, then whether it is in place or there is none, then whether there is some. */
+  coming: boolean;
+  answered: boolean;
   known: boolean;
-  /** How much of the ground around was known when it was lit, for which time, and in which picture. */
-  lit?: { count: number; moment: number | null; at: number };
+  /** For which time it was lit, and in which picture. */
+  lit?: { moment: number | null; at: number };
 }
 
-const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, asked: false, known: false });
+const createPiece = (zoom: number, x: number, y: number): Piece => ({ zoom, x, y, coming: false, answered: false, known: false });
 
 export const indexOf = (zoom: number, x: number, y: number) => (modulo(zoom, LEVELS) * SPAN + modulo(y, SPAN)) * SPAN + modulo(x, SPAN);
 
@@ -56,10 +57,9 @@ export class Pieces {
   /** None holds a place until it is asked to. */
   readonly all = Array.from({ length: PIECES }, () => createPiece(NaN, 0, 0));
   private arrivals: { piece: Piece; ground: GroundTile }[] = [];
-  /** How many times what is known changed. */
-  version = 0;
-  /** Whether something was answered since the last frame, even by nothing. */
-  private answered = false;
+  /** Whether some place was found empty since the last picture. */
+  private foundNothing = false;
+  private wanted = new Set<Piece>();
   private queue = pLimit(ASKED);
   private target: WebGLFramebuffer;
   private smaller: WebGLFramebuffer;
@@ -83,30 +83,36 @@ export class Pieces {
     return piece.zoom === zoom && piece.x === x && piece.y === y ? piece : undefined;
   }
 
-  /** Gives a tile its place, and asks for what is there. Says whether it is new. */
+  /** Gives a tile its place. */
   hold(zoom: number, x: number, y: number) {
-    if (this.at(zoom, x, y)) return false;
+    if (this.at(zoom, x, y)) return;
     const piece = createPiece(zoom, x, y);
+    piece.answered = zoom < 0 || y < 0 || y >= 2 ** zoom;
     this.all[indexOf(zoom, x, y)] = piece;
     this.empty(piece);
-    this.version++;
-    if (zoom < 0 || y < 0 || y >= 2 ** zoom) piece.asked = true;
-    else this.ask(piece);
-    return true;
+  }
+
+  /** Asks for the ground of some pieces, the widest first, and gives up on the others that are not there yet. */
+  want(wanted: Set<Piece>) {
+    this.wanted = wanted;
+    for (const piece of [...wanted].sort((a, b) => a.zoom - b.zoom)) if (!piece.answered && !piece.coming) this.ask(piece);
   }
 
   private async ask(piece: Piece) {
-    const { zoom, y } = piece;
-    const x = modulo(piece.x, 2 ** zoom);
-    const held = () => this.at(zoom, piece.x, y) === piece;
-    while (held()) {
-      const ground = await this.queue(() => (held() ? this.source.ground(zoom, x, y) : null)).catch(() => undefined);
+    const { zoom, x, y } = piece;
+    piece.coming = true;
+    while (this.wanted.has(piece)) {
+      const ground = await this.queue(async () => this.wanted.has(piece) && this.source.ground(zoom, modulo(x, 2 ** zoom), y)).catch(() => undefined);
+      if (ground === false) break;
+      if (ground === undefined) {
+        await new Promise((resolve) => setTimeout(resolve, RETRY));
+        continue;
+      }
       if (ground) this.arrivals.push({ piece, ground });
-      else piece.asked = this.answered = true;
-      this.repaint();
-      if (ground !== undefined) return;
-      await new Promise((resolve) => setTimeout(resolve, RETRY));
+      else piece.answered = this.foundNothing = true;
+      return this.repaint();
     }
+    piece.coming = false;
   }
 
   /** Takes away what the piece before left in its place. */
@@ -133,15 +139,14 @@ export class Pieces {
 
   /** Puts a few of the answers in their place, or a single one while a slow graphics card moves the map. Says whether there was any. */
   receive(sparing: boolean) {
-    const { answered } = this;
-    this.answered = false;
-    if (answered || this.arrivals.length) this.version++;
+    const { foundNothing } = this;
+    this.foundNothing = false;
     this.arrivals = this.arrivals.filter(({ piece }) => this.at(piece.zoom, piece.x, piece.y) === piece);
-    if (!this.arrivals.length) return answered;
+    if (!this.arrivals.length) return foundNothing;
     for (const { piece, ground } of this.arrivals.splice(0, sparing ? 1 : ARRIVALS)) {
       this.send(this.heights, piece, ground.heights);
       this.send(this.water, piece, ground.water);
-      piece.asked = piece.known = true;
+      piece.answered = piece.known = true;
     }
     if (this.arrivals.length) this.repaint();
     return true;

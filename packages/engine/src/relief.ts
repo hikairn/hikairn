@@ -8,7 +8,7 @@ export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
 export const worldMetres = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos((latitude * Math.PI) / 180);
 
 /** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
-const FINE = 14;
+export const FINE = 14;
 /** Zoom that exists for the whole world, about 14 m per pixel in the Alps. */
 export const WORLD_ZOOM = 12;
 
@@ -101,9 +101,10 @@ export class Relief {
   /** Zooms to read, finest first. */
   private zooms: number[];
 
-  constructor(load: TileLoader, zooms = [FINE, 13, WORLD_ZOOM]) {
+  /** Where the finest zoom asked for does not exist, the next ones stand in, down to the one of the whole world. */
+  constructor(load: TileLoader, finest = FINE) {
     this.load = load;
-    this.zooms = zooms;
+    this.zooms = Array.from({ length: Math.max(finest - WORLD_ZOOM, 0) + 1 }, (_, i) => finest - i);
   }
 
   /** Loads the finest tiles within `margin` metres of the points. */

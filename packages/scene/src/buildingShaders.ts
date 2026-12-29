@@ -48,7 +48,7 @@ void main() {
   vec2 side = a_shape.yz / 32767.0;
   vec3 normal = normalize(vec3(side, side == vec2(0.0) ? 1.0 : 0.0));
   vec3 sun = sunAt(places.zw);
-  v_light = lightOf(receivedByWall(receivedFrom(places.zw, 0, sun).xy, normal, sun), middle, sun);
+  v_light = lightOf(receivedByWall(receivedFrom(places.zw, sun).xy, normal, sun), middle, sun);
   Air air = airBefore(places.xy, height);
   v_added = air.light;
   v_clear = air.clear;

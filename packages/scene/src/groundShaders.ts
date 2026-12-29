@@ -8,8 +8,6 @@ export const SPAN = 4;
 const SIZE = SPAN * TILE_SIZE;
 /** Pieces held at once. */
 export const PIECES = LEVELS * SPAN * SPAN;
-/** Corners of tiles inside a window, in each direction. */
-export const INNER = SPAN - 1;
 
 /** Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in the north. */
 const MEASURED = 85;
@@ -24,14 +22,8 @@ const int SIZE = ${SIZE};
 const int SPAN = ${SPAN};
 /** Pixels across a piece. */
 const int ACROSS = ${TILE_SIZE};
-const int INNER = ${INNER};
 uniform highp sampler2DArray u_heights;
 uniform vec4 u_windows[LEVELS];
-/**
- * For each corner of the tiles inside each level, 1 when the relief is known on all its sides, 0 when it is not.
- * Four of them in a vec4 would take less room, but some graphics cards then need seconds to prepare the shaders.
- */
-uniform float u_known[LEVELS * INNER * INNER];
 uniform float u_pixels;
 uniform int u_finest;
 
@@ -50,7 +42,7 @@ int pieceOf(ivec2 pixel, int level) {
   ivec2 slot = (pixel / ACROSS + ivec2(u_windows[level].zw)) % SPAN;
   return (((u_finest + LEVELS - level) % LEVELS) * SPAN + slot.y) * SPAN + slot.x;
 }
-/** Place in the pictures of the pieces. Reading between two pixels stops at the side of a piece, as the next one may hold nothing yet. */
+/** Place in the pictures of the pieces. Reading between two pixels stops at the side of a piece, as the next one may hold nothing. */
 vec3 onLevel(vec2 place, int level) {
   vec2 pixel = pixelOf(place, level);
   return vec3(fract(pixel / float(ACROSS)), pieceOf(ivec2(pixel), level));
@@ -66,43 +58,32 @@ float pixelMetres(vec2 place, int level) { return metresAt(place) / u_pixels * e
 /** Seen from far away, slopes average out and mountains look flat. Real relief is rough at every scale, so it is raised to stay as rough. */
 float raised(float pixel) { return max(1.0, pow(pixel / 80.0, 0.4)); }
 
-float knownAt(ivec2 corner, int level) {
-  corner -= 1;
-  if (any(lessThan(corner, ivec2(0))) || any(greaterThanEqual(corner, ivec2(INNER)))) return 0.0;
-  return u_known[(level * INNER + corner.y) * INNER + corner.x];
-}
+/** Whether a height was measured. What is not known is far below everything. */
+bool known(float height) { return height > -9999.0; }
 
-/** Share that a level takes in the height at a place: 1, down to 0 at the edge of what is known. */
-float shareOf(vec2 pixel, int level) {
-  if (!within(pixel)) return 0.0;
-  vec2 tile = pixel / float(SIZE / SPAN);
-  ivec2 corner = ivec2(tile);
-  vec4 around = vec4(knownAt(corner, level), knownAt(corner + ivec2(1, 0), level), knownAt(corner + ivec2(0, 1), level), knownAt(corner + 1, level));
-  vec2 part = tile - vec2(corner);
+/** Height of a place on a level. Beside a piece that is not there, the ground goes on as it is. */
+float heightOn(vec2 place, int level) {
+  vec2 pixel = pixelOf(place, level);
+  if (!within(pixel)) return -99999.0;
+  float own = pixelHeight(ivec2(pixel), level);
+  if (!known(own)) return own;
+  pixel -= 0.5;
+  ivec2 corner = ivec2(floor(pixel));
+  vec4 around = vec4(pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level), pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
+  around = mix(around, vec4(own), lessThan(around, vec4(-9999.0)));
+  vec2 part = fract(pixel);
   vec2 rows = mix(around.xz, around.yw, part.x);
-  // Full after a quarter of a tile.
-  return min(4.0 * mix(rows.x, rows.y, part.y), 1.0);
+  return mix(rows.x, rows.y, part.y);
 }
 
-/** Whether the ground is known at a place, from a level to the coarsest. Each level fades into the next, so the ground has no step. */
-bool findHeight(vec2 place, int from, out float height) {
-  height = 0.0;
-  float left = 1.0;
-  for (int level = max(from, 0); level < LEVELS && left > 0.001; level++) {
-    vec2 pixel = pixelOf(place, level) - 0.5;
-    float share = left * shareOf(pixel + 0.5, level);
-    if (share == 0.0) continue;
-    ivec2 corner = ivec2(floor(pixel));
-    vec4 around = vec4(pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level), pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
-    if (min(min(around.x, around.y), min(around.z, around.w)) < -9999.0) continue;
-    vec2 part = fract(pixel);
-    vec2 rows = mix(around.xz, around.yw, part.x);
-    height += share * mix(rows.x, rows.y, part.y);
-    left -= share;
+/** Finds the height of a place on the finest level that holds it, from one on. Says which one, or LEVELS when none does. */
+int findHeight(vec2 place, int from, out float height) {
+  for (int level = max(from, 0); level < LEVELS; level++) {
+    height = heightOn(place, level);
+    if (known(height)) return level;
   }
-  if (left == 1.0) return false;
-  height /= 1.0 - left;
-  return true;
+  height = 0.0;
+  return LEVELS;
 }
 
 float groundHeight(vec2 place, int from) {
@@ -111,32 +92,25 @@ float groundHeight(vec2 place, int from) {
   return height;
 }
 
-/** Height from the finest level that holds a place, or 0. Levels do not blend, which is enough along a ray and much lighter. */
-float quickHeight(vec2 place, int from) {
-  for (int level = from; level < LEVELS; level++) {
-    vec2 pixel = pixelOf(place, level);
-    if (!within(pixel)) continue;
-    pixel -= 0.5;
-    ivec2 corner = ivec2(floor(pixel));
-    vec4 around = vec4(pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level), pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
-    if (min(min(around.x, around.y), min(around.z, around.w)) < -9999.0) continue;
-    vec2 part = fract(pixel);
-    vec2 rows = mix(around.xz, around.yw, part.x);
-    return mix(rows.x, rows.y, part.y);
-  }
-  return 0.0;
-}
-
 /** Side that the ground turns: east, south and up. */
-vec3 normalAt(vec2 place, int level) {
+vec3 normalAt(vec2 place, int from) {
+  float here;
+  int level = findHeight(place, from, here);
+  if (level == LEVELS) return vec3(0.0, 0.0, 1.0);
   float pixel = pixelMetres(place, level);
-  vec2 slope = vec2(0.0);
+  vec2 rise = vec2(0.0);
+  vec2 sides = vec2(0.0);
   // The ground is read in one place of the program, as each one makes it longer to prepare.
   for (int i = 0; i < 4; i++) {
-    vec2 side = vec2(i == 0 ? 1.0 : i == 1 ? -1.0 : 0.0, i == 2 ? 1.0 : i == 3 ? -1.0 : 0.0);
-    slope += side * groundHeight(place + side * pixel / metresAt(place), level);
+    float way = i % 2 == 0 ? 1.0 : -1.0;
+    vec2 axis = i < 2 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    float there = heightOn(place + way * axis * pixel / metresAt(place), level);
+    // Beside what is not there, the other side counts for both.
+    if (!known(there)) continue;
+    rise += way * axis * (there - here);
+    sides += axis;
   }
-  return normalize(vec3(-slope * raised(pixel) / (2.0 * pixel), 1.0));
+  return normalize(vec3(-rise / max(sides, 1.0) * raised(pixel) / pixel, 1.0));
 }`;
 
 export const waterTableShader = `
@@ -162,11 +136,11 @@ uniform mediump sampler2DArray u_lights;
 /** What is kept, as shares: those of the sun and of the sky that the ground receives, with what slopes send to each other, then that of water. */
 vec3 receivedIn(vec4 light) { return vec3(light.rg * light.rg * ${MOST.toFixed(1)}, light.b); }`;
 
-/** The same at a place, from the finest level that holds it. */
+/** The same at a place, from the finest piece that is lit there. */
 export const receivedShader = `
 ${receivedInShader}
-vec3 receivedFrom(vec2 place, int from, vec3 sun) {
-  for (int level = from; level < LEVELS; level++) {
+vec3 receivedFrom(vec2 place, vec3 sun) {
+  for (int level = 0; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
     vec4 light = textureLod(u_lights, onLevel(place, level), 0.0);
     if (light.a > 0.99) return receivedIn(light);

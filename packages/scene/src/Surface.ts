@@ -46,8 +46,8 @@ interface Heights {
 /** The relief that is known, for whoever draws it. */
 export interface Relief {
   finest: number;
-  /** What the heights of a square of the world come from, given by its north west corner and its zoom, or `null` as long as some are not there. */
-  stateOf: (place: readonly [number, number], zoom: number) => string | null;
+  /** What the heights of a tile come from, or `null` as long as nothing is known there. */
+  stateOf: (zoom: number, x: number, y: number) => string | null;
   uniforms: (origin: readonly [number, number]) => object;
 }
 
@@ -92,8 +92,7 @@ export class Surface {
     let changed = false;
     for (const { key, zoom, x, y } of this.tiles()) {
       const size = 1 / 2 ** zoom;
-      const place = [x * size, y * size] as const;
-      const state = relief.stateOf(place, zoom);
+      const state = relief.stateOf(zoom, x, y);
       if (state === null) continue;
       left.delete(key);
       const heights = drawn.get(key) ?? { table: this.spare.pop() ?? createTable(gl, [SIZE, SIZE], { format: gl.RGBA8, filter: gl.NEAREST }), state: "" };
@@ -101,7 +100,7 @@ export class Surface {
       if (heights.state === state) continue;
       heights.state = state;
       changed = true;
-      fillTable(gl, heights.table, this.program, { ...relief.uniforms(place), u_size: size, u_ownLevel: Math.max(relief.finest - zoom, 0) });
+      fillTable(gl, heights.table, this.program, { ...relief.uniforms([x * size, y * size]), u_size: size, u_ownLevel: Math.max(relief.finest - zoom, 0) });
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     for (const key of left) {

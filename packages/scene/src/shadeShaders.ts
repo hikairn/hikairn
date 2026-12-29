@@ -2,7 +2,9 @@ import { TILE_SIZE } from "@rando/engine";
 import { groundShader, MOST, sunShader, waterTableShader } from "./groundShaders.ts";
 
 /** Side of the picture of what is around a piece while it is lit. That light changes slowly from a place to the next. */
-export const AROUND_SIZE = 128;
+export const AROUND_SIZE = 64;
+/** Pixels of a level that light crosses, at most, before it looks at the next one. This is how much ground has to be known around a place. */
+export const LOOKED = 24;
 
 /** Each of these fills one piece, once, for all the pictures that show it. */
 const tileShader = `#version 300 es
@@ -67,7 +69,7 @@ void lookAround(vec2 place, float height, vec3 sun, float reached) {
     for (int i = 0; i < 10; i++) {
       int level = u_ownLevel + int(max(0.0, log2(away / finest * 0.25)));
       vec2 there = place + direction / metres * away;
-      float top = quickHeight(there, level);
+      float top = groundHeight(there, level);
       float rise = atan((top - height) * raise, away);
       float climb = atan((top - before.y) * raise, away - before.x);
       before = vec2(away, top);
@@ -98,7 +100,7 @@ void main() {
   float away = pixel;
   for (int i = 0; i < 40; i++) {
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.5)));
-    highest = max(highest, quickHeight(place + direction * away, level) - away * sun.z / flatPart);
+    highest = max(highest, groundHeight(place + direction * away, level) - away * sun.z / flatPart);
     away *= 1.2;
   }
   lookAround(place, height, sun, smoothstep(-0.5 * pixel, 0.5 * pixel, height - highest));
@@ -152,7 +154,7 @@ float sunReaching(vec2 place, float height, vec3 sun) {
     if (ray > 9000.0) break;
     // The sun is not a point, so shadows get softer with distance, and coarser heights are enough.
     int level = u_ownLevel + int(max(0.0, log2(away / pixel * 0.1)));
-    reached = min(reached, 0.5 + raise * (ray - quickHeight(place + direction * away, level)) / (away * 0.025 + pixel * 0.25));
+    reached = min(reached, 0.5 + raise * (ray - groundHeight(place + direction * away, level)) / (away * 0.025 + pixel * 0.25));
     if (reached <= 0.0) break;
     away *= 1.14;
   }
@@ -173,7 +175,7 @@ float outOfHollows(vec2 place, float height, vec3 normal) {
     float steepest = 0.0;
     for (int far = 1; far <= 4; far *= 2) {
       float top = pixelHeight(clamp(pixel + far * WAYS[side], ivec2(0), ivec2(SIZE - 1)), u_ownLevel);
-      if (top > -9999.0) steepest = max(steepest, (top - height) * raise / (away * float(far)) - ownRise);
+      if (known(top)) steepest = max(steepest, (top - height) * raise / (away * float(far)) - ownRise);
     }
     open += 0.125 / (1.0 + steepest * steepest);
   }
@@ -181,8 +183,8 @@ float outOfHollows(vec2 place, float height, vec3 normal) {
 }
 
 void main() {
-  // The first and the last pixels are on the sides, so two pieces get the same light where they meet.
-  vec2 inside = (gl_FragCoord.xy - 0.5) / ${(TILE_SIZE - 1).toFixed(1)};
+  // The first and the last pixels are on the sides, so two pieces get the same light where they meet. They still belong to this one.
+  vec2 inside = clamp((gl_FragCoord.xy - 0.5) / ${(TILE_SIZE - 1).toFixed(1)}, 0.0001, 0.9999);
   vec2 place = u_tile.xy + inside * u_tile.z;
   float height = groundHeight(place, u_ownLevel);
   float water = waterIn(place, u_ownLevel);

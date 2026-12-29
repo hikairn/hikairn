@@ -34,10 +34,9 @@ void main() {
   float height;
   p_ground = vec4(0.0, 0.0, 0.0, 1.0);
   p_received = vec2(-1.0);
-  if (!findHeight(place, u_ownLevel, height)) return;
-  int level = max(u_ownLevel, 1);
-  p_ground = vec4(height, normalAt(place, level));
-  p_received = receivedFrom(place, level, sunAt(place)).xy;
+  if (findHeight(place, u_ownLevel, height) == LEVELS) return;
+  p_ground = vec4(height, normalAt(place, max(u_ownLevel, 1)));
+  p_received = receivedFrom(place, sunAt(place)).xy;
 }`;
 
 /** Points only fill a buffer. */
@@ -71,7 +70,6 @@ uniform float u_width;
 uniform float u_depth;
 uniform int u_shift;
 uniform bool u_edge;
-uniform float u_minor;
 uniform float u_shown;
 /** Distance from the eye to the centre of the view, in pixels. */
 uniform float u_eyeReach;
@@ -115,8 +113,7 @@ float forward(vec2 place, float height, float distance, vec3 normal) {
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   int levels = int(a_levels);
-  float presence = u_shown * ((levels & 4096) != 0 ? u_minor : 1.0);
-  if (a_from.w != a_to.w || presence == 0.0 || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
+  if (a_from.w != a_to.w || u_shown == 0.0 || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
   vec4 from = screenOf(placeOf(a_from), a_groundFrom.x);
   vec4 to = screenOf(placeOf(a_to), a_groundTo.x);
   vec2 fades = u_edge ? ${EDGE_FADES} : ${FADES};
@@ -151,11 +148,11 @@ void main() {
   }
 
   bool road = (levels & 2048) != 0;
-  bool band = (levels & 8192) != 0;
+  bool band = (levels & 4096) != 0;
   bool unknown = !road && !band && ((levels >> u_shift) & 7) == 0;
   vec4 position = atEnd ? last : first;
   float away = position.w / u_eyeReach;
-  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0) * mix(0.5, 1.0, presence);
+  float width = u_width * clamp(pow(away, -0.7), 0.3, 1.25) * (road || unknown ? 0.7 : 1.0) * mix(0.5, 1.0, u_shown);
   float reached = width * 0.5 + 1.0;
   // The other ends are round.
   float beyond = shared ? 0.0 : reached;
@@ -177,7 +174,7 @@ void main() {
   gl_Position = position;
   gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw))) - 1.0);
 
-  float opacity = presence * (1.0 - smoothstep(fades.x, fades.y, away));
+  float opacity = u_shown * (1.0 - smoothstep(fades.x, fades.y, away));
   vec3 own = band ? u_ink : road ? vec3(0.93, 0.92, 0.89) : u_ramp[(levels >> u_shift) & 7];
   // The edge is a darker shade of the trail. From afar it would only blur the map.
   v_colour = u_edge ? vec4(own * 0.35, (unknown ? 0.0 : 0.55) * opacity) : vec4(own, opacity * (road ? 0.85 : 1.0));
