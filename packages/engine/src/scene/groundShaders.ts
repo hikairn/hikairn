@@ -158,20 +158,21 @@ export const MOST = 1.6;
 export const receivedInShader = `
 uniform mediump sampler2DArray u_lights;
 
-/** What is kept, as shares: those of the sun and of the sky that the ground receives, with what slopes send to each other, then that of water. */
-vec3 receivedIn(vec4 light) { return vec3(light.rg * light.rg * ${float(MOST)}, light.b); }`;
+/** What is kept, as shares: those of the sun and of the sky that the ground receives, with what slopes send to each other. */
+vec2 receivedIn(vec2 light) { return light * light * ${float(MOST)}; }`;
 
 /** The same at a place, from the finest piece that is lit there. */
 export const receivedShader = `
 ${receivedInShader}
-vec3 receivedFrom(vec2 place, vec3 sun) {
+vec2 receivedFrom(vec2 place, vec3 sun) {
   for (int level = 0; level < LEVELS; level++) {
     if (!within(pixelOf(place, level))) continue;
     vec3 held = onLevel(place, level);
-    vec4 light = textureLod(u_lights, held, 0.0);
-    if (held.z >= 0.0 && light.a > 0.99) return receivedIn(light);
+    vec2 light = textureLod(u_lights, held, 0.0).rg;
+    // No ground is without any light from the sky, so this one is not lit yet.
+    if (held.z >= 0.0 && light.g > 0.0) return receivedIn(light);
   }
-  return vec3(max(sun.z, 0.0), 1.0, 0.0);
+  return vec2(max(sun.z, 0.0), 1.0);
 }`;
 
 export const sunShader = `

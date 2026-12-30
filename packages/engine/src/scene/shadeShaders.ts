@@ -1,5 +1,4 @@
 import { float, TILE_SIZE } from "@hikairn/engine";
-import { SUMMIT } from "./airShaders.ts";
 import { groundShader, MOST, sunShader, waterTableShader } from "./groundShaders.ts";
 
 /** Side of the picture of what is around a piece while it is lit. That light changes slowly from a place to the next. */
@@ -11,7 +10,6 @@ export const LOOKED = 24;
 const tileShader = `#version 300 es
 precision highp float;
 precision highp int;
-in vec2 v_place;
 uniform vec3 u_tile;
 uniform int u_ownLevel;
 /** Direction of the usual sun at the southern side of the piece. The other one is that of its northern side, so pieces agree where they meet. */
@@ -20,13 +18,44 @@ ${groundShader}
 ${waterTableShader}
 ${sunShader}
 
-/** Level whose pixels are as wide as a number of those of the piece. */
-int levelFor(float pixels) { return u_ownLevel + int(max(0.0, log2(pixels))); }
+/** Part of the piece where a pixel is. The first and the last ones are on its sides, so two pieces get the same light where they meet. They still belong to this one. */
+vec2 insideOf(float pixels) { return clamp((gl_FragCoord.xy - 0.5) / (pixels - 1.0), 0.0001, 0.9999); }
 
-/** Length on a map of a direction to the sun, never 0. */
-float flatPartOf(vec3 sun) { return max(length(sun.xy), 0.001); }
+vec3 sunHere(vec2 place) { return u_usualSun == vec3(0.0) ? sunAt(place) : normalize(mix(u_usualSun, u_southernSun, (place.y - u_tile.y) / u_tile.z)); }
 
-vec3 sunHere(vec2 place) { return u_usualSun == vec3(0.0) ? sunAt(place) : normalize(mix(u_usualSun, u_southernSun, (place.y - u_tile.y) / u_tile.z)); }`;
+/** Highest ground around, in meters. */
+uniform float u_highest;
+
+/** Share of the sun that gets to a place, found along a ray that goes from there to the sun. Looks from a level on, whose pixels are those of the picture to fill. */
+float sunReaching(vec2 place, float height, vec3 sun, int from) {
+  /** Looks this many times, first at a distance in pixels, then each time further. */
+  const int LOOKS = 64;
+  const float FIRST = 1.5;
+  const float FURTHER = 1.14;
+  /** Pixels by which the ray starts over the ground, so that it does not hide itself. */
+  const float OVER = 0.15;
+  /** Part of the way that is as wide as the pixels to look at. The sun is not a point, so shadows get softer with distance, and coarser heights are enough. */
+  const float COARSER = 0.1;
+  /** Width of the edge of a shadow: a part of the way, and one of a pixel. */
+  const vec2 SOFT = vec2(0.025, 0.25);
+  float pixel = pixelMeters(place, from);
+  float raise = raised(pixel);
+  float flatPart = max(length(sun.xy), 0.001);
+  vec2 direction = sun.xy / flatPart / metersAt(place);
+  float rise = sun.z / flatPart / raise;
+  float reached = 1.0;
+  float away = pixel * FIRST;
+  for (int i = 0; i < LOOKS && reached > 0.0; i++) {
+    float ray = height + pixel * OVER + away * rise;
+    float soft = (away * SOFT.x + pixel * SOFT.y) / raise;
+    // Nothing is left to stand in front of the sun.
+    if (ray - u_highest > 0.5 * soft) break;
+    int level = from + int(max(0.0, log2(COARSER * away / pixel)));
+    reached = min(reached, 0.5 + (ray - groundHeight(place + direction * away, level)) / soft);
+    away *= FURTHER;
+  }
+  return smoothstep(0.0, 1.0, reached);
+}`;
 
 /**
  * Looks all around for the light of the sky and of the slopes in view, which is what fills the shade: a slope in the sun or a glacier in front
@@ -82,7 +111,7 @@ void lookAround(vec2 place, float height, vec3 sun, float reached) {
     float away = finest * FIRST;
     vec2 before = vec2(0.0, height);
     for (int i = 0; i < LOOKS; i++) {
-      int level = levelFor(away / finest / FIRST);
+      int level = u_ownLevel + int(log2(away / finest / FIRST));
       vec2 there = place + direction / meters * away;
       float top = groundHeight(there, level);
       float rise = atan((top - height) * raise, away);
@@ -105,24 +134,10 @@ void lookAround(vec2 place, float height, vec3 sun, float reached) {
 }
 
 void main() {
-  /** Looks this many times on the way to the sun, each time further. */
-  const int LOOKS = 40;
-  const float FURTHER = 1.2;
-  vec2 place = u_tile.xy + v_place * u_tile.z;
-  float pixel = pixelMeters(place, u_ownLevel) * ${float(TILE_SIZE / AROUND_SIZE)};
+  vec2 place = u_tile.xy + insideOf(${float(AROUND_SIZE)}) * u_tile.z;
   vec3 sun = sunHere(place);
-  float flatPart = flatPartOf(sun);
-  vec2 direction = sun.xy / flatPart / metersAt(place);
   float height = groundHeight(place, u_ownLevel);
-  float highest = UNKNOWN;
-  float away = pixel;
-  for (int i = 0; i < LOOKS; i++) {
-    int level = levelFor(0.5 * away / pixel);
-    highest = max(highest, groundHeight(place + direction * away, level) - away * sun.z / flatPart);
-    if (highest >= height + 0.5 * pixel) break;
-    away *= FURTHER;
-  }
-  lookAround(place, height, sun, smoothstep(-0.5 * pixel, 0.5 * pixel, height - highest));
+  lookAround(place, height, sun, sunReaching(place, height, sun, u_ownLevel + ${Math.log2(TILE_SIZE / AROUND_SIZE)}));
 }`;
 
 /**
@@ -131,7 +146,7 @@ void main() {
  */
 export const receivedShader = `${tileShader}
 uniform highp usampler2D u_around;
-out vec4 light;
+out vec2 light;
 
 /**
  * Light that comes to a place from all around: the sum of its directions, then how much there is. Light from a whole open sky is
@@ -143,13 +158,13 @@ struct Around {
 };
 
 Around aroundHere(vec2 inside) {
-  vec2 place = inside * ${float(AROUND_SIZE)} - 0.5;
+  vec2 place = inside * ${float(AROUND_SIZE - 1)};
   ivec2 corner = ivec2(floor(place));
   Around around = Around(vec4(0.0), vec4(0.0));
   for (int i = 0; i < 4; i++) {
     ivec2 step = ivec2(i % 2, i / 2);
     vec2 share = mix(1.0 - fract(place), fract(place), vec2(step));
-    uvec4 found = texelFetch(u_around, clamp(corner + step, ivec2(0), ivec2(${AROUND_SIZE - 1})), 0);
+    uvec4 found = texelFetch(u_around, corner + step, 0);
     around.sky += share.x * share.y * vec4(unpackHalf2x16(found.x), unpackHalf2x16(found.y));
     around.ground += share.x * share.y * vec4(unpackHalf2x16(found.z), unpackHalf2x16(found.w));
   }
@@ -159,53 +174,25 @@ Around aroundHere(vec2 inside) {
 /** What a side gets of it. This is exact for an even light, from everywhere or from half of the directions. */
 float gotFrom(vec4 light, vec3 side) { return max(0.25 * light.w + 0.5 * dot(side, light.xyz), 0.0); }
 
-/** Share of the sun that gets to a place, found along a ray that goes from there to the sun. */
-float sunReaching(vec2 place, float height, vec3 sun) {
-  /** Looks this many times, first at a distance in pixels, then each time further. */
-  const int LOOKS = 64;
-  const float FIRST = 1.5;
-  const float FURTHER = 1.14;
-  /** Pixels by which the ray starts over the ground, so that it does not hide itself. */
-  const float OVER = 0.15;
-  /** Part of the way that is as wide as the pixels to look at. The sun is not a point, so shadows get softer with distance, and coarser heights are enough. */
-  const float COARSER = 0.1;
-  /** Width of the edge of a shadow: a part of the way, and one of a pixel. */
-  const vec2 SOFT = vec2(0.025, 0.25);
-  float pixel = pixelMeters(place, u_ownLevel);
-  float raise = raised(pixel);
-  float flatPart = flatPartOf(sun);
-  vec2 direction = sun.xy / flatPart / metersAt(place);
-  float rise = sun.z / flatPart / raise;
-  float reached = 1.0;
-  float away = pixel * FIRST;
-  for (int i = 0; i < LOOKS; i++) {
-    float ray = height + pixel * OVER + away * rise;
-    if (ray > ${float(SUMMIT)}) break;
-    int level = levelFor(COARSER * away / pixel);
-    reached = min(reached, 0.5 + raise * (ray - groundHeight(place + direction * away, level)) / (away * SOFT.x + pixel * SOFT.y));
-    if (reached <= 0.0) break;
-    away *= FURTHER;
-  }
-  return smoothstep(0.0, 1.0, reached);
-}
-
 const ivec2 WAYS[8] = ivec2[8](ivec2(1, 0), ivec2(1, 1), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1));
 
 /** Share of the light from around that hollows leave, those too fine for what is known of the surroundings. */
 float outOfHollows(vec2 place, float height, vec3 normal) {
   /** Pixels up to which a hollow is looked for. */
   const int FURTHEST = 4;
-  ivec2 pixel = ivec2(pixelOf(place, u_ownLevel));
+  vec2 own = pixelOf(place, u_ownLevel);
+  // The same one for two pieces on their common side.
+  ivec2 closest = ivec2(own + 0.1);
   float meters = pixelMeters(place, u_ownLevel);
   float raise = raised(meters);
   float open = 0.0;
   for (int side = 0; side < WAYS.length(); side++) {
-    float away = length(vec2(WAYS[side])) * meters;
-    float ownRise = -dot(normal.xy, normalize(vec2(WAYS[side]))) / normal.z;
     float steepest = 0.0;
     for (int far = 1; far <= FURTHEST; far *= 2) {
-      float top = pixelHeight(clamp(pixel + far * WAYS[side], ivec2(0), ivec2(SIZE - 1)), u_ownLevel);
-      if (known(top)) steepest = max(steepest, (top - height) * raise / (away * float(far)) - ownRise);
+      ivec2 pixel = clamp(closest + far * WAYS[side], ivec2(0), ivec2(SIZE - 1));
+      float top = pixelHeight(pixel, u_ownLevel);
+      vec2 way = (vec2(pixel) + 0.5 - own) * meters;
+      if (known(top)) steepest = max(steepest, ((top - height) * raise + dot(normal.xy, way) / normal.z) / length(way));
     }
     open += 1.0 / (1.0 + steepest * steepest);
   }
@@ -213,13 +200,12 @@ float outOfHollows(vec2 place, float height, vec3 normal) {
 }
 
 void main() {
-  // The first and the last pixels are on the sides, so two pieces get the same light where they meet. They still belong to this one.
-  vec2 inside = clamp((gl_FragCoord.xy - 0.5) / ${float(TILE_SIZE - 1)}, 0.0001, 0.9999);
+  vec2 inside = insideOf(${float(TILE_SIZE)});
   vec2 place = u_tile.xy + inside * u_tile.z;
   float water = waterIn(place, u_ownLevel);
   vec3 sun = sunHere(place);
   if (!measuredAt(place)) {
-    light = vec4(sqrt(vec2(max(sun.z, 0.0), 1.0) / ${float(MOST)}), water, 1.0);
+    light = sqrt(vec2(max(sun.z, 0.0), 1.0) / ${float(MOST)});
     return;
   }
   float height = groundHeight(place, u_ownLevel);
@@ -228,9 +214,9 @@ void main() {
   // Lakes are flat, whatever the measures say. Their shores are where water covers about half of a pixel.
   normal = normalize(mix(normal, vec3(0.0, 0.0, 1.0), smoothstep(0.3, 0.7, water)));
   float facing = max(dot(normal, sun), 0.0);
-  if (facing > 0.0) facing *= sunReaching(place, height, sun);
+  if (facing > 0.0) facing *= sunReaching(place, height, sun, u_ownLevel);
   Around around = aroundHere(inside);
   vec2 received = vec2(facing, 0.0) + open * vec2(gotFrom(around.ground, normal), gotFrom(around.sky, normal));
   // As square roots, so that the shade keeps as many steps as the light.
-  light = vec4(sqrt(received / ${float(MOST)}), water, 1.0);
+  light = sqrt(received / ${float(MOST)});
 }`;

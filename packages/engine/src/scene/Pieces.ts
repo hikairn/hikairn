@@ -8,11 +8,11 @@ import { Tiles } from "./Tiles.ts";
 const LARGE = 600;
 /** Pieces that the screen of a phone needs, which are 78 at most, on its side. */
 const PHONE_ROOM = 80;
-/** Pieces kept on the graphics card, 2.6 MB each: all that the windows hold, or fewer on a phone. */
+/** Pieces kept on the graphics card, 2 MB each: all that the windows hold, or fewer on a phone. */
 const ROOM = Math.min(screen.width, screen.height) < LARGE ? PHONE_ROOM : LEVELS * SPAN * SPAN;
 /** Answers waited for at once. With few, the coarsest ground comes first and shows, rather than share the network with all the rest. */
 const ASKED = 6;
-/** Sizes of the light of a piece, each half as wide as the one before. */
+/** Sizes of the light and of the water of a piece, each half as wide as the one before. */
 const SIZES = 4;
 
 /** A tile of the ground, and how far its light was worked out. */
@@ -52,8 +52,8 @@ export class Pieces {
     this.linearHeights = !!gl.getExtension("OES_texture_float_linear");
     const createStack = (settings: Parameters<typeof createTexture>[2]) => createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: ROOM });
     this.heights = createStack({ format: gl.R32F, filter: this.linearHeights ? gl.LINEAR : gl.NEAREST });
-    this.lights = createStack({ format: gl.RGBA8, levels: SIZES });
-    this.water = createStack({ format: gl.R8 });
+    this.lights = createStack({ format: gl.RG8, levels: SIZES });
+    this.water = createStack({ format: gl.R8, levels: SIZES });
     this.target = gl.createFramebuffer();
     this.smaller = gl.createFramebuffer();
     this.tiles = new Tiles<Piece>({
@@ -116,6 +116,7 @@ export class Pieces {
       const layer = layers.pop()!;
       this.send(this.heights, layer, piece.ground!.heights);
       this.send(this.water, layer, piece.ground!.water);
+      this.shrink(this.water, layer);
       piece.ground = undefined;
       piece.layer = layer;
       // The light of the piece that was there before.
@@ -138,13 +139,13 @@ export class Pieces {
     gl.viewport(0, 0, TILE_SIZE, TILE_SIZE);
   }
 
-  /** Makes the smaller pictures of a light that was just drawn. */
-  shrink(layer: number) {
+  /** Makes the smaller pictures of a light or of water that has just come. */
+  shrink(stack: WebGLTexture, layer: number) {
     const { gl } = this;
     for (let size = 1; size < SIZES; size++) {
       for (const [where, framebuffer, from] of [[gl.READ_FRAMEBUFFER, this.target, size - 1], [gl.DRAW_FRAMEBUFFER, this.smaller, size]] as const) {
         gl.bindFramebuffer(where, framebuffer);
-        gl.framebufferTextureLayer(where, gl.COLOR_ATTACHMENT0, this.lights, from, layer);
+        gl.framebufferTextureLayer(where, gl.COLOR_ATTACHMENT0, stack, from, layer);
       }
       const [large, small] = [TILE_SIZE >> (size - 1), TILE_SIZE >> size];
       gl.blitFramebuffer(0, 0, large, large, 0, 0, small, small, gl.COLOR_BUFFER_BIT, gl.LINEAR);

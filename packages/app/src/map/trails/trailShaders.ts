@@ -35,7 +35,7 @@ void main() {
   if (findHeight(place, level, height) == LEVELS) return;
   height = drawnHeight(place, u_place, a_point.xy, level);
   p_ground = vec4(height, normalAt(place, max(level, 1)));
-  p_received = receivedFrom(place, sunAt(place)).xy;
+  p_received = receivedFrom(place, sunAt(place));
 }`;
 
 /** Points only fill a buffer. */

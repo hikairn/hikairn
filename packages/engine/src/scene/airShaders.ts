@@ -7,7 +7,7 @@ import { placeShader } from "./view.ts";
 export const CLEAR = [256, 64] as const;
 export const GLOW = [32, 32] as const;
 export const SKY_LIGHT = [64, 32] as const;
-export const SKY = [192, 256] as const;
+export const SKY = [96, 128] as const;
 
 /** Altitudes of the sun in the table of the light of the sky, in degrees. Below, it is night. */
 export const LOWEST = -18;
@@ -35,9 +35,8 @@ const vec2 OZONE_LAYER = vec2(25000.0, 15000.0);
 uniform sampler2D u_clearTable;
 uniform sampler2D u_glowTable;
 uniform sampler2D u_skyLightTable;
-/** Light of the sun before it crosses the air. */
+/** Light of the sun before it crosses the air, for how much the eye is open. */
 uniform vec3 u_sunOutside;
-uniform float u_exposure;
 
 /** Sine of the angle between the middle of the sun and its edge, as seen from the ground. */
 const float SUN_EDGE = 0.005;
@@ -80,13 +79,13 @@ vec3 sunThrough(float height, float rise) {
 vec3 glowAt(float height, float rise) { return textureLod(u_glowTable, inTable(vec2(rise * 0.5 + 0.5, height / TOP), vec2(${GLOW})), 0.0).rgb; }
 
 /** Light of the sun on a slope that faces it, 1 being open flat ground in the usual light. */
-vec3 sunLight(float height, vec3 sun) { return u_sunOutside * u_exposure * sunThrough(height, sun.z); }
+vec3 sunLight(float height, vec3 sun) { return u_sunOutside * sunThrough(height, sun.z); }
 
 /** Light of the whole sky on flat ground. */
 vec3 skyLight(float height, vec3 sun) {
   float altitude = (degrees(asin(clamp(sun.z, -1.0, 1.0))) - ${float(LOWEST)}) / ${float(HIGHEST - LOWEST)};
   vec2 place = inTable(vec2(altitude, clamp(height, 0.0, ${float(SUMMIT)}) / ${float(SUMMIT)}), vec2(${SKY_LIGHT[0]}, ${SKY_LIGHT[1] / 2}));
-  vec3 light = u_sunOutside * u_exposure * textureLod(u_skyLightTable, vec2(place.x, place.y * 0.5), 0.0).rgb;
+  vec3 light = u_sunOutside * textureLod(u_skyLightTable, vec2(place.x, place.y * 0.5), 0.0).rgb;
   return mix(vec3(dot(light, vec3(${LUMINANCE}))), light, KEPT_BLUE) + MOONLIGHT;
 }`;
 
@@ -336,7 +335,7 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
   vec2 place = inTable(vec2(sqrt(0.5 - 0.5 * facing), up), vec2(${SKY[0]}, ${SKY[1] / 2}));
   // Beyond the air, there is nothing.
   float inside = ray.z > sin(ends.y) && ends.y < 0.0 ? 0.0 : 1.0;
-  vec3 light = textureLod(u_sky, vec2(place.x, (place.y + (fromEye ? 0.0 : 1.0)) * 0.5), 0.0).rgb * u_sunOutside * u_exposure * PI;
+  vec3 light = textureLod(u_sky, vec2(place.x, (place.y + (fromEye ? 0.0 : 1.0)) * 0.5), 0.0).rgb * u_sunOutside * PI;
   // Up in space, the moon has no air to light.
   return (light + MOONLIGHT * exp(-u_eyeHeight / THINNING.x)) * inside * u_airShown;
 }
@@ -354,6 +353,6 @@ Air airBefore(vec3 point) {
   // The colors of a map are those seen from straight above, so only the rest of the way counts.
   float rise = ((EARTH_RADIUS + eye) * ray.z + to) / (EARTH_RADIUS + heightAlong(eye, ray.z, to));
   Air air = airAlong(eye, ray.z, ends.x, to, STEPS, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
-  air.light *= u_sunOutside * u_exposure * PI * u_airShown;
+  air.light *= u_sunOutside * PI * u_airShown;
   return air;
 }`;

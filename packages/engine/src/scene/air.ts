@@ -74,8 +74,8 @@ export class Air {
   /** The eye opens as the light fades. */
   exposureAt = (altitude: number) => (brightness(this.flatAt(altitude)) / brightness(this.usual) + DARKEST) ** -ADAPTATION;
 
-  /** What shaders need to know of the light, whatever the view. */
-  uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
+  /** What shaders need to know of the light, whatever the view, for how much the eye is open. */
+  uniforms = (exposure: number) => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside.map((light) => light * exposure) });
 
   /** Works out the sky of a view, and gives what shaders need to read it. */
   look(uniforms: { u_eyeHeight: number; u_groundHeight: number; u_sunSide: number[] }) {

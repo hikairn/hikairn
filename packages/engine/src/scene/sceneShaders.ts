@@ -134,6 +134,7 @@ uniform float u_reach;
 out vec4 color;
 ${pieceShader}
 ${receivedInShader}
+uniform mediump sampler2DArray u_waters;
 ${contourShader}
 ${coverShader}
 ${snowShader}
@@ -145,14 +146,16 @@ void main() {
   vec2 inside = v_piece.xy + v_place.xy * v_piece.z;
   bool lit = v_piece.w >= 0.0;
   // The first and the last pixels of a light are on the sides of its piece.
-  vec4 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0)));
+  vec2 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0))).rg;
+  vec2 received = lit ? receivedIn(light) : vec2(v_sun.a, 1.0);
+  float water = texture(u_waters, vec3(inside, max(v_piece.w, 0.0))).r;
   // Beyond the map, there is sea in the north and ice in the south.
-  vec3 received = lit ? receivedIn(light) : vec3(v_sun.a, 1.0, u_origin + v_place.w < 0.0 ? 1.0 : 0.0);
+  if (!lit) water = u_origin + v_place.w < 0.0 ? 1.0 : 0.0;
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
   float height = lit && (u_contours.x > 0.0 || u_snowPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
-  vec3 own = lightIn(covered(snowed(painted, v_place.xy, inside, v_piece, height, received.z), v_place.zw, distance));
-  if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - received.z));
-  vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * received.z);
+  vec3 own = lightIn(covered(snowed(painted, v_place.xy, inside, v_piece, height, water), v_place.zw, distance));
+  if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - water));
+  vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * water);
   color = vec4(colorsOf(seen * v_clear + v_added) + pixelNoise(), 1.0);
 }`;
 

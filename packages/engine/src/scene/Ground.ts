@@ -59,6 +59,8 @@ export class Ground {
   private windows!: Windows;
   /** Picture of each piece of the windows, or -1. */
   private layers: number[] = [];
+  /** Highest ground in the windows, in meters. */
+  private highest = 0;
   /** Tiles and windows for which the ground was asked last. */
   private followed?: Surface["tiles"];
   private held = "";
@@ -158,7 +160,9 @@ export class Ground {
     if (pieces.receive(this.take) || moved) {
       this.stale = true;
       this.told = false;
-      this.layers = this.windows.places().map((place) => (place && pieces.at(place)?.layer) ?? -1);
+      const held = this.windows.places().map((place) => place && pieces.at(place));
+      this.layers = held.map((piece) => piece?.layer ?? -1);
+      this.highest = Math.max(...held.map((piece) => piece?.high ?? 0));
     }
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
     if (!this.prepared) {
@@ -297,10 +301,10 @@ export class Ground {
       u_heights: pieces!.heights, u_linearHeights: pieces!.linearHeights, u_level: this.windows.finest - this.map.getZoom() + 1, u_lights: pieces!.lights, u_waters: pieces!.water, u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.windows.finest,
       u_windows: this.windows.from(x, y),
-      u_layers: this.layers,
+      u_layers: this.layers, u_highest: this.highest,
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
-      ...this.air.uniforms(),
-      u_exposure: this.air.exposureAt(sun.altitude) ** this.between(...USED), u_exposed: exposureOf(look),
+      ...this.air.uniforms(this.air.exposureAt(sun.altitude) ** this.between(...USED)),
+      u_exposed: exposureOf(look),
       u_airShown: look.air, u_wall: toRgb(look.wall), u_snowColor: toRgb(look.snow),
       u_contour: look.contours ? toRgb(look.contours.color) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
