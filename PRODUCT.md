@@ -258,7 +258,7 @@ A website cannot record with the screen off, so this part only exists in the app
 | Photos | Mapterhorn, about 10 m per pixel everywhere | No key |
 | Antennas | OpenCelliD, February 2021 | No key, CC BY-SA 4.0, kept with the site |
 | Marked hikes | Waymarked Trails | No key, terms to check before publication |
-| Search | Photon | No key, reasonable use |
+| Search | Nominatim | No key, one search a second for all users, none while typing |
 | Weather | Open-Meteo | No key, 10,000 calls a day, non-commercial |
 
 Photos of Esri are sharper, but every visit would use a shared quota. They are kept in the branch `esri-photos`.

@@ -32,7 +32,7 @@ const { site, description } = await loadStrings(locale);
   <h1 class="sr-only">{site}</h1>
   <main>
     <App client:only="react" locale={locale}>
-      <div slot="fallback" class="grid h-dvh place-content-center"><Logo /></div>
+      <div slot="fallback" class="grid h-dvh place-content-center"><Logo stacking /></div>
     </App>
   </main>
 </Page>

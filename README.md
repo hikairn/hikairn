@@ -91,7 +91,7 @@ The app chooses the trails with `map/trails/TrailTiles.ts`, puts them on the gra
 | Marked hikes | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
 | Antennas | [OpenCelliD](https://opencellid.org), CC BY-SA 4.0, copied by [ClickHouse](https://clickhouse.com) |
 | Names of operators | [mcc-mnc-list](https://www.npmjs.com/package/mcc-mnc-list), MIT |
-| Search | [Photon](https://photon.komoot.io) |
+| Search | [Nominatim](https://nominatim.org) |
 | Weather | [Open-Meteo](https://open-meteo.com) |
 
 Addresses are in `packages/app/src/data/sources.ts`. Check the terms of each source before publishing the site.

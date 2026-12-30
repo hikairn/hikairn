@@ -32,7 +32,7 @@ const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
 const CREDITS = [
   '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
   '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
-  '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
+  '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://nominatim.org">Nominatim</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
 ];
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;

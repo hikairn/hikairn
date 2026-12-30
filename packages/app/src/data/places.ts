@@ -1,5 +1,5 @@
 import type { LonLat } from "@hikairn/engine";
-import { getJson } from "./fetch.ts";
+import { getJson, once } from "./fetch.ts";
 
 export interface Place {
   id: string;
@@ -8,28 +8,29 @@ export interface Place {
   position: LonLat;
 }
 
-interface PhotonAnswer {
-  features: {
-    geometry: { coordinates: LonLat };
-    properties: { osm_type: string; osm_id: number; name?: string; city?: string; state?: string; country?: string };
-  }[];
+interface Found {
+  name: string;
+  lon: string;
+  lat: string;
+  address: Partial<Record<"city" | "town" | "village" | "state" | "country", string>>;
 }
 
-/** Languages that the search can answer in. In any other, places keep their local name. */
-const ANSWERED = ["en", "fr", "de"];
 /** Places given at most. */
 const MOST = 6;
+/** How far around the middle of the map a place counts as near, in degrees: a day trip, however close the map is. */
+const NEAR = 1;
 
-/** Searches OpenStreetMap names, closest to `near` first. */
-export async function findPlaces(query: string, near: LonLat, language: string): Promise<Place[]> {
+/** Searches OpenStreetMap names, those near the middle of the map first. Its server forbids to search at each letter, and asks to remember what it answers. */
+export const findPlaces = once(async (query: string, [lon, lat]: LonLat, language: string): Promise<Place[]> => {
   const parameters = new URLSearchParams({
-    q: query, limit: String(MOST), lang: ANSWERED.includes(language) ? language : "default", lon: near[0].toFixed(2), lat: near[1].toFixed(2),
+    q: query, format: "jsonv2", addressdetails: "1", limit: String(MOST), "accept-language": language,
+    viewbox: [lon - NEAR, lat - NEAR, lon + NEAR, lat + NEAR].map((side) => side.toFixed(1)).join(),
   });
-  const { features } = await getJson<PhotonAnswer>(`https://photon.komoot.io/api/?${parameters}`);
-  return features.filter(({ properties }) => properties.name).map(({ geometry, properties }) => ({
-    id: `${properties.osm_type}${properties.osm_id}`,
-    name: properties.name!,
-    detail: [...new Set([properties.city, properties.state, properties.country])].filter(Boolean).join(", "),
-    position: geometry.coordinates,
-  }));
-}
+  const found = await getJson<Found[]>(`https://nominatim.openstreetmap.org/search?${parameters}`);
+  const places = found.filter(({ name }) => name).map(({ name, lon, lat, address: { city, town, village, state, country } }): Place => {
+    const detail = [...new Set([city ?? town ?? village, state, country])].filter(Boolean).join(", ");
+    return { id: `${name}, ${detail}`, name, detail, position: [+lon, +lat] };
+  });
+  // The same place can be there as a point and as an area.
+  return places.filter(({ id }, i) => places.findIndex((place) => place.id === id) === i);
+});

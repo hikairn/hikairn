@@ -2,6 +2,7 @@ import { SITE } from "@hikairn/app/site";
 import { FILE_TYPES, type FileFormat, type FromPhone, type ToPhone } from "@hikairn/engine";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { Linking, useColorScheme } from "react-native";
@@ -13,6 +14,10 @@ import { Unreachable } from "./Unreachable.tsx";
 
 /** The site keeps itself on the phone the first time, then opens without a network. What the user saves belongs to this address. */
 const HOME = `${SITE}/`;
+
+/** Longest that the logo stays while the site gets ready, in milliseconds. A slow network then shows as such. */
+const LONGEST = 5000;
+SplashScreen.preventAutoHideAsync();
 
 async function share(name: string, format: FileFormat, content: string) {
   const file = new File(Paths.cache, `${name.replace(/[/\\:*?"<>|]/g, " ").trim()}.${format}`);
@@ -27,12 +32,18 @@ export function App() {
   const page = useRef<WebView<object>>(null);
   const theme = themes[useColorScheme() === "dark" ? "dark" : "light"];
   useEffect(() => void recorder.carryOn(), []);
+  useEffect(() => {
+    const timer = setTimeout(SplashScreen.hide, LONGEST);
+    return () => clearTimeout(timer);
+  }, []);
 
   const tell = (message: FromPhone) =>
     page.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent("phone", { detail: ${JSON.stringify(message)} })); true;`);
   const receive = (message: ToPhone) => {
     switch (message.type) {
-      case "hello": return recorder.listen(tell);
+      case "hello":
+        SplashScreen.hide();
+        return recorder.listen(tell);
       case "start": return recorder.start(message);
       case "pause": return recorder.change("paused");
       case "resume": return recorder.change("recording");
@@ -56,6 +67,7 @@ export function App() {
             return false;
           }}
           onRenderProcessGone={() => page.current?.reload()}
+          onError={SplashScreen.hide}
           renderError={() => <Unreachable theme={theme} retry={() => page.current?.reload()} />}
         />
       </SafeAreaView>

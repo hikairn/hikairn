@@ -3,7 +3,7 @@
     "name": "Hikairn",
     "slug": "hikairn",
     "scheme": "hikairn",
-    "version": "0.7.0",
+    "version": "0.7.1",
     "icon": "./assets/icon.png",
     "platforms": [
       "android",
@@ -12,7 +12,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.hikairn.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive.png",
         "monochromeImage": "./assets/monochrome.png",
