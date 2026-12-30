@@ -1,11 +1,11 @@
-import { analyse, climbs, degrees, type LonLat, type Mapped, summarise, TrailIndex } from "@hikairn/engine";
+import { analyze, climbs, degrees, type LonLat, type Mapped, summarize, TrailIndex } from "@hikairn/engine";
 import { expose } from "comlink";
 import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
 import { describeTrail, findLeg, wayNear } from "./planner.ts";
 import { rateAlong } from "./trails.ts";
 
-/** Distance between the points compared to get the slope, in metres. */
+/** Distance between the points compared to get the slope, in meters. */
 const SPAN = 10;
 
 /** Work on the relief, kept away from the page so that the map stays smooth. */
@@ -18,17 +18,17 @@ const api = {
   /** Rates a hike quickly, without its exposure. */
   async sketchHike(id: number) {
     const track = await loadHike(id, true);
-    return { track, summary: summarise(track) };
+    return { track, summary: summarize(track) };
   },
 
   rateHike: (id: number) => loadHike(id, false),
 
   async rateLine(line: LonLat[]) {
     const trails = new TrailIndex(await rateAlong(line));
-    return analyse(line, relief, (_, middle): Mapped | undefined => trails.describe(middle));
+    return analyze(line, relief, (_, middle): Mapped | undefined => trails.describe(middle));
   },
 
-  /** What a walk climbs and goes down, from the relief rather than from the phone, which is often wrong by tens of metres. */
+  /** What a walk climbs and goes down, from the relief rather than from the phone, which is often wrong by tens of meters. */
   async climb(line: LonLat[]) {
     return climbs(line.map((await relief.near(line)).elevation));
   },

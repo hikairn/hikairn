@@ -32,7 +32,7 @@ export default {
   basemap: "Fundo",
   map: "Mapa",
   satellite: "Satélite",
-  colourBy: "Cor dos trilhos",
+  colorBy: "Cor dos trilhos",
   grade: "Técnica",
   exposure: "Exposição",
   slope: "Inclinação",

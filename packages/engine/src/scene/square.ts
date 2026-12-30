@@ -21,7 +21,7 @@ export function withoutCorners(gl: WebGL2RenderingContext) {
   return vertices;
 }
 
-/** Fills the current target with a shader, without any test, in place of what is there or blended with it. What comes after it writes every colour. */
+/** Fills the current target with a shader, without any test, in place of what is there or blended with it. What comes after it writes every color. */
 export function drawSquare(gl: WebGL2RenderingContext, program: twgl.ProgramInfo, uniforms: object, blended = false) {
   gl.useProgram(program.program);
   gl.bindVertexArray(withoutCorners(gl));

@@ -31,12 +31,12 @@ export abstract class GroundLayer implements CustomLayerInterface {
   abstract render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void;
 }
 
-/** One that draws the ground itself, with a colour laid on it or none. */
+/** One that draws the ground itself, with a color laid on it or none. */
 export abstract class SceneLayer extends GroundLayer {
   protected cover!: Cover;
   private covering: CoverSource | null = null;
 
-  /** Lays a colour on the ground, or takes it away. */
+  /** Lays a color on the ground, or takes it away. */
   setCover(source: CoverSource | null) {
     this.covering = source;
     this.cover?.lay(source);

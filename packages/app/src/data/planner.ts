@@ -1,11 +1,11 @@
-import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, worldMetres, YES } from "@hikairn/engine";
+import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, worldMeters, YES } from "@hikairn/engine";
 import { once } from "./fetch.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
 import { rateTile } from "./trails.ts";
 
-/** Furthest a stop can be from a trail, in metres. */
+/** Furthest a stop can be from a trail, in meters. */
 const SNAP = 300;
-/** How far on both sides of a straight line trails are searched: a share of its length, within bounds in metres. */
+/** How far on both sides of a straight line trails are searched: a share of its length, within bounds in meters. */
 const ASIDE = 0.25;
 const [LEAST_ASIDE, MOST_ASIDE] = [1000, 5000];
 /** What the search is widened by when nothing suits closer. */
@@ -15,11 +15,11 @@ const WIDER = 2.5;
 const indexOf = once(async (...tiles: [x: number, y: number][]) => new TrailIndex((await Promise.all(tiles.map(([x, y]) => rateTile(x, y)))).flat()));
 const trailsNear = (line: LonLat[], within: number) => indexOf(...tilesAlong(line, within));
 
-/** Tiles within some metres of a line with one or two points. */
+/** Tiles within some meters of a line with one or two points. */
 function tilesAlong(line: LonLat[], within: number) {
   const ruler = rulerAt(line[0]);
   const places = line.map((point) => toTile(point, TRAIL_TILES_ZOOM));
-  const size = worldMetres(line[0][1]) / 2 ** TRAIL_TILES_ZOOM;
+  const size = worldMeters(line[0][1]) / 2 ** TRAIL_TILES_ZOOM;
   const [columns, rows] = [0, 1].map((axis) => {
     const values = places.map((place) => place[axis]);
     return [Math.floor(Math.min(...values) - within / size), Math.floor(Math.max(...values) + within / size)];
@@ -41,7 +41,7 @@ export async function wayNear(point: LonLat): Promise<LonLat | null> {
   return [lon, lat];
 }
 
-/** What is known of the closest trail within some metres, if any. */
+/** What is known of the closest trail within some meters, if any. */
 export async function describeTrail(point: LonLat, within: number) {
   const stop = (await trailsNear([point], within)).nearest(point, within);
   if (!stop) return null;

@@ -2,7 +2,7 @@ import { radians, stepOf } from "./numbers.ts";
 import type { Heights } from "./relief.ts";
 import type { LonLat } from "./track.ts";
 
-/** Starting values, to be calibrated against real hikes. Lengths are in metres. */
+/** Starting values, to be calibrated against real hikes. Lengths are in meters. */
 const exposureRules = {
   /** Heights of fall that start levels E1, E2, E3 and E4. */
   levels: [2, 5, 15, 50],
@@ -15,10 +15,10 @@ const exposureRules = {
   step: 3,
 };
 
-/** Furthest distance from the trail at which elevations are read, in metres. */
+/** Furthest distance from the trail at which elevations are read, in meters. */
 export const EXPOSURE_MARGIN = 150;
 
-/** Elevation some metres east and north of a point. */
+/** Elevation some meters east and north of a point. */
 type Read = (east: number, north: number) => number;
 
 /** Height lost along the steepest descent before the ground is gentle enough to stop. */
@@ -56,8 +56,8 @@ export function exposureAround(heights: Heights, point: LonLat, bearing: number)
   const angle = radians(bearing);
   const read = heights.around(point);
 
-  /** Some metres to the right of the point. */
-  const aside = (metres: number) => [Math.cos(angle) * metres, -Math.sin(angle) * metres] as const;
+  /** Some meters to the right of the point. */
+  const aside = (meters: number) => [Math.cos(angle) * meters, -Math.sin(angle) * meters] as const;
   const sideLevel = (shift: number, side: 1 | -1) => {
     const edge = aside(shift + side * step);
     return read(...edge) > read(...aside(shift)) ? 0 : stepOf(fallHeight(read, ...edge), exposureRules.levels);

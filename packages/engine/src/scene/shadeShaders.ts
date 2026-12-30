@@ -61,8 +61,8 @@ void lookAround(vec2 place, float height, vec3 sun, float reached) {
   const float FURTHER = 1.8;
   /** How much brighter a clear sky is on the side of the sun. */
   const float SUNNY = 0.5;
-  float metres = metresAt(place);
-  float finest = pixelMetres(place, u_ownLevel);
+  float meters = metersAt(place);
+  float finest = pixelMeters(place, u_ownLevel);
   float raise = raised(finest);
   vec3 own = normalAt(place, u_ownLevel + 2);
   float lit = reached * max(dot(own, sun), 0.0);
@@ -83,7 +83,7 @@ void lookAround(vec2 place, float height, vec3 sun, float reached) {
     vec2 before = vec2(0.0, height);
     for (int i = 0; i < LOOKS; i++) {
       int level = levelFor(away / finest / FIRST);
-      vec2 there = place + direction / metres * away;
+      vec2 there = place + direction / meters * away;
       float top = groundHeight(there, level);
       float rise = atan((top - height) * raise, away);
       vec2 slope = vec2((top - before.y) * raise, away - before.x);
@@ -109,10 +109,10 @@ void main() {
   const int LOOKS = 40;
   const float FURTHER = 1.2;
   vec2 place = u_tile.xy + v_place * u_tile.z;
-  float pixel = pixelMetres(place, u_ownLevel) * ${float(TILE_SIZE / AROUND_SIZE)};
+  float pixel = pixelMeters(place, u_ownLevel) * ${float(TILE_SIZE / AROUND_SIZE)};
   vec3 sun = sunHere(place);
   float flatPart = flatPartOf(sun);
-  vec2 direction = sun.xy / flatPart / metresAt(place);
+  vec2 direction = sun.xy / flatPart / metersAt(place);
   float height = groundHeight(place, u_ownLevel);
   float highest = UNKNOWN;
   float away = pixel;
@@ -171,10 +171,10 @@ float sunReaching(vec2 place, float height, vec3 sun) {
   const float COARSER = 0.1;
   /** Width of the edge of a shadow: a part of the way, and one of a pixel. */
   const vec2 SOFT = vec2(0.025, 0.25);
-  float pixel = pixelMetres(place, u_ownLevel);
+  float pixel = pixelMeters(place, u_ownLevel);
   float raise = raised(pixel);
   float flatPart = flatPartOf(sun);
-  vec2 direction = sun.xy / flatPart / metresAt(place);
+  vec2 direction = sun.xy / flatPart / metersAt(place);
   float rise = sun.z / flatPart / raise;
   float reached = 1.0;
   float away = pixel * FIRST;
@@ -196,11 +196,11 @@ float outOfHollows(vec2 place, float height, vec3 normal) {
   /** Pixels up to which a hollow is looked for. */
   const int FURTHEST = 4;
   ivec2 pixel = ivec2(pixelOf(place, u_ownLevel));
-  float metres = pixelMetres(place, u_ownLevel);
-  float raise = raised(metres);
+  float meters = pixelMeters(place, u_ownLevel);
+  float raise = raised(meters);
   float open = 0.0;
   for (int side = 0; side < WAYS.length(); side++) {
-    float away = length(vec2(WAYS[side])) * metres;
+    float away = length(vec2(WAYS[side])) * meters;
     float ownRise = -dot(normal.xy, normalize(vec2(WAYS[side]))) / normal.z;
     float steepest = 0.0;
     for (int far = 1; far <= FURTHEST; far *= 2) {

@@ -10,13 +10,13 @@ interface Exports extends WebAssembly.Exports {
 }
 type Bytes = Uint8Array | Uint8ClampedArray;
 
-/** Power by which screens darken the colours that they are given. */
+/** Power by which screens darken the colors that they are given. */
 const GAMMA = 2.2;
-/** What haze and noise add to any colour, 5 % of the light. */
+/** What haze and noise add to any color, 5 % of the light. */
 const FAINT = 255 * 0.05 ** (1 / GAMMA);
 /** Bytes that the memory grows by, a rule of WebAssembly. */
 const PAGE = 65536;
-/** Adding to this makes a colour lighter or darker, the less the closer it is to black or to white. */
+/** Adding to this makes a color lighter or darker, the less the closer it is to black or to white. */
 export const toneOf = (value: number) => Math.log((value + FAINT) / (255 + FAINT - value));
 
 /** Work on whole pictures, several pixels at a time. Pictures are red, green, blue and opacity, and have a multiple of 16 pixels. */
@@ -31,7 +31,7 @@ export function open(instance: WebAssembly.Instance) {
   };
   const put = (bytes: Bytes, at: number) => new Uint8Array(memory.buffer).set(bytes, at);
 
-  /** Heights in metres of a Terrarium picture, with the lowest and the highest. */
+  /** Heights in meters of a Terrarium picture, with the lowest and the highest. */
   function readHeights(pixels: Bytes) {
     const { length } = pixels;
     hold(2 * length);
@@ -49,7 +49,7 @@ export function open(instance: WebAssembly.Instance) {
     return new Uint8Array(memory.buffer, first + length, length / 4).slice();
   }
 
-  /** Adds to the tones of a square picture. The changes are for the three colours in each cell of a grid laid over it. */
+  /** Adds to the tones of a square picture. The changes are for the three colors in each cell of a grid laid over it. */
   function changeTones(pixels: Bytes, changes: Float32Array) {
     const cells = changes.length / 3;
     const size = Math.sqrt(pixels.length / 4);

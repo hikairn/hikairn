@@ -1,9 +1,9 @@
-import { brightness, CONTRAST, GAMMA, GREY } from "./tone.ts";
+import { brightness, CONTRAST, GAMMA, GRAY } from "./tone.ts";
 
 /** Red, green and blue from 0 to 1. */
 export const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
-/** What the scene has to know of the map that it lights. Colours are those of things in full light. */
+/** What the scene has to know of the map that it lights. Colors are those of things in full light. */
 export interface Look {
   /** Ground where the map paints nothing. */
   bare: string;
@@ -11,12 +11,12 @@ export interface Look {
   air: number;
   /** Walls and roofs. */
   wall: string;
-  /** Colour of the contour lines, and heights between two of them, then between two of the stronger ones, at each zoom, in metres. */
-  contours?: { colour: string; at: (zoom: number) => readonly [every: number, strong: number] | undefined };
+  /** Color of the contour lines, and heights between two of them, then between two of the stronger ones, at each zoom, in meters. */
+  contours?: { color: string; at: (zoom: number) => readonly [every: number, strong: number] | undefined };
 }
 
-/** How long to expose the picture for bare ground to show in its own colour. */
+/** How long to expose the picture for bare ground to show in its own color. */
 export function exposureOf({ bare }: Look) {
   const reflected = brightness(toRgb(bare).map((value) => value ** GAMMA));
-  return (GREY / reflected) * (reflected / GREY) ** (1 / CONTRAST ** 2);
+  return (GRAY / reflected) * (reflected / GRAY) ** (1 / CONTRAST ** 2);
 }

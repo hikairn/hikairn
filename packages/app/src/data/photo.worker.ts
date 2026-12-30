@@ -16,21 +16,21 @@ function read(picture: ImageBitmap, size: number) {
   return context.getImageData(0, 0, size, size);
 }
 
-/** Mean colours of a picture, twice as fine as its tones, for the four pictures that come after it. */
+/** Mean colors of a picture, twice as fine as its tones, for the four pictures that come after it. */
 const meansOf = once(async (z: number, x: number, y: number) => {
   const picture = await load(z, x, y);
   return picture && read(picture, CELLS * 2).data;
 });
 
-/** How much lighter the picture before shows the same ground, for each cell and colour of a picture. */
+/** How much lighter the picture before shows the same ground, for each cell and color of a picture. */
 const changeOf = once(async (z: number, x: number, y: number) => {
   const [own, before] = await Promise.all([meansOf(z, x, y), meansOf(z - 1, x >> 1, y >> 1)]);
   if (!own || !before) return null;
-  const at = (means: Uint8ClampedArray, column: number, row: number, colour: number) => means[(row * CELLS * 2 + column) * 4 + colour];
+  const at = (means: Uint8ClampedArray, column: number, row: number, color: number) => means[(row * CELLS * 2 + column) * 4 + color];
   return Float32Array.from({ length: CELLS * CELLS * 3 }, (_, i) => {
-    const [column, row, colour] = [Math.floor(i / 3) % CELLS, Math.floor(i / 3 / CELLS), i % 3];
-    const mean = squareOf(column * 2, row * 2, 2).reduce((sum, [aside, below]) => sum + at(own, aside, below, colour), 0) / 4;
-    return toneOf(at(before, (x & 1) * CELLS + column, (y & 1) * CELLS + row, colour)) - toneOf(mean);
+    const [column, row, color] = [Math.floor(i / 3) % CELLS, Math.floor(i / 3 / CELLS), i % 3];
+    const mean = squareOf(column * 2, row * 2, 2).reduce((sum, [aside, below]) => sum + at(own, aside, below, color), 0) / 4;
+    return toneOf(at(before, (x & 1) * CELLS + column, (y & 1) * CELLS + row, color)) - toneOf(mean);
   });
 });
 
@@ -52,7 +52,7 @@ async function changesDownTo(zoom: number, column: number, row: number) {
     const [across, down] = axes.map((places) => [...new Set(places.flatMap(({ cells }) => cells.map((cell) => Math.floor(cell / CELLS))))]);
     const changes = new Map<string, Float32Array | null>();
     await Promise.all(down.filter((y) => y >= 0 && y < world).flatMap((y) => across.map(async (x) => changes.set(`${x}/${y}`, await changeOf(z, x & (world - 1), y)))));
-    const at = (x: number, y: number, colour: number) => changes.get(`${Math.floor(x / CELLS)}/${Math.floor(y / CELLS)}`)?.[((y & (CELLS - 1)) * CELLS + (x & (CELLS - 1))) * 3 + colour] ?? 0;
+    const at = (x: number, y: number, color: number) => changes.get(`${Math.floor(x / CELLS)}/${Math.floor(y / CELLS)}`)?.[((y & (CELLS - 1)) * CELLS + (x & (CELLS - 1))) * 3 + color] ?? 0;
     for (let j = 0; j < sums.length; j++) {
       const { cells: [left, right], part } = axes[0][Math.floor(j / 3) % CELLS];
       const { cells: [top, bottom], part: low } = axes[1][Math.floor(j / 3 / CELLS)];

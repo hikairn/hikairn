@@ -4,14 +4,14 @@ import type { Map as MapLibre, PointLike } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
 import { LOOKED_AT } from "./distance.ts";
 
-/** Highest that the ground is looked at over the centre of the screen. */
+/** Highest that the ground is looked at over the center of the screen. */
 const HIGHEST = radians(60);
 
 /** The part of the ground that is looked at: its corners, in turn. */
 export function areaOf(map: MapLibre): LonLat[] {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   const pitch = radians(map.getPitch());
-  // How high over the centre of the screen the ground is that far.
+  // How high over the center of the screen the ground is that far.
   const over = Math.min(Math.acos(Math.cos(pitch) / LOOKED_AT) - pitch, HIGHEST);
   const top = Math.max(height / 2 - reachOf(map) * Math.tan(over), 0);
   return [[0, top], [width, top], [width, height], [0, height]].map((corner) => map.unproject(corner as PointLike).toArray() as LonLat);
@@ -28,7 +28,7 @@ function isIn([x, y]: LonLat, area: LonLat[]) {
 
 export const isSeen = ({ lines }: Hike, area: LonLat[]) => lines.some(({ points }) => points.some((point) => isIn(point, area)));
 
-/** Distance from a place to a hike, in metres. */
+/** Distance from a place to a hike, in meters. */
 export function distanceTo({ lines }: Hike, place: LonLat) {
   const ruler = rulerAt(place);
   return Math.min(...lines.map(({ points }) => distanceToLine(ruler, points, place)));

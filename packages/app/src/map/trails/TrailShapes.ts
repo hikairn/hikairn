@@ -27,7 +27,7 @@ export interface Drawn extends Place {
   shape: Shape;
   /** Part of the shape to show, from its west and north to its east and south. */
   clip: [number, number, number, number];
-  /** How far it starts, the centre of the view being at 1. */
+  /** How far it starts, the center of the view being at 1. */
   away: number;
 }
 export const WHOLE: Drawn["clip"] = [-Infinity, -Infinity, Infinity, Infinity];

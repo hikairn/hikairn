@@ -10,17 +10,17 @@ let seed = 1;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const picture = () => Uint8ClampedArray.from({ length: SIZE * SIZE * 4 }, (_, i) => (i % 4 === 3 ? 255 : random() * 256));
 
-test("heights are those of the colours", () => {
-  const colours = picture();
-  const metres = Float32Array.from({ length: SIZE * SIZE }, (_, i) => colours[4 * i] * 256 + colours[4 * i + 1] + colours[4 * i + 2] / 256 - 32768);
-  const read = pixels.readHeights(colours);
-  expect(read.heights).toEqual(metres);
-  expect([read.low, read.high]).toEqual([Math.min(...metres), Math.max(...metres)]);
+test("heights are those of the colors", () => {
+  const colors = picture();
+  const meters = Float32Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i] * 256 + colors[4 * i + 1] + colors[4 * i + 2] / 256 - 32768);
+  const read = pixels.readHeights(colors);
+  expect(read.heights).toEqual(meters);
+  expect([read.low, read.high]).toEqual([Math.min(...meters), Math.max(...meters)]);
 });
 
 test("the red of a picture is read as it is", () => {
-  const colours = picture();
-  expect(pixels.readRed(colours)).toEqual(Uint8Array.from({ length: SIZE * SIZE }, (_, i) => colours[4 * i]));
+  const colors = picture();
+  expect(pixels.readRed(colors)).toEqual(Uint8Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i]));
 });
 
 test("tones change by what is asked, even between cells, and the opacity stays", () => {
@@ -36,7 +36,7 @@ test("tones change by what is asked, even between cells, and the opacity stays",
     if (i % 4 === 3) return expect(value).toBe(255);
     const cell = Math.floor((Math.floor(i / 4) % SIZE) / 8);
     const change = toneOf(value) - toneOf(before[i]);
-    // One step of colour is up to 0.06 of tone.
+    // One step of color is up to 0.06 of tone.
     if (toneOf(value) > least && toneOf(value) < most) expect(change).toBeGreaterThan(cell * 0.1 - 0.12);
     expect(change).toBeLessThan(cell * 0.1 + 0.12);
   });

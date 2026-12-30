@@ -11,13 +11,13 @@ export class Windows {
   /** North west tile of the window of each level, the finest first. */
   readonly origins: [x: number, y: number][];
 
-  /** From the ground at the centre of the view and the one under the camera, the world being 1 wide. */
-  constructor(finest: number, centre: number[], camera: number[]) {
+  /** From the ground at the center of the view and the one under the camera, the world being 1 wide. */
+  constructor(finest: number, center: number[], camera: number[]) {
     this.finest = finest;
     this.origins = Array.from({ length: LEVELS }, (_, level) => {
       const tiles = 2 ** (finest - level);
-      // The way to the centre gets short on coarse levels, so there is always one that holds the ground under the camera.
-      const ahead = centre.map((to, i) => (to - camera[i]) * tiles);
+      // The way to the center gets short on coarse levels, so there is always one that holds the ground under the camera.
+      const ahead = center.map((to, i) => (to - camera[i]) * tiles);
       const kept = AHEAD / Math.max(...ahead.map(Math.abs), AHEAD);
       const [west, north] = camera.map((from, i) => Math.round(from * tiles + ahead[i] * kept - SPAN / 2));
       return [west, north];

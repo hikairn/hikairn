@@ -6,7 +6,7 @@ import { BUILDINGS_GRID, HEIGHT_UNIT, SIDE_UNIT } from "./source.ts";
 import { toneShader } from "./tone.ts";
 import { projectShader } from "./view.ts";
 
-/** Distance in metres up to which buildings stand. */
+/** Distance in meters up to which buildings stand. */
 export const BUILDINGS_FAR = 4000;
 
 export const buildingVertexShader = `#version 300 es
@@ -25,7 +25,7 @@ uniform vec3 u_tile;
 flat out vec3 v_light;
 out vec3 v_added;
 out vec3 v_clear;
-/** Height over the foot of the wall, in metres. */
+/** Height over the foot of the wall, in meters. */
 out float v_rise;
 
 /** Part of their distance from which buildings sink into the ground, so that none appears at once. */
@@ -67,13 +67,13 @@ flat in vec3 v_light;
 in vec3 v_added;
 in vec3 v_clear;
 in float v_rise;
-out vec4 colour;
+out vec4 color;
 ${toneShader}
 
-/** Share of the light that gets to the foot of a wall, and height from which all of it does, in metres. */
+/** Share of the light that gets to the foot of a wall, and height from which all of it does, in meters. */
 const vec2 FOOT = vec2(0.65, 5.0);
 
 void main() {
   float open = mix(FOOT.x, 1.0, smoothstep(0.0, FOOT.y, v_rise));
-  colour = vec4(coloursOf(lightIn(u_wall) * v_light * open * v_clear + v_added), 1.0);
+  color = vec4(colorsOf(lightIn(u_wall) * v_light * open * v_clear + v_added), 1.0);
 }`;

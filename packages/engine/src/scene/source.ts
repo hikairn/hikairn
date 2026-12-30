@@ -10,7 +10,7 @@ export interface GroundSource {
 
 /** What a tile of `TILE_SIZE` pixels says of the ground, row by row. */
 export interface GroundTile {
-  /** In metres. */
+  /** In meters. */
   heights: Float32Array;
   /** Lowest and highest of them. */
   low: number;
@@ -19,21 +19,21 @@ export interface GroundTile {
   water: Uint8Array;
 }
 
-/** A colour to lay on the ground, from pictures that say how much of it each place gets, by their opacity. */
+/** A color to lay on the ground, from pictures that say how much of it each place gets, by their opacity. */
 export interface CoverSource {
   /** Red, green and blue from 0 to 1. */
-  colour: readonly number[];
+  color: readonly number[];
   /** Zoom of the pictures, and pixels across each of them. */
   zoom: number;
   size: number;
-  /** How far it shows at a zoom of the map, the centre of the view being at 1. */
+  /** How far it shows at a zoom of the map, the center of the view being at 1. */
   reach: (zoom: number) => number;
   picture(x: number, y: number): Promise<ImageBitmap | null>;
 }
 
 /** Units across a tile of buildings. */
 export const BUILDINGS_GRID = 2 ** 14;
-/** Units of the height of buildings in a metre, then of a whole side that a wall faces. */
+/** Units of the height of buildings in a meter, then of a whole side that a wall faces. */
 export const [HEIGHT_UNIT, SIDE_UNIT] = [10, 32_767];
 /** Numbers that describe a corner of a building. */
 export const CORNER_SIZE = 8;

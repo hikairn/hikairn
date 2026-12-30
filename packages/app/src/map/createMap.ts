@@ -7,7 +7,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { RELIEF_TILES } from "../data/sources.ts";
-import { INK, OWN_COLOUR, PAPER } from "../colours.ts";
+import { INK, OWN_COLOR, PAPER } from "../colors.ts";
 import { measuresOf, type Units } from "../units.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
@@ -63,8 +63,8 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
-  // The colours of what is on the map, for the style sheets.
-  for (const [name, colour] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOUR]]) document.documentElement.style.setProperty(name, colour);
+  // The colors of what is on the map, for the style sheets.
+  for (const [name, color] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOR]]) document.documentElement.style.setProperty(name, color);
 
   const added = new Set<string>();
   /** Puts our layers in the style. */

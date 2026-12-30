@@ -1,8 +1,8 @@
 import { decode, encode } from "@googlemaps/polyline-codec";
-import { type LonLat, rulerAt, summarise, type Track } from "@hikairn/engine";
+import { type LonLat, rulerAt, summarize, type Track } from "@hikairn/engine";
 import simplify from "simplify-js";
 
-/** How far a saved line can be from the real one, in metres. */
+/** How far a saved line can be from the real one, in meters. */
 const TOLERANCE = 2;
 
 /** A hike kept on this device. Its ratings are worked out again when it is opened, so it only weighs a few kilobytes. */
@@ -33,6 +33,6 @@ export const unpackLine = (line: string) => decode(line).map(([lat, lon]): LonLa
 
 /** What is written of a hike. */
 export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "stops" | "summary"> {
-  const { distance, ascent, descent, hours, grade } = summarise(track);
+  const { distance, ascent, descent, hours, grade } = summarize(track);
   return { line: packLine(track.points), stops, summary: { distance, ascent, descent, hours, grade: grade.level, estimated: grade.estimated > 0 } };
 }

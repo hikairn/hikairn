@@ -1,4 +1,4 @@
-import type { Mapped } from "./analyse.ts";
+import type { Mapped } from "./analyze.ts";
 
 export type Tags = Record<string, string | undefined>;
 

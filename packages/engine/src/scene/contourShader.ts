@@ -4,7 +4,7 @@
  * other, so that all of them together never darken a slope more than those of a gentle one.
  */
 export const contourShader = `
-/** Heights between two lines, then between two strong ones, in metres. Nothing when there are none. */
+/** Heights between two lines, then between two strong ones, in meters. Nothing when there are none. */
 uniform vec2 u_contours;
 uniform vec3 u_contour;
 /** Pixels drawn for a point of the screen. */
@@ -16,7 +16,7 @@ const float APART = 9.0;
 const vec2 WIDTHS = vec2(0.7, 1.0);
 const vec2 STRENGTHS = vec2(0.5, 0.85);
 
-/** Share of a pixel that lines every so many metres take, for a height that changes by some metres from this pixel to the next. */
+/** Share of a pixel that lines every so many meters take, for a height that changes by some meters from this pixel to the next. */
 float lineAt(float height, float change, float every, float width) {
   float apart = every / change;
   float away = abs(fract(height / every + 0.5) - 0.5) * apart;
@@ -28,7 +28,7 @@ float lineAt(float height, float change, float every, float width) {
 
 float contourAt(float height, vec3 way, float distance) {
   float change = max(length(vec2(dFdx(height), dFdy(height))), 1e-4);
-  // The distance of the centre of the view, over that of this place, then half as wide on ground seen from its side as from above.
-  float width = min(u_reach * u_metres / distance, 1.0) * (0.5 - 0.5 * way.z / distance);
+  // The distance of the center of the view, over that of this place, then half as wide on ground seen from its side as from above.
+  float width = min(u_reach * u_meters / distance, 1.0) * (0.5 - 0.5 * way.z / distance);
   return max(STRENGTHS.x * lineAt(height, change, u_contours.x, WIDTHS.x * width), STRENGTHS.y * lineAt(height, change, u_contours.y, WIDTHS.y * width));
 }`;

@@ -32,7 +32,7 @@ export default {
   basemap: "Achtergrond",
   map: "Kaart",
   satellite: "Satelliet",
-  colourBy: "Kleur van de paden",
+  colorBy: "Kleur van de paden",
   grade: "Techniek",
   exposure: "Blootstelling",
   slope: "Helling",

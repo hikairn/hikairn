@@ -6,5 +6,5 @@ import { type Palette, palettes } from "./style.ts";
 /** What the scene knows of the map with a palette. */
 export function lookOf(palette: Palette, units: Units): Look {
   const { bare, building, contour, air } = palettes[palette];
-  return { air, bare, wall: building, contours: { colour: contour, at: contoursAt(units) } };
+  return { air, bare, wall: building, contours: { color: contour, at: contoursAt(units) } };
 }

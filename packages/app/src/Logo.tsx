@@ -14,6 +14,6 @@ const falling = (delay: number) => ({
 /** The cairn. Its stones can come one on the other when it shows. */
 export const Logo = ({ stacking, ...props }: ComponentProps<"svg"> & { stacking?: boolean }) => (
   <svg viewBox="0 0 100 100" width={LOGO_SIZE} height={LOGO_SIZE} aria-hidden="true" {...props}>
-    {STONES.map(({ path, colour, delay }) => <path key={path} d={path} fill={colour} {...(stacking && falling(delay))} />)}
+    {STONES.map(({ path, color, delay }) => <path key={path} d={path} fill={color} {...(stacking && falling(delay))} />)}
   </svg>
 );

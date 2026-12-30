@@ -9,10 +9,10 @@ const NONE: LonLat[][] = [];
 
 /** Shows the route, the hikes and what was walked, as they change. */
 export function useTrails(map: MapLibre | null, trails: TrailLayer) {
-  const { colour, stops, hikeTiles, pointed, selection, preview, cursor, list, outing } = useParts(
-    "colour", "stops", "hikeTiles", "pointed", "selection", "preview", "cursor", "list", "outing",
+  const { color, stops, hikeTiles, pointed, selection, preview, cursor, list, outing } = useParts(
+    "color", "stops", "hikeTiles", "pointed", "selection", "preview", "cursor", "list", "outing",
   );
-  useEffect(() => trails.setColour(colour), [trails, colour]);
+  useEffect(() => trails.setColor(color), [trails, color]);
 
   const track = selection?.track ?? preview ?? undefined;
   const lines = selection?.lines ?? NONE;

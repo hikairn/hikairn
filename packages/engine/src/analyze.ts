@@ -5,11 +5,11 @@ import type { Relief } from "./relief.ts";
 import { distancesAlong, rulerAt } from "./ruler.ts";
 import { type LonLat, middleOf, ORIGIN, type Point, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
-/** Longest segment kept, in metres, on the finest relief. */
+/** Longest segment kept, in meters, on the finest relief. */
 export const SPACING = 12;
-/** Elevations are averaged this far on both sides, in metres, to hide the noise of the relief. */
+/** Elevations are averaged this far on both sides, in meters, to hide the noise of the relief. */
 const SMOOTHING = 20;
-/** Stretch over which the slope is measured, in metres. Shorter, it would mostly show the errors of the mapped line. */
+/** Stretch over which the slope is measured, in meters. Shorter, it would mostly show the errors of the mapped line. */
 const SLOPE_SPAN = 60;
 /** The relief alone cannot tell T5 and T6 apart from T4. */
 const MAX_ESTIMATE = 4;
@@ -73,7 +73,7 @@ function estimateGrade(slope: number, exposure: number) {
 /**
  * Rates every stretch of a line from the relief and from what the map says about each segment.
  */
-export async function analyse(
+export async function analyze(
   line: LonLat[],
   relief: Relief,
   describe: (segment: number, middle: LonLat) => Mapped | undefined = () => undefined,

@@ -53,7 +53,7 @@ export function boundsOf(points: readonly (readonly number[])[]): Bounds {
 }
 
 /** Middle of a box, wherever the copy of the world that it is in. */
-export const centreOf = ([west, south, east, north]: Bounds): LonLat => [modulo((west + east) / 2 + 180, 360) - 180, (south + north) / 2];
+export const centerOf = ([west, south, east, north]: Bounds): LonLat => [modulo((west + east) / 2 + 180, 360) - 180, (south + north) / 2];
 
 export const middleOf = ([lonA, latA]: LonLat, [lonB, latB]: LonLat): LonLat => [(lonA + lonB) / 2, (latA + latB) / 2];
 

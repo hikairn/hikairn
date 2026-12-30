@@ -12,7 +12,7 @@ export const SKY = [192, 256] as const;
 /** Altitudes of the sun in the table of the light of the sky, in degrees. Below, it is night. */
 export const LOWEST = -18;
 export const HIGHEST = 90;
-/** Height of Everest, in metres. No ground is higher. */
+/** Height of Everest, in meters. No ground is higher. */
 export const SUMMIT = 8849;
 
 /**
@@ -20,7 +20,7 @@ export const SUMMIT = 8849;
  * Sky and Atmosphere Rendering Technique", 2020. Its tables hold for any place, any hour and any height, so they are computed once.
  */
 export const airShader = `
-/** Light scattered per metre at sea level, for red, green and blue. Molecules scatter blue the most. Dust and water scatter every colour, mostly forward, and absorb a little: over the whole height of the air, they stop 8 % of the light, as on a fine day over the valleys. */
+/** Light scattered per meter at sea level, for red, green and blue. Molecules scatter blue the most. Dust and water scatter every color, mostly forward, and absorb a little: over the whole height of the air, they stop 8 % of the light, as on a fine day over the valleys. */
 const vec3 MOLECULES = vec3(5.8e-6, 13.6e-6, 33.1e-6);
 const float HAZE = 7e-5;
 const float HAZE_LOST = 7.5e-5;
@@ -41,7 +41,7 @@ uniform float u_exposure;
 
 /** Sine of the angle between the middle of the sun and its edge, as seen from the ground. */
 const float SUN_EDGE = 0.005;
-/** Share of its colour that the light of the sky keeps. The eye gets used to the blue of the shade, and sees a little less of it than there is. */
+/** Share of its color that the light of the sky keeps. The eye gets used to the blue of the shade, and sees a little less of it than there is. */
 const float KEPT_BLUE = 0.8;
 
 /** Light of the moon spread by the sky. It comes from everywhere, so a night has no shadow. */
@@ -128,13 +128,13 @@ Medium airBetween(float from, float to) {
   return Medium(amounts, MOLECULES * amounts.x + HAZE * amounts.y, MOLECULES * amounts.x + HAZE_LOST * amounts.y + OZONE * ozone);
 }
 
-/** \`towards\` is the cosine of the angle with the sun, and \`share\` how much of the air counts. */
-Air airAlong(float height, float rise, float from, float to, int steps, float share, float towards, vec3 sun) {
+/** \`toward\` is the cosine of the angle with the sun, and \`share\` how much of the air counts. */
+Air airAlong(float height, float rise, float from, float to, int steps, float share, float toward, vec3 sun) {
   // How much haze sends light forward, from 0 for evenly to 1.
   const float SPREAD = 0.8;
-  float molecules = 3.0 / (16.0 * PI) * (1.0 + towards * towards);
-  float haze = 3.0 / (8.0 * PI) * (1.0 - SPREAD * SPREAD) * (1.0 + towards * towards)
-    / ((2.0 + SPREAD * SPREAD) * pow(1.0 + SPREAD * SPREAD - 2.0 * SPREAD * towards, 1.5));
+  float molecules = 3.0 / (16.0 * PI) * (1.0 + toward * toward);
+  float haze = 3.0 / (8.0 * PI) * (1.0 - SPREAD * SPREAD) * (1.0 + toward * toward)
+    / ((2.0 + SPREAD * SPREAD) * pow(1.0 + SPREAD * SPREAD - 2.0 * SPREAD * toward, 1.5));
   Air air = Air(vec3(0.0), vec3(1.0));
   float size = (to - from) / float(steps);
   float before = heightAlong(height, rise, from);
@@ -144,7 +144,7 @@ Air airAlong(float height, float rise, float from, float to, int steps, float sh
     float after = heightAlong(height, rise, middle + 0.5 * size);
     Medium medium = airBetween(before, after);
     before = after;
-    float sunRise = ((EARTH_RADIUS + height) * sun.z + middle * towards) / (EARTH_RADIUS + at);
+    float sunRise = ((EARTH_RADIUS + height) * sun.z + middle * toward) / (EARTH_RADIUS + at);
     vec3 light = sunInAir(middle, at) * sunThrough(at, sunRise) * (MOLECULES * medium.amounts.x * molecules + HAZE * medium.amounts.y * haze) + glowAt(at, sunRise) * medium.scattered;
     vec3 clear = exp(-medium.lost * size * share);
     air.light += air.clear * light * (1.0 - clear) / medium.lost;
@@ -157,7 +157,7 @@ const target = `#version 300 es
 precision highp float;
 precision highp int;
 in vec2 v_place;
-layout(location = 0) out vec4 colour;`;
+layout(location = 0) out vec4 color;`;
 
 /** Looks in directions all around, SIDES times SIDES of them. */
 const aroundShader = `
@@ -183,7 +183,7 @@ void main() {
   float shortest = TOP - height;
   float distance = shortest + place.x * (horizon + longest - shortest);
   float rise = distance == 0.0 ? 1.0 : clamp((longest * longest - horizon * horizon - distance * distance) / (2.0 * (EARTH_RADIUS + height) * distance), -1.0, 1.0);
-  colour = vec4(airAlong(height, rise, 0.0, distance, STEPS, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
+  color = vec4(airAlong(height, rise, 0.0, distance, STEPS, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
 }`;
 
 /** Light scattered twice or more, as if it came from everywhere. Each time gives the same share of the one before, so the sum is known. */
@@ -208,7 +208,7 @@ void main() {
   for (int i = 0; i < SIDES * SIDES; i++) {
     float rise = 1.0 - 2.0 * shareOf(i);
     vec3 ray = rayTo(turnOf(i), rise);
-    float towards = dot(ray, sun);
+    float toward = dot(ray, sun);
     float radius = EARTH_RADIUS + height;
     bool down = rise < horizonAt(height);
     float end = down ? -radius * rise - sqrt(max(radius * radius * rise * rise - height * (2.0 * EARTH_RADIUS + height), 0.0)) : toTop(height, rise);
@@ -223,17 +223,17 @@ void main() {
       before = after;
       vec3 through = exp(-medium.lost * size);
       vec3 gathered = clear * medium.scattered * (1.0 - through) / medium.lost;
-      once += gathered * sunThrough(at, (radius * sunRise + middle * towards) / (EARTH_RADIUS + at)) / (4.0 * PI);
+      once += gathered * sunThrough(at, (radius * sunRise + middle * toward) / (EARTH_RADIUS + at)) / (4.0 * PI);
       kept += gathered;
       clear *= through;
     }
     if (down) {
-      float there = (radius * sunRise + end * towards) / EARTH_RADIUS;
+      float there = (radius * sunRise + end * toward) / EARTH_RADIUS;
       once += clear * sunThrough(0.0, there) * max(there, 0.0) * GROUND / PI;
     }
   }
   float count = float(SIDES * SIDES);
-  colour = vec4(once / count / (1.0 - kept / count), 1.0);
+  color = vec4(once / count / (1.0 - kept / count), 1.0);
 }`;
 
 /** Light of the sky on flat ground, by altitude of the sun and height. The upper half adds the sun. */
@@ -260,7 +260,7 @@ void main() {
   }
   light *= PI / float(SIDES * SIDES);
   if (pixel.y >= ROWS) light += sunThrough(height, sun.z) * max(sun.z, 0.0);
-  colour = vec4(light, 1.0);
+  color = vec4(light, 1.0);
 }`;
 
 /** Where the eye is, and what the tables of a view cover. */
@@ -279,7 +279,7 @@ vec2 skyEnds(float height) {
   return vec2(low, height < TOP ? 0.5 * PI : -acos((EARTH_RADIUS + TOP) / (EARTH_RADIUS + height)));
 }
 
-/** How far the air counts beyond the horizon, in metres. */
+/** How far the air counts beyond the horizon, in meters. */
 const float BEYOND = 340000.0;
 
 /** Distances between which the air counts along a line, from its entry in the air to the ground. */
@@ -312,11 +312,11 @@ void main() {
   vec3 sun = sunAt(u_eyePlace);
   float flatPart = sqrt(max(1.0 - sun.z * sun.z, 0.0));
   float rise = sin(angle);
-  float towards = cos(angle) * flatPart * facing + rise * sun.z;
+  float toward = cos(angle) * flatPart * facing + rise * sun.z;
   float radius = EARTH_RADIUS + height;
   float from = height < TOP ? 0.0 : airEnds(height, rise).x;
   float to = height < TOP ? toTop(height, rise) : -2.0 * radius * rise - from;
-  colour = vec4(airAlong(height, rise, from, to, STEPS, 1.0, towards, sun).light, 1.0);
+  color = vec4(airAlong(height, rise, from, to, STEPS, 1.0, toward, sun).light, 1.0);
 }`;
 
 /** Reads the sky of the view, and works out the air in front of a place. */
@@ -351,7 +351,7 @@ Air airBefore(vec3 point) {
   float eye = max(u_eyeHeight, 0.0);
   vec2 ends = airEnds(eye, ray.z);
   float to = clamp(distance, ends.x, ends.y);
-  // The colours of a map are those seen from straight above, so only the rest of the way counts.
+  // The colors of a map are those seen from straight above, so only the rest of the way counts.
   float rise = ((EARTH_RADIUS + eye) * ray.z + to) / (EARTH_RADIUS + heightAlong(eye, ray.z, to));
   Air air = airAlong(eye, ray.z, ends.x, to, STEPS, 1.0 - min(abs(rise), 1.0), dot(ray, sun), sun);
   air.light *= u_sunOutside * u_exposure * PI * u_airShown;

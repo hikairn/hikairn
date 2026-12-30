@@ -32,7 +32,7 @@ export default {
   basemap: "Hintergrund",
   map: "Karte",
   satellite: "Satellit",
-  colourBy: "Farbe der Wege",
+  colorBy: "Farbe der Wege",
   grade: "Technik",
   exposure: "Ausgesetztheit",
   slope: "Steigung",

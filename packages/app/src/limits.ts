@@ -1,12 +1,12 @@
 import type { Limits, Summary } from "@hikairn/engine";
 
-/** What hikes are chosen by. The distance is in metres and the duration in hours. */
+/** What hikes are chosen by. The distance is in meters and the duration in hours. */
 export type Scale = keyof Limits | "distance" | "duration";
 /** Least and most that are wanted, on each scale. */
 export type Range = Record<Scale, [least: number, most: number]>;
 /** The ends of each scale. A range that goes up to one also lets through all that is beyond it, so this one leaves nothing out. */
 export const EVERYTHING: Range = { grade: [1, 6], exposure: [0, 4], distance: [0, 30_000], duration: [0, 12] };
-/** From a value that can be chosen to the next. Distances go by whole kilometres or miles. */
+/** From a value that can be chosen to the next. Distances go by whole kilometers or miles. */
 export const STEPS: Record<Exclude<Scale, "distance">, number> = { grade: 1, exposure: 1, duration: 0.5 };
 /** What suits most hikers, until the user says otherwise. */
 export const USUAL: Range = { ...EVERYTHING, grade: [1, 3], exposure: [0, 3] };

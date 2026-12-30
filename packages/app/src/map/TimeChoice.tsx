@@ -1,4 +1,4 @@
-import { centreOf } from "@hikairn/engine";
+import { centerOf } from "@hikairn/engine";
 import { clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts } from "../store.ts";
@@ -16,7 +16,7 @@ export function TimeChoice({ choose, reset }: { choose: (moment: number) => void
   const { t } = useI18n();
   const { moment, bounds } = useParts("moment", "bounds");
   if (moment === null || !bounds) return null;
-  const clock = clockAt(moment, centreOf(bounds));
+  const clock = clockAt(moment, centerOf(bounds));
   return (
     <>
       <div className="flex items-baseline justify-between gap-2">

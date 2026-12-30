@@ -1,4 +1,4 @@
-export * from "./analyse.ts";
+export * from "./analyze.ts";
 export * from "./exposure.ts";
 export * from "./gpx.ts";
 export * from "./outing.ts";

@@ -2,7 +2,7 @@
 
 A worldwide hiking map that answers one question first: is this hike right for me, today?
 
-Every trail is rated for technique and for exposure to a drop. A route adds effort, route finding and the conditions of the day. The map is drawn in a few flat colours, over a relief that is always in 3D.
+Every trail is rated for technique and for exposure to a drop. A route adds effort, route finding and the conditions of the day. The map is drawn in a few flat colors, over a relief that is always in 3D.
 
 [PRODUCT.md](PRODUCT.md) describes what the product must be, with the state of every feature. Read it before adding anything.
 
@@ -71,12 +71,12 @@ The site is at https://hikairn.pages.dev. At each change of `main`, `.github/wor
 |---|---|
 | `Tiles.ts` | Loads the tiles in view and forgets the others, for the relief, the buildings, the trails and the reception |
 | `Ground.ts`, `Windows.ts`, `Pieces.ts` | Keep the relief around the camera and load what casts shadows into the view |
-| `view.ts` | Places everything on the globe, at any zoom, in metres from the centre of the view |
+| `view.ts` | Places everything on the globe, at any zoom, in meters from the center of the view |
 | `Pace.ts` | Shares out the work between the pictures, as much in each as the graphics card can do in time |
-| `Lighting.ts`, `shadeShaders.ts` | Trace rays towards the sun and gather light from the sky and neighbouring slopes |
-| `air.ts`, `airShaders.ts` | Compute sky colour and the light scattered between the camera and the ground |
+| `Lighting.ts`, `shadeShaders.ts` | Trace rays toward the sun and gather light from the sky and neighboring slopes |
+| `air.ts`, `airShaders.ts` | Compute sky color and the light scattered between the camera and the ground |
 | `Surface.ts`, `contourShader.ts` | Draw the relief and its contour lines |
-| `Scene.ts`, `sceneShaders.ts`, `tone.ts` | Combine the light, surface colours and atmosphere before applying exposure |
+| `Scene.ts`, `sceneShaders.ts`, `tone.ts` | Combine the light, surface colors and atmosphere before applying exposure |
 
 The app chooses the trails with `map/trails/TrailTiles.ts`, puts them on the graphics card with `map/trails/TrailShapes.ts` and draws them with `map/trails/TrailLayer.ts` and `map/trails/trailShaders.ts`. They use the same terrain and camera as the landscape. Their width is measured on the screen.
 

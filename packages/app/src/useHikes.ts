@@ -35,7 +35,7 @@ function show() {
   else if (!tiles.failing && notice === "hikesFailed") useStore.setState({ notice: null });
 }
 
-/** Tiles that hold an area, from its centre outwards. */
+/** Tiles that hold an area, from its center outward. */
 function tilesOf([west, south, east, north]: Bounds) {
   const [left, top] = toTile([west, north], HIKE_TILES_ZOOM);
   const [right, bottom] = toTile([east, south], HIKE_TILES_ZOOM);

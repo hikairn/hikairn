@@ -32,7 +32,7 @@ export default {
   basemap: "Fond de carte",
   map: "Carte",
   satellite: "Satellite",
-  colourBy: "Couleur des sentiers",
+  colorBy: "Couleur des sentiers",
   grade: "Technique",
   exposure: "Exposition",
   slope: "Pente",

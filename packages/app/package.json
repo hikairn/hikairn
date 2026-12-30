@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/App.tsx",
-    "./colours": "./src/colours.ts",
+    "./colors": "./src/colors.ts",
     "./i18n": "./src/i18n.ts",
     "./logo": "./src/Logo.tsx",
     "./site": "./src/site.ts",

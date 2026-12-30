@@ -6,8 +6,8 @@ import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Heights of a tile, or `null` where the relief is not that fine. Whoever wants them, they are only read once. */
 export const loadHeights = once(async (z: number, x: number, y: number) => {
-  const colours = await loadPicture(tileUrl(RELIEF_TILES, z, x, y));
-  return colours && (await pixels).readHeights(colours.data);
+  const colors = await loadPicture(tileUrl(RELIEF_TILES, z, x, y));
+  return colors && (await pixels).readHeights(colors.data);
 });
 const loadTile = async (z: number, x: number, y: number) => (await loadHeights(z, x, y))?.heights ?? null;
 

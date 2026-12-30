@@ -9,7 +9,7 @@ import { Button } from "../ui/button.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { stopAt } from "./targets.ts";
 
-/** A hike that ends this close to its start is a loop, in metres. */
+/** A hike that ends this close to its start is a loop, in meters. */
 const LOOP = 50;
 /** A disc with room for a finger around it. */
 const PIN = "grid p-1.5 [&>span]:grid [&>span]:size-7 [&>span]:place-items-center [&>span]:rounded-full [&>span]:border-2 [&>span]:border-(--paper) [&>span]:bg-(--ink) [&>span]:text-xs [&>span]:font-semibold [&>span]:text-(--paper) [&_svg]:size-3.5";

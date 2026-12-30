@@ -1,5 +1,5 @@
 import { distancesOf, type LonLat, mix, TILE_SIZE, toTile, type Track } from "@hikairn/engine";
-import { CLOSED, type ColourMode, levelAt } from "../colours.ts";
+import { CLOSED, type ColorMode, levelAt } from "../colors.ts";
 import simplify from "simplify-js";
 import type { Hike } from "./hikes.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
@@ -7,7 +7,7 @@ import { TRAIL_TILES_ZOOM } from "./sources.ts";
 /** Numbers stored for each point: position in the tile, line, and levels of the segment that follows. */
 export const POINT_SIZE = 4;
 
-export interface Levels extends Record<ColourMode, number> {
+export interface Levels extends Record<ColorMode, number> {
   /** Whether it is a band under a hike, in the ink of the map. */
   band?: boolean;
 }
@@ -47,12 +47,12 @@ export const FORBIDDEN: Levels = { grade: CLOSED, exposure: CLOSED, slope: CLOSE
 /** A track with its ratings. */
 export function ratedLine(track: Track): Line {
   const distances = distancesOf(track);
-  const level = (segment: number, mode: ColourMode) => levelAt(track, segment, mode, distances);
+  const level = (segment: number, mode: ColorMode) => levelAt(track, segment, mode, distances);
   return { points: track.points, levels: (i) => ({ grade: level(i, "grade"), exposure: level(i, "exposure"), slope: level(i, "slope") }) };
 }
 
 /** Where each level is in the packed number, on three bits, then the bit that tells a band. The shader of the trails reads them back. */
-export const SHIFTS: Record<ColourMode, number> = { grade: 0, exposure: 3, slope: 6 };
+export const SHIFTS: Record<ColorMode, number> = { grade: 0, exposure: 3, slope: 6 };
 export const [LEVEL_BITS, BAND_BIT] = [0b111, 1 << 9];
 const MASKS = Object.values(SHIFTS).map((shift) => LEVEL_BITS << shift);
 const LEVELS_MASK = MASKS.reduce((all, mask) => all | mask);
@@ -72,7 +72,7 @@ const worst = (one: number, other: number) =>
 
 /**
  * Lays lines out for the graphics card, relative to a tile, in segments short enough to follow the relief.
- * Both ends have a spare point, as each segment looks at its neighbours.
+ * Both ends have a spare point, as each segment looks at its neighbors.
  */
 export function layOut(lines: Line[], zoom: number, x: number, y: number): Float32Array<ArrayBuffer> {
   const spare = [0, 0, -1, 0];

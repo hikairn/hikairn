@@ -1,4 +1,4 @@
-import { COLOUR, SIZE, ZOOM } from "@hikairn/coverage";
+import { COLOR, SIZE, ZOOM } from "@hikairn/coverage";
 import type { LonLat } from "@hikairn/engine";
 import type { CoverSource } from "@hikairn/engine/scene";
 import { wrap } from "comlink";
@@ -12,7 +12,7 @@ const reception = () => (worker ??= start());
 
 /** Where phones find one of these networks, laid on the ground. It is worked out here, when it is asked for. */
 export const receptionOf = (networks: Networks): CoverSource => ({
-  colour: COLOUR.map((value) => value / 255),
+  color: COLOR.map((value) => value / 255),
   zoom: ZOOM,
   size: SIZE,
   reach: (zoom) => shownUpTo(zoom)?.[1] ?? 0,

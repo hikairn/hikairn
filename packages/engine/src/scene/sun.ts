@@ -2,7 +2,7 @@ import { clamp, degrees, type LonLat, modulo, radians } from "@hikairn/engine";
 import { getPosition } from "suncalc";
 import type { Sun } from "./source.ts";
 
-/** Altitude of the sun in the usual light, in degrees: that of most mountains in the morning. It is the same everywhere, or the map would darken towards the poles. */
+/** Altitude of the sun in the usual light, in degrees: that of most mountains in the morning. It is the same everywhere, or the map would darken toward the poles. */
 export const USUAL_ALTITUDE = 50;
 /** Hours from noon, by the sun, of the usual light. */
 const BEFORE_NOON = 2;

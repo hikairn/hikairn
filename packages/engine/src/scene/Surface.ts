@@ -28,7 +28,7 @@ const levelOf = (finest: number, zoom: number) => Math.max(finest - zoom, 0);
 const heightsShader = `#version 300 es
 precision highp float;
 precision highp int;
-out vec4 colour;
+out vec4 color;
 /** Width of the piece, and level of the relief with as many pixels as a tile of its zoom. */
 uniform float u_size;
 uniform int u_ownLevel;
@@ -36,7 +36,7 @@ ${groundShader}
 ${terrariumShader}
 
 void main() {
-  colour = colourOf(groundHeight((gl_FragCoord.xy - ${float(BORDER + 0.5)}) / ${float(SQUARES)} * u_size, u_ownLevel));
+  color = colorOf(groundHeight((gl_FragCoord.xy - ${float(BORDER + 0.5)}) / ${float(SQUARES)} * u_size, u_ownLevel));
 }`;
 
 /** Finds the ground as it is drawn, to lay something on it: flat between three corners, so above or below the relief that they were read from. */

@@ -2,7 +2,7 @@ import type CheapRuler from "cheap-ruler";
 import KDBush from "kdbush";
 import createGraph from "ngraph.graph";
 import { aStar } from "ngraph.path";
-import type { Mapped } from "./analyse.ts";
+import type { Mapped } from "./analyze.ts";
 import { rulerAt } from "./ruler.ts";
 import { exposureAt, join, type LonLat, ORIGIN, segmentAt, slice, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
@@ -25,9 +25,9 @@ export type RouteResult =
 
 /** Cost multiplier that makes a forbidden stretch the last resort. */
 const FORBIDDEN = 1000;
-/** Trails that end this close to another one are connected to it, in metres. A little over half the spacing of points. */
+/** Trails that end this close to another one are connected to it, in meters. A little over half the spacing of points. */
 export const SAME_PLACE = 7;
-/** Furthest that a line can be from the trail that describes it, in metres. */
+/** Furthest that a line can be from the trail that describes it, in meters. */
 const BESIDE = 25;
 
 /** Finds trails near a point, and where trails meet. */
@@ -44,21 +44,21 @@ export class TrailIndex {
     this.ruler = rulerAt(trails[0]?.points[0] ?? [0, 0]);
     this.stops = trails.flatMap((trail) => trail.points.map((_, index) => ({ trail, index })));
     this.tree = new KDBush(this.stops.length);
-    for (const { trail, index } of this.stops) this.tree.add(...this.toMetres(trail.points[index]));
+    for (const { trail, index } of this.stops) this.tree.add(...this.toMeters(trail.points[index]));
     this.tree.finish();
   }
 
-  private toMetres([lon, lat]: readonly number[]): [number, number] {
+  private toMeters([lon, lat]: readonly number[]): [number, number] {
     return [lon * this.ruler.kx, lat * this.ruler.ky];
   }
 
   /** Closest point of every trail within reach. */
   private around(point: readonly number[], within: number) {
-    const [x, y] = this.toMetres(point);
+    const [x, y] = this.toMeters(point);
     const closest = new Map<Trail, { stop: Stop; distance: number }>();
     for (const id of this.tree.within(x, y, within)) {
       const stop = this.stops[id];
-      const [stopX, stopY] = this.toMetres(stop.trail.points[stop.index]);
+      const [stopX, stopY] = this.toMeters(stop.trail.points[stop.index]);
       const distance = Math.hypot(stopX - x, stopY - y);
       if (distance < (closest.get(stop.trail)?.distance ?? Infinity)) closest.set(stop.trail, { stop, distance });
     }
@@ -76,12 +76,12 @@ export class TrailIndex {
   }
 
   /** Whether trails that touch each other lead from one of them out of a circle. */
-  private leaves(first: Trail, centre: LonLat, within: number) {
-    const [x, y] = this.toMetres(centre);
+  private leaves(first: Trail, center: LonLat, within: number) {
+    const [x, y] = this.toMeters(center);
     const seen = new Set([first]);
     for (const trail of seen) {
       for (const point of trail.points) {
-        const [px, py] = this.toMetres(point);
+        const [px, py] = this.toMeters(point);
         if (Math.hypot(px - x, py - y) > within) return true;
       }
       for (const next of this.linked.get(trail) ?? []) seen.add(next);

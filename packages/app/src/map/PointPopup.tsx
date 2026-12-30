@@ -13,7 +13,7 @@ import { useAnswer } from "../useAnswer.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { type Target, titleOf } from "./targets.ts";
 
-/** How far a trail can be from the point that it describes, in metres. */
+/** How far a trail can be from the point that it describes, in meters. */
 const BESIDE = 60;
 
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */

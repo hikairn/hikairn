@@ -1,7 +1,7 @@
 import { clamp, cornerFrom, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
-import { cameraGround, centreGround } from "./camera.ts";
+import { cameraGround, centerGround } from "./camera.ts";
 import { Lighting } from "./Lighting.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
@@ -17,7 +17,7 @@ import { Windows } from "./Windows.ts";
 const FINEST = 17;
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
-/** Zooms between which the ground is kept around the centre of the view, then under the camera. */
+/** Zooms between which the ground is kept around the center of the view, then under the camera. */
 const CLOSE = [9, 10] as const;
 /** What `lightOf` says where no light is worked out. */
 export const UNLIT = [0, 0, 1, -1];
@@ -93,11 +93,11 @@ export class Ground {
     const { map, gl, pieces } = this;
     if (!gl || !pieces) return;
     this.pace!.next();
-    const centre = centreGround(map);
+    const center = centerGround(map);
     // From far away, the camera is above what it looks at.
     const close = this.between(...CLOSE);
-    const camera = cameraGround(map, input.fov).map((from, i) => centre[i] + (from - centre[i]) * close);
-    this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), centre, camera);
+    const camera = cameraGround(map, input.fov).map((from, i) => center[i] + (from - center[i]) * close);
+    this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), center, camera);
     this.surface.look();
     this.follow(pieces);
     // Until then, coarser pieces stand in for those that have no place.
@@ -206,7 +206,7 @@ export class Ground {
     return UNLIT;
   }
 
-  /** Lowest and highest ground in view, in metres. */
+  /** Lowest and highest ground in view, in meters. */
   get range() {
     return this.pieces!.range;
   }
@@ -239,7 +239,7 @@ export class Ground {
       ...this.air.uniforms(),
       u_exposure: this.air.exposureAt(sun.altitude) ** this.between(...USED), u_exposed: exposureOf(look),
       u_airShown: look.air, u_wall: toRgb(look.wall),
-      u_contour: look.contours ? toRgb(look.contours.colour) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
+      u_contour: look.contours ? toRgb(look.contours.color) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }
 }

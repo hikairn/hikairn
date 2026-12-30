@@ -6,7 +6,7 @@ const LAST_HOUR = 20;
 
 /** Starting values, in the units of the forecast. */
 const rules = { gusts: 60, strongGusts: 80, snow: 0.05, deepSnow: 0.3, cloud: 60, storm: 95 };
-/** Rough ceiling of low cloud and of middle cloud, in metres. */
+/** Rough ceiling of low cloud and of middle cloud, in meters. */
 const [LOW_CLOUD, MIDDLE_CLOUD] = [2500, 6000];
 /** Layer of cloud that wraps a place at some altitude. */
 export const cloudAt = (altitude: number) => (altitude < LOW_CLOUD ? "cloud_cover_low" : altitude < MIDDLE_CLOUD ? "cloud_cover_mid" : "cloud_cover_high");

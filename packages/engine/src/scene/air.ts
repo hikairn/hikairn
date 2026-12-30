@@ -6,13 +6,13 @@ import { createSquareProgram } from "./square.ts";
 import { brightness } from "./tone.ts";
 import type { View } from "./view.ts";
 
-/** Height at which the usual light is measured, in metres. */
+/** Height at which the usual light is measured, in meters. */
 const USUAL_HEIGHT = 1000;
 /** How much the eye gets used to a weaker light: 1 would hide the evening. */
 const ADAPTATION = 0.75;
 /** Light of the darkest night for the eye, so that it never opens without end. */
 const DARKEST = 1e-4;
-/** Height added to all, in metres, then steps for each time that it is 2.7 times higher: smaller changes do not show in the sky. */
+/** Height added to all, in meters, then steps for each time that it is 2.7 times higher: smaller changes do not show in the sky. */
 const [LOW, STEPS] = [100, 100];
 
 /** The air of the whole scene: tables that never change, then those of each view. */

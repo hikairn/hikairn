@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { INK, PAPER } from "@hikairn/app/colours";
+import { INK, PAPER } from "@hikairn/app/colors";
 import { drawLogo, LOGO_SIZE, STONES } from "@hikairn/app/stones";
 import sharp from "sharp";
 
@@ -16,8 +16,8 @@ const icons = {
   icon: drawLogo({ background: INK, share: USUAL }),
   adaptive: drawLogo({ share: IN_CIRCLE }),
   // Android paints these two itself, and only reads where they are.
-  monochrome: drawLogo({ colour: PAPER, share: IN_CIRCLE }),
-  notification: drawLogo({ colour: PAPER }),
+  monochrome: drawLogo({ color: PAPER, share: IN_CIRCLE }),
+  notification: drawLogo({ color: PAPER }),
 };
 /** One file per stone, so that `Logo.tsx` can move them. */
 const stones = Object.fromEntries(STONES.map((stone, i) => [`stone${i}`, drawLogo({ stones: [stone] })]));

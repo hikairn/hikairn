@@ -2,7 +2,7 @@ import { GeolocateControl, type Map as MapLibre, Marker } from "maplibre-gl";
 import { watchHeading } from "./heading.ts";
 import { hang } from "./maplibre/index.ts";
 
-/** Time to turn the map towards a new heading, in milliseconds. */
+/** Time to turn the map toward a new heading, in milliseconds. */
 const TURN = 200;
 /** MapLibre stops following the user when the map moves for any other reason. */
 const OURS = { geolocateSource: true };

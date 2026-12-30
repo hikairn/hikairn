@@ -2,7 +2,7 @@ import { type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx,
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import type { ColourMode } from "./colours.ts";
+import type { ColorMode } from "./colors.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
@@ -37,7 +37,7 @@ export interface State {
   /** Whether the map shows where phones find a network. */
   reception: boolean;
   networks: Networks;
-  colour: ColourMode;
+  color: ColorMode;
   range: Range;
   /** Time that lights the map, or `null` for the usual shading. */
   moment: number | null;
@@ -136,7 +136,7 @@ export const useStore = create<State>()(
         flat: false,
         reception: false,
         networks: USUAL_NETWORKS,
-        colour: "grade",
+        color: "grade",
         range: USUAL,
         moment: null,
         list: null,
@@ -216,11 +216,16 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, colour, range, list, units, weight }) => ({
-        basemap, flat, reception, networks, colour, range, units, weight,
+      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight }) => ({
+        basemap, flat, reception, networks, color, range, units, weight,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),
+      version: 1,
+      migrate: (kept) => {
+        const { colour: color, ...others } = kept as { colour?: ColorMode };
+        return { ...others, ...(color && { color }) };
+      },
       // What was kept before a scale existed says nothing of it.
       merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),
     },

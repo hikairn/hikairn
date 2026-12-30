@@ -43,10 +43,10 @@ export class Buildings {
   draw(view: View, all: object, range: readonly [number, number]) {
     const { gl, tiles } = this;
     const { origin, uniforms } = view;
-    if (uniforms.u_reach * uniforms.u_metres > 2 * BUILDINGS_FAR) return;
+    if (uniforms.u_reach * uniforms.u_meters > 2 * BUILDINGS_FAR) return;
     const size = 1 / 2 ** this.zoom;
     const sight = sightOf(view, range);
-    const reach = Math.ceil(BUILDINGS_FAR / uniforms.u_metres / size);
+    const reach = Math.ceil(BUILDINGS_FAR / uniforms.u_meters / size);
     const [column, row] = origin.map((from, axis) => Math.floor((from + uniforms.u_eyePlace[axis]) / size));
     const wanted = squareOf(column - reach, row - reach, 2 * reach + 1).map(([x, y]) => ({ zoom: this.zoom, x, y }))
       .filter(({ x, y }) => y >= 0 && y < 1 / size && sight([x * size, y * size], size) !== null);

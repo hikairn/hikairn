@@ -1,5 +1,5 @@
 import { float, terrariumShader } from "@hikairn/engine";
-import { AT_ONE_METRE, BENT_RADIUS, BEST, FADING, HAND, MAST, REACH, UNSURE, WAVE, WORST } from "./model.ts";
+import { AT_ONE_METER, BENT_RADIUS, BEST, FADING, HAND, MAST, REACH, UNSURE, WAVE, WORST } from "./model.ts";
 import { PAD, SHOWN, SIZE } from "./tiles.ts";
 
 /** Pixels across what is worked out, then across the squares whose weakest signal is known. */
@@ -9,13 +9,13 @@ export const BLOCK = 32;
 const shared = `#version 300 es
 precision highp float;
 precision highp sampler2D;
-/** Metres across a pixel. */
-uniform float u_metres;
+/** Meters across a pixel. */
+uniform float u_meters;
 /** What the antennas drawn before already give, 0 being the worst signal that counts and 1 the best. */
 uniform sampler2D u_known;
 
 /** Signal on flat open ground, in the same way. Close to the antenna, it is over 1. */
-float wholeSignal(float away) { return (${float(AT_ONE_METRE - WORST)} - ${float(FADING)} * log(max(away, 1.0))) / ${float(BEST - WORST)}; }
+float wholeSignal(float away) { return (${float(AT_ONE_METER - WORST)} - ${float(FADING)} * log(max(away, 1.0))) / ${float(BEST - WORST)}; }
 float inTheOpen(float away) { return min(wholeSignal(away), 1.0); }
 /** Half a step of what the picture can tell. */
 const float TOLD = 0.002;
@@ -31,7 +31,7 @@ in vec2 antenna;
 flat out vec2 v_antenna;
 
 void main() {
-  float reach = ${float(REACH)} / u_metres;
+  float reach = ${float(REACH)} / u_meters;
   vec2 place = antenna + ${float(PAD)};
   v_antenna = place;
   ivec2 first = ivec2(max(floor((place - reach) / ${float(BLOCK)}), 0.0));
@@ -41,7 +41,7 @@ void main() {
     for (int column = first.x; column <= last.x && !useful; column++) {
       vec2 start = vec2(column, row) * ${float(BLOCK)};
       vec2 gap = max(max(start - place, place - start - ${float(BLOCK)}), 0.0);
-      useful = better(inTheOpen(length(gap) * u_metres), texelFetch(u_squares, ivec2(column, row), 0).r);
+      useful = better(inTheOpen(length(gap) * u_meters), texelFetch(u_squares, ivec2(column, row), 0).r);
     }
   }
   gl_Position = useful ? vec4((place + corner * reach) / ${float(WHOLE)} * 2.0 - 1.0, 0.0, 1.0) : vec4(2.0, 2.0, 0.0, 1.0);
@@ -73,7 +73,7 @@ float crestLoss(float into) {
 void main() {
   vec2 here = floor(gl_FragCoord.xy);
   vec2 way = here - v_antenna;
-  float away = length(way) * u_metres;
+  float away = length(way) * u_meters;
   float open = inTheOpen(away);
   if (open <= 0.0 || !better(open, texelFetch(u_known, ivec2(here), 0).r)) discard;
 
@@ -116,12 +116,12 @@ void main() {
   weakest = vec4(level);
 }`;
 
-/** How much the colour shows, more as the chance grows, around where antennas may really be. Pictures start from the top, and screens from the bottom. */
-export const colourShader = `${shared}
-out vec4 colour;
+/** How much the color shows, more as the chance grows, around where antennas may really be. Pictures start from the top, and screens from the bottom. */
+export const colorShader = `${shared}
+out vec4 color;
 void main() {
   ivec2 here = ivec2(int(gl_FragCoord.x), ${SIZE - 1} - int(gl_FragCoord.y)) + ${PAD};
-  float unsure = ${float(UNSURE)} / u_metres;
+  float unsure = ${float(UNSURE)} / u_meters;
   int around = min(int(ceil(2.0 * unsure)), ${PAD});
   vec2 sum = vec2(0.0);
   for (int row = -around; row <= around; row++) {
@@ -130,5 +130,5 @@ void main() {
       sum += weight * vec2(texelFetch(u_known, here + ivec2(column, row), 0).r, 1.0);
     }
   }
-  colour = vec4(${float(SHOWN)} * sum.x / sum.y);
+  color = vec4(${float(SHOWN)} * sum.x / sum.y);
 }`;

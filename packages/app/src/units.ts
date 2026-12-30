@@ -1,4 +1,4 @@
-/** Each kind of measure: its unit, and how many of what the app counts in it holds. The app counts lengths in metres, speeds in km/h, rain in mm and weights in kg. */
+/** Each kind of measure: its unit, and how many of what the app counts in it holds. The app counts lengths in meters, speeds in km/h, rain in mm and weights in kg. */
 const systems = {
   metric: {
     height: { unit: "m", size: 1 }, distance: { unit: "km", size: 1000 }, speed: { unit: "km/h", size: 1 },

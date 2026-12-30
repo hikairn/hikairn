@@ -1,16 +1,16 @@
 import { distanceToLine, rulerAt } from "./ruler.ts";
 import type { LonLat } from "./track.ts";
 
-/** Positions less exact than this say nothing useful, in metres. */
+/** Positions less exact than this say nothing useful, in meters. */
 const VAGUE = 50;
-/** Shortest move that is kept, in metres. Someone who stands still seems to wander around. */
+/** Shortest move that is kept, in meters. Someone who stands still seems to wander around. */
 export const STEP = 5;
-/** How far from the route one can be before it matters, in metres. */
+/** How far from the route one can be before it matters, in meters. */
 const AWAY = 40;
 /** Positions in a row that must be too far before a warning, as a single one can be wrong. */
 export const FAR = 3;
 
-/** Where the phone was. The accuracy is in metres, and the time in milliseconds. */
+/** Where the phone was. The accuracy is in meters, and the time in milliseconds. */
 export interface Fix {
   at: LonLat;
   accuracy: number;
@@ -71,7 +71,7 @@ export function countFar(line: LonLat[], { at, accuracy }: Fix, far: number) {
   return distance - accuracy > AWAY ? far + 1 : far;
 }
 
-/** Walked length in metres and time in seconds, without the pauses. */
+/** Walked length in meters and time in seconds, without the pauses. */
 export function progressOf(parts: Fix[][]) {
   let [distance, seconds] = [0, 0];
   for (const part of parts) {

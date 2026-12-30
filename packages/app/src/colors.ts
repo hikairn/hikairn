@@ -1,16 +1,16 @@
 import { exposureAt, stepOf, type Track } from "@hikairn/engine";
 
-export type ColourMode = "grade" | "exposure" | "slope";
+export type ColorMode = "grade" | "exposure" | "slope";
 
-/** Gets darker with difficulty, so the order survives colour blindness and greyscale. */
+/** Gets darker with difficulty, so the order survives color blindness and grayscale. */
 export const ramp = ["#d9a200", "#dd7012", "#c93a28", "#932160", "#5a1a6b", "#24123a"];
-export const unknownColour = "#7d858f";
+export const unknownColor = "#7d858f";
 /** Step after the ramp, for ways where one may not walk. */
 export const CLOSED = ramp.length;
 /** For what is drawn on the map at any time of the day, one on the other. */
 export const [INK, PAPER] = ["#1c1e1d", "#ffffff"];
 /** What belongs to the user: what was walked, and where the phone points to. */
-export const OWN_COLOUR = "#1476ff";
+export const OWN_COLOR = "#1476ff";
 /** Steps of the ramp that are too light for a white text. */
 const LIGHT_STEPS = 2;
 
@@ -18,17 +18,17 @@ const LIGHT_STEPS = 2;
 export const SLOPE_LIMITS = [0.15, 0.3, 0.45];
 
 /** Step of the ramp for a segment, or -1 when unknown. */
-export function levelAt(track: Track, segment: number, mode: ColourMode, distances: number[]): number {
+export function levelAt(track: Track, segment: number, mode: ColorMode, distances: number[]): number {
   if (mode === "grade") return +track.grade[segment] - 1;
   if (mode === "exposure") return exposureAt(track, segment) ?? -1;
   const rise = Math.abs(track.points[segment + 1][2] - track.points[segment][2]);
   return stepOf(rise / (distances[segment + 1] - distances[segment] || 1), SLOPE_LIMITS);
 }
 
-export const colourOf = (level: number) => (level === CLOSED ? INK : ramp[level] ?? unknownColour);
-/** Colours by step, from the unknown one to that of closed ways. */
-export const COLOURS = [unknownColour, ...ramp, INK];
-/** Text colour that stays readable on a step of the ramp. */
+export const colorOf = (level: number) => (level === CLOSED ? INK : ramp[level] ?? unknownColor);
+/** Colors by step, from the unknown one to that of closed ways. */
+export const COLORS = [unknownColor, ...ramp, INK];
+/** Text color that stays readable on a step of the ramp. */
 export const inkOn = (level: number) => (level >= 0 && level < LIGHT_STEPS ? INK : PAPER);
 
 /** Groups consecutive segments that share the same key. */

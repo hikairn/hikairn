@@ -19,7 +19,7 @@ import { ListHead } from "./ListHead.tsx";
 
 /** Hikes rated at first, then each time that more are asked for. */
 const PAGE = 30;
-/** Shorter routes are links between signposts, not hikes. In metres. */
+/** Shorter routes are links between signposts, not hikes. In meters. */
 const SHORTEST = 1000;
 
 /** Hikes worked out at the same time, for the list never to hold back the one that is opened. */
@@ -39,7 +39,7 @@ type Order = keyof typeof orders;
 
 /** A hike, whose name shows before it is rated. */
 function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary?: Summary }) {
-  const { colour, openHike } = useParts("colour", "openHike");
+  const { color, openHike } = useParts("color", "openHike");
   const pointed = useStore((state) => state.pointed.some(({ id }) => id === hike.id));
   const show = () => useStore.setState({ preview: track ?? null });
   const hide = () => useStore.setState({ preview: null });
@@ -48,14 +48,14 @@ function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary
       heading={hike.name} walk={summary && { ...summary, level: summary.grade.level, estimated: summary.grade.estimated > 0 }} data-pointed={pointed || undefined}
       onClick={() => openHike(hike, track)} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
     >
-      {track ? <span className="h-8"><Elevation track={track} colour={colour === "exposure" ? "grade" : colour} /></span> : <Skeleton className="h-8" />}
+      {track ? <span className="h-8"><Elevation track={track} color={color === "exposure" ? "grade" : color} /></span> : <Skeleton className="h-8" />}
     </HikeRow>
   );
 }
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-/** Marked hikes with a part in view, from the centre outwards, the first ones being rated one after the other. */
+/** Marked hikes with a part in view, from the center outward, the first ones being rated one after the other. */
 function useRatedHikes(count: number) {
   const { hikes: known, area, zoom } = useParts("hikes", "area", "zoom");
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());

@@ -1,4 +1,4 @@
-// AssemblyScript, four pixels or colours at a time. Run `npm run build -w @hikairn/pixels` after any change.
+// AssemblyScript, four pixels or colors at a time. Run `npm run build -w @hikairn/pixels` after any change.
 
 /** Lowest and highest of the heights that were read last. */
 export let low: f32 = 0;
@@ -16,21 +16,21 @@ function reds(pixels: usize): v128 {
   return v128.and(v128.load(pixels), i32x4.splat(0xff));
 }
 
-/** Reads Terrarium pixels as metres. */
+/** Reads Terrarium pixels as meters. */
 export function heights(pixels: usize, to: usize, count: i32): void {
   let least = f32x4.splat(Infinity);
   let most = f32x4.splat(-Infinity);
   for (let i = 0; i < count; i += 4) {
     const at = (<usize>i) << 2;
-    const colours = v128.load(pixels + at);
+    const colors = v128.load(pixels + at);
     // Red counts for 256 m, green for 1 m and blue for 1/256 m. Together they fit in the 24 bits of a float.
-    const green = v128.and(colours, i32x4.splat(0xff00));
-    const blue = v128.and(i32x4.shr_u(colours, 16), i32x4.splat(0xff));
+    const green = v128.and(colors, i32x4.splat(0xff00));
+    const blue = v128.and(i32x4.shr_u(colors, 16), i32x4.splat(0xff));
     const steps = v128.or(v128.or(i32x4.shl(reds(pixels + at), 16), green), blue);
-    const metres = f32x4.sub(f32x4.mul(f32x4.convert_i32x4_s(steps), f32x4.splat(1.0 / 256.0)), f32x4.splat(32768));
-    v128.store(to + at, metres);
-    least = f32x4.min(least, metres);
-    most = f32x4.max(most, metres);
+    const meters = f32x4.sub(f32x4.mul(f32x4.convert_i32x4_s(steps), f32x4.splat(1.0 / 256.0)), f32x4.splat(32768));
+    v128.store(to + at, meters);
+    least = f32x4.min(least, meters);
+    most = f32x4.max(most, meters);
   }
   low = min(min(f32x4.extract_lane(least, 0), f32x4.extract_lane(least, 1)), min(f32x4.extract_lane(least, 2), f32x4.extract_lane(least, 3)));
   high = max(max(f32x4.extract_lane(most, 0), f32x4.extract_lane(most, 1)), max(f32x4.extract_lane(most, 2), f32x4.extract_lane(most, 3)));
@@ -47,8 +47,8 @@ export function red(pixels: usize, to: usize, count: i32): void {
 }
 
 /**
- * Makes each colour of a square picture lighter or darker, by multiplying its distance to black over its distance to white. The gains, four
- * for each cell of a grid, belong to the middle of their cell, and are even in between. `faint` is what haze adds to any colour. `row` has
+ * Makes each color of a square picture lighter or darker, by multiplying its distance to black over its distance to white. The gains, four
+ * for each cell of a grid, belong to the middle of their cell, and are even in between. `faint` is what haze adds to any color. `row` has
  * room for the gains of a row of pixels.
  */
 export function tones(pixels: usize, gains: usize, row: usize, size: i32, across: i32, faint: f32): void {
@@ -90,8 +90,8 @@ function place(pixel: i32, cells: f32, across: i32): f32 {
 
 // @ts-ignore: decorator
 @inline
-function tone(colours: v128, gain: v128, faint: f32): v128 {
-  const own = f32x4.convert_i32x4_s(colours);
+function tone(colors: v128, gain: v128, faint: f32): v128 {
+  const own = f32x4.convert_i32x4_s(colors);
   const black = f32x4.mul(gain, f32x4.add(own, f32x4.splat(faint)));
   const white = f32x4.sub(f32x4.splat(255 + faint), own);
   const after = f32x4.div(f32x4.sub(f32x4.mul(black, f32x4.splat(255 + faint)), f32x4.mul(white, f32x4.splat(faint))), f32x4.add(black, white));

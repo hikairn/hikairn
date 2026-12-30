@@ -10,7 +10,7 @@ const [MOUSE, FINGER] = [10, 20];
 const CLOSE = matchMedia("(pointer: coarse)").matches ? FINGER : MOUSE;
 /** Radius of the disc of a stop, whose edge attracts from as far as the rest. */
 const STOP = 14;
-/** Hikes this close to a place pass by it, in metres. */
+/** Hikes this close to a place pass by it, in meters. */
 const PASSING = 60;
 
 /** Where the pointer is on the screen. */

@@ -4,8 +4,8 @@ import { pixels } from "@hikairn/pixels";
 import { openMap, type Paint } from "./paint.ts";
 import { loadHeights } from "./relief.ts";
 
-const WATER = [{ layer: "water", wanted: ({ intermittent }) => !intermittent, colour: "#fff" }] satisfies Paint[];
-const SEA = [{ layer: "water", wanted: (tags) => tags.class === "ocean", colour: "#fff" }] satisfies Paint[];
+const WATER = [{ layer: "water", wanted: ({ intermittent }) => !intermittent, color: "#fff" }] satisfies Paint[];
+const SEA = [{ layer: "water", wanted: (tags) => tags.class === "ocean", color: "#fff" }] satisfies Paint[];
 
 /** The ground of a tile, as the scene asks for it. The sea is at 0: what was measured on it can be as wrong as a hill. */
 export async function loadGround(z: number, x: number, y: number): Promise<GroundTile | null> {
@@ -18,9 +18,9 @@ export async function loadGround(z: number, x: number, y: number): Promise<Groun
   if (sea) {
     [low, high] = [Infinity, -Infinity];
     for (let i = 0; i < heights.length; i++) {
-      const metres = heights[i] *= 1 - sea[4 * i] / 255;
-      if (metres < low) low = metres;
-      if (metres > high) high = metres;
+      const meters = heights[i] *= 1 - sea[4 * i] / 255;
+      if (meters < low) low = meters;
+      if (meters > high) high = meters;
     }
   }
   return { heights, low, high, water: wet ? readRed(wet) : new Uint8Array(TILE_SIZE * TILE_SIZE) };

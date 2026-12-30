@@ -2,7 +2,7 @@ import CheapRuler from "cheap-ruler";
 import { DOMParser } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
-  analyse, findRoute, type LonLat, parseGpx, Relief, type RouteResult, slice, summarise, TILE_SIZE, toGpx, type Trail, TrailIndex,
+  analyze, findRoute, type LonLat, parseGpx, Relief, type RouteResult, slice, summarize, TILE_SIZE, toGpx, type Trail, TrailIndex,
 } from "../src/index.ts";
 
 const origin: LonLat = [6.4, 44.9];
@@ -26,9 +26,9 @@ function terrain(height: (east: number, north: number) => number, maxZoom = 14) 
 
 const north = [at(0, 0), at(0, 200)];
 const summaryOf = async (height: (east: number, north: number) => number, line = north) =>
-  summarise(await analyse(line, terrain(height)));
+  summarize(await analyze(line, terrain(height)));
 
-/** Flat ground that drops eastwards, starting `start` metres from the trail. */
+/** Flat ground that drops eastward, starting `start` meters from the trail. */
 const cliff = (drop: number, start: number, width: number) => (east: number) =>
   1000 - drop * Math.min(1, Math.max(0, (east - start) / width));
 
@@ -61,7 +61,7 @@ describe("exposure", () => {
   });
 
   it("proves a drop on coarse relief, but never that there is none", async () => {
-    const coarse = async (drop: number) => summarise(await analyse(north, terrain((east) => 1000 - drop * east, 12))).exposure;
+    const coarse = async (drop: number) => summarize(await analyze(north, terrain((east) => 1000 - drop * east, 12))).exposure;
     expect(await coarse(2)).toMatchObject({ level: 4, side: "right", unknown: 0, atLeast: true });
     expect(await coarse(0.1)).toMatchObject({ level: null, mapped: null, longest: null });
   });
@@ -78,9 +78,9 @@ describe("summary", () => {
 
   it("follows the hardest mapped passage and flags guesses", async () => {
     const line = [at(0, 0), at(0, 500), at(0, 600), at(0, 1000)];
-    const track = await analyse(line, terrain(() => 1000), (segment) =>
+    const track = await analyze(line, terrain(() => 1000), (segment) =>
       segment === 2 ? undefined : { kind: "path", grade: segment ? 3 : 1 });
-    const { grade } = summarise(track);
+    const { grade } = summarize(track);
     expect(grade.level).toBe(3);
     expect(grade.length).toBeCloseTo(100, 0);
     expect(grade.longest.length).toBeCloseTo(100, 0);

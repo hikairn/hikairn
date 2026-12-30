@@ -1,6 +1,6 @@
 import { Layers, Map, Satellite } from "lucide-react";
 import type { ComponentProps } from "react";
-import { CLOSED, type ColourMode, SLOPE_LIMITS } from "../colours.ts";
+import { CLOSED, type ColorMode, SLOPE_LIMITS } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { ClosedSwatch, Swatch } from "../Level.tsx";
 import { useParts, useStore } from "../store.ts";
@@ -9,16 +9,16 @@ import { Choice } from "../ui/choice.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Picker } from "../ui/picker.tsx";
 
-/** What each colour of the trails means, with closed ways and the unknown last. */
+/** What each color of the trails means, with closed ways and the unknown last. */
 function useLevels() {
   const { t, format } = useI18n();
-  const colour = useStore((state) => state.colour);
-  const levels: Record<ColourMode, [label: string, meaning: string][]> = {
+  const color = useStore((state) => state.color);
+  const levels: Record<ColorMode, [label: string, meaning: string][]> = {
     grade: t.grades.slice(1).map((name, i) => [`T${i + 1}`, name]),
     exposure: t.exposures.map((name, i) => [`E${i}`, name]),
     slope: t.slopes.map((range, i) => [format.percent([0, ...SLOPE_LIMITS][i]), range]),
   };
-  return [...levels[colour].map(([label, meaning], step) => ({ step, label, meaning })), { step: CLOSED, label: "", meaning: t.closed }, { step: -1, label: "?", meaning: t.unknown }];
+  return [...levels[color].map(([label, meaning], step) => ({ step, label, meaning })), { step: CLOSED, label: "", meaning: t.closed }, { step: -1, label: "?", meaning: t.unknown }];
 }
 
 const Step = (props: ComponentProps<typeof Swatch>) => (props.step === CLOSED ? <ClosedSwatch title={props.title} className={props.className} /> : <Swatch {...props} />);
@@ -44,7 +44,7 @@ function Meanings() {
 
 function Choices() {
   const { t } = useI18n();
-  const { basemap, colour } = useParts("basemap", "colour");
+  const { basemap, color } = useParts("basemap", "color");
   return (
     <>
       <Choice
@@ -52,7 +52,7 @@ function Choices() {
         options={[["map", <><Map />{t.map}</>], ["satellite", <><Satellite />{t.satellite}</>]]}
       />
       <Picker
-        size="sm" className="w-32 max-md:w-full" label={t.colourBy} value={colour} onChange={(value: ColourMode) => useStore.setState({ colour: value })}
+        size="sm" className="w-32 max-md:w-full" label={t.colorBy} value={color} onChange={(value: ColorMode) => useStore.setState({ color: value })}
         options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}
       />
     </>

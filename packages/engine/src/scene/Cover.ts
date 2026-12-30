@@ -6,25 +6,25 @@ import type { flatViewOf, View } from "./view.ts";
 
 /** Pictures across what is held, around the one under the eye. */
 const SPAN = 3;
-/** Part of its reach from which the colour starts to fade. */
+/** Part of its reach from which the color starts to fade. */
 const FADE = 0.7;
 
-/** Reads how much of the colour lies on a place. It ends little by little, as far as the source says. */
+/** Reads how much of the color lies on a place. It ends little by little, as far as the source says. */
 export const coverShader = `
 uniform sampler2D u_cover;
-uniform vec3 u_coverColour;
+uniform vec3 u_coverColor;
 /** Place of the origin in what is held, then how much of the world it covers. */
 uniform vec3 u_coverPlace;
-/** How far it shows, in metres, or 0 when there is none. */
+/** How far it shows, in meters, or 0 when there is none. */
 uniform float u_coverReach;
 
-vec3 covered(vec3 colour, vec2 place, float distance) {
-  if (distance >= u_coverReach) return colour;
+vec3 covered(vec3 color, vec2 place, float distance) {
+  if (distance >= u_coverReach) return color;
   float share = textureLod(u_cover, u_coverPlace.xy + place / u_coverPlace.z, 0.0).a;
-  return mix(colour, u_coverColour, share * (1.0 - smoothstep(${FADE} * u_coverReach, u_coverReach, distance)));
+  return mix(color, u_coverColor, share * (1.0 - smoothstep(${FADE} * u_coverReach, u_coverReach, distance)));
 }`;
 
-/** A colour laid on the ground around the eye, from pictures that belong to fixed places of the world. */
+/** A color laid on the ground around the eye, from pictures that belong to fixed places of the world. */
 export class Cover {
   private gl: WebGL2RenderingContext;
   private repaint: () => void;
@@ -66,7 +66,7 @@ export class Cover {
   }
 
   /** What the shader needs for a view, after asking for the pictures that it lacks. */
-  look({ origin, uniforms: { u_eyePlace: eye, u_reach: reach, u_metres: metres } }: View | ReturnType<typeof flatViewOf>, zoom: number) {
+  look({ origin, uniforms: { u_eyePlace: eye, u_reach: reach, u_meters: meters } }: View | ReturnType<typeof flatViewOf>, zoom: number) {
     const { source, pictures } = this;
     const far = source ? source.reach(zoom) * reach : 0;
     const across = source ? 2 ** source.zoom : 1;
@@ -87,7 +87,7 @@ export class Cover {
       }
     }
     return {
-      u_cover: this.texture, u_coverColour: source?.colour ?? [0, 0, 0], u_coverReach: far * metres,
+      u_cover: this.texture, u_coverColor: source?.color ?? [0, 0, 0], u_coverReach: far * meters,
       u_coverPlace: [...origin.map((from) => modulo((from * across) / SPAN, 1)), SPAN / across],
     };
   }

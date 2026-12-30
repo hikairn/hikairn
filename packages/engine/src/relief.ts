@@ -1,5 +1,5 @@
 import { clamp, mix, radians } from "./numbers.ts";
-import { EARTH_CIRCUMFERENCE, TILE_SIZE, toTile, worldMetres } from "./tiles.ts";
+import { EARTH_CIRCUMFERENCE, TILE_SIZE, toTile, worldMeters } from "./tiles.ts";
 import type { LonLat } from "./track.ts";
 
 /** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
@@ -30,13 +30,13 @@ export class Heights {
     return this.levels.find((level) => this.tileAt(level, Math.floor(x * level.scale), Math.floor(y * level.scale)))?.zoom === FINE;
   }
 
-  /** Elevation in metres, interpolated between pixels. Tiles of open sea do not exist, so nothing means sea level. */
+  /** Elevation in meters, interpolated between pixels. Tiles of open sea do not exist, so nothing means sea level. */
   elevation = (point: LonLat) => this.read(...this.locate(point));
 
-  /** Reads elevations some metres east and north of a point, close enough for the ground to be flat on a map. */
+  /** Reads elevations some meters east and north of a point, close enough for the ground to be flat on a map. */
   around(point: LonLat) {
     const [x, y] = this.locate(point);
-    const tiles = 2 ** this.levels[0].zoom / worldMetres(point[1]);
+    const tiles = 2 ** this.levels[0].zoom / worldMeters(point[1]);
     return (east: number, north: number) => this.read(x + east * tiles, y - north * tiles);
   }
 
@@ -61,7 +61,7 @@ export class Heights {
         const at = top * TILE_SIZE + left;
         return between(tile[at], tile[at + 1], tile[at + TILE_SIZE], tile[at + TILE_SIZE + 1], px - left, py - top);
       }
-      /** Past a missing neighbour, the edge is repeated. */
+      /** Past a missing neighbor, the edge is repeated. */
       const pixel = (across: number, down: number) => {
         const [aside, below] = [Math.floor(across / TILE_SIZE), Math.floor(down / TILE_SIZE)];
         const beside = aside || below ? level.tiles.get(keyOf(level.zoom, column + aside, row + below)) : tile;
@@ -89,7 +89,7 @@ export class Relief {
     this.zooms = Array.from({ length: Math.max(finest - WORLD_ZOOM, 0) + 1 }, (_, i) => finest - i);
   }
 
-  /** Loads the finest tiles within `margin` metres of the points. */
+  /** Loads the finest tiles within `margin` meters of the points. */
   async near(points: Iterable<LonLat>, margin = 0) {
     const [finest] = this.zooms;
     const levels = this.zooms.map((zoom) => ({ zoom, tiles: new Map<number, Float32Array>() }));

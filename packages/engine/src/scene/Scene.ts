@@ -9,7 +9,7 @@ import { skyFragmentShader, skyVertexShader } from "./sceneShaders.ts";
 import { withoutCorners } from "./square.ts";
 import { viewOf } from "./view.ts";
 
-/** Draws the ground, what stands on it, then the sky where nothing hides it. Each pixel gets its final colour at once. */
+/** Draws the ground, what stands on it, then the sky where nothing hides it. Each pixel gets its final color at once. */
 export class Scene extends SceneLayer {
   readonly id = "scene";
   readonly renderingMode = "3d";

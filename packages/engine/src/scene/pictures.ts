@@ -47,7 +47,7 @@ function aimAt(gl: WebGL2RenderingContext, { framebuffer, size }: Target) {
   gl.viewport(0, 0, ...size);
 }
 
-/** Values worked out by a shader for others to read, finer than colours. */
+/** Values worked out by a shader for others to read, finer than colors. */
 export interface Table extends Target {
   texture: WebGLTexture;
   levels: number;

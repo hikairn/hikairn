@@ -1,4 +1,4 @@
-import { type Bounds, centreOf } from "@hikairn/engine";
+import { type Bounds, centerOf } from "@hikairn/engine";
 import { MapPin, Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { findPlaces, type Place } from "../data/places.ts";
@@ -19,7 +19,7 @@ export function Search() {
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
   const wanted = query.trim();
-  const places = useAnswer(!!asked && (() => findPlaces(asked, centreOf(useStore.getState().bounds ?? NOWHERE), locale)), [asked, locale]);
+  const places = useAnswer(!!asked && (() => findPlaces(asked, centerOf(useStore.getState().bounds ?? NOWHERE), locale)), [asked, locale]);
 
   const type = (text: string) => {
     setQuery(text);

@@ -1,7 +1,7 @@
 import { SEA_LEVEL } from "@hikairn/engine";
 import * as twgl from "twgl.js";
 import { REACH } from "./model.ts";
-import { antennaShader, BLOCK, colourShader, screenShader, signalShader, weakestShader, WHOLE } from "./shaders.ts";
+import { antennaShader, BLOCK, colorShader, screenShader, signalShader, weakestShader, WHOLE } from "./shaders.ts";
 import { PAD, SIZE } from "./tiles.ts";
 
 /** Work given to the graphics card at once, at least: antennas, times the cube of the pixels that they reach. Those that would add nothing are then known. */
@@ -10,8 +10,8 @@ const LEAST = 1e8;
 const CALM = 16;
 
 export interface Ground {
-  /** Metres across a pixel. */
-  metres: number;
+  /** Meters across a pixel. */
+  meters: number;
   /** Tiles of relief around the one of the picture, on each side. */
   around: number;
   /** The tiles, row by row, or `null` at sea. */
@@ -35,13 +35,13 @@ export class Painter {
   readonly gl = this.canvas.getContext("webgl2")!;
   private signal = twgl.createProgramInfo(this.gl, [antennaShader, signalShader]);
   private weakest = twgl.createProgramInfo(this.gl, [screenShader, weakestShader]);
-  private colour = twgl.createProgramInfo(this.gl, [screenShader, colourShader]);
+  private color = twgl.createProgramInfo(this.gl, [screenShader, colorShader]);
   /** What is being drawn, what it was before the last antennas, and the weakest signals of its squares. */
   private drawn = this.level(WHOLE);
   private known = this.level(WHOLE);
   private squares = this.level(WHOLE / BLOCK);
   private corners = twgl.createBufferInfoFromArrays(this.gl, { corner: { numComponents: 2, data: [-1, -1, 1, -1, -1, 1, 1, 1] } });
-  private whole = twgl.createVertexArrayInfo(this.gl, [this.weakest, this.colour], this.corners);
+  private whole = twgl.createVertexArrayInfo(this.gl, [this.weakest, this.color], this.corners);
   private relief: twgl.FramebufferInfo | null = null;
 
   private level(size: number) {
@@ -91,7 +91,7 @@ export class Painter {
       ...this.corners, attribs: { ...this.corners.attribs, antenna: { buffer: twgl.createBufferFromTypedArray(gl, antennas), numComponents: NUMBERS, type: gl.SHORT, normalize: false, divisor: 1 } },
     };
     const count = antennas.length / NUMBERS;
-    const fewest = Math.ceil(LEAST / (REACH / ground.metres) ** 3);
+    const fewest = Math.ceil(LEAST / (REACH / ground.meters) ** 3);
     let more = fewest;
     for (let from = 0; from < count;) {
       const start = performance.now();
@@ -100,7 +100,7 @@ export class Painter {
       gl.useProgram(this.signal.program);
       twgl.setBuffersAndAttributes(gl, this.signal, buffers);
       twgl.setUniforms(this.signal, {
-        u_metres: ground.metres, u_margin: ground.around * SIZE - PAD, u_relief: this.relief!.attachments[0], u_known: this.known.attachments[0], u_squares: this.squares.attachments[0],
+        u_meters: ground.meters, u_margin: ground.around * SIZE - PAD, u_relief: this.relief!.attachments[0], u_known: this.known.attachments[0], u_squares: this.squares.attachments[0],
       });
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.MAX);
@@ -114,7 +114,7 @@ export class Painter {
       more = Math.max(fewest, performance.now() - start < CALM ? more * 2 : more >> 1);
     }
     gl.deleteBuffer(buffers.attribs!.antenna.buffer!);
-    this.fill(this.colour, null, { u_known: this.known.attachments[0], u_metres: ground.metres });
+    this.fill(this.color, null, { u_known: this.known.attachments[0], u_meters: ground.meters });
     return this.canvas.transferToImageBitmap();
   }
 }

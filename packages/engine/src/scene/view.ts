@@ -1,7 +1,7 @@
-import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, float, latitudeAt, worldMetres } from "@hikairn/engine";
+import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, float, latitudeAt, worldMeters } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { centreGround, reachOf, worldSize } from "./camera.ts";
+import { centerGround, reachOf, worldSize } from "./camera.ts";
 
 /** Places are given as on a flat map, from an origin close to the view, the world being 1 wide. */
 export const placeShader = `
@@ -13,10 +13,10 @@ uniform float u_origin;
 
 float stretchedLatitude(vec2 place) { return (0.5 - u_origin - place.y) * 2.0 * PI; }
 
-/** Metres on the ground for the width of the world. */
-float metresAt(vec2 place) { return EARTH_CIRCUMFERENCE / cosh(stretchedLatitude(place)); }
+/** Meters on the ground for the width of the world. */
+float metersAt(vec2 place) { return EARTH_CIRCUMFERENCE / cosh(stretchedLatitude(place)); }
 
-/** East, south and up at a place, seen from the centre of the Earth. */
+/** East, south and up at a place, seen from the center of the Earth. */
 mat3 axesAt(vec2 place) {
   float longitude = place.x * 2.0 * PI;
   float latitude = stretchedLatitude(place);
@@ -27,13 +27,13 @@ mat3 axesAt(vec2 place) {
 
 /** Finds where places of the globe are on the screen. */
 export const projectShader = `
-/** From metres east, south and up of the origin to the screen. */
+/** From meters east, south and up of the origin to the screen. */
 uniform mat4 u_toScreen;
 uniform vec3 u_eye;
-uniform float u_metres;
-/** Distance from the eye to the centre of the view, the world being 1 wide. */
+uniform float u_meters;
+/** Distance from the eye to the center of the view, the world being 1 wide. */
 uniform float u_reach;
-/** Level that suits the centre of the view. */
+/** Level that suits the center of the view. */
 uniform float u_level;
 
 /** The sine, or the hyperbolic one for a sign of 1. Graphics cards are not precise enough for the small angles of a close view. */
@@ -43,7 +43,7 @@ float sineOf(float angle, float sign) {
   return sign < 0.0 ? sin(angle) : sinh(angle);
 }
 
-/** A place in metres east, south and up of the origin. Written with differences only, as those from the centre of the Earth are too large. */
+/** A place in meters east, south and up of the origin. Written with differences only, as those from the center of the Earth are too large. */
 vec3 pointAt(vec2 place, float height) {
   float from = stretchedLatitude(vec2(0.0));
   float to = stretchedLatitude(place);
@@ -63,8 +63,8 @@ vec4 screenOf(vec3 point) { return u_toScreen * vec4(point, 1.0); }
 /** Way from the eye to a point: east, south and up as they are felt at \`there\`. */
 vec3 wayTo(vec3 point, vec2 there) { return (axesAt(vec2(0.0)) * (point - u_eye)) * axesAt(there); }
 
-/** Level of the relief that suits a distance in metres. Its pixels are about two on the screen. */
-float levelFrom(float distance) { return max(u_level + log2(distance / u_metres / u_reach), 0.0); }`;
+/** Level of the relief that suits a distance in meters. Its pixels are about two on the screen. */
+float levelFrom(float distance) { return max(u_level + log2(distance / u_meters / u_reach), 0.0); }`;
 
 const { m4, v3 } = twgl;
 /**
@@ -78,7 +78,7 @@ function eyeOf(toScreen: number[]) {
 }
 type Eye = ReturnType<typeof eyeOf>;
 
-/** East, south and up at a place, seen from the centre of the Earth. */
+/** East, south and up at a place, seen from the center of the Earth. */
 function axesAt([x, y]: number[]) {
   const [longitude, latitude] = [x * 2 * Math.PI, latitudeAt(y)];
   const east = [Math.cos(longitude), 0, -Math.sin(longitude)];
@@ -98,14 +98,14 @@ function raysFrom({ at, back }: Eye, axes: number[][]) {
 
 export type View = ReturnType<typeof viewOf>;
 
-/** Metres by which what stands in a square may leave it. */
+/** Meters by which what stands in a square may leave it. */
 const OUTSIDE = 30;
 
 /**
- * Tells how far the view shows a square of the world, given by its north west corner and its width, or `null` when it does not. In metres
+ * Tells how far the view shows a square of the world, given by its north west corner and its width, or `null` when it does not. In meters
  * along the line of sight, from the lowest and the highest ground around.
  */
-export function sightOf({ origin, uniforms: { u_toScreen: matrix, u_metres: metres } }: View, [low, high]: readonly [number, number]) {
+export function sightOf({ origin, uniforms: { u_toScreen: matrix, u_meters: meters } }: View, [low, high]: readonly [number, number]) {
   const [ahead, ...sides] = [[0, 0], [0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
     const plane = [0, 4, 8, 12].map((i) => matrix[i + 3] + sign * matrix[i + axis]);
     const length = Math.hypot(...plane.slice(0, 3));
@@ -116,27 +116,27 @@ export function sightOf({ origin, uniforms: { u_toScreen: matrix, u_metres: metr
   return (corner: readonly number[], size: number) => {
     const [, , up] = axesAt([corner[0] + size / 2 - origin[0], corner[1] + size / 2]);
     const point = frame.map((axis) => v3.dot(axis, up.map((value, i) => value * middle - frame[2][i])) * EARTH_RADIUS);
-    const radius = Math.hypot(size * Math.SQRT1_2 * metres, (high - low) / 2) + OUTSIDE;
+    const radius = Math.hypot(size * Math.SQRT1_2 * meters, (high - low) / 2) + OUTSIDE;
     const [away, ...inside] = [ahead, ...sides].map(([a, b, c, d]) => a * point[0] + b * point[1] + c * point[2] + d);
     return inside.some((distance) => distance < -radius) ? null : away - radius;
   };
 }
 
-/** The same for the flat map, seen straight from above: the way from a place to the screen, and how far the centre is. */
+/** The same for the flat map, seen straight from above: the way from a place to the screen, and how far the center is. */
 export function flatViewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
-  const origin = centreGround(map);
+  const origin = centerGround(map);
   return {
     origin,
     uniforms: {
       // From the origin, as a place in the world is too long a number for the graphics card.
       u_toScreen: m4.translate(Array.from(mainMatrix), [...origin, 0], Array(16)) as number[],
-      u_eyePlace: [0, 0], u_metres: worldMetres(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()), u_pixelRatio: map.getPixelRatio(),
+      u_eyePlace: [0, 0], u_meters: worldMeters(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()), u_pixelRatio: map.getPixelRatio(),
     },
   };
 }
 
 export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
-  const origin = centreGround(map);
+  const origin = centerGround(map);
   const frame = axesAt([0, origin[1]]);
   const toWorld = [...frame.flatMap((axis) => [...axis.map((value) => value / EARTH_RADIUS), 0]), ...frame[2], 1];
   const turned = m4.multiply(Array.from(mainMatrix), m4.rotationY((origin[0] - 0.5) * 2 * Math.PI, Array(16)), Array(16)) as number[];
@@ -151,7 +151,7 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
     uniforms: {
       u_toScreen: toScreen, u_eye: eye.at,
       u_rays: raysFrom(eye, felt), u_eyePlace: place, u_eyeHeight: (away - 1) * EARTH_RADIUS, u_groundHeight: map.getCenterElevation(),
-      u_metres: worldMetres(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
+      u_meters: worldMeters(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
       u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
     },
   };

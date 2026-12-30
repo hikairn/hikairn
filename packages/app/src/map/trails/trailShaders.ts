@@ -1,4 +1,4 @@
-import { CLOSED, COLOURS } from "../../colours.ts";
+import { CLOSED, COLORS } from "../../colors.ts";
 import { BAND_BIT, LEVEL_BITS } from "../../data/lines.ts";
 import { groundShader, lightShader, projectShader, skyAndAirShader, surfaceShader, toneShader } from "@hikairn/engine/scene";
 
@@ -61,7 +61,7 @@ ${lightShader}
 ${projectShader}
 ${skyAndAirShader}
 
-/** Shares of the shade and of the haze that trails take. With all of it, their colours could not be told apart. */
+/** Shares of the shade and of the haze that trails take. With all of it, their colors could not be told apart. */
 const float SHADE = 0.6;
 const float VEIL = 0.4;
 
@@ -70,9 +70,9 @@ const float VEIL = 0.4;
  * its points, but not between them nor on its sides, and the lower a slope is seen, the more ground such an error hides. Behind a ridge, a trail stays hidden.
  */
 float forward(vec2 place, float height, float distance, vec3 normal, float width) {
-  vec3 ray = normalize(vec3((place - u_eyePlace) * metresAt(place), height - u_eyeHeight));
+  vec3 ray = normalize(vec3((place - u_eyePlace) * metersAt(place), height - u_eyeHeight));
   float facing = -dot(ray, normal);
-  float error = pixelMetres(place, 0) * exp2(floor(levelFrom(distance))) + 0.5 * width * distance / u_eyeReach;
+  float error = pixelMeters(place, 0) * exp2(floor(levelFrom(distance))) + 0.5 * width * distance / u_eyeReach;
   float hidden = error * normal.z / max(facing, 0.05) * smoothstep(-0.05, 0.02, facing);
   return clamp(hidden / distance, 0.01, 0.3);
 }
@@ -81,7 +81,7 @@ vec4 onScreen(vec2 place, float height) { return screenOf(pointAt(place, height)
 
 /** Lights a point, and brings it forward. */
 void settle(vec2 place, float share, float away, float width) {
-  float distance = max(away * u_reach * u_metres, 1.0);
+  float distance = max(away * u_reach * u_meters, 1.0);
   vec4 ground = mix(a_groundFrom, a_groundTo, share);
   v_light = mix(vec3(1.0), lightOf(mix(a_receivedFrom, a_receivedTo, share), ground.x, sunAt(place)), SHADE);
   Air air = airBefore(pointAt(place, ground.x));
@@ -112,28 +112,28 @@ in float a_levels;
 
 uniform vec3 u_tile;
 
-/** Distance from the eye to the centre of the view, in pixels. */
+/** Distance from the eye to the center of the view, in pixels. */
 uniform float u_eyeReach;
 uniform vec2 u_viewport;
 uniform float u_width;
 uniform int u_shift;
 uniform bool u_edge;
 uniform bool u_glow;
-/** Distances where trails start to fade, then are gone, the centre of the view being at 1. */
+/** Distances where trails start to fade, then are gone, the center of the view being at 1. */
 uniform vec2 u_fades;
 uniform float u_opacity;
-uniform vec3 u_ramp[${COLOURS.length}];
+uniform vec3 u_ramp[${COLORS.length}];
 uniform vec3 u_ink;
 
 out vec2 v_place;
 out vec3 v_across;
 out vec3 v_along;
-flat out vec4 v_colour;
+flat out vec4 v_color;
 ${flat ? onFlat : onRelief}
 
-/** Closest that a trail is drawn, the centre of the view being at 1. */
+/** Closest that a trail is drawn, the center of the view being at 1. */
 const float CLOSEST = 0.02;
-/** How fast trails get thinner with the distance, then their thinnest and their widest, compared to the centre of the view. */
+/** How fast trails get thinner with the distance, then their thinnest and their widest, compared to the center of the view. */
 const float THINNING_POWER = -0.7;
 const vec2 THINNEST_WIDEST = vec2(0.3, 1.25);
 /** Width of those without a rating, compared to the others. */
@@ -176,9 +176,9 @@ void main() {
   // Both segments of a gentle bend share its corner, so that nothing overlaps. Glows may overlap, and round ends join them better.
   bool shared = false;
   vec3 beside = atEnd ? a_after : a_before;
-  vec4 neighbour = seenAt(beside, atEnd ? a_groundAfter : a_groundBefore);
-  if (!u_glow && beside.z == a_from.z && start == 0.0 && stop == 1.0 && neighbour.w > closest) {
-    vec2 step = atEnd ? toScreen(neighbour) - toScreen(last) : toScreen(first) - toScreen(neighbour);
+  vec4 neighbor = seenAt(beside, atEnd ? a_groundAfter : a_groundBefore);
+  if (!u_glow && beside.z == a_from.z && start == 0.0 && stop == 1.0 && neighbor.w > closest) {
+    vec2 step = atEnd ? toScreen(neighbor) - toScreen(last) : toScreen(first) - toScreen(neighbor);
     if (length(step) > 0.001) {
       vec2 bisector = along + normalize(step);
       float cosine = length(bisector) * 0.5;
@@ -211,7 +211,7 @@ void main() {
   // The edge is a darker shade of the trail. From afar it would only blur the map.
   bool closed = !band && level == CLOSED;
   vec4 edge = closed ? vec4(vec3(CLOSED_LOOK.x), CLOSED_LOOK.y) : vec4(own * EDGE_LOOK.x, EDGE_LOOK.y);
-  v_colour = u_edge ? vec4(edge.rgb, edge.a * known * opacity) : vec4(own, opacity);
+  v_color = u_edge ? vec4(edge.rgb, edge.a * known * opacity) : vec4(own, opacity);
 }`;
 
 const inTheScene = `
@@ -219,18 +219,18 @@ in vec3 v_light;
 in vec3 v_added;
 in vec3 v_clear;
 ${toneShader}
-/** In the light and the air of the ground. The exposure is taken back, for the colours to stay those of the legend. */
-vec3 seen(vec3 colour) { return coloursOf(lightIn(colour) / u_exposed * v_light * v_clear + v_added); }`;
+/** In the light and the air of the ground. The exposure is taken back, for the colors to stay those of the legend. */
+vec3 seen(vec3 color) { return colorsOf(lightIn(color) / u_exposed * v_light * v_clear + v_added); }`;
 
 const asInTheLegend = `
-vec3 seen(vec3 colour) { return colour; }`;
+vec3 seen(vec3 color) { return color; }`;
 
-/** Lays a colour over the screen, whose opacity then holds how strongly. */
+/** Lays a color over the screen, whose opacity then holds how strongly. */
 export const glowShader = `#version 300 es
 precision highp float;
 uniform vec3 u_ink;
-out vec4 colour;
-void main() { colour = vec4(u_ink, 1.0); }`;
+out vec4 color;
+void main() { color = vec4(u_ink, 1.0); }`;
 
 export const fragmentShader = (flat: boolean) => `#version 300 es
 precision highp float;
@@ -238,13 +238,13 @@ precision highp float;
 in vec2 v_place;
 in vec3 v_across;
 in vec3 v_along;
-flat in vec4 v_colour;
+flat in vec4 v_color;
 
 uniform vec4 u_clip;
 /** Whether it fades from its middle to its sides, rather than on its last pixel. */
 uniform bool u_glow;
 
-out vec4 colour;
+out vec4 color;
 ${flat ? asInTheLegend : inTheScene}
 
 void main() {
@@ -252,6 +252,6 @@ void main() {
   vec2 across = v_across.xy / v_across.z;
   vec2 along = v_along.xy / v_along.z;
   float outside = length(vec2(across.x, max(max(-along.x, along.x - along.y), 0.0)));
-  float opacity = v_colour.a * smoothstep(0.0, u_glow ? across.y + 0.5 : 1.0, across.y + 0.5 - outside);
-  colour = vec4(u_glow ? vec3(0.0) : seen(v_colour.rgb), 1.0) * opacity;
+  float opacity = v_color.a * smoothstep(0.0, u_glow ? across.y + 0.5 : 1.0, across.y + 0.5 - outside);
+  color = vec4(u_glow ? vec3(0.0) : seen(v_color.rgb), 1.0) * opacity;
 }`;

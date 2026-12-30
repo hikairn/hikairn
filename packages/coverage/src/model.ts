@@ -11,22 +11,22 @@ export const [WORST, BEST] = [HOLDS, HOLDS + SPREAD * CHANCES[2][1]];
 /** The same chances, each with its place between these two signals, from 0 to 1. */
 export const SCALE = CHANCES.map(([chance, deviations]) => ({ chance, at: deviations / CHANCES[2][1] }));
 
-/** Wave of the network that carries furthest, 4G at 800 MHz, in metres. */
+/** Wave of the network that carries furthest, 4G at 800 MHz, in meters. */
 export const WAVE = 0.375;
-/** Power that an antenna sends towards the horizon, in the part of the signal that phones measure, in dBm. */
+/** Power that an antenna sends toward the horizon, in the part of the signal that phones measure, in dBm. */
 const SENT = 31;
-/** Loss after a kilometre of flat open country, then each time that the distance is ten times longer, in decibels: Hata's formula, for the heights below. */
+/** Loss after a kilometer of flat open country, then each time that the distance is ten times longer, in decibels: Hata's formula, for the heights below. */
 const [FIRST_LOSS, MORE_LOSS] = [99.5, 36.4];
-/** Heights of a usual mast and of a phone over the ground, in metres. */
+/** Heights of a usual mast and of a phone over the ground, in meters. */
 export const MAST = 20;
 export const HAND = 1.5;
-/** How far from their given place antennas usually are, in metres: compared with the official masts of ten places in the Alps, half are within 430 m.
+/** How far from their given place antennas usually are, in meters: compared with the official masts of ten places in the Alps, half are within 430 m.
  * What they give is spread as much, so it has no sharp edge. */
 export const UNSURE = 400;
 /** Waves bend down a little in the air, as if the Earth were a third larger. */
 export const BENT_RADIUS = (4 / 3) * EARTH_RADIUS;
 
-/** Signal on flat open ground at one metre, then what each logarithm of the distance takes away. */
-export const [AT_ONE_METRE, FADING] = [SENT - FIRST_LOSS + 3 * MORE_LOSS, MORE_LOSS / Math.LN10];
-/** Distance after which no chance counts, even on flat open ground, in metres. */
-export const REACH = Math.exp((AT_ONE_METRE - WORST) / FADING);
+/** Signal on flat open ground at one meter, then what each logarithm of the distance takes away. */
+export const [AT_ONE_METER, FADING] = [SENT - FIRST_LOSS + 3 * MORE_LOSS, MORE_LOSS / Math.LN10];
+/** Distance after which no chance counts, even on flat open ground, in meters. */
+export const REACH = Math.exp((AT_ONE_METER - WORST) / FADING);

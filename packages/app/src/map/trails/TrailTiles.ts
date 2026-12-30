@@ -1,4 +1,4 @@
-import { clamp, fromTile, heldBy, type LonLat, modulo, type Place, quartersOf, toTile, worldMetres } from "@hikairn/engine";
+import { clamp, fromTile, heldBy, type LonLat, modulo, type Place, quartersOf, toTile, worldMeters } from "@hikairn/engine";
 import { Tiles } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
@@ -48,7 +48,7 @@ export class TrailTiles {
 
   /** Restrict the search on the ground, then measure the distance on the screen. */
   nearest(drawn: DrawnTrails[], place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
-    const reach = within / worldMetres(place[1]);
+    const reach = within / worldMeters(place[1]);
     let found: LonLat | null = null;
     for (const { zoom, x, y, clip, points } of drawn) {
       const [px, py] = toTile(place, zoom);

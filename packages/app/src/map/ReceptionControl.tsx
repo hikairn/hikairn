@@ -1,5 +1,5 @@
-import { COLOUR, SCALE } from "@hikairn/coverage";
-import { centreOf } from "@hikairn/engine";
+import { COLOR, SCALE } from "@hikairn/coverage";
+import { centerOf } from "@hikairn/engine";
 import { Signal } from "lucide-react";
 import { useRef } from "react";
 import { useI18n } from "../i18n.ts";
@@ -25,7 +25,7 @@ function NetworkChoice() {
   const { networks, bounds } = useParts("networks", "bounds");
   const { least, operators } = networks;
   const change = (part: Partial<typeof networks>) => useStore.setState({ networks: { ...networks, ...part } });
-  const answer = useAnswer(bounds !== null && (() => listOperators(centreOf(bounds), least)), [bounds, least]);
+  const answer = useAnswer(bounds !== null && (() => listOperators(centerOf(bounds), least)), [bounds, least]);
   // The last list stays until the next one is known.
   const last = useRef<string[]>(undefined);
   if (answer) last.current = answer;
@@ -64,7 +64,7 @@ export function ReceptionControl() {
         {reception && <NetworkChoice />}
         <div className="grid gap-1 caption tabular-nums">
           <p className="text-sm text-foreground">{t.receptionChance}</p>
-          <div className="h-3 rounded-sm border" style={{ background: `linear-gradient(to right, transparent, rgb(${COLOUR.join(" ")}))` }} />
+          <div className="h-3 rounded-sm border" style={{ background: `linear-gradient(to right, transparent, rgb(${COLOR.join(" ")}))` }} />
           <div className="relative h-4">
             {SCALE.map(({ chance, at }) => (
               <span key={chance} className="absolute" style={{ left: `${at * 100}%`, transform: `translateX(-${at * 100}%)` }}>{format.percent(chance)}</span>

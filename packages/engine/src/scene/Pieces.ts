@@ -13,7 +13,7 @@ const SIZES = 4;
 /** A tile of the ground, and how far its light was worked out. */
 export interface Piece extends Place {
   ground?: GroundTile;
-  /** Lowest and highest ground, in metres. */
+  /** Lowest and highest ground, in meters. */
   low: number;
   high: number;
   /** Its picture in each stack, once it is there. */
@@ -86,7 +86,7 @@ export class Pieces {
     return this.tiles.awaits(place) || !!this.tiles.get(place)?.ground;
   }
 
-  /** Lowest and highest ground in view, in metres. */
+  /** Lowest and highest ground in view, in meters. */
   get range(): [low: number, high: number] {
     const pieces = this.tiles.inView;
     return pieces.length ? [Math.min(...pieces.map(({ low }) => low)), Math.max(...pieces.map(({ high }) => high))] : [0, 0];

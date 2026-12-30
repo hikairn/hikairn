@@ -1,4 +1,4 @@
-import { boundsOf, distancesOf, isSame, type Limits, type Passage, summarise, toGpx, type Track } from "@hikairn/engine";
+import { boundsOf, distancesOf, isSame, type Limits, type Passage, summarize, toGpx, type Track } from "@hikairn/engine";
 import { ArrowLeftRight, Ban, Bookmark, CircleCheck, CircleHelp, CloudSun, Download, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { onPhone } from "../data/phone.ts";
@@ -77,7 +77,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
   const record = useRecord();
   const limits = limitsOf(range);
   const open = stops.length > 1 && !isSame(stops[0], stops.at(-1)!);
-  const summary = useMemo(() => summarise(track), [track]);
+  const summary = useMemo(() => summarize(track), [track]);
   const distances = useMemo(() => distancesOf(track), [track]);
   const forecast = useAnswer(!rough && (() => loadForecast(track.points.reduce((highest, point) => (point[2] > highest[2] ? point : highest)))), [track, rough]);
   const [day, setDay] = useState(0);

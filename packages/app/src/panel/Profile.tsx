@@ -10,7 +10,7 @@ const STEPS = 100;
 /** Elevation profile that moves a point along the route on the map. */
 export function Profile({ track }: { track: Track }) {
   const { t, format } = useI18n();
-  const { colour, cursor } = useParts("colour", "cursor");
+  const { color, cursor } = useParts("color", "cursor");
   const distances = useMemo(() => distancesOf(track), [track]);
   const last = track.points.length - 1;
 
@@ -44,7 +44,7 @@ export function Profile({ track }: { track: Track }) {
         aria-valuemin={0} aria-valuemax={last} aria-valuenow={cursor ?? 0} aria-valuetext={reading}
         onPointerDown={move} onPointerMove={move} onKeyDown={step}
       >
-        <Elevation track={track} colour={colour} cursor={cursor} />
+        <Elevation track={track} color={color} cursor={cursor} />
       </div>
       <p className="caption tabular-nums">{reading}</p>
     </section>

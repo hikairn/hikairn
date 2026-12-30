@@ -1,18 +1,18 @@
-import { analyse, type Bounds, boundsOf, fromTile, join, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
+import { analyze, type Bounds, boundsOf, fromTile, join, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
 import { HIKE_TILES_ZOOM, HIKES } from "./sources.ts";
 
-/** Width of the world for the service, which counts from its centre. */
+/** Width of the world for the service, which counts from its center. */
 const WORLD = 2 * 20037508.34;
 /** International hikes cross whole countries and weigh several megabytes each. */
 const TOO_LONG = "INT";
 /** Hikes whose names are asked for at once. */
 const TOGETHER = 200;
-/** Ways further apart than this belong to different parts of a hike, in metres. */
+/** Ways further apart than this belong to different parts of a hike, in meters. */
 const GAP = 60;
-/** Walks of several days are outlined on a lighter relief, with points further apart. In metres. */
+/** Walks of several days are outlined on a lighter relief, with points further apart. In meters. */
 const LONG = 50_000;
 const LONG_SPACING = 100;
 /** Points rated at once, so that the fine relief of a long walk is never in memory as a whole. */
@@ -124,10 +124,10 @@ const loadLine = once(async (id: number) => {
 export async function loadHike(id: number, outline: boolean): Promise<Track> {
   const { line, mapped, long } = await loadLine(id);
   if (line.length < 2) throw new Error(`Hike ${id} has no line`);
-  if (outline) return analyse(line, long ? distantRelief : roughRelief, (segment) => mapped[segment], long ? LONG_SPACING : SPACING);
+  if (outline) return analyze(line, long ? distantRelief : roughRelief, (segment) => mapped[segment], long ? LONG_SPACING : SPACING);
   const stretches: Track[] = [];
   for (let from = 0; from < line.length - 1; from += STRETCH) {
-    stretches.push(await analyse(line.slice(from, from + STRETCH + 1), relief, (segment) => mapped[from + segment]));
+    stretches.push(await analyze(line.slice(from, from + STRETCH + 1), relief, (segment) => mapped[from + segment]));
   }
   return join(stretches);
 }

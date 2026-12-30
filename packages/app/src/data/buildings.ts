@@ -4,7 +4,7 @@ import earcut, { flatten } from "earcut";
 import { MAP_TILES_ZOOM } from "./sources.ts";
 import { AREA, featuresOf, mapTiles, readLayers } from "./vectorTiles.ts";
 
-/** Height in metres of the buildings that nobody measured. */
+/** Height in meters of the buildings that nobody measured. */
 const USUAL = 5;
 
 type Point = [x: number, y: number];
@@ -14,7 +14,7 @@ class Shapes {
   readonly corners: number[] = [];
   readonly triangles: number[] = [];
 
-  /** Raises a polygon, whose first ring is its outline and the others its courtyards, between two heights in metres. */
+  /** Raises a polygon, whose first ring is its outline and the others its courtyards, between two heights in meters. */
   add(rings: Point[][], bottom: number, top: number) {
     const [outline] = rings;
     const middle = [0, 1].map((axis) => outline.reduce((sum, point) => sum + point[axis], 0) / outline.length);

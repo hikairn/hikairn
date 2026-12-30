@@ -1,23 +1,23 @@
 import { distancesAlong } from "./ruler.ts";
 import { exposureAt, ORIGIN, type Track, UNKNOWN, YES } from "./track.ts";
 
-/** Climbs smaller than this, in metres, are treated as noise. */
+/** Climbs smaller than this, in meters, are treated as noise. */
 const CLIMB_THRESHOLD = 5;
-/** Metres in an hour on the flat, up and down, by the German standard DIN 33466. */
+/** Meters in an hour on the flat, up and down, by the German standard DIN 33466. */
 const PACE = { flat: 4000, up: 300, down: 500 };
-/** Millilitres of oxygen per kilogram for a metre walked, a metre climbed and a minute, by the American College of Sports Medicine. */
+/** Milliliters of oxygen per kilogram for a meter walked, a meter climbed and a minute, by the American College of Sports Medicine. */
 const OXYGEN = { walked: 0.1, climbed: 1.8, minute: 3.5 };
-/** Kilocalories that a litre of oxygen gives. */
+/** Kilocalories that a liter of oxygen gives. */
 const OXYGEN_ENERGY = 5;
 
-/** Stretch of consecutive segments, by point index. The length is in metres. */
+/** Stretch of consecutive segments, by point index. The length is in meters. */
 export interface Passage {
   from: number;
   to: number;
   length: number;
 }
 
-/** Heights and lengths are in metres. */
+/** Heights and lengths are in meters. */
 export interface Summary {
   distance: number;
   ascent: number;
@@ -52,7 +52,7 @@ export interface Summary {
   equipped: number;
 }
 
-/** Distance from the start to every point, in metres. */
+/** Distance from the start to every point, in meters. */
 export const distancesOf = ({ points }: Track) => distancesAlong(points);
 
 /** The longer of the two times counts whole, and the other one for half. */
@@ -83,7 +83,7 @@ function highestOf(column: string): number | null {
   return known.length ? known.reduce((max, level) => Math.max(max, +level), 0) : null;
 }
 
-export function summarise(track: Track): Summary {
+export function summarize(track: Track): Summary {
   const distances = distancesOf(track);
   const distance = distances.at(-1)!;
   const segments = Array.from(track.grade, (_, i) => i);

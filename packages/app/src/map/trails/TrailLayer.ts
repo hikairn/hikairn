@@ -1,7 +1,7 @@
 import { clamp, cornerFrom, type LonLat, mix, type Track, toTile } from "@hikairn/engine";
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { type ColourMode, COLOURS, OWN_COLOUR, PAPER } from "../../colours.ts";
+import { type ColorMode, COLORS, OWN_COLOR, PAPER } from "../../colors.ts";
 import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
@@ -26,7 +26,7 @@ const EVERYWHERE = [1e6, 1e7] as const;
 const NOWHERE = [0, 0] as const;
 /** Coarsest zoom that they are laid out for. */
 const OWN_ZOOM = 10;
-const RAMP = COLOURS.flatMap(toRgb);
+const RAMP = COLORS.flatMap(toRgb);
 
 /** Lines that belong to no tile, with their shape for the zoom where they were last seen. */
 interface Own {
@@ -55,7 +55,7 @@ export class TrailLayer extends GroundLayer {
   private glow!: twgl.ProgramInfo;
   private tiles?: TrailTiles;
   private drawn: DrawnTrails[] = [];
-  private colour: ColourMode = "grade";
+  private color: ColorMode = "grade";
   private track: Own = { lines: [] };
   private walked: Own = { lines: [] };
   /** The band under the hikes of each tile. */
@@ -76,8 +76,8 @@ export class TrailLayer extends GroundLayer {
     this.tiles = new TrailTiles(this.map, this.shapes);
   }
 
-  setColour(colour: ColourMode) {
-    this.colour = colour;
+  setColor(color: ColorMode) {
+    this.color = color;
     this.map?.triggerRepaint();
   }
 
@@ -123,12 +123,12 @@ export class TrailLayer extends GroundLayer {
     return [own.drawn];
   }
 
-  /** The point of the trails in view that is the closest to the pointer, within some metres of a place and some pixels. */
+  /** The point of the trails in view that is the closest to the pointer, within some meters of a place and some pixels. */
   nearest(place: LonLat, within: number, pointer: { x: number; y: number }, radius: number) {
     return this.tiles?.nearest(this.drawn, place, within, pointer, radius) ?? null;
   }
 
-  /** On the flat map, everything is as far as the centre. */
+  /** On the flat map, everything is as far as the center. */
   private lookFlat(input: CustomRenderMethodInput, gone: number) {
     const { origin, uniforms } = flatViewOf(this.map, input);
     return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1, gone), uniforms };
@@ -142,7 +142,7 @@ export class TrailLayer extends GroundLayer {
     const places = this.tiles!.places(ground.surface.tiles, (tile) => {
       const [x, y, size] = cornerFrom([0, 0], tile);
       const away = sight([x, y], size);
-      return away === null ? null : away / uniforms.u_metres / uniforms.u_reach;
+      return away === null ? null : away / uniforms.u_meters / uniforms.u_reach;
     }, gone);
     return { origin, places, uniforms: { ...ground.uniforms(origin), ...uniforms, ...ground.sky } };
   }
@@ -188,7 +188,7 @@ export class TrailLayer extends GroundLayer {
       ...uniforms, u_eyeReach: reachOf(this.map, fov),
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
-      u_ramp: RAMP, u_ink: toRgb(OWN_COLOUR), u_shift: SHIFTS[this.colour],
+      u_ramp: RAMP, u_ink: toRgb(OWN_COLOR), u_shift: SHIFTS[this.color],
       u_fades: fades,
     });
 

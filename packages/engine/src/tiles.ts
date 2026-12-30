@@ -10,11 +10,11 @@ export interface Place {
 
 /** Pixels across a tile of relief or of pictures. */
 export const TILE_SIZE = 512;
-/** Mean radius, in metres. The map places heights with it, so anything else would sink into the ground or float over it. */
+/** Mean radius, in meters. The map places heights with it, so anything else would sink into the ground or float over it. */
 export const EARTH_RADIUS = 6_371_008.8;
 export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
-/** Metres on the ground for the width of the world, at a latitude. */
-export const worldMetres = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos(radians(latitude));
+/** Meters on the ground for the width of the world, at a latitude. */
+export const worldMeters = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos(radians(latitude));
 
 /** Latitude of a place on a flat map, from 0 in the north to 1 in the south, in radians. */
 export const latitudeAt = (y: number) => Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));

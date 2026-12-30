@@ -24,13 +24,13 @@ These come before any feature. A feature that breaks them is not added.
 - **One rule for the whole world.** The code does not treat a country, a massif or a zoom level apart.
 - **As few sources as possible, of the highest quality.** The ideal is one source per need. Never a chain of a hundred cases with fallbacks.
 - **A case per country is the very last resort**, once a single source has been searched for and ruled out. It then goes through the same path as the rest, looks the same, and is removed as soon as a single source can replace it.
-- **One component per role.** The same thing has the same shape, place and behaviour everywhere.
+- **One component per role.** The same thing has the same shape, place and behavior everywhere.
 - **Nothing moves without a reason.** An options bar keeps its shape, the camera does not jump, a place keeps its look when the view turns or comes closer. Nothing that opens or appears pushes something else away.
 - **Little on the screen**, the detail on demand.
 
 ### 2.2 Never hide a problem
 
-- **A fix serves everyone. This is the most important rule here.** There are no isolated fixes. Before a flaw is corrected, one looks for everything that shares its cause, and corrects the mechanism that they have in common, so that all of them get better at once. When no such mechanism exists and several parts do the same work each on their own, the fix is to give them one. This holds for speed and memory as much as for looks and behaviour.
+- **A fix serves everyone. This is the most important rule here.** There are no isolated fixes. Before a flaw is corrected, one looks for everything that shares its cause, and corrects the mechanism that they have in common, so that all of them get better at once. When no such mechanism exists and several parts do the same work each on their own, the fix is to give them one. This holds for speed and memory as much as for looks and behavior.
 
   **Example: the tiles.** What is the same for everyone is written once, and does everything that does not depend on the use: it fetches a tile, keeps it, decodes it, waits for its turn, gives up when nobody looks at it any more, and asks again after a failure. Each use then only says two things: which tiles it needs, and what it makes of them.
 
@@ -91,7 +91,7 @@ The goal is a sober map, so beautiful that one wants to go there, and as smooth 
 | LOOK-5 | Have a default light that gives volume: sun, deep and slightly blue shadows, darker hollows | Done |
 | LOOK-6 | Give depth with a haze far away, tied to true distance | Done, from the camera to each visible slope |
 | LOOK-7 | Keep the ground detailed and natural up close, even where the photo is coarse | Partly: fine relief, but coarse photos and cliffs stay soft |
-| LOOK-8 | Keep the same photo colours from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels and flights, but the edge of a flight can still show inside a photo |
+| LOOK-8 | Keep the same photo colors from one country, flight or zoom level to the next, without seams | Partly: one rule for all zoom levels and flights, but the edge of a flight can still show inside a photo |
 | LOOK-9 | Draw trails that belong to the ground instead of lying on it | Done |
 | LOOK-10 | Make water alive: reflected sky, glint of the sun | Partial, water reflects the sky |
 | LOOK-11 | Show the clouds of the day without hiding what one is looking for | To do |
@@ -125,7 +125,7 @@ Each zoom of the photos only adds the details that the one before could not show
 |---|---|---|
 | DIF-1 | Give a technique grade to every stretch: the one in OpenStreetMap, or else an estimate capped at T4 | Done |
 | DIF-2 | Rate a hike by its hardest passage, with its length | Done |
-| DIF-3 | Explain the rating in sentences: where, how many metres, why | Done |
+| DIF-3 | Explain the rating in sentences: where, how many meters, why | Done |
 | DIF-4 | Show the hardest passage in one gesture | Done |
 | DIF-5 | Tell a surveyed grade from an estimated one (≥ sign) | Done |
 | DIF-6 | Point out a grade that the relief strongly contradicts | Done |
@@ -152,7 +152,7 @@ These thresholds are a starting point to calibrate.
 
 | No. | The app must | State |
 |---|---|---|
-| EXP-1 | Colour every trail and route by exposure | Done |
+| EXP-1 | Color every trail and route by exposure | Done |
 | EXP-2 | Say on which side the drop is | Done |
 | EXP-3 | Give the total length and the longest passage | Done |
 | EXP-4 | State the precision of the relief used | Done |
@@ -170,7 +170,7 @@ Always stated in the app: the relief shows neither the width of the trail, nor a
 |---|---|---|
 | MAP-1 | Work everywhere in the world, on the fly | Done |
 | MAP-2 | Show trails, shaded relief, contour lines, summits, huts and water | Done |
-| MAP-3 | Colour trails by technique, exposure or slope, one at a time | Done |
+| MAP-3 | Color trails by technique, exposure or slope, one at a time | Done |
 | MAP-4 | Offer a sharp photo view everywhere, without a quota that gets in the way | Partly, see section 11 |
 | MAP-5 | Let one choose the date and time to see the sun and the shadows | Done |
 | MAP-6 | Search for a place, a summit, a hut | Done |
@@ -179,7 +179,7 @@ Always stated in the app: the relief shows neither the width of the trail, nor a
 | MAP-9 | "Walk" a route in 3D | To do |
 | MAP-10 | Keep a steady camera: when dragging, the ground follows the hand on one level plane, whatever the relief under the pointer | Done |
 | MAP-11 | Use icons for the settings, with a legend of fixed size | Done |
-| MAP-12 | Colour marked hikes along their whole length, on tracks and roads too | Done |
+| MAP-12 | Color marked hikes along their whole length, on tracks and roads too | Done |
 | MAP-13 | Show a chosen hike as a whole, with its start, its finish and its direction, the other trails being faint | Done |
 | MAP-14 | Show where the user is and where the phone points to, and turn the map with the phone | Written, to be tried on a phone |
 
@@ -189,7 +189,7 @@ Always stated in the app: the relief shows neither the width of the trail, nor a
 |---|---|---|
 | ROU-1 | Create a route by touching the start, stops and end | Done |
 | ROU-2 | Suggest loops by duration, climb and limits | To do |
-| ROU-3 | Show a coloured elevation profile tied to the map | Done |
+| ROU-3 | Show a colored elevation profile tied to the map | Done |
 | ROU-4 | Import and export GPX | Done |
 | ROU-5 | Rate an imported GPX like a route made in the app | Done |
 | ROU-6 | Find the marked hikes of an area and sort them by difficulty, duration, distance | Done |
@@ -281,7 +281,7 @@ Photos of Esri are sharper, but every visit would use a shared quota. They are k
 
 ## 12. Interface
 
-- Black and white, neutral. Colour is reserved for the data on the map.
+- Black and white, neutral. Color is reserved for the data on the map.
 - shadcn/ui components, icons for the settings, French and English, light and dark themes.
 - No middle dot or long dash, no small text above titles, no decorative gradient, no glass effect, no cards in cards, no emoji as icons, no duplicate information or button.
 - A button says what it does. No technical jargon in the app.
@@ -298,7 +298,7 @@ Photos of Esri are sharper, but every visit would use a shared quota. They are k
 
 ## 14. Order of work
 
-1. Photos: even colours, no quota.
+1. Photos: even colors, no quota.
 2. Beauty: light, depth, detailed ground, water.
 3. Validation of the ratings on 10 of Félix's hikes.
 4. Routes: loops, sharing by link, "Walk".

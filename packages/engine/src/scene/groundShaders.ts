@@ -71,10 +71,10 @@ float pixelHeight(ivec2 pixel, int level) {
   return layer < 0 ? UNKNOWN : texelFetch(u_heights, ivec3(pixel % ACROSS, layer), 0).r;
 }
 
-/** Metres on the ground for a pixel. */
-float pixelMetres(vec2 place, int level) { return metresAt(place) / u_pixels * exp2(float(level)); }
+/** Meters on the ground for a pixel. */
+float pixelMeters(vec2 place, int level) { return metersAt(place) / u_pixels * exp2(float(level)); }
 
-/** Pixels wider than this average out the slopes, in metres. */
+/** Pixels wider than this average out the slopes, in meters. */
 const float ROUGH = 80.0;
 /** Seen from far away, mountains would then look flat. Real relief is rough at every scale, so it is raised to stay as rough. */
 float raised(float pixel) { return max(1.0, pow(pixel / ROUGH, 0.4)); }
@@ -123,14 +123,14 @@ vec3 normalAt(vec2 place, int from) {
   float here;
   int level = findHeight(place, from, here);
   if (level == LEVELS) return vec3(0.0, 0.0, 1.0);
-  float pixel = pixelMetres(place, level);
+  float pixel = pixelMeters(place, level);
   vec2 rise = vec2(0.0);
   vec2 sides = vec2(0.0);
   // The ground is read in one place of the program, as each one makes it longer to prepare.
   for (int i = 0; i < 4; i++) {
     float way = i % 2 == 0 ? 1.0 : -1.0;
     vec2 axis = i < 2 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-    float there = heightOn(place + way * axis * pixel / metresAt(place), level);
+    float there = heightOn(place + way * axis * pixel / metersAt(place), level);
     // Beside what is not there, the other side counts for both.
     if (!known(there)) continue;
     rise += way * axis * (there - here);
@@ -175,7 +175,7 @@ vec3 receivedFrom(vec2 place, vec3 sun) {
 }`;
 
 export const sunShader = `
-/** Where the sun is, seen from the centre of the Earth. */
+/** Where the sun is, seen from the center of the Earth. */
 uniform vec3 u_sunward;
 /** Direction of the usual sun, the same in the whole view, or nothing once a time is chosen. */
 uniform vec3 u_usualSun;

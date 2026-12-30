@@ -1,7 +1,7 @@
-import { analyse, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMetres } from "@hikairn/engine";
+import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
-import { runs } from "../colours.ts";
+import { runs } from "../colors.ts";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
@@ -13,7 +13,7 @@ import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];
 
 
-/** Lines this close are the same way in both sets of tiles, in metres. */
+/** Lines this close are the same way in both sets of tiles, in meters. */
 const SAME_WAY = 10;
 
 interface Way {
@@ -47,7 +47,7 @@ const readTrails = async (zoom: number, x: number, y: number) => (await readAll(
 const [DASH, GAP] = [6, 6];
 function dashesOf(line: LonLat[], zoom: number): LonLat[][] {
   const ruler = rulerAt(line[0]);
-  const pixel = worldMetres(line[0][1]) / 2 ** zoom / TILE_SIZE;
+  const pixel = worldMeters(line[0][1]) / 2 ** zoom / TILE_SIZE;
   const [dash, step] = [DASH * pixel, (DASH + GAP) * pixel];
   return Array.from({ length: Math.ceil(ruler.lineDistance(line) / step) }, (_, i) => ruler.lineSliceAlong(i * step, i * step + dash, line));
 }
@@ -122,7 +122,7 @@ async function rate(ways: Way[], zoom: number): Promise<Trail[]> {
   for (const { id, tags, line } of ways) {
     await giveWay();
     const mapped = readTags(tags);
-    const track = await analyse(line, relief, () => mapped, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom));
+    const track = await analyze(line, relief, () => mapped, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom));
     trails.push({ id, name: tags.name, kind: mapped.kind, ...track });
   }
   return trails;

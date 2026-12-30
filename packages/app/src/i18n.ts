@@ -31,19 +31,19 @@ export function formatter(locale: Locale, units: Units) {
   const number = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits, signDisplay: "negative" });
   type Kind = "height" | "distance" | "speed" | "snow";
   const measure = (kind: Kind, value: number, digits?: number) => `${number(value / measures[kind].size, digits)} ${measures[kind].unit}`;
-  const height = (metres: number) => measure("height", metres);
+  const height = (meters: number) => measure("height", meters);
   return {
     number,
     measures,
     measure,
     height,
     /** Rounds what is short to a step, and the rest to a tenth. */
-    length: (metres: number) => {
+    length: (meters: number) => {
       const step = measures.step * measures.height.size;
-      return metres < measures.short ? height(Math.max(1, Math.round(metres / step)) * step) : measure("distance", metres, 1);
+      return meters < measures.short ? height(Math.max(1, Math.round(meters / step)) * step) : measure("distance", meters, 1);
     },
     /** A place along a way. */
-    mark: (metres: number) => `${measures.distance.unit} ${number(metres / measures.distance.size, 1)}`,
+    mark: (meters: number) => `${measures.distance.unit} ${number(meters / measures.distance.size, 1)}`,
     /** Rounded to 10 kcal, as it is an estimate. */
     energy: (kilocalories: number) => `≈ ${number(Math.round(kilocalories / 10) * 10)} kcal`,
     hours: (hours: number) => {

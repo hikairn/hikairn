@@ -2,7 +2,7 @@ import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
 import { FINE, TILE_SIZE } from "@hikairn/engine";
-import { INK, PAPER } from "../colours.ts";
+import { INK, PAPER } from "../colors.ts";
 import { MAP_FONTS, MAP_ICONS, MAP_TILES, PHOTO_TILES_ZOOM, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
 import { CONTOUR_HEIGHTS } from "./contours.ts";
@@ -10,7 +10,7 @@ import type { Theme } from "../theme.ts";
 import { measuresOf, type Units } from "../units.ts";
 import { PHOTOS } from "./photos.ts";
 
-/** Few colours, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
+/** Few colors, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
   light: {
     air: 1, bare: "#d6d0bf", sand: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
@@ -53,11 +53,11 @@ const byZoom = (...stops: number[]): ExpressionSpecification =>
   ["interpolate", ["exponential", 1.4], ["zoom"], ...stops.map((stop, i) => (i % 2 ? thin(stop) : stop))] as unknown as ExpressionSpecification;
 
 /** Where buildings stand, on the drawn map as on the photos. */
-const buildings = (colour: string): LayerSpecification =>
-  ({ id: "building", type: "fill", source: "map", "source-layer": "building", paint: { "fill-color": colour } });
+const buildings = (color: string): LayerSpecification =>
+  ({ id: "building", type: "fill", source: "map", "source-layer": "building", paint: { "fill-color": color } });
 
 /** All that the drawn map paints on the ground. */
-function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
+function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
   const base = { source: "map" } as const;
   const landcover = { ...base, type: "fill", "source-layer": "landcover" } as const;
   // Layers that came in at some zoom would have all the ground painted again there. These come with their tiles.
@@ -66,8 +66,8 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
     const layout = { "line-cap": "round", "line-join": "round" } as const;
     const shared = { ...base, type: "line", "source-layer": "transportation", filter, layout } as const;
     return [
-      { ...shared, id: `${id}-edge`, paint: { "line-color": colours.roadEdge, "line-gap-width": byZoom(...width), "line-width": 0.8 } },
-      { ...shared, id, paint: { "line-color": colours.road, "line-width": byZoom(...width) } },
+      { ...shared, id: `${id}-edge`, paint: { "line-color": colors.roadEdge, "line-gap-width": byZoom(...width), "line-width": 0.8 } },
+      { ...shared, id, paint: { "line-color": colors.road, "line-width": byZoom(...width) } },
     ];
   };
   return [
@@ -75,22 +75,22 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
       ...landcover, id: "land", filter: ["!=", ["get", "class"], "ice"],
       // One layer for all, as each one takes time in every picture.
       paint: {
-        "fill-color": ["match", ["get", "class"], "wood", colours.wood, "rock", colours.rock, "sand", colours.sand, colours.grass],
+        "fill-color": ["match", ["get", "class"], "wood", colors.wood, "rock", colors.rock, "sand", colors.sand, colors.grass],
         "fill-antialias": false,
       },
     },
     {
       ...base, id: "town", type: "fill", "source-layer": "landuse", filter: ["==", ["get", "class"], "residential"],
-      paint: { "fill-color": colours.town },
+      paint: { "fill-color": colors.town },
     },
-    { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colours.water } },
+    { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colors.water } },
     // Shelves of ice float on the sea.
-    { ...landcover, id: "ice", filter: ["==", ["get", "class"], "ice"], paint: { "fill-color": colours.ice, "fill-antialias": false } },
+    { ...landcover, id: "ice", filter: ["==", ["get", "class"], "ice"], paint: { "fill-color": colors.ice, "fill-antialias": false } },
     {
       ...base, id: "waterway", type: "line", "source-layer": "waterway",
-      paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
+      paint: { "line-color": colors.water, "line-width": byZoom(9, 0.5, 15, 3) },
     },
-    buildings(colours.building),
+    buildings(colors.building),
     ...road("minor", ["minor", "service"], 11, 0.5, 16, 6),
     ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 0.6, 16, 11),
   ];
@@ -118,7 +118,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
 
   return {
     version: 8,
-    // Colours change at once, like the light on them.
+    // Colors change at once, like the light on them.
     transition: { duration: 0 },
     state: { thickness: { default: thicknessAt(pitch) } },
     // In relief, a globe at any zoom, as a plane has another horizon.
