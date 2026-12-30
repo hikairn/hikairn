@@ -30,8 +30,23 @@ export const contourTiles = (units: Units) => contours.contourProtocolUrl({
   multiplier: 1 / measuresOf(units).height.size, thresholds: Object.fromEntries(Object.entries(CONTOURS[units]).map(([zoom, [, strong]]) => [zoom, strong])),
 });
 
-/** View on the first visit. The address then remembers the last one. */
-const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
+/** Least zoom, which shows the whole Earth. */
+const WHOLE = 1.5;
+/** View until the user is found, when the address holds none: the Earth, on the side where it is the time of their clock, and in the north, where most land is. */
+const EARTH = { center: [-new Date().getTimezoneOffset() / 4, 30] as LonLat, zoom: WHOLE };
+/** Zoom that shows the hikes around the user. */
+const AROUND = 11.5;
+/** Age up to which a position that is already known will do, in milliseconds. */
+const RECENT = 600_000;
+
+/** Opens the map where the user is, unless it moved in the meantime. */
+function startAtUser(map: MapLibre) {
+  let moved = false;
+  map.once("movestart", () => { moved = true; });
+  navigator.geolocation?.getCurrentPosition(({ coords }) => {
+    if (!moved) map.jumpTo({ center: [coords.longitude, coords.latitude], zoom: AROUND });
+  }, () => {}, { maximumAge: RECENT });
+}
 
 /** Sources that are not layers of the map. */
 const CREDITS = [
@@ -61,15 +76,16 @@ interface Settings {
   scale: HTMLElement;
   /** Told where the user is, then `null` once nobody asks. */
   onFound: (position: Sent | null) => void;
-  /** View to start from, rather than the usual one. */
+  /** Place to start from. Without any, nor one in the address, the map starts where the user is. */
   center?: LonLat;
   zoom?: number;
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, tools, credits, style, layers, buttons, scale, onFound, center = START.center, zoom = START.zoom }: Settings) {
+export function createMap({ container, tools, credits, style, layers, buttons, scale, onFound, center, zoom }: Settings) {
+  const placed = !!center || !!location.hash;
   const map = new MapLibre({
-    container, style, center, zoom, minZoom: 1.5, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
+    container, style, ...EARTH, ...(center && { center, zoom }), minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,
@@ -77,6 +93,7 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
+  if (!placed) startAtUser(map);
   // The colors of what is on the map, for the style sheets.
   for (const [name, color] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOR]]) document.documentElement.style.setProperty(name, color);
 

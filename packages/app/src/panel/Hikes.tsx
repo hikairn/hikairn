@@ -1,13 +1,13 @@
 import { hoursOf, type LonLat, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
 import pLimit from "p-limit";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { once } from "../data/fetch.ts";
 import type { Hike } from "../data/hikes.ts";
 import { rating } from "../data/rating.ts";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { suits } from "../limits.ts";
-import { during } from "../loading.ts";
+import { during, later } from "../loading.ts";
 import { distanceTo, isSeen } from "../map/area.ts";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -16,6 +16,8 @@ import { Skeleton } from "../ui/skeleton.tsx";
 import { HikeRow } from "./HikeRow.tsx";
 import { ListHead } from "./ListHead.tsx";
 import { FIRST_ZOOM } from "../zooms.ts";
+
+const Like = later(async () => (await import("./Like.tsx")).Like);
 
 /** Hikes rated at first, then each time that more are asked for. */
 const PAGE = 30;
@@ -48,7 +50,7 @@ function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary
   const hide = () => useStore.setState({ preview: null });
   return (
     <HikeRow
-      heading={hike.name} walk={summary && { ...summary, level: summary.grade.level, estimated: summary.grade.estimated > 0 }} data-pointed={pointed || undefined}
+      action={<Suspense><Like hike={hike} track={track} /></Suspense>} heading={hike.name} walk={summary && { ...summary, level: summary.grade.level, estimated: summary.grade.estimated > 0 }} data-pointed={pointed || undefined}
       onClick={() => openHike(hike, track)} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
     >
       {track ? <span className="h-8"><Elevation track={track} color={color === "exposure" ? "grade" : color} /></span> : <Skeleton className="h-8" />}

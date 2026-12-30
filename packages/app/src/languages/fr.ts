@@ -109,7 +109,7 @@ export default {
   unsave: "Retirer de mes randos",
   name: "Nom de la rando",
   saved: "Mes randos",
-  noneSaved: "Rien d'enregistré pour l'instant. Ouvre une rando ou trace un itinéraire, puis enregistre-le pour le retrouver ici.",
+  noneSaved: "Rien ici pour l'instant. Touche le cœur d'une rando ou d'un itinéraire pour le retrouver ici.",
   panelHeight: "Hauteur du panneau",
   activities: "Activités",
   noneWalked: "Aucune sortie pour l'instant. Enregistre une marche avec l'app du téléphone, et tu la retrouveras ici avec tes statistiques.",

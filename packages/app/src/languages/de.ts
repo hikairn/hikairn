@@ -109,7 +109,7 @@ export default {
   unsave: "Aus meinen Touren entfernen",
   name: "Name der Tour",
   saved: "Meine Touren",
-  noneSaved: "Noch nichts gespeichert. Öffne eine Tour oder zeichne eine Route und speichere sie, um sie hier wiederzufinden.",
+  noneSaved: "Noch nichts hier. Tippe auf das Herz einer Tour oder Route, um sie hier wiederzufinden.",
   panelHeight: "Höhe des Fensters",
   activities: "Aktivitäten",
   noneWalked: "Noch keine Tour gegangen. Zeichne eine mit der Handy-App auf, dann erscheint sie hier mit deiner Statistik.",

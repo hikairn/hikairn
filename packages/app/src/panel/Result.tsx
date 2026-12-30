@@ -1,5 +1,5 @@
 import { boundsOf, distancesOf, isSame, type Limits, type Passage, summarize, toGpx, type Track } from "@hikairn/engine";
-import { ArrowLeftRight, Ban, Bookmark, CircleCheck, CircleHelp, CloudSun, Download, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
+import { ArrowLeftRight, Ban, CircleCheck, CircleHelp, CloudSun, Download, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { onPhone } from "../data/phone.ts";
 import { download } from "../data/files.ts";
@@ -17,6 +17,7 @@ import { Skeleton } from "../ui/skeleton.tsx";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
 import { AllFigures, useHours } from "./Figures.tsx";
+import { HeartButton } from "./HeartButton.tsx";
 import { Notes } from "./Notes.tsx";
 import { Profile } from "./Profile.tsx";
 import { Weather } from "./Weather.tsx";
@@ -47,14 +48,19 @@ export function Result({ name, saved, track, rough, needs }: Selection) {
       <div data-head className="-mt-1.5 -mr-2 -mb-2 flex items-start gap-1 pb-2">
         <h2 className="mr-auto min-w-0 flex-1 pt-1.5 text-xl font-semibold text-balance wrap-anywhere">
           {saved ? (
-            <input
-              key={saved}
-              className="-ml-1 w-full rounded-sm px-1 outline-none hover:bg-accent focus:bg-accent" aria-label={t.name} title={t.name} defaultValue={title}
-              onBlur={({ target }) => rename(target.value.trim())} onKeyDown={({ key, currentTarget }) => { if (key === "Enter") currentTarget.blur(); }}
+            <textarea
+              key={saved} rows={1}
+              className="-ml-1 block w-full resize-none rounded-sm px-1 outline-none field-sizing-content hover:bg-accent focus:bg-accent" aria-label={t.name} title={t.name} defaultValue={title}
+              onBlur={({ target }) => rename(target.value.trim())}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                event.currentTarget.blur();
+              }}
             />
           ) : title}
         </h2>
-        <IconButton label={saved ? t.unsave : t.save} aria-pressed={!!saved} disabled={!ready} onClick={() => toggleSaved(title)}><Bookmark className={saved && "fill-current"} /></IconButton>
+        <HeartButton liked={!!saved} disabled={!ready} onClick={() => toggleSaved(title)} />
         <IconButton label={t.exportGpx} disabled={!ready} onClick={() => download(title, "gpx", toGpx(title, track!.points))}><Download /></IconButton>
         <IconButton label={t.close} onClick={useStore.getState().close}><X /></IconButton>
       </div>

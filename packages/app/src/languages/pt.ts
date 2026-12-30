@@ -109,7 +109,7 @@ export default {
   unsave: "Retirar das minhas caminhadas",
   name: "Nome da caminhada",
   saved: "As minhas caminhadas",
-  noneSaved: "Ainda não há nada guardado. Abre uma caminhada ou traça um percurso e guarda-o para o encontrares aqui.",
+  noneSaved: "Ainda não há nada aqui. Toca no coração de uma caminhada ou de um percurso para o encontrares aqui.",
   panelHeight: "Altura do painel",
   activities: "Atividades",
   noneWalked: "Ainda não há nenhuma saída. Grava uma com a app do telemóvel e ela aparece aqui com as tuas estatísticas.",

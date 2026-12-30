@@ -107,7 +107,7 @@ const en = {
   unsave: "Remove from my hikes",
   name: "Name of the hike",
   saved: "My hikes",
-  noneSaved: "Nothing saved yet. Open a hike or draw a route, then save it to find it here.",
+  noneSaved: "Nothing here yet. Touch the heart of a hike or of a route to find it here.",
   panelHeight: "Height of the panel",
   activities: "Activities",
   noneWalked: "No walk yet. Record one with the phone app, and it will show here with your statistics.",

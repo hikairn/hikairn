@@ -7,7 +7,7 @@ import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
-import { describe, openSaved, type Saved, unpackLine } from "./data/saved.ts";
+import { openSaved, type Saved, toggleSaved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
@@ -197,8 +197,13 @@ export const useStore = create<State>()(
 
         show,
 
-        openHike: ({ id, name, lines }, sketch) =>
-          show({ id, name }, lines.map(({ points }) => points), rating.rateHike(id), sketch ? Promise.resolve({ track: sketch }) : rating.sketchHike(id)),
+        openHike: async ({ id, name, lines }, sketch) => {
+          const opened = show({ id, name }, lines.map(({ points }) => points), rating.rateHike(id), sketch ? Promise.resolve({ track: sketch }) : rating.sketchHike(id));
+          const known = await (await openSaved()).get(String(id));
+          const { selection } = get();
+          if (known && selection?.id === id) set({ selection: { ...selection, name: known.name, saved: known.id } });
+          await opened;
+        },
 
         openGpx: async (file) => {
           const { name, line } = parseGpx(new DOMParser().parseFromString(await file.text(), "application/xml"));
@@ -215,12 +220,10 @@ export const useStore = create<State>()(
         toggleSaved: async (name) => {
           const { selection, stops } = get();
           if (!selection?.track || selection.rough) return;
-          const { saved: known, track } = selection;
-          const id = known ? undefined : crypto.randomUUID();
-          set({ selection: { ...selection, name, saved: id } });
-          const saved = await openSaved();
-          if (known) await saved.delete(known);
-          else await saved.add({ id: id!, name, made: Date.now(), ...describe(track, stops) });
+          const { id: number, saved, track } = selection;
+          const id = saved ?? String(number ?? crypto.randomUUID());
+          set({ selection: { ...selection, name, saved: saved ? undefined : id } });
+          await toggleSaved(id, name, track, stops);
         },
 
         rename: async (name) => {

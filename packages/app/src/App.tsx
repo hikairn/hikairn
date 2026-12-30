@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bookmark, ChartColumn, Disc, List, Trash2, Undo2 } from "lucide-react";
+import { ChartColumn, Disc, Heart, List, Trash2, Undo2 } from "lucide-react";
 import { type ReactNode, Suspense, use, useMemo, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useBack } from "./back.ts";
@@ -39,7 +39,7 @@ function Places({ bar }: { bar?: boolean }) {
     <>
       {place("nearby", t.hikes, <List />)}
       {onPhone && <Button {...look} onClick={() => record()}><Disc />{t.record}</Button>}
-      {place("saved", t.saved, <Bookmark />)}
+      {place("saved", t.saved, <Heart />)}
       {place("walked", t.activities, <ChartColumn />)}
     </>
   );

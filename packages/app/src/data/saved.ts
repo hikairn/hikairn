@@ -7,6 +7,7 @@ const TOLERANCE = 2;
 
 /** A hike kept on this device. Its ratings are worked out again when it is opened, so it only weighs a few kilobytes. */
 export interface Saved {
+  /** Its number for a marked hike, so that it is only kept once. */
   id: string;
   name: string;
   /** When it was saved, in milliseconds. */
@@ -30,6 +31,13 @@ export function packLine(points: Track["points"]) {
   return encode(kept.map(({ x, y }) => [y / ky, x / kx]));
 }
 export const unpackLine = (line: string) => decode(line).map(([lat, lon]): LonLat => [lon, lat]);
+
+/** Keeps a hike or a route on this device, or removes it when it is there. */
+export async function toggleSaved(id: string, name: string, track: Track, stops: LonLat[] = []) {
+  const saved = await openSaved();
+  if (await saved.get(id)) await saved.delete(id);
+  else await saved.add({ id, name, made: Date.now(), ...describe(track, stops) });
+}
 
 /** What is written of a hike. */
 export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "stops" | "summary"> {

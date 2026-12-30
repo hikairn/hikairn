@@ -109,7 +109,7 @@ export default {
   unsave: "Togli dalle mie escursioni",
   name: "Nome dell'escursione",
   saved: "Le mie escursioni",
-  noneSaved: "Ancora niente di salvato. Apri un'escursione o traccia un percorso, poi salvalo per ritrovarlo qui.",
+  noneSaved: "Ancora niente qui. Tocca il cuore di un'escursione o di un percorso per ritrovarlo qui.",
   panelHeight: "Altezza del pannello",
   activities: "Attività",
   noneWalked: "Ancora nessuna uscita. Registrane una con l'app del telefono e la ritroverai qui con le tue statistiche.",

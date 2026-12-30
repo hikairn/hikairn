@@ -109,7 +109,7 @@ export default {
   unsave: "Uit mijn tochten verwijderen",
   name: "Naam van de tocht",
   saved: "Mijn tochten",
-  noneSaved: "Nog niets opgeslagen. Open een tocht of teken een route en sla die op om hem hier terug te vinden.",
+  noneSaved: "Hier staat nog niets. Tik op het hart van een tocht of route om die hier terug te vinden.",
   panelHeight: "Hoogte van het paneel",
   activities: "Activiteiten",
   noneWalked: "Nog geen tocht gelopen. Neem er een op met de telefoon-app, dan staat hij hier met je statistieken.",
