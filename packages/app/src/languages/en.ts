@@ -43,7 +43,7 @@ const en = {
   receptionSafety: "Never count on it for your safety.",
   webcams: "Webcams",
   webcamsUse: "Touch one on the map, then its link. It opens on the site that shows it.",
-  webcamsLimits: "They come from OpenStreetMap, read again every month. Many are missing, and some links no longer work.",
+  webcamsLimits: "They come from OpenStreetMap, read again twice a month. Many are missing, and some links no longer work.",
   webcamOn: (site: string) => `Webcam on ${site}`,
   technology: "Technology",
   operators: "Operators",

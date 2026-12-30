@@ -27,11 +27,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       # The technology, the country, the network, the longitude and the latitude.
       - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=1,2,3,7,8 | npm run cut -w @hikairn/coverage
       - run: tar --create --gzip --file=antennas.tar.gz --directory=apps/web/public antennas

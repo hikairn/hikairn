@@ -1,7 +1,7 @@
 name: Forecast
 
 # Cuts the forecast of the whole world into the small files that the site reads, keeps them in a release, then sends the site with them.
-# Its code does not change. A run that fails is no harm, as each forecast holds for two days, and that of the snow for longer.
+# Its code does not change. A run that fails is no harm, as each forecast holds for two days at least.
 on:
   workflow_dispatch:
   schedule:
@@ -11,10 +11,7 @@ on:
     branches: [main]
     paths: [.github/workflows/forecast.yml, packages/forecast/src/*]
 
-# The site has one writer at a time, and none of those that wait is dropped.
-concurrency:
-  group: publish
-  queue: max
+concurrency: forecast
 
 permissions:
   contents: write
@@ -27,11 +24,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       # The tools of ECMWF, to unpack its files.
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libeccodes-tools
       - run: npm run cut -w @hikairn/forecast

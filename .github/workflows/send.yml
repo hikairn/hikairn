@@ -15,6 +15,10 @@ permissions:
 
 jobs:
   send:
+    # The site has one writer at a time, and none of those that wait is dropped.
+    concurrency:
+      group: send
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -26,7 +30,7 @@ jobs:
           mkdir site
           gh release download build --pattern site.tar.gz --output - | tar -xzf - -C site
           gh release download forecast --pattern forecast.tar.gz --output - | tar -xzf - -C site
-          gh release download webcams --pattern webcams.json --dir site
+          gh api "repos/$GH_REPO/contents/apps/web/public/webcams.json" --header "Accept: application/vnd.github.raw" > site/webcams.json
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

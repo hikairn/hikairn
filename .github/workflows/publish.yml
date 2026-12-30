@@ -5,10 +5,7 @@ on:
   push:
     tags: ["v*"]
 
-# The site is also sent with each new forecast. It has one writer at a time, and none of those that wait is dropped.
-concurrency:
-  group: publish
-  queue: max
+concurrency: build
 
 permissions:
   contents: write
@@ -25,11 +22,7 @@ jobs:
         with:
           # The app looks at what changed since it was last built.
           fetch-depth: 0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run lint
       - run: npm run check
       - run: npm test
@@ -74,7 +67,7 @@ jobs:
       # The site is sent from this release, now and with each new forecast or list of webcams, until the next tag.
       - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
       - run: |
-          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast and the webcams."
+          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast."
           gh release upload build site.tar.gz --clobber
 
   send:

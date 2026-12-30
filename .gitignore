@@ -7,7 +7,6 @@ dist/
 reference/
 apps/web/public/antennas/
 apps/web/public/forecast/
-apps/web/public/webcams.json
 apps/web/public/hikairn.apk
 apps/web/public/android-licenses.txt
 

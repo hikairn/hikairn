@@ -45,7 +45,7 @@ export default {
   receptionSafety: "Vertrouw er nooit op voor je veiligheid.",
   webcams: "Webcams",
   webcamsUse: "Tik er een aan op de kaart en dan op de link. Hij opent op de site die hem toont.",
-  webcamsLimits: "Ze komen uit OpenStreetMap, dat elke maand opnieuw wordt gelezen. Er ontbreken er veel, en sommige links werken niet meer.",
+  webcamsLimits: "Ze komen uit OpenStreetMap, dat twee keer per maand opnieuw wordt gelezen. Er ontbreken er veel, en sommige links werken niet meer.",
   webcamOn: (site) => `Webcam op ${site}`,
   technology: "Technologie",
   operators: "Providers",
