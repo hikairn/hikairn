@@ -17,7 +17,7 @@ import { useWalk } from "../useOuting.ts";
 import { useTime } from "../useTime.ts";
 import { useTheme } from "../theme.ts";
 import { areaOf } from "./area.ts";
-import { type Cells, clearance } from "./cells.ts";
+import { BLOCK, type Cells, clearance } from "./cells.ts";
 import { contourTiles, createMap } from "./createMap.ts";
 import { forecastOf } from "./forecast.ts";
 import { ForecastControl } from "./ForecastControl.tsx";
@@ -33,7 +33,6 @@ import { Pin, PIN, RouteMarkers } from "./RouteMarkers.tsx";
 import { Scale } from "./Scale.tsx";
 import { createStyle } from "./style.ts";
 import { legAt, type Target, targetAt } from "./targets.ts";
-import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
@@ -43,7 +42,7 @@ import { WebcamControl } from "./WebcamControl.tsx";
 /** Space around a route, for the markers at its ends, in pixels. */
 const AROUND = 24;
 /** Holds what is drawn among the buttons of the map. */
-const createBox = () => document.createElement("div");
+const createBox = (className = "") => Object.assign(document.createElement("div"), { className });
 /** Whether something points at the map before it touches it. A finger does not. */
 const HOVERS = matchMedia("(hover: hover)").matches;
 /** Closest that the map gets to show an area. */
@@ -66,7 +65,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
     };
     return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground), shown };
   });
-  const [buttons, scale] = useMemo(() => [createBox(), createBox()], []);
+  const [buttons, scale] = useMemo(() => [createBox(BLOCK), createBox()], []);
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
@@ -137,7 +136,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
-      {createPortal(<><TiltControl /><TimeControl /><ForecastControl /><ReceptionControl /><WebcamControl /></>, buttons)}
+      {createPortal(<><TimeControl /><ForecastControl /><ReceptionControl /><WebcamControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <RouteMarkers map={map} />}
       {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}

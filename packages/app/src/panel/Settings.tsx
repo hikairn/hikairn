@@ -5,11 +5,12 @@ import { later } from "../loading.ts";
 import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { setTheme, type Theme, useTheme } from "../theme.ts";
-import { Button, buttonVariants } from "../ui/button.tsx";
+import { buttonVariants } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Input } from "../ui/input.tsx";
+import { MapButton } from "../ui/map-popover.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { measuresOf, type Units } from "../units.ts";
@@ -35,7 +36,7 @@ export function Settings() {
   const theme = useTheme();
   const { unit, size } = measuresOf(units).weight;
   return (
-    <Flyout label={t.settings} side="left" button={<Button variant="floating" size="icon"><Gear /></Button>}>
+    <Flyout label={t.settings} side="left" button={<MapButton icon={Gear} />}>
       <Field label={t.language}><Picker className="w-full" label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} /></Field>
       <Field label={t.theme}>
         <Choice<Theme> label={t.theme} value={theme} onChange={setTheme} options={[["light", <><Sun />{t.light}</>], ["dark", <><Moon />{t.dark}</>]]} />

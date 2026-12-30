@@ -1,6 +1,9 @@
 import type { Map as MapLibre, PaddingOptions } from "maplibre-gl";
 import type { RefObject } from "react";
 
+/** Buttons in one block, which look like those of MapLibre. */
+export const BLOCK = "maplibregl-ctrl maplibregl-ctrl-group";
+
 /** Places of the screen that the map fills, or has to know about. The screen lays them out with everything else. */
 export interface Cells {
   /** The buttons of the map. */

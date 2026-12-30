@@ -8,6 +8,7 @@ import { Button } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Slider } from "../ui/slider.tsx";
+import { Steady } from "../ui/steady.tsx";
 import { Notes } from "./Notes.tsx";
 
 /** Those told by their levels, then those told by a measure. */
@@ -18,8 +19,7 @@ const measures = ["distance", "duration"] as const;
 function useWritten() {
   const { format } = useI18n();
   const { size, unit } = format.measures.distance;
-  return (scale: Scale, range: Range) => {
-    const [least, most] = range[scale];
+  return (scale: Scale, [least, most]: Range[Scale]) => {
     const write = (before: string, by: number, after: string, digits = 0) =>
       before + [...new Set([least, most].map((end) => format.number(end / by, digits)))].join("–") + after;
     const beyond = most === EVERYTHING[scale][1] ? "+" : "";
@@ -32,15 +32,22 @@ function useWritten() {
   };
 }
 
+/** From a value of a scale to the next. */
+function useStep() {
+  const { size } = useI18n().format.measures.distance;
+  return (scale: Scale) => (scale === "distance" ? size : STEPS[scale]);
+}
+
 /** Chooses a range on a scale, which `children` write, or everything. */
 function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; children: ReactNode }) {
-  const { t, format } = useI18n();
+  const { t } = useI18n();
+  const step = useStep()(scale);
   const { range, setRange } = useParts("range", "setRange");
   const [first, last] = EVERYTHING[scale];
   return (
     <Field className="gap-0" label={t[scale]} chosen={children} all={[isEverything(scale, range), () => setRange({ [scale]: EVERYTHING[scale] })]}>
       <Slider
-        aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={scale === "distance" ? format.measures.distance.size : STEPS[scale]} value={range[scale]}
+        aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={step} value={range[scale]}
         onValueChange={([least, most]) => setRange({ [scale]: [least, most] })}
       />
     </Field>
@@ -52,6 +59,7 @@ export function Limits() {
   const { t, format } = useI18n();
   const { range } = useParts("range");
   const written = useWritten();
+  const stepOf = useStep();
   const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(format.height) };
   return (
     <Flyout
@@ -59,8 +67,8 @@ export function Limits() {
       button={(
         <Button variant="floating" className="tabular-nums max-md:gap-1.5 max-md:px-2! max-md:text-xs">
           <SlidersHorizontal />
-          {levels.map(([scale, letter]) => <Underlined key={scale} scale={letter} levels={range[scale]}>{written(scale, range)}</Underlined>)}
-          {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale}>{written(scale, range)}</span>)}
+          {levels.map(([scale, letter]) => <Underlined key={scale} scale={letter} levels={range[scale]}>{written(scale, range[scale])}</Underlined>)}
+          {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale}>{written(scale, range[scale])}</span>)}
         </Button>
       )}
     >
@@ -68,8 +76,9 @@ export function Limits() {
         <ScaleRange key={scale} scale={scale}><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></ScaleRange>
       ))}
       {measures.map((scale) => {
-        const text = written(scale, range);
-        return <ScaleRange key={scale} scale={scale} text={text}>{text}</ScaleRange>;
+        const [text, last, step] = [written(scale, range[scale]), EVERYTHING[scale][1], stepOf(scale)];
+        const widest = [written(scale, [last - 3 * step, last - step]), written(scale, [last - step, last])];
+        return <ScaleRange key={scale} scale={scale} text={text}><Steady widest={widest}>{text}</Steady></ScaleRange>;
       })}
       <Notes>{[...levels.map(([scale, letter]) => <><strong>{letter}{range[scale][1]}</strong> {meanings[scale][range[scale][1]]}</>), t.ratingLimits]}</Notes>
     </Flyout>

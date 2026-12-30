@@ -1,6 +1,6 @@
 import { fromTile, radians, toTile, worldMeters } from "@hikairn/engine";
 import type { CameraUpdateTransformFunction, Map as MapLibre } from "maplibre-gl";
-import { groundUnder, reachOf, worldSize } from "@hikairn/engine/scene";
+import { awaitsRelief, groundUnder, reachOf, worldSize } from "@hikairn/engine/scene";
 
 /** Least height of the camera over the ground, compared to its distance to the center of the view. */
 const CLEARANCE = 0.12;
@@ -9,11 +9,15 @@ const TOLERANCE = 1;
 
 type Pose = Pick<Parameters<CameraUpdateTransformFunction>[0], "center" | "zoom" | "bearing" | "pitch" | "elevation">;
 
+/** The ground under a camera, where the world is 1 wide. */
+const groundOf = (map: MapLibre, { center, zoom, bearing, pitch }: Pose) =>
+  groundUnder({ center: toTile([center.lng, center.lat], 0), away: reachOf(map) / worldSize(zoom), bearing, pitch });
+
 /** Meters by which a camera is too low over the ground, below 0 when it is high enough or when that ground is not known yet. */
-function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: Pose) {
-  const away = reachOf(map) / worldSize(zoom);
-  const meters = away * worldMeters(center.lat);
-  const under = map.queryTerrainElevation(fromTile(groundUnder({ center: toTile([center.lng, center.lat], 0), away, bearing, pitch }), 0)) ?? -Infinity;
+function missingAt(map: MapLibre, pose: Pose) {
+  const { center, zoom, pitch, elevation } = pose;
+  const meters = (reachOf(map) / worldSize(zoom)) * worldMeters(center.lat);
+  const under = map.queryTerrainElevation(fromTile(groundOf(map, pose), 0)) ?? -Infinity;
   return under + meters * CLEARANCE - (elevation + meters * Math.cos(radians(pitch)));
 }
 
@@ -45,11 +49,13 @@ export function stayAbove(map: MapLibre) {
     const missing = missingAt(map, pose);
     return missing > 0 ? { elevation: pose.elevation + missing } : {};
   });
-  // Relief that arrives later may rise around a camera at rest, which MapLibre does not check. A move to where it is does.
+  // Relief that arrives later may rise around a camera at rest, which MapLibre does not check. A move to where it is does. A coarse one can be
+  // wrong by hundreds of meters, so the last one counts.
   map.on("render", () => {
     if (map.isMoving()) return;
     const { elevation } = camera.renderedState;
     const pose = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), elevation };
+    if ([toTile([pose.center.lng, pose.center.lat], 0), groundOf(map, pose)].some((place) => awaitsRelief(map, place))) return;
     if (missingAt(map, pose) > TOLERANCE) map.easeTo({ duration: 0 });
   });
 

@@ -12,7 +12,6 @@ export function paintLittle(map: MapLibre) {
   map["_handleTerrainDataEvent"] = (event: MapStyleDataEvent | MapSourceDataEvent, relief: string) => {
     const { _coordsAscending: painted = {} } = map.painter.renderToTexture as { _coordsAscending?: object };
     if (event.dataType === "style" || event.sourceId in painted) usual(event, relief);
-    else if (event.sourceId === relief) map.style.triggerSymbolPlacement();
   };
 }
 
@@ -59,6 +58,8 @@ export function keepDetail(map: MapLibre) {
   if (!pieces || pieces.tileSize === PIECE) return;
   const usual = pieces.update.bind(pieces);
   pieces.tileSize = PIECE;
+  // The scene gives the relief, so MapLibre loads none.
+  pieces.tileManager.update = () => {};
   Object.assign(map.painter.renderToTexture, { rttSize: PIECE * map.terrain.qualityFactor });
 
   // MapLibre has no setting for the pieces. This is its own choice of them, with the rule of their source.

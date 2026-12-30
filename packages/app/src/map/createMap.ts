@@ -14,7 +14,7 @@ import { measuresOf, type Units } from "../units.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
-import { drawPhoto, drawRelief } from "./pictures.ts";
+import { drawPhoto } from "./pictures.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
@@ -24,7 +24,6 @@ const HEIGHTS = 4 * TILE_SIZE ** 2;
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", ...CONTOUR_RELIEF, sparse: true, worker: true, cacheSize: ROOM / HEIGHTS });
 contours.setupMaplibre({ addProtocol });
 addProtocol("photo", drawPhoto);
-addProtocol("relief", drawRelief);
 /** Address of the heights written on the stronger contour lines, worked out from the relief. The scene draws the lines themselves. */
 export const contourTiles = (units: Units) => contours.contourProtocolUrl({
   multiplier: 1 / measuresOf(units).height.size, thresholds: Object.fromEntries(Object.entries(CONTOURS[units]).map(([zoom, [, strong]]) => [zoom, strong])),
@@ -58,7 +57,7 @@ interface Settings {
   style: StyleSpecification;
   /** Layers of our own at this moment, each with the one it goes under. */
   layers: () => (readonly [layer: CustomLayerInterface, next: string])[];
-  /** Buttons that go above the one that finds the user. */
+  /** Buttons for what the map shows, which go under those that move it. */
   buttons: HTMLElement;
   scale: HTMLElement;
   /** Link that goes after the credits. */
@@ -111,9 +110,10 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   map.once("style.load", thinLines);
   map.on("pitchend", thinLines);
 
-  hang(map, new NavigationControl({ visualizePitch: true }), tools);
-  const { buttons: group, follow } = addLocate(map, tools, placed, onFound);
-  group.prepend(buttons);
+  const moving = hang(map, new NavigationControl({ visualizePitch: true }), tools);
+  const follow = addLocate(map, moving, placed, onFound);
+  tools.append(buttons);
+  map.once("remove", () => buttons.remove());
   credits.append(scale);
   map.once("remove", () => scale.remove());
   const sources = hang(map, new AttributionControl({ compact: true, customAttribution: [...CREDITS, legal] }), credits);

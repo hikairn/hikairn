@@ -6,12 +6,13 @@ import { Cover } from "./Cover.ts";
 import { Lighting } from "./Lighting.ts";
 import { Forecast } from "./Forecast.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
+import { type Known, tellRelief } from "./MapRelief.ts";
 import { Pace } from "./Pace.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { CoverSource, ForecastSource, GroundSource, ReliefUnder, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
-import { Surface } from "./Surface.ts";
+import { type Relief, Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
 
@@ -44,7 +45,7 @@ const lightOf = ({ zoom, x, y }: Place, piece?: Place & { layer: number }) => {
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
  * so its light stays the same when the camera moves, turns or zooms.
  */
-export class Ground {
+export class Ground implements Known {
   private map!: MapLibre;
   private gl?: WebGL2RenderingContext;
   private pieces?: Pieces;
@@ -124,7 +125,7 @@ export class Ground {
     this.lighting = new Lighting(gl, this.pieces);
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
-    this.surface = new Surface(map, gl);
+    this.surface = new Surface(map, gl, this);
     this.cover = new Cover(gl, () => map.triggerRepaint());
     this.cover.lay(this.covering);
     this.forecast = new Forecast(gl, () => {
@@ -155,7 +156,9 @@ export class Ground {
     // Those who load what lies on the ground need it at once. The flat map shows no sky.
     if (map.terrain) this.view = viewOf(map, input);
     const moved = this.follow(pieces);
-    if (pieces.receive(this.take) || moved) {
+    const received = pieces.receive(this.take);
+    if (received || moved) {
+      tellRelief(map, received);
       this.stale = true;
       this.told = false;
       const held = this.windows.places().map((place) => place && pieces.at(place));
@@ -177,6 +180,7 @@ export class Ground {
       this.onShown?.();
     }
     if (!this.told) this.tell(pieces);
+    this.surface.drawNamed(this.relief);
     if (!map.terrain) return;
     const uniforms = { ...this.uniformsAt(this.view.origin), ...this.view.uniforms };
     this.uniforms = { ...uniforms, ...this.air.look(uniforms) };
@@ -200,6 +204,11 @@ export class Ground {
     return true;
   }
 
+  /** What the surface is drawn from. */
+  private get relief(): Relief {
+    return { finest: this.windows.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniformsAt(origin) };
+  }
+
   /** Works out what is read at each picture, once for all those where nothing changes. */
   private tell(pieces: Pieces) {
     this.told = true;
@@ -213,7 +222,7 @@ export class Ground {
       const forecast = { u_forecastPlace: lightOf(tile, this.forecast.at(tile)), u_tileMeters: meters };
       return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), forecast, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
     }));
-    this.surface.draw({ finest: this.windows.finest, stateOf: (tile) => this.on(tile).heights, uniforms: (origin) => this.uniformsAt(origin) });
+    this.surface.draw(this.relief);
   }
 
   /** Lights some of what the view shows: what has no light first, then the oldest. A piece waits for all that its light looks at and that can be had. */
@@ -235,9 +244,25 @@ export class Ground {
   }
 
   /** What the heights of a tile come from: the finest piece that holds it, and which ones are there beside it. */
-  private stateOf(tile: Place) {
+  private stateOf = (tile: Place) => {
     const relief = this.reliefUnder(tile);
     return relief && `${relief.zoom}:${relief.beside.map(Number)}`;
+  };
+
+  /** The place of a tile and those that hold it, the finest first, or nothing before the first picture. */
+  private around = (tile: Place) => [...((this.windows as Windows | undefined)?.around(tile) ?? [])];
+
+  get tiles() {
+    return this.surface.tiles;
+  }
+
+  under = (tile: Place) => this.around(tile).map((place) => this.pieces!.at(place)).find((piece) => piece) ?? undefined;
+
+  /** Whether a finer relief than the one that is there is on its way. */
+  awaits(tile: Place) {
+    const places = this.around(tile);
+    const there = places.findIndex((place) => this.pieces!.at(place));
+    return places.slice(0, there < 0 ? undefined : there).some((place) => this.pieces!.awaits(place));
   }
 
   /** The finest relief that is there under a tile, for all that reads it. With `settled`, nothing as long as a finer one is on its way. */

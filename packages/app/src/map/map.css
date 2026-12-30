@@ -3,8 +3,10 @@
 
 .maplibregl-ctrl-group:not(:empty) { overflow: hidden; border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); }
 .maplibregl-ctrl-group button { width: 2.5rem; height: 2.5rem; }
-.maplibregl-ctrl-group div + button { border-top: 1px solid; }
-.maplibregl-ctrl-group :is(div, button) + button { border-color: var(--border); }
+/* The one that finds the user comes in a block of its own. */
+.maplibregl-ctrl-group .maplibregl-ctrl-group { display: contents; }
+.maplibregl-ctrl-group button + .maplibregl-ctrl-group > button { border-top: 1px solid; }
+.maplibregl-ctrl-group :is(button + button, button + .maplibregl-ctrl-group > button) { border-color: var(--border); }
 [data-theme="dark"] .maplibregl-ctrl-icon, [data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* The credits open above their button, so that nothing else moves. */

@@ -5,6 +5,7 @@ import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
 import { Slider } from "../ui/slider.tsx";
+import { Steady } from "../ui/steady.tsx";
 import { useAnswer } from "../useAnswer.ts";
 
 /** Paces that can be chosen, in km/h. */
@@ -27,7 +28,7 @@ export function Pace() {
   const real = walked && clamp(Math.round(walked / step) * step, min, max);
   const set = (pace: number) => useStore.setState({ pace });
   return (
-    <Field label={t.pace} note={t.paceUse(write(USUAL_PACE))} chosen={write(pace)}>
+    <Field label={t.pace} note={t.paceUse(write(USUAL_PACE))} chosen={<Steady widest={[write(max - step), write(max)]}>{write(pace)}</Steady>}>
       <div className="flex items-center gap-3 caption">
         <span aria-hidden>{t.slow}</span>
         <Slider aria-label={t.pace} aria-valuetext={write(pace)} min={min} max={max} step={step} value={[pace]} onValueChange={([value]) => set(value)} />

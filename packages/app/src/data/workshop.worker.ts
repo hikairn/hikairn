@@ -3,11 +3,10 @@ import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import { FINEST, type LayerName, valueIn } from "@hikairn/forecast";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
-import { findBitmap, once } from "./fetch.ts";
+import { once } from "./fetch.ts";
 import { loadTile } from "./forecast.ts";
 import { loadGround } from "./groundTile.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
-import { RELIEF_TILES, tileUrl } from "./sources.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
 let rating: Remote<RatingApi>;
@@ -23,12 +22,6 @@ const api = {
   async ground(z: number, x: number, y: number) {
     const ground = await loadGround(z, x, y);
     return ground && transfer(ground, [ground.heights.buffer, ground.water.buffer]);
-  },
-
-  async reliefPicture(z: number, x: number, y: number) {
-    // Its colors are heights, which must stay exact.
-    const picture = await findBitmap(tileUrl(RELIEF_TILES, z, x, y), { colorSpaceConversion: "none" });
-    return picture && transfer(picture, [picture]);
   },
 
   async buildings(x: number, y: number) {

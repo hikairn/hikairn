@@ -16,7 +16,7 @@ const AROUND = 11.5;
  * Shows where the user is as long as the map is open, wherever it looks, and the button that goes there. A first touch follows the user, a second
  * one also turns the map with the phone, and a third one stops both. When the map has no place of its own, it starts around the user.
  */
-export function addLocate(map: MapLibre, tools: HTMLElement, placed: boolean, onFound: (position: Sent) => void) {
+export function addLocate(map: MapLibre, place: HTMLElement, placed: boolean, onFound: (position: Sent) => void) {
   const locate = new GeolocateControl({ trackUserLocation: true, positionOptions: { enableHighAccuracy: true, timeout: Infinity } });
   const beam = document.createElement("div");
   beam.className = "heading";
@@ -30,7 +30,7 @@ export function addLocate(map: MapLibre, tools: HTMLElement, placed: boolean, on
 
   const setTurning = (value: boolean) => {
     turning = value;
-    buttons.toggleAttribute("data-turning", value);
+    button.toggleAttribute("data-turning", value);
   };
   const turn = () => {
     if (turning && heading !== null) map.easeTo({ center: marker.getLngLat(), bearing: heading, duration: TURN, easing: (share) => share }, OURS);
@@ -89,7 +89,7 @@ export function addLocate(map: MapLibre, tools: HTMLElement, placed: boolean, on
   const measure = locate._onUpdate;
   locate._onUpdate = () => { if (!map.isMoving()) measure(); };
   map.on("moveend", measure);
-  const buttons = hang(map, locate, tools);
+  const button = hang(map, locate, place);
   map.once("remove", () => stop?.());
-  return { buttons, follow: () => { if (!follows()) locate.trigger(); } };
+  return () => { if (!follows()) locate.trigger(); };
 }

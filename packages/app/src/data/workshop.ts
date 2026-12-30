@@ -18,9 +18,6 @@ export const groundSource: GroundSource = {
   buildings: (x, y) => worker.buildings(x, y),
 };
 
-/** The picture that holds the relief of a tile, as its service gives it. */
-export const reliefPicture = (z: number, x: number, y: number) => worker.reliefPicture(z, x, y);
-
 /** What a layer of the forecast says of a tile for a step, for each of its samples. */
 export const forecastTile = (layer: LayerName, step: number, z: number, x: number, y: number) => worker.forecast(layer, step, z, x, y);
 

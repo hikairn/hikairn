@@ -18,3 +18,4 @@ export { lightShader } from "./light.ts";
 export { sunAt } from "./sun.ts";
 export { toneShader } from "./tone.ts";
 export { projectShader } from "./view.ts";
+export { awaitsRelief } from "./MapRelief.ts";

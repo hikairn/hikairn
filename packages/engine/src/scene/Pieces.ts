@@ -1,5 +1,6 @@
 import { type Place, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
+import { GRID } from "./MapRelief.ts";
 import { createTexture, sendAsIs } from "./pictures.ts";
 import type { GroundSource, GroundTile } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
@@ -15,9 +16,26 @@ const ASKED = 6;
 /** Sizes of the light and of the water of a piece, each half as wide as the one before. */
 const SIZES = 4;
 
+/** Heights at the corners of a grid of squares, row by row, for all that is not worked out on the graphics card. */
+function cornersOf(heights: Float32Array) {
+  const step = TILE_SIZE / GRID;
+  const corners = new Float32Array((GRID + 1) ** 2);
+  const inside = (pixel: number) => Math.min(Math.max(pixel, 0), TILE_SIZE - 1);
+  for (let row = 0, i = 0; row <= GRID; row++) {
+    // A corner is between four pixels.
+    const [above, below] = [inside(row * step - 1) * TILE_SIZE, inside(row * step) * TILE_SIZE];
+    for (let column = 0; column <= GRID; column++, i++) {
+      const [left, right] = [inside(column * step - 1), inside(column * step)];
+      corners[i] = (heights[above + left] + heights[above + right] + heights[below + left] + heights[below + right]) / 4;
+    }
+  }
+  return corners;
+}
+
 /** A tile of the ground, and how far its light was worked out. */
 export interface Piece extends Place {
   ground?: GroundTile;
+  corners: Float32Array;
   /** Lowest and highest ground, in meters. */
   low: number;
   high: number;
@@ -62,7 +80,7 @@ export class Pieces {
       load: async (place) => {
         const ground = await source.ground(place.zoom, place.x, place.y);
         if (!ground) return null;
-        const piece = { ...place, ground, low: ground.low, high: ground.high };
+        const piece = { ...place, ground, corners: cornersOf(ground.heights), low: ground.low, high: ground.high };
         this.arrivals.push(piece);
         return piece;
       },

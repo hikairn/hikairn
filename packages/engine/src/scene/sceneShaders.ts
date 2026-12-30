@@ -6,7 +6,8 @@ import { coverShader } from "./Cover.ts";
 import { forecastShader } from "./Forecast.ts";
 import { pieceShader, receivedInShader, sunShader } from "./groundShaders.ts";
 import { pixelNoiseShader } from "./random.ts";
-import { BORDER, SQUARES } from "./Surface.ts";
+import { SQUARES } from "./MapRelief.ts";
+import { BORDER } from "./Surface.ts";
 import { toneShader } from "./tone.ts";
 import { placeShader, projectShader } from "./view.ts";
 
