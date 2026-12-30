@@ -64,11 +64,11 @@ jobs:
           npm run apk
           mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk hikairn.apk
           gh release view app || gh release create app --title App --notes ""
-          gh release upload app hikairn.apk --clobber
+          gh release upload app hikairn.apk apps/web/public/android-licenses.txt --clobber
           gh release edit app --notes "$GITHUB_SHA"
 
       # The antennas and the snow are cut by the other workflows.
-      - run: npm run antennas && npm run snow && gh release download app --pattern hikairn.apk --dir apps/web/public
+      - run: npm run antennas && npm run snow && gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
       # Cloudflare Pages shows this branch as it is. It holds a single commit, so the repository does not grow.

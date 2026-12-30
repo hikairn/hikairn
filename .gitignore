@@ -8,6 +8,7 @@ reference/
 apps/web/public/antennas/
 apps/web/public/snow/
 apps/web/public/hikairn.apk
+apps/web/public/android-licenses.txt
 
 # Built by npm install.
 packages/pixels/src/pixels.wasm

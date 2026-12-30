@@ -56,8 +56,15 @@ export function useOuting() {
 export function useRecord() {
   const { t, format } = useI18n();
   const away = useStore((state) => state.away);
-  return (route?: { name: string; track: Track }) => askPhone({
-    type: "start", name: route?.name ?? t.outingOn(format.date(new Date().toLocaleDateString("sv"))),
-    line: route ? unpackLine(packLine(route.track.points)) : null, away, texts: { recording: t.recording, strayed: t.strayed },
-  });
+  return (route?: { name: string; track: Track }) => {
+    // Said once, before the phone asks for the permission.
+    if (!useStore.getState().knowsRecording) {
+      if (!confirm(t.recordUse)) return;
+      useStore.setState({ knowsRecording: true });
+    }
+    askPhone({
+      type: "start", name: route?.name ?? t.outingOn(format.date(new Date().toLocaleDateString("sv"))),
+      line: route ? unpackLine(packLine(route.track.points)) : null, away, texts: { recording: t.recording, strayed: t.strayed },
+    });
+  };
 }

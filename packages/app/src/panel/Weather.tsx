@@ -104,6 +104,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
           {t.official}
           {Object.entries(OFFICIAL).map(([name, address]) => <Fragment key={name}> <a href={address} target="_blank" rel="noreferrer">{name}</a></Fragment>)}
         </p>
+        <p className="caption [&_a]:underline [&_a]:underline-offset-4"><a href="https://open-meteo.com">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</p>
         <Notes>{[t.computed]}</Notes>
       </div>
     </>

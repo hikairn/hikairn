@@ -60,6 +60,8 @@ export interface State {
   away: number | null;
   /** Whether the site still offers the phone app over the map. */
   offersApp: boolean;
+  /** Whether the user was told that a recording goes on with the screen off. */
+  knowsRecording: boolean;
   /** Corners of the ground that is looked at, then the box around it. */
   area: LonLat[];
   bounds: Bounds | null;
@@ -163,6 +165,7 @@ export const useStore = create<State>()(
         pace: USUAL_PACE,
         away: AWAY,
         offersApp: true,
+        knowsRecording: false,
         area: [],
         bounds: null,
         zoom: 0,
@@ -240,8 +243,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, snow, steep, color, range, list, units, weight, pace, away, offersApp }) => ({
-        basemap, flat, reception, networks, snow, steep, color, range, units, weight, pace, away, offersApp,
+      partialize: ({ basemap, flat, reception, networks, snow, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
+        basemap, flat, reception, networks, snow, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),

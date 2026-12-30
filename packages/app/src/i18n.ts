@@ -20,6 +20,9 @@ export const locales = Object.keys(languages) as Locale[];
 
 export const loadStrings = async (locale: Locale): Promise<Strings> => (await languages[locale]()).default;
 
+/** Address of a page of the site in a language, or of its map. The usual language has no folder. */
+export const addressIn = (locale: Locale, page = "") => (locale === locales[0] ? "/" : `/${locale}/`) + page;
+
 /** Name of a language, as its speakers write it. */
 export function nameOf(locale: Locale) {
   const name = new Intl.DisplayNames(locale, { type: "language" }).of(locale)!;

@@ -52,8 +52,8 @@ function startAtUser(map: MapLibre) {
 const CREDITS = [
   '<a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
-  '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
-  '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://nominatim.org">Nominatim</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',
+  'Tiles by <a href="https://tiles.openstreetmap.us">OSM US</a>',
+  '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
 ];
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;
@@ -74,6 +74,10 @@ interface Settings {
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
   scale: HTMLElement;
+  /** Link that goes after the credits. */
+  legal: string;
+  /** When the map can be seen, as something else hides it first. */
+  shown: Promise<void>;
   /** Told where the user is, then `null` once nobody asks. */
   onFound: (position: Sent | null) => void;
   /** Place to start from. Without any, nor one in the address, the map starts where the user is. */
@@ -82,7 +86,7 @@ interface Settings {
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, tools, credits, style, layers, buttons, scale, onFound, center, zoom }: Settings) {
+export function createMap({ container, tools, credits, style, layers, buttons, scale, legal, shown, onFound, center, zoom }: Settings) {
   const placed = !!center || !!location.hash;
   const map = new MapLibre({
     container, style, ...EARTH, ...(center && { center, zoom }), minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
@@ -126,9 +130,10 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   group.prepend(buttons);
   credits.append(scale);
   map.once("remove", () => scale.remove());
-  const sources = hang(map, new AttributionControl({ compact: true, customAttribution: CREDITS }), credits);
+  const sources = hang(map, new AttributionControl({ compact: true, customAttribution: [...CREDITS, legal] }), credits);
   // The credits are read once, then fold behind their button.
-  const folding = setTimeout(() => sources.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
+  let folding: ReturnType<typeof setTimeout>;
+  shown.then(() => { folding = setTimeout(() => sources.classList.remove("maplibregl-compact-show"), CREDITS_TIME); });
   map.once("remove", () => clearTimeout(folding));
   return { map, follow, arrange };
 }

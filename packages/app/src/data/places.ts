@@ -10,28 +10,26 @@ export interface Place {
 }
 
 interface Found {
-  name: string;
-  lon: string;
-  lat: string;
-  address: Partial<Record<"city" | "town" | "village" | "state" | "country", string>>;
+  geometry: { coordinates: LonLat };
+  properties: { name?: string; city?: string; state?: string; country?: string };
 }
 
 /** Places given at most. */
 const MOST = 6;
-/** How far around the middle of the map a place counts as near, in degrees: a day trip, however close the map is. */
-const NEAR = 1;
+/** Languages that the server answers in. In any other, places keep their local name. */
+const ANSWERED = ["en", "fr", "de"];
 
-/** Searches OpenStreetMap names, those near the middle of the map first. Its server forbids to search at each letter, and asks to remember what it answers. */
-export const findPlaces = once(async (query: string, [lon, lat]: LonLat, language: string): Promise<Place[]> => {
-  const parameters = new URLSearchParams({
-    q: query, format: "jsonv2", addressdetails: "1", limit: String(MOST), "accept-language": language,
-    viewbox: [lon - NEAR, lat - NEAR, lon + NEAR, lat + NEAR].map((side) => side.toFixed(1)).join(),
-  });
-  const found = await getJson<Found[]>(`${PLACES}?${parameters}`);
-  const places = found.filter(({ name }) => name).map(({ name, lon, lat, address: { city, town, village, state, country } }): Place => {
-    const detail = [...new Set([city ?? town ?? village, state, country])].filter(Boolean).join(", ");
-    return { id: `${name}, ${detail}`, name, detail, position: [+lon, +lat] };
+/** Searches OpenStreetMap names, those near the middle of the map first. Its server blocks for a while those who ask too much, so answers are remembered. */
+const search = once(async (query: string, lon: string, lat: string, lang: string): Promise<Place[]> => {
+  const { features } = await getJson<{ features: Found[] }>(`${PLACES}?${new URLSearchParams({ q: query, limit: String(MOST), lang, lon, lat })}`);
+  const places = features.flatMap(({ geometry, properties: { name, city, state, country } }): Place[] => {
+    const detail = [...new Set([city, state, country])].filter(Boolean).join(", ");
+    return name ? [{ id: `${name}, ${detail}`, name, detail, position: geometry.coordinates }] : [];
   });
   // The same place can be there as a point and as an area.
   return places.filter(({ id }, i) => places.findIndex((place) => place.id === id) === i);
 });
+
+/** The map only tells about where it is, so that it can move a little and find the same answers. */
+export const findPlaces = (query: string, [lon, lat]: LonLat, language: string) =>
+  search(query, lon.toFixed(1), lat.toFixed(1), ANSWERED.includes(language) ? language : "default");

@@ -1,10 +1,11 @@
-import { Moon, Settings as Gear, Sun } from "lucide-react";
+import { Moon, Scale, Settings as Gear, Sun } from "lucide-react";
 import { Suspense } from "react";
-import { type Locale, locales, nameOf, useI18n } from "../i18n.ts";
+import { addressIn, type Locale, locales, nameOf, useI18n } from "../i18n.ts";
 import { later } from "../loading.ts";
+import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { setTheme, type Theme, useTheme } from "../theme.ts";
-import { Button } from "../ui/button.tsx";
+import { Button, buttonVariants } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
@@ -24,7 +25,7 @@ const [LIGHTEST, HEAVIEST] = [30, 200];
 /** Each language has its own page, which opens at the same place of the map. */
 function openIn(locale: Locale) {
   localStorage.setItem("language", locale);
-  location.assign((locale === locales[0] ? "/" : `/${locale}/`) + location.hash);
+  location.assign(addressIn(locale) + location.hash);
 }
 
 /** All that the user chooses once, whatever the map shows. */
@@ -56,6 +57,7 @@ export function Settings() {
       <Warnings />
       <Suspense fallback={<Skeleton className="h-32" />}><Backup /></Suspense>
       <AppField />
+      <a href={addressIn(locale, LEGAL)} className={buttonVariants({ variant: "outline" })}><Scale />{t.legal}</a>
     </Flyout>
   );
 }

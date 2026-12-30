@@ -1,0 +1,27 @@
+---
+import { existsSync, readFileSync } from "node:fs";
+import { locales } from "@hikairn/app/i18n";
+import { noticesOf } from "@hikairn/app/licenses";
+import figtree from "../figtree.txt?raw";
+import TextPage from "../components/TextPage.astro";
+
+// Licenses are not translated, so this page is the same in every language.
+/** What the build of the phone app writes, with the parts of Android that it holds. */
+const ANDROID = "public/android-licenses.txt";
+const parts = [
+  // The tiles of the antennas hold names from the second list, and the work on pictures some code of its compiler.
+  ["Site", noticesOf(["@hikairn/app", "@vite-pwa/workbox-swkit"], ["astro", "@astrojs/react", "mcc-mnc-list", "assemblyscript"])],
+  ["Figtree, the font of the site and of the logo", figtree],
+  ["Android app", noticesOf(["@hikairn/mobile"])],
+  ...(existsSync(ANDROID) ? [["Android libraries", readFileSync(ANDROID, "utf8")]] : []),
+];
+---
+
+<TextPage locale={locales[0]} title="Software and fonts">
+  {parts.map(([name, text]) => (
+    <section class="grid gap-3">
+      <h2 class="text-base font-semibold">{name}</h2>
+      <pre class="font-sans text-xs whitespace-pre-wrap wrap-anywhere" set:text={text} />
+    </section>
+  ))}
+</TextPage>

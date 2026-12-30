@@ -30,8 +30,8 @@ export default defineConfig({
     strategies: "buildSW", maximumFileSizeToCacheInBytes: HEAVIEST,
     buildSW: {
       swSrc: "src/sw.ts",
-      // A page that answers "not found" can never be kept.
-      globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"], globIgnores: ["404.html"],
+      // A page that answers "not found" can never be kept, and the licenses of others are too long to be.
+      globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"], globIgnores: ["404.html", "licenses/**"],
     },
   })],
   prefetch: { prefetchAll: true },

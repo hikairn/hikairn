@@ -37,7 +37,7 @@ const ITALIC = ["Noto Sans Italic"];
 
 const relief: SourceSpecification = {
   type: "raster-dem", tiles: [RELIEF], encoding: "terrarium", tileSize: TILE_SIZE, maxzoom: FINE,
-  attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
+  attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
 };
 
 export const MAX_PITCH = 78;

@@ -11,7 +11,7 @@ export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.web
 /** Glyphs and icons of the map. */
 export const MAP_FONTS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 export const MAP_ICONS = "https://tiles.openfreemap.org/sprites/ofm_f384/ofm";
-export const PLACES = "https://nominatim.openstreetmap.org/search";
+export const PLACES = "https://photon.komoot.io/api";
 export const FORECASTS = "https://api.open-meteo.com/v1/forecast";
 
 /** The servers of the map, each with a single kind of data. */

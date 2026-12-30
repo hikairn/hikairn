@@ -3,11 +3,12 @@ import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useI18n } from "../i18n.ts";
+import { addressIn, useI18n } from "../i18n.ts";
 import { readLink } from "../data/link.ts";
 import { askPhone } from "../data/phone.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
+import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
 import { useWalk } from "../useOuting.ts";
@@ -51,14 +52,16 @@ export function HikeMap({ cells }: { cells: Cells }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
-  const [{ ground, trails, relief, plane }] = useState(() => {
+  const [{ ground, trails, relief, plane, shown }] = useState(() => {
+    const { promise: shown, resolve } = Promise.withResolvers<void>();
     const ground = new Ground(groundSource);
     // The logo then leaves, here or in the phone app.
     ground.onShown = () => {
       document.querySelector(".opening")?.classList.add("leaving");
       askPhone({ type: "shown" });
+      resolve();
     };
-    return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground) };
+    return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground), shown };
   });
   const [buttons, scale] = useMemo(() => [createBox(), createBox()], []);
   // The map then writes its own view in the address.
@@ -92,6 +95,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   useEffect(() => {
     const { map: instance, ...tools } = createMap({
       container: container.current!, tools: cells.tools.current!, credits: cells.credits.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale,
+      legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`, shown,
       onFound: (position) => useStore.setState({ position }), ...(sent && { center: sent.at, zoom: CLOSEST }),
     });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());

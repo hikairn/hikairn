@@ -1,0 +1,38 @@
+---
+import type { Locale } from "@hikairn/app/i18n";
+import { addressIn, loadStrings } from "@hikairn/app/i18n";
+import { Logo } from "@hikairn/app/logo";
+import { buttonVariants } from "@hikairn/app/ui/button";
+import { Map } from "lucide-react";
+import Page from "./Page.astro";
+
+/** A page to read, with the way back to the map. */
+interface Props {
+  locale: Locale;
+  title: string;
+}
+const { locale, title } = Astro.props;
+const { map } = await loadStrings(locale);
+---
+
+<Page locale={locale} title={`${title} | Hikairn`}>
+  <slot name="head" slot="head" />
+  <main class="mx-auto grid max-w-2xl gap-8 p-edge [&_:is(section,li,p)_a]:underline [&_a]:underline-offset-4">
+    <header class="grid gap-4">
+      <div class="flex items-center justify-between">
+        <Logo width={40} height={40} />
+        <a href={addressIn(locale)} class={buttonVariants({ variant: "outline" })}><Map />{map}</a>
+      </div>
+      <h1 class="text-xl font-semibold">{title}</h1>
+    </header>
+    <slot />
+  </main>
+  <script>
+    import { askPhone, onPhone } from "@hikairn/app/phone";
+    // The back button of the phone would close the app.
+    if (onPhone) {
+      askPhone({ type: "open", any: true });
+      window.addEventListener("phone", ({ detail }) => { if (detail.type === "back") history.back(); });
+    }
+  </script>
+</Page>
