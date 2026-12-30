@@ -3,7 +3,7 @@ import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
-import { groundSource } from "../data/ground.ts";
+import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";

@@ -4,7 +4,7 @@ interface Exports extends WebAssembly.Exports {
   low: WebAssembly.Global<"f32">;
   high: WebAssembly.Global<"f32">;
   start(): number;
-  heights(pixels: number, sea: number, to: number, count: number): void;
+  heights(pixels: number, to: number, count: number): void;
   red(pixels: number, to: number, count: number): void;
   tones(pixels: number, gains: number, row: number, size: number, across: number, faint: number): void;
 }
@@ -31,14 +31,13 @@ export function open(instance: WebAssembly.Instance) {
   };
   const put = (bytes: Bytes, at: number) => new Uint8Array(memory.buffer).set(bytes, at);
 
-  /** Heights in metres of a Terrarium picture, brought to 0 where `sea` is red, with the lowest and the highest. */
-  function readHeights(pixels: Bytes, sea?: Bytes | null) {
+  /** Heights in metres of a Terrarium picture, with the lowest and the highest. */
+  function readHeights(pixels: Bytes) {
     const { length } = pixels;
-    hold(3 * length);
+    hold(2 * length);
     put(pixels, first);
-    if (sea) put(sea, first + length);
-    heights(first, sea ? first + length : 0, first + 2 * length, length / 4);
-    return { heights: new Float32Array(memory.buffer, first + 2 * length, length / 4).slice(), low: low.value, high: high.value };
+    heights(first, first + length, length / 4);
+    return { heights: new Float32Array(memory.buffer, first + length, length / 4).slice(), low: low.value, high: high.value };
   }
 
   /** How red each pixel is. */

@@ -5,11 +5,8 @@ import tailwind from "@tailwindcss/vite";
 import { AstroPWAIntegration as offline } from "@vite-pwa/astro";
 import { locales } from "@hikairn/app/i18n";
 import { SITE } from "@hikairn/app/site";
-import { SERVERS } from "@hikairn/app/sources";
 import { defineConfig, fontProviders } from "astro/config";
 
-/** Answers kept of each server, at most. Those of the relief are the heaviest, about 260 MB. */
-const KEPT = 2000;
 /** Weight of the largest file of the app that is kept, in bytes. */
 const HEAVIEST = 5e6;
 /** Without the antennas on this computer, those of the published site stand in while developing. */
@@ -17,18 +14,6 @@ const ANTENNAS = "/antennas";
 const proxy = {
   [ANTENNAS]: { target: SITE, changeOrigin: true, bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined) },
 };
-
-/** Shows at once what was seen before, then asks for it again, within the time that each service lets it be kept. Without a network, the rest of the map stays. */
-const seen = ([name, server]) => ({
-  urlPattern: new RegExp(`^${server.replaceAll(".", "\\.")}/`), handler: "StaleWhileRevalidate",
-  options: {
-    cacheName: name, expiration: { maxEntries: KEPT, purgeOnQuotaError: true },
-    // A tile that does not exist is an answer too.
-    cacheableResponse: { statuses: [200, 404] },
-    // Each edition of the map has its own address, but the same places.
-    plugins: [{ cacheKeyWillBeUsed: async ({ request }) => request.url.replace(/(openfreemap\.org\/planet\/)[^/]+\//, "$1") }],
-  },
-});
 
 export default defineConfig({
   site: SITE,
@@ -40,10 +25,11 @@ export default defineConfig({
     registerType: "autoUpdate", manifest: false,
     // Pages end with a slash, and are kept under that address.
     experimental: { directoryAndTrailingSlashHandler: true },
-    generateSW: {
+    strategies: "buildSW", maximumFileSizeToCacheInBytes: HEAVIEST,
+    buildSW: {
+      swSrc: "src/sw.ts",
       // A page that answers "not found" can never be kept.
-      globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"], globIgnores: ["404.html"], navigateFallback: null, maximumFileSizeToCacheInBytes: HEAVIEST,
-      runtimeCaching: Object.entries(SERVERS).map(seen),
+      globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"], globIgnores: ["404.html"],
     },
   })],
   prefetch: { prefetchAll: true },

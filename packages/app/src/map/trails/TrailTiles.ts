@@ -2,9 +2,9 @@ import { clamp, fromTile, heldBy, type LonLat, modulo, type Place, quartersOf, t
 import { Tiles } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
-import { mapTrails } from "../../data/rating.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import type { TrailSet } from "../../data/trails.ts";
+import { trailLines } from "../../data/workshop.ts";
 import { FIRST_ZOOM } from "../zooms.ts";
 import { type Drawn, type Shape, type TrailShapes, WHOLE } from "./TrailShapes.ts";
 
@@ -38,7 +38,7 @@ export class TrailTiles {
     [this.mapped, this.rated, ...this.others] = (["mapped", "rated", "closed", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Trails>({
       atOnce: ASKED,
       load: async ({ zoom, x, y }) => {
-        const points = await mapTrails.trailLines(set, zoom, x, y);
+        const points = await trailLines(set, zoom, x, y);
         return { points, shape: { data: points, buffers: [], count: 0 } };
       },
       free: ({ shape }) => shapes.free(shape),

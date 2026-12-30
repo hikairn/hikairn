@@ -10,13 +10,12 @@ let seed = 1;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const picture = () => Uint8ClampedArray.from({ length: SIZE * SIZE * 4 }, (_, i) => (i % 4 === 3 ? 255 : random() * 256));
 
-test("heights are those of the colours, without the sea", () => {
-  const [colours, sea] = [picture(), picture()];
+test("heights are those of the colours", () => {
+  const colours = picture();
   const metres = Float32Array.from({ length: SIZE * SIZE }, (_, i) => colours[4 * i] * 256 + colours[4 * i + 1] + colours[4 * i + 2] / 256 - 32768);
   const read = pixels.readHeights(colours);
   expect(read.heights).toEqual(metres);
   expect([read.low, read.high]).toEqual([Math.min(...metres), Math.max(...metres)]);
-  pixels.readHeights(colours, sea).heights.forEach((height, i) => expect(Math.abs(height - metres[i] * (1 - sea[4 * i] / 255))).toBeLessThan(0.01));
 });
 
 test("the red of a picture is read as it is", () => {

@@ -16,8 +16,8 @@ function reds(pixels: usize): v128 {
   return v128.and(v128.load(pixels), i32x4.splat(0xff));
 }
 
-/** Reads Terrarium pixels as metres. The redder `sea` is, the closer to 0 they get. It is 0 when there is none. */
-export function heights(pixels: usize, sea: usize, to: usize, count: i32): void {
+/** Reads Terrarium pixels as metres. */
+export function heights(pixels: usize, to: usize, count: i32): void {
   let least = f32x4.splat(Infinity);
   let most = f32x4.splat(-Infinity);
   for (let i = 0; i < count; i += 4) {
@@ -27,8 +27,7 @@ export function heights(pixels: usize, sea: usize, to: usize, count: i32): void 
     const green = v128.and(colours, i32x4.splat(0xff00));
     const blue = v128.and(i32x4.shr_u(colours, 16), i32x4.splat(0xff));
     const steps = v128.or(v128.or(i32x4.shl(reds(pixels + at), 16), green), blue);
-    let metres = f32x4.sub(f32x4.mul(f32x4.convert_i32x4_s(steps), f32x4.splat(1.0 / 256.0)), f32x4.splat(32768));
-    if (sea) metres = f32x4.mul(metres, f32x4.sub(f32x4.splat(1), f32x4.div(f32x4.convert_i32x4_s(reds(sea + at)), f32x4.splat(255))));
+    const metres = f32x4.sub(f32x4.mul(f32x4.convert_i32x4_s(steps), f32x4.splat(1.0 / 256.0)), f32x4.splat(32768));
     v128.store(to + at, metres);
     least = f32x4.min(least, metres);
     most = f32x4.max(most, metres);

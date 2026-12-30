@@ -1,5 +1,7 @@
 import { expose, type Remote, transfer, wrap } from "comlink";
+import { loadBuildings } from "./buildings.ts";
 import { once } from "./fetch.ts";
+import { loadGround } from "./groundTile.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
@@ -8,11 +10,21 @@ let rating: Remote<RatingApi>;
 const KEPT = 16;
 const listHikes = once((x: number, y: number) => rating.listHikes(x, y), KEPT);
 
-/** The trails of the map. There are many to rate, so what the user asks for is worked out elsewhere and never waits for them. */
+/** Makes all that the map draws of a place from its tiles, away from the page so that the map stays smooth. */
 const api = {
-  /** Marked hikes come from the other worker, as each tile should only be asked once. */
+  /** Marked hikes come from the worker that rates them, as each tile should only be asked once. */
   connect(port: MessagePort) {
     rating = wrap<RatingApi>(port);
+  },
+
+  async ground(z: number, x: number, y: number) {
+    const ground = await loadGround(z, x, y);
+    return ground && transfer(ground, [ground.heights.buffer, ground.water.buffer]);
+  },
+
+  async buildings(x: number, y: number) {
+    const shapes = await loadBuildings(x, y);
+    return shapes && transfer(shapes, [shapes.corners.buffer, shapes.triangles.buffer]);
   },
 
   async trailLines(set: TrailSet, zoom: number, x: number, y: number) {

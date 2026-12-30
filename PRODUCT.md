@@ -30,6 +30,20 @@ These come before any feature. A feature that breaks them is not added.
 
 ### 2.2 Never hide a problem
 
+- **A fix serves everyone. This is the most important rule here.** There are no isolated fixes. Before a flaw is corrected, one looks for everything that shares its cause, and corrects the mechanism that they have in common, so that all of them get better at once. When no such mechanism exists and several parts do the same work each on their own, the fix is to give them one. This holds for speed and memory as much as for looks and behaviour.
+
+  **Example: the tiles.** What is the same for everyone is written once, and does everything that does not depend on the use: it fetches a tile, keeps it, decodes it, waits for its turn, gives up when nobody looks at it any more, and asks again after a failure. Each use then only says two things: which tiles it needs, and what it makes of them.
+
+  | Use | Needs | Makes |
+  |---|---|---|
+  | Ground | relief, water | heights for the relief and the light |
+  | Buildings | base map | walls and roofs |
+  | Trails | trails, relief | lines and their levels |
+  | Routes | trails, relief | the best way |
+  | Satellite | photos | pictures with even tones |
+
+  When moving is slow, nobody makes the trails faster on their side, then the ground on its side. The shared part is corrected, and the ground, the trails, the routes, the photos, the phone and the computer all gain. A new use, such as snow, is one more line in this table, not one more way to load tiles.
+
 - **A fix removes the cause.** It never covers the symptom, in any situation. A patch that makes a flaw less visible is refused, even when it works on screen.
 - **A fix makes sense on paper first.** For movement, light, geometry or ratings, the rule is stated in one sentence and is mathematically right for every input, not only for the view where the flaw was seen. No tuned constant that only suits one place.
 - **A fix is measured.** The flaw is reproduced, measured, corrected, then measured again, with other places and other angles.

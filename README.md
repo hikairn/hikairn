@@ -65,7 +65,7 @@ The site is at https://hikairn.pages.dev. At each change of `main`, `.github/wor
 
 ## How a picture is made
 
-[MapLibre](https://maplibre.org) handles the camera, map tiles, labels and controls. The app supplies heights, water and buildings through `packages/app/src/data/ground.ts`. The landscape renderer lives in `packages/engine/src/scene`.
+[MapLibre](https://maplibre.org) handles the camera, map tiles, labels and controls. The app supplies heights, water and buildings through `packages/app/src/data/workshop.ts`. The landscape renderer lives in `packages/engine/src/scene`.
 
 | Renderer files | Role |
 |---|---|

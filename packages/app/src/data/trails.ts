@@ -1,4 +1,4 @@
-import { analyse, boundsOf, distanceToLine, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMetres } from "@hikairn/engine";
+import { analyse, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMetres } from "@hikairn/engine";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
 import { runs } from "../colours.ts";
@@ -105,12 +105,30 @@ async function readHikes(zoom: number, x: number, y: number, listHikes: ListHike
     .map((line, i) => ({ id: `hike/${zoom}/${x}/${y}/${i}`, tags: { highway: "track" }, line }));
 }
 
+/** Longest that ratings hold their worker, in milliseconds. */
+const TURN = 8;
+let since = 0;
+/** Lets what came meanwhile have its turn. There are many trails to rate, and what shows the ground must not wait for all of them. */
+async function giveWay() {
+  if (performance.now() - since < TURN) return;
+  await new Promise((resolve) => setTimeout(resolve));
+  since = performance.now();
+}
+
 /** Rates ways from the relief of a zoom, at points as far apart as it is coarse. */
-const rate = (ways: Way[], zoom: number): Promise<Trail[]> => Promise.all(ways.map(async ({ id, tags, line }) => {
-  const mapped = readTags(tags);
-  const track = await analyse(line, reliefAt(zoom), () => mapped, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom));
-  return { id, name: tags.name, kind: mapped.kind, ...track };
-}));
+async function rate(ways: Way[], zoom: number): Promise<Trail[]> {
+  const relief = reliefAt(zoom);
+  // All that the ways need is asked for together, then they are rated one after the other.
+  await relief.near(ways.flatMap(({ line }) => line), EXPOSURE_MARGIN);
+  const trails: Trail[] = [];
+  for (const { id, tags, line } of ways) {
+    await giveWay();
+    const mapped = readTags(tags);
+    const track = await analyse(line, relief, () => mapped, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom));
+    trails.push({ id, name: tags.name, kind: mapped.kind, ...track });
+  }
+  return trails;
+}
 
 const rateTrails = once(async (zoom: number, x: number, y: number) => rate((await readTrails(zoom, x, y)).filter(isTrail), zoom), KEPT);
 /** The map leaves these to its background, but routes follow them too. */
