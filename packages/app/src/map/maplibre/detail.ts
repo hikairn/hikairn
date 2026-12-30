@@ -16,6 +16,17 @@ export function paintLittle(map: MapLibre) {
   };
 }
 
+/** Leaves the shapes of the map whole. MapLibre cuts them up to bend them around the Earth, but the scene does that: here they are painted flat. */
+export function keepWhole(map: MapLibre) {
+  map.on("projectiontransition", () => {
+    const projection = map.style.projection!;
+    const usual = projection.subdivisionGranularity;
+    const [Setting, Rule] = [usual, usual.fill].map((one) => one.constructor) as [new (rules: object) => typeof usual, new (first: number, least: number) => typeof usual.fill];
+    const never = new Rule(0, 0);
+    Object.defineProperty(projection, "subdivisionGranularity", { value: new Setting({ ...usual, fill: never, line: never }) });
+  });
+}
+
 /** Keeps the detail of slanted ground, which MapLibre drops. Only the distance counts here. To call each time the style changes. */
 export function keepDetail(map: MapLibre) {
   const relief = map.getSource("terrain");

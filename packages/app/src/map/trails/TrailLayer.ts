@@ -135,7 +135,7 @@ export class TrailLayer extends GroundLayer {
   /** On the flat map, everything is as far as the center. */
   private lookFlat(input: CustomRenderMethodInput, gone: number) {
     const { origin, uniforms } = flatViewOf(this.map, input);
-    return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1, gone), uniforms };
+    return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1, gone, this.ground.ready), uniforms };
   }
 
   private lookOnRelief(gone: number) {
@@ -145,7 +145,7 @@ export class TrailLayer extends GroundLayer {
       const [x, y, size] = cornerFrom([0, 0], tile);
       const away = sight([x, y], size);
       return away === null ? null : away / uniforms.u_meters / uniforms.u_reach;
-    }, gone);
+    }, gone, ground.ready);
     return { origin, places, uniforms: ground.uniforms };
   }
 
@@ -173,10 +173,12 @@ export class TrailLayer extends GroundLayer {
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
     const shown = shownUpTo(zoom);
     const fades = shown ?? NOWHERE;
-    if ((!shown && !own.length) || !this.ground.ready) return;
+    if (!shown && !own.length) return;
     const { program } = shapes;
     const { fov, nearZ, farZ } = input;
+    // Trails take long to come, so they are asked for before the ground shows.
     const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(fades[1]);
+    if (!this.ground.ready) return;
     const pixelRatio = this.map.getPixelRatio();
     const context = gl as unknown as WebGLRenderingContext;
 

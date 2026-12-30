@@ -133,6 +133,8 @@ export class Ground {
     const camera = cameraGround(map, input.fov).map((from, i) => center[i] + (from - center[i]) * close);
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), center, camera);
     this.surface.look();
+    // Those who load what lies on the ground need it at once. The flat map shows no sky.
+    if (map.terrain) this.view = viewOf(map, input);
     const moved = this.follow(pieces);
     if (pieces.receive(this.take) || moved) {
       this.stale = true;
@@ -153,9 +155,7 @@ export class Ground {
       map.getCanvas().style.opacity = "";
     }
     if (!this.told) this.tell(pieces);
-    // The flat map shows no sky.
     if (!map.terrain) return;
-    this.view = viewOf(map, input);
     const uniforms = { ...this.uniformsAt(this.view.origin), ...this.view.uniforms };
     this.uniforms = { ...uniforms, ...this.air.look(uniforms) };
   }

@@ -62,8 +62,11 @@ export class TrailTiles {
     return found;
   }
 
-  /** Trails on some tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
-  places(ground: Place[], distance: Distance, gone: number): Drawn[] {
+  /**
+   * Trails on some tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in.
+   * Ratings read the relief, so they wait until the ground shows.
+   */
+  places(ground: Place[], distance: Distance, gone: number, ready: boolean): Drawn[] {
     type Square = Place & { away: number };
     const split = (tile: Place): Square[] => {
       const away = distance(tile);
@@ -75,9 +78,10 @@ export class TrailTiles {
       return [Object.values(square).join(), square];
     }));
     const tiles = [...squares.values()].flatMap(split);
-    this.rated.want(tiles);
-    this.mapped.want(tiles.filter((tile) => !this.rated.get(tile)));
-    for (const other of this.others) other.want(tiles);
+    if (ready) for (const set of [this.rated, ...this.others]) set.want(tiles);
+    // The widest ones reach far around the view, so there is something to show at once wherever it goes.
+    const widest = new Map(tiles.map((tile) => heldBy(tile, FIRST_ZOOM)).map((tile) => [Object.values(tile).join(), tile]));
+    this.mapped.want([...tiles.filter((tile) => tile.zoom > FIRST_ZOOM && !this.rated.get(tile)), ...widest.values()]);
     return tiles.flatMap(({ away, ...own }): Drawn[] => {
       const { zoom, x, y } = own;
       const place = (from: Tiles<Shape>, tile: Place, clip = WHOLE): Drawn[] => {

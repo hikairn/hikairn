@@ -6,7 +6,7 @@ import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
 import { reliefAt } from "./relief.ts";
-import { HIKE_TILES_ZOOM, TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
+import { HIKE_TILES_ZOOM, TRAIL_SOURCE_ZOOM, TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
 
 /** Roads one can walk on to get from a trail to another. */
@@ -22,18 +22,24 @@ interface Way {
   line: LonLat[];
 }
 
-async function readTile(tiles: string, layerName: string, zoom: number, x: number, y: number): Promise<Way[]> {
-  const layer = (await readLayers(tiles, zoom, x, y))[layerName];
+/** The ways of a tile, cut out of the one that holds it at the finest zoom of its server. */
+async function readTile(tiles: string, layerName: string, zoom: number, x: number, y: number, finest = zoom): Promise<Way[]> {
+  const source = heldBy({ zoom, x, y }, finest);
+  const layer = (await readLayers(tiles, source.zoom, source.x, source.y))[layerName];
   if (!layer) return [];
 
   const { extent } = layer;
+  const across = 2 ** (zoom - source.zoom);
+  const size = extent / across;
+  const [left, top] = [(x - source.x * across) * size, (y - source.y * across) * size];
   return featuresOf(layer, LINE).flatMap((feature, i) =>
     feature.loadGeometry()
       // Tiles overlap a little. Cutting them at their edge keeps each stretch once.
-      .flatMap((ring) => clipPolyline(ring.map((point) => [point.x, point.y]), [0, 0, extent, extent]))
+      .flatMap((ring) => clipPolyline(ring.map((point) => [point.x, point.y]), [left, top, left + size, top + size]))
       .filter((line) => line.length > 1)
       .map((line, part) => ({
-        id: `${layerName}/${x}/${y}/${i}/${part}`, tags: feature.properties as Tags, line: line.map(([px, py]) => fromTile([x + px / extent, y + py / extent], zoom)),
+        id: `${layerName}/${x}/${y}/${i}/${part}`, tags: feature.properties as Tags,
+        line: line.map(([px, py]) => fromTile([source.x + px / extent, source.y + py / extent], source.zoom)),
       })));
 }
 
@@ -41,7 +47,7 @@ const walkable = ({ tags }: Way) => !!tags.highway && !["no", "private"].include
 
 const isTrail = ({ tags }: Way) => readTags(tags).kind !== "road";
 
-const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y));
+const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y, TRAIL_SOURCE_ZOOM));
 const readTrails = async (zoom: number, x: number, y: number) => (await readAll(zoom, x, y)).filter(walkable);
 /** Dashes and the gaps between them, in pixels of a tile. */
 const [DASH, GAP] = [6, 6];

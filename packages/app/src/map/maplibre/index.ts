@@ -1,5 +1,5 @@
 import type { IControl, Map as MapLibre } from "maplibre-gl";
-import { paintLittle } from "./detail.ts";
+import { keepWhole, paintLittle } from "./detail.ts";
 import { hearLess, stayAbove } from "./gestures.ts";
 import { askAgain, keepCoarser } from "./tiles.ts";
 
@@ -20,6 +20,7 @@ export function adapt(map: MapLibre) {
   keepCoarser(map);
   askAgain(map);
   paintLittle(map);
+  keepWhole(map);
   // The scene has its own sky, and these would be drawn for nothing, over the whole screen.
   map.painter.drawFunctions = { ...map.painter.drawFunctions, sky: () => {}, atmosphere: () => {} };
 }
