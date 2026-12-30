@@ -55,17 +55,17 @@ An estimate is always shown as one, and a missing value is shown as unknown.
 
 1. `.github/workflows/antennas.yml` cuts the antennas of the whole world into small files, once, and keeps them in a release of the repository. `npm run antennas` puts them in the site. While developing, those of the published site stand in for them.
 2. `data/reception.worker.ts` loads the antennas and the relief around a place once the map is close enough.
-3. `packages/coverage` works out the signal on the graphics card: how it fades with distance (Hata, open country, 800 MHz), then what crests take away (Bullington's method, ITU-R P.526).
+3. `packages/coverage` works out the signal on the graphics card: how it fades with distance (Hata, open country, 800 MHz), then what crests take away (Bullington's method, ITU-R P.526). It does so in small pictures, those around the center of the view first, one place out of two along each side, as antennas are only known within 430 m. The worker keeps the pictures, so that coming back to a choice of networks works nothing out again.
 
 It is an estimate, and the app says so. The antennas are those of [OpenCelliD](https://opencellid.org) in February 2021, all of them since its beginning, as [ClickHouse](https://clickhouse.com/docs/getting-started/example-datasets/cell-towers) publishes them. The site of OpenCelliD itself only gives the last 18 months, which leaves many valleys empty. In the Alps, the older copy covers 99 % of what the recent one does, and much more. A mast can have been taken down or put up since. OpenCelliD places an antenna at the mean of where phones heard it, so one that few phones heard is often misplaced. All of them are kept, with their operator and their technology, and the user chooses those that count: 4G and later at first.
 
 ## Publish it
 
-The site is at https://hikairn.com. At each change of `main`, `.github/workflows/publish.yml` tests and builds it, then puts it in the `site` branch, which Cloudflare Pages shows as it is. No key is needed: Cloudflare is linked to the repository.
+The site is at https://hikairn.com. A tag publishes it: `git tag v0.8.1 && git push origin v0.8.1`. `.github/workflows/publish.yml` then tests and builds it, and puts it in the `site` branch, which Cloudflare Pages shows as it is. No key is needed: Cloudflare is linked to the repository. A push without a tag publishes nothing.
 
 ## The phone app
 
-`.github/workflows/app.yml` builds and signs the app when it changes itself, then keeps it in a release. The next publication puts it in the site as `/hikairn.apk`, which the site offers to those who come with an Android phone. The key is in two secrets of the repository, `APP_KEY` (the key file in base64) and `APP_KEY_PASSWORD`. Android only accepts an update signed with the same key, so a lost key means that everyone has to install the app again. An app built on a computer with `npm run apk` is signed for tests only.
+The same workflow builds and signs the app when what it holds itself has changed, and keeps it in a release. The site gives it as `/hikairn.apk`, and offers it to those who come with an Android phone. The key is in two secrets of the repository, `APP_KEY` (the key file in base64) and `APP_KEY_PASSWORD`. Android only accepts an update signed with the same key, so a lost key means that everyone has to install the app again. An app built on a computer with `npm run apk` is signed for tests only.
 
 ## How a picture is made
 

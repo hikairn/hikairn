@@ -1,26 +1,27 @@
 name: Publish
 
+# A tag such as v0.8.0 publishes the site, and the phone app when it changed. The other pushes publish nothing.
 on:
   push:
-    branches: [main]
-  # New antennas and a new phone app only reach the site when it is published again.
-  workflow_run:
-    workflows: [Antennas, App]
-    types: [completed]
-    branches: [main]
-  workflow_dispatch:
+    tags: ["v*"]
 
 concurrency: publish
 
 permissions:
   contents: write
 
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The app looks at what changed since it was last built.
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 26
@@ -30,11 +31,41 @@ jobs:
       - run: npm run check
       - run: npm test
 
-      # Made by the other workflows.
-      - run: npm run antennas && gh release download app --pattern hikairn.apk --dir apps/web/public
+      # The app shows the site, so it only has to be built again for what it holds itself. Its release tells the commit it was built from.
+      - id: app
+        run: |
+          built=$(gh release view app --json body --jq .body || true)
+          git diff --quiet "${built:-none}" HEAD -- apps/mobile packages/app/src/{colors,i18n,site,stones}.ts packages/app/src/theme.css packages/engine/src/outing.ts || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.app.outputs.changed
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      # Gradle signs with this key rather than with the one for tests, which everyone has.
+      - if: steps.app.outputs.changed
+        run: |
+          base64 --decode <<< "$KEY" > "$RUNNER_TEMP/hikairn.jks"
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<END
+          android.injected.signing.store.file=$RUNNER_TEMP/hikairn.jks
+          android.injected.signing.store.password=$PASSWORD
+          android.injected.signing.key.alias=hikairn
+          android.injected.signing.key.password=$PASSWORD
+          END
         env:
-          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.APP_KEY }}
+          PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+      - if: steps.app.outputs.changed
+        run: |
+          npm run apk
+          mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk hikairn.apk
+          gh release view app || gh release create app --title App --notes ""
+          gh release upload app hikairn.apk --clobber
+          gh release edit app --notes "$GITHUB_SHA"
 
+      # The antennas are cut by the other workflow.
+      - run: npm run antennas && gh release download app --pattern hikairn.apk --dir apps/web/public
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
       # Cloudflare Pages shows this branch as it is. It holds a single commit, so the repository does not grow.
@@ -42,7 +73,5 @@ jobs:
         run: |
           git init --quiet --initial-branch=site
           git add --all
-          git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message="Site of $GITHUB_SHA"
+          git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message="Site of $GITHUB_REF_NAME"
           git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
-        env:
-          GH_TOKEN: ${{ github.token }}
