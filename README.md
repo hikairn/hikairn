@@ -28,7 +28,7 @@ npm run lint
 npm run build    # static site in apps/web/dist
 ```
 
-A tag such as `v0.8.0` publishes the site, and the Android app when it changed.
+A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The workflows send the site to Cloudflare Pages with two secrets of the repository, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Layout
 

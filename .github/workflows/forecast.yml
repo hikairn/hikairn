@@ -1,7 +1,7 @@
 name: Forecast
 
-# Cuts the forecast of the whole world into the small files that the site reads, keeps them in a release, then puts them on the published site.
-# Nothing else changes there. A run that fails is no harm, as each forecast holds for two days, and that of the snow for longer.
+# Cuts the forecast of the whole world into the small files that the site reads, keeps them in a release, then sends the site with them.
+# Its code does not change. A run that fails is no harm, as each forecast holds for two days, and that of the snow for longer.
 on:
   workflow_dispatch:
   schedule:
@@ -39,6 +39,10 @@ jobs:
       - run: |
           gh release view forecast || gh release create forecast --title Forecast --latest=false --notes "Rain, gusts and snow of the forecast of ECMWF, cut for the site. CC BY 4.0."
           gh release upload forecast forecast.tar.gz --clobber
-      - uses: ./.github/actions/put
-        with:
-          path: forecast
+
+  send:
+    needs: cut
+    uses: ./.github/workflows/send.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

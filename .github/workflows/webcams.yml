@@ -1,7 +1,7 @@
 name: Webcams
 
-# Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the file that the site reads, then puts it on
-# the published site. A month that fails is no harm, as the last file stays.
+# Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the file that the site reads, then sends the
+# site with it. A month that fails is no harm, as the last file stays.
 on:
   workflow_dispatch:
   schedule:
@@ -43,6 +43,10 @@ jobs:
       - run: |
           gh release view webcams || gh release create webcams --title Webcams --latest=false --notes "Webcams of OpenStreetMap, cut for the site. © OpenStreetMap contributors, ODbL."
           gh release upload webcams apps/web/public/webcams.json --clobber
-      - uses: ./.github/actions/put
-        with:
-          path: webcams.json
+
+  send:
+    needs: cut
+    uses: ./.github/workflows/send.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

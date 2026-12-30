@@ -5,7 +5,7 @@ on:
   push:
     tags: ["v*"]
 
-# The forecast is put on the site too. The site has one writer at a time, and none of those that wait is dropped.
+# The site is also sent with each new forecast. It has one writer at a time, and none of those that wait is dropped.
 concurrency:
   group: publish
   queue: max
@@ -67,14 +67,19 @@ jobs:
           gh release upload app hikairn.apk apps/web/public/android-licenses.txt --clobber
           gh release edit app --notes "$GITHUB_SHA"
 
-      # The antennas, the forecast and the webcams are cut by the other workflows.
-      - run: npm run antennas && npm run forecast && npm run webcams && gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
+      # The antennas are cut by another workflow.
+      - run: npm run antennas && gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
-      # Cloudflare Pages shows this branch as it is. It holds a single commit, so the repository does not grow.
-      - working-directory: apps/web/dist
-        run: |
-          git init --quiet --initial-branch=site
-          git add --all
-          git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message="Site of $GITHUB_REF_NAME"
-          git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
+      # The site is sent from this release, now and with each new forecast or list of webcams, until the next tag.
+      - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
+      - run: |
+          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast and the webcams."
+          gh release upload build site.tar.gz --clobber
+
+  send:
+    needs: publish
+    uses: ./.github/workflows/send.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
