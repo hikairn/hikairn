@@ -13,7 +13,7 @@ export function Unreachable({ theme, retry }: { theme: Theme; retry: () => void 
   return (
     <View style={[StyleSheet.absoluteFill, { alignItems: "center", paddingHorizontal: 32, backgroundColor: theme.background }]}>
       <View style={{ flex: 1 }} />
-      <Logo />
+      <Logo color={theme.foreground} />
       <View style={{ flex: 1, alignSelf: "stretch", gap: 24, paddingTop: 24 }}>
         {t && <Text style={{ fontSize: 18, textAlign: "center", color: theme.foreground }}>{t.firstOpening}</Text>}
         {t && <Button title={t.retry} onPress={retry} />}

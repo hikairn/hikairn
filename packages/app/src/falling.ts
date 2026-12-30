@@ -1,7 +1,7 @@
 import plugin from "tailwindcss/plugin";
-import { FALL, STONES } from "./stones.ts";
+import { FALL, NAME, STONES } from "./stones.ts";
 
-/** How the stones of the logo come one on the other. It is in the style sheet, as the site allows no style inside its pages. */
+/** How the stones of the logo come one on the other, then its name. It is in the style sheet, as the site allows no style inside its pages. */
 export default plugin(({ addUtilities }) => addUtilities({
   ".falling": {
     animation: `enter ${FALL.duration}ms cubic-bezier(${FALL.easing}) backwards`,
@@ -9,4 +9,5 @@ export default plugin(({ addUtilities }) => addUtilities({
     "--tw-enter-translate-y": `${-FALL.height}px`,
     ...Object.fromEntries(STONES.map(({ delay }, i) => [`&:nth-child(${i + 1})`, { animationDelay: `${delay}ms` }])),
   },
+  ".appearing": { animation: `enter ${FALL.duration}ms ${NAME.delay}ms backwards`, "--tw-enter-opacity": "0" },
 }));

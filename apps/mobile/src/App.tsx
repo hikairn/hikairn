@@ -86,7 +86,7 @@ export function App() {
             onError={() => setReady(true)}
             renderError={() => <Unreachable theme={theme} retry={() => page.current?.reload()} />}
           />
-          <Cover background={theme.background} ready={ready} />
+          <Cover theme={theme} ready={ready} />
         </View>
       </SafeAreaView>
     </SafeAreaProvider>

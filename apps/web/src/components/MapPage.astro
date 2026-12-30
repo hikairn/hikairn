@@ -1,7 +1,7 @@
 ---
 import { getAbsoluteLocaleUrl } from "astro:i18n";
 import App from "@hikairn/app";
-import { Logo } from "@hikairn/app/logo";
+import { NamedLogo } from "@hikairn/app/logo";
 import { MAP_TILES, SERVERS } from "@hikairn/app/sources";
 import { type Locale, loadStrings, locales } from "@hikairn/app/i18n";
 import Page from "./Page.astro";
@@ -34,7 +34,7 @@ const { site, description } = await loadStrings(locale);
   <h1 class="sr-only">{site}</h1>
   <main>
     <App client:only="react" locale={locale}>
-      <div slot="fallback" class="grid h-dvh place-content-center"><Logo stacking /></div>
+      <div slot="fallback" class="grid h-dvh place-content-center"><NamedLogo stacking /></div>
     </App>
   </main>
 </Page>

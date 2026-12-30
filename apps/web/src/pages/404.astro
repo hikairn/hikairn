@@ -1,6 +1,6 @@
 ---
 import { loadStrings, locales } from "@hikairn/app/i18n";
-import { Logo } from "@hikairn/app/logo";
+import { NamedLogo } from "@hikairn/app/logo";
 import { buttonVariants } from "@hikairn/app/ui/button";
 import { Map } from "lucide-react";
 import Page from "../components/Page.astro";
@@ -11,7 +11,7 @@ const { site } = await loadStrings(locales[0]);
 
 <Page locale={locales[0]} title={site}>
   <main class="grid h-dvh place-content-center justify-items-center gap-4">
-    <Logo />
+    <NamedLogo />
     <h1 class="text-4xl font-semibold">404</h1>
     <a href="/" class={buttonVariants()}><Map />{site}</a>
   </main>

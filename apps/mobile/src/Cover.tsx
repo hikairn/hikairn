@@ -2,6 +2,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { Logo } from "./Logo.tsx";
+import type { Theme } from "./theme.ts";
 
 /** Time that the cover takes to fade, in milliseconds. */
 const FADE = 200;
@@ -11,7 +12,7 @@ SplashScreen.setOptions({ duration: 0 });
 SplashScreen.preventAutoHideAsync();
 
 /** Hides the page until it is ready, with the logo where the page shows its own. The logo thus stacks once for the whole opening, and always to the end. */
-export function Cover({ background, ready }: { background: string; ready: boolean }) {
+export function Cover({ theme, ready }: { theme: Theme; ready: boolean }) {
   const [opacity] = useState(() => new Animated.Value(1));
   const [stacked, setStacked] = useState(false);
   const [gone, setGone] = useState(false);
@@ -23,9 +24,9 @@ export function Cover({ background, ready }: { background: string; ready: boolea
   return (
     <Animated.View
       onLayout={SplashScreen.hide} pointerEvents={leaving ? "none" : "auto"}
-      style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", backgroundColor: background, opacity }]}
+      style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", backgroundColor: theme.background, opacity }]}
     >
-      <Logo onStacked={() => setStacked(true)} />
+      <Logo color={theme.foreground} onStacked={() => setStacked(true)} />
     </Animated.View>
   );
 }
