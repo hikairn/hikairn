@@ -1,7 +1,7 @@
 ---
 import type { Locale } from "@hikairn/app/i18n";
 import { addressIn, loadStrings } from "@hikairn/app/i18n";
-import { Logo } from "@hikairn/app/logo";
+import { Logo, Name } from "@hikairn/app/logo";
 import { buttonVariants } from "@hikairn/app/ui/button";
 import { Map } from "lucide-react";
 import Page from "./Page.astro";
@@ -20,7 +20,7 @@ const { map } = await loadStrings(locale);
   <main class="mx-auto grid max-w-2xl gap-8 p-edge [&_:is(section,li,p)_a]:underline [&_a]:underline-offset-4">
     <header class="grid gap-4">
       <div class="flex items-center justify-between">
-        <Logo width={40} height={40} />
+        <div class="flex items-center gap-2.5"><Logo width={40} height={40} /><Name className="h-6 w-auto" /></div>
         <a href={addressIn(locale)} class={buttonVariants({ variant: "outline" })}><Map />{map}</a>
       </div>
       <h1 class="text-xl font-semibold">{title}</h1>
