@@ -1,4 +1,4 @@
-import { clamp, cornerFrom, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE, worldMeters } from "@hikairn/engine";
+import { clamp, cornerFrom, FINEST, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE, worldMeters } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
@@ -15,8 +15,6 @@ import { Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
 
-/** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
-const FINEST = 17;
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
 /** Zooms between which the ground is kept around the center of the view, then under the camera. */

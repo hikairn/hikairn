@@ -2,10 +2,9 @@ import { clamp, fromTile, heldBy, type LonLat, modulo, type Place, quartersOf, t
 import { Tiles } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
-import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import type { TrailSet } from "../../data/trails.ts";
 import { trailLines } from "../../data/workshop.ts";
-import { FIRST_ZOOM } from "../zooms.ts";
+import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, WHOLE } from "./TrailShapes.ts";
 
 /** Tiles loaded at the same time. */

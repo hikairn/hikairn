@@ -1,22 +1,22 @@
-import { ANTENNAS, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, RELIEF_ZOOM, ZOOM } from "@hikairn/coverage";
-import { fromTile, type LonLat, modulo, TILE_SIZE, toTile, worldMeters } from "@hikairn/engine";
+import { ANTENNAS, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, ZOOM } from "@hikairn/coverage";
+import { DISTANT_ZOOM, fromTile, type LonLat, modulo, TILE_SIZE, toTile, worldMeters } from "@hikairn/engine";
 import { expose } from "comlink";
 import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Tiles of relief and files of antennas across the world. */
-const TILES = 2 ** RELIEF_ZOOM;
+const TILES = 2 ** DISTANT_ZOOM;
 const FILES = TILES / 2;
 /** Pixels of relief across a picture. */
-const WIDE = TILE_SIZE / 2 ** (ZOOM - RELIEF_ZOOM);
+const WIDE = TILE_SIZE / 2 ** (ZOOM - DISTANT_ZOOM);
 
 /** A tile of relief, or `null` at sea. Its colors are heights, so nothing may change them. */
 const loadRelief = once(async (x: number, y: number) =>
-  (y >= 0 && y < TILES ? findBitmap(tileUrl(RELIEF_TILES, RELIEF_ZOOM, x, y), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null));
+  (y >= 0 && y < TILES ? findBitmap(tileUrl(RELIEF_TILES, DISTANT_ZOOM, x, y), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null));
 
 const loadAntennas = once(async (x: number, y: number) => {
-  const response = await find(location.origin + tileUrl(ANTENNAS, RELIEF_ZOOM - 1, x, y));
+  const response = await find(location.origin + tileUrl(ANTENNAS, DISTANT_ZOOM - 1, x, y));
   return new Uint16Array(response ? await response.arrayBuffer() : []);
 });
 

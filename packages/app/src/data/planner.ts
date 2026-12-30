@@ -1,7 +1,7 @@
 import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, worldMeters, YES } from "@hikairn/engine";
 import { once } from "./fetch.ts";
-import { TRAIL_TILES_ZOOM } from "./sources.ts";
 import { rateTile } from "./trails.ts";
+import { TRAIL_TILES_ZOOM } from "../zooms.ts";
 
 /** Furthest a stop can be from a trail, in meters. */
 const SNAP = 300;

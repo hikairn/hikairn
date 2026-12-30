@@ -2,7 +2,8 @@ import { analyze, type Bounds, boundsOf, fromTile, join, type LonLat, type Mappe
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
-import { HIKE_TILES_ZOOM, HIKES } from "./sources.ts";
+import { HIKES } from "./sources.ts";
+import { HIKE_TILES_ZOOM } from "../zooms.ts";
 
 /** Width of the world for the service, which counts from its center. */
 const WORLD = 2 * 20037508.34;

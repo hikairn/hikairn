@@ -1,11 +1,7 @@
 import { clamp, mix, radians } from "./numbers.ts";
 import { EARTH_CIRCUMFERENCE, TILE_SIZE, toTile, worldMeters } from "./tiles.ts";
 import type { LonLat } from "./track.ts";
-
-/** Zoom fine enough to judge exposure, about 3 m per pixel in the Alps. */
-export const FINE = 14;
-/** Zoom that exists for the whole world, about 14 m per pixel in the Alps. */
-export const WORLD_ZOOM = 12;
+import { FINE, WORLD_ZOOM } from "./zooms.ts";
 
 /** Returns the elevations of a tile, row by row, or `null` when the tile does not exist. */
 type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | null>;

@@ -2,7 +2,7 @@ import { distancesOf, type LonLat, mix, TILE_SIZE, toTile, type Track } from "@h
 import { CLOSED, type ColorMode, levelAt } from "../colors.ts";
 import simplify from "simplify-js";
 import type { Hike } from "./hikes.ts";
-import { TRAIL_TILES_ZOOM } from "./sources.ts";
+import { TRAIL_TILES_ZOOM } from "../zooms.ts";
 
 /** Numbers stored for each point: position in the tile, line, and levels of the segment that follows. */
 export const POINT_SIZE = 4;

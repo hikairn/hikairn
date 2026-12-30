@@ -2,9 +2,9 @@ import { heldBy } from "@hikairn/engine";
 import type { GroundSource } from "@hikairn/engine/scene/source";
 import { createEndpoint, transfer, wrap } from "comlink";
 import { rating } from "./rating.ts";
-import { MAP_TILES_ZOOM } from "./sources.ts";
 import type { TrailSet } from "./trails.ts";
 import type { Api } from "./workshop.worker.ts";
+import { MAP_TILES_ZOOM } from "../zooms.ts";
 
 /** Workers that share the map. Each one more takes time from the page on a phone, and more than this hardly gain anything on a computer. */
 const WORKERS = 2;

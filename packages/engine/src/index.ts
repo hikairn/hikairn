@@ -13,3 +13,4 @@ export * from "./tags.ts";
 export * from "./terrarium.ts";
 export * from "./tiles.ts";
 export * from "./track.ts";
+export * from "./zooms.ts";

@@ -9,13 +9,13 @@ import { useI18n } from "../i18n.ts";
 import { suits } from "../limits.ts";
 import { during } from "../loading.ts";
 import { distanceTo, isSeen } from "../map/area.ts";
-import { FIRST_ZOOM } from "../map/zooms.ts";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { HikeRow } from "./HikeRow.tsx";
 import { ListHead } from "./ListHead.tsx";
+import { FIRST_ZOOM } from "../zooms.ts";
 
 /** Hikes rated at first, then each time that more are asked for. */
 const PAGE = 30;

@@ -1,11 +1,9 @@
-import { TILE_SIZE } from "@hikairn/engine";
+import { DISTANT_ZOOM, TILE_SIZE } from "@hikairn/engine";
 
-/** Zoom of the relief that is read. A pixel is about 100 m wide in the Alps. */
-export const RELIEF_ZOOM = 9;
 /** Pixels of relief across one of a picture. What antennas give is spread much wider than that, as nobody knows exactly where they are. */
 export const COARSE = 2;
 /** Zoom of the pictures, and pixels across each. Small ones show early what is looked at, and work out little that is not. */
-export const ZOOM = RELIEF_ZOOM + 1;
+export const ZOOM = DISTANT_ZOOM + 1;
 export const SIZE = TILE_SIZE / 2 / COARSE;
 /** Pixels worked out around it on each side, so that neighbors agree at their edge. */
 export const PAD = 8;

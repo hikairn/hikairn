@@ -2,10 +2,10 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { TILE_SIZE, toTile } from "@hikairn/engine";
+import { DISTANT_ZOOM, TILE_SIZE, toTile } from "@hikairn/engine";
 import names from "mcc-mnc-list";
 import { GENERATIONS, kindOf, MOST_OPERATORS } from "./networks.ts";
-import { ANTENNAS, OPERATORS, RELIEF_ZOOM } from "./tiles.ts";
+import { ANTENNAS, OPERATORS } from "./tiles.ts";
 
 /** Where the site finds them. */
 const PUBLIC = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
@@ -16,7 +16,7 @@ const MAPPED = 85;
 /** Fewer antennas than this mean a broken copy, which must not empty the map. */
 const FEWEST = 10_000_000;
 /** Files across the world. */
-const FILES = 2 ** (RELIEF_ZOOM - 1);
+const FILES = 2 ** (DISTANT_ZOOM - 1);
 
 /** Puts numbers in any order. */
 function mix(values: number[]) {
@@ -50,7 +50,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   const generation = GENERATIONS[technology];
   if (!generation || !(Math.abs(+lat) < MAPPED && Math.abs(+lon) < 180)) continue;
   count++;
-  const [x, y] = toTile([+lon, +lat], RELIEF_ZOOM - 1);
+  const [x, y] = toTile([+lon, +lat], DISTANT_ZOOM - 1);
   const [column, row] = [Math.floor(x), Math.floor(y)];
   const key = row * FILES + column;
   let file = files.get(key);

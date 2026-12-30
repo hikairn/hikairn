@@ -1,7 +1,7 @@
 import { heldBy, modulo } from "@hikairn/engine";
 import type { VectorTileFeature } from "@mapbox/vector-tile";
-import { MAP_TILES_ZOOM } from "./sources.ts";
 import { AREA, featuresOf, mapTiles, readLayers } from "./vectorTiles.ts";
+import { MAP_TILES_ZOOM } from "../zooms.ts";
 
 /** Surfaces of the base map to paint in a color. */
 export interface Paint {

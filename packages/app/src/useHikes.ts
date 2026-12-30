@@ -3,15 +3,17 @@ import { Tiles } from "@hikairn/engine/scene";
 import { useEffect } from "react";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
-import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM } from "./data/sources.ts";
 import { during } from "./loading.ts";
-import { FIRST_ZOOM } from "./map/zooms.ts";
 import { useParts, useStore } from "./store.ts";
+import { FIRST_ZOOM, HIKE_TILES_ZOOM } from "./zooms.ts";
+
+/** Tiles of hikes that the page keeps. */
+const KEPT = 256;
 
 const tiles = new Tiles<Hike[]>({
   // The worker already paces what it asks from the service.
   atOnce: Infinity,
-  room: HIKE_TILES_KEPT,
+  room: KEPT,
   load: ({ x, y }) => during(rating.listHikes(x, y)),
   ready: show,
 });

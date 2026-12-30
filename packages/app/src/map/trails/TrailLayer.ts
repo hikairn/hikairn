@@ -4,7 +4,7 @@ import * as twgl from "twgl.js";
 import { type ColorMode, COLORS, OWN_COLOR, PAPER } from "../../colors.ts";
 import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
-import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
+import { OWN_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
 import { createSquareProgram, drawSquare, flatViewOf, GroundLayer, reachOf, sightOf, toRgb } from "@hikairn/engine/scene";
 import { shownUpTo } from "../distance.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, TrailShapes, WHOLE } from "./TrailShapes.ts";
@@ -24,8 +24,6 @@ const WIDTHS = { glow: [5, 13], pointedGlow: [6, 15], edge: [1.6, 5.5], line: [0
 const [OWN_EDGE, OWN_LINE] = [9, 5.5];
 const EVERYWHERE = [1e6, 1e7] as const;
 const NOWHERE = [0, 0] as const;
-/** Coarsest zoom that they are laid out for. */
-const OWN_ZOOM = 10;
 const RAMP = COLORS.flatMap(toRgb);
 
 /** Lines that belong to no tile, with their shape for the zoom where they were last seen. */

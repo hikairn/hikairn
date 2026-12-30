@@ -3,12 +3,13 @@ import type {
 } from "maplibre-gl";
 import { FINE, TILE_SIZE } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
-import { MAP_FONTS, MAP_ICONS, MAP_TILES, PHOTO_TILES_ZOOM } from "../data/sources.ts";
+import { MAP_FONTS, MAP_ICONS, MAP_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
 import { CONTOUR_HEIGHTS } from "./contours.ts";
 import type { Theme } from "../theme.ts";
 import { measuresOf, type Units } from "../units.ts";
 import { PHOTOS, RELIEF } from "./pictures.ts";
+import { PHOTO_TILES_ZOOM } from "../zooms.ts";
 
 /** Few colors, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {

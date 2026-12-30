@@ -1,4 +1,4 @@
-import { FIRST_ZOOM } from "./zooms.ts";
+import { FIRST_ZOOM } from "../zooms.ts";
 
 /** Distances, the center of the view being at 1: up to where the ground is looked at, as a tilted view goes on up to the horizon. */
 export const LOOKED_AT = 2.5;

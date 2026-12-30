@@ -1,4 +1,4 @@
-import { FINE, Relief, WORLD_ZOOM } from "@hikairn/engine";
+import { DISTANT_ZOOM, FINE, Relief, WORLD_ZOOM } from "@hikairn/engine";
 import { pixels } from "@hikairn/pixels";
 import { once } from "./fetch.ts";
 import { loadPicture } from "./picture.ts";
@@ -10,9 +10,6 @@ export const loadHeights = once(async (z: number, x: number, y: number) => {
   return colors && (await pixels).readHeights(colors);
 });
 const loadTile = async (z: number, x: number, y: number) => (await loadHeights(z, x, y))?.heights ?? null;
-
-/** Zoom for walks of several days, about 110 m per pixel in the Alps. */
-const DISTANT_ZOOM = 9;
 
 /** Relief as fine as a zoom asks. */
 export const reliefAt = (zoom: number) => new Relief(loadTile, zoom);

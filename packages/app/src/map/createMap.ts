@@ -1,4 +1,4 @@
-import { type LonLat, TILE_SIZE } from "@hikairn/engine";
+import { FINEST, type LonLat, TILE_SIZE } from "@hikairn/engine";
 import contour from "maplibre-contour";
 import {
   addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, setWorkerUrl,
@@ -69,7 +69,7 @@ interface Settings {
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
 export function createMap({ container, tools, credits, style, layers, buttons, scale, onFound, center = START.center, zoom = START.zoom }: Settings) {
   const map = new MapLibre({
-    container, style, center, zoom, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
+    container, style, center, zoom, minZoom: 1.5, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,

@@ -18,11 +18,11 @@ import { Result } from "./panel/Result.tsx";
 import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
 import { Sheet } from "./panel/Sheet.tsx";
-import { FIRST_ZOOM } from "./map/zooms.ts";
 import { type State, useParts, useStore } from "./store.ts";
 import { Button, IconButton } from "./ui/button.tsx";
 import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
+import { FIRST_ZOOM } from "./zooms.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);

@@ -6,8 +6,9 @@ import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
 import { reliefAt } from "./relief.ts";
-import { HIKE_TILES_ZOOM, TRAIL_SOURCE_ZOOM, TRAIL_TILES, TRAIL_TILES_ZOOM } from "./sources.ts";
+import { TRAIL_TILES } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
+import { HIKE_TILES_ZOOM, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
 
 /** Roads one can walk on to get from a trail to another. */
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];

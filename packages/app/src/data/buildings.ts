@@ -1,8 +1,8 @@
 import { classifyRings } from "@mapbox/vector-tile";
 import { BUILDINGS_GRID, type BuildingShapes, CORNER_SIZE, HEIGHT_UNIT, SIDE_UNIT } from "@hikairn/engine/scene/source";
 import earcut, { flatten } from "earcut";
-import { MAP_TILES_ZOOM } from "./sources.ts";
 import { AREA, featuresOf, mapTiles, readLayers } from "./vectorTiles.ts";
+import { MAP_TILES_ZOOM } from "../zooms.ts";
 
 /** Height in meters of the buildings that nobody measured. */
 const USUAL = 5;
