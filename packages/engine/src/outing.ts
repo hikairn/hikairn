@@ -35,24 +35,28 @@ export interface Outing {
   parts: Fix[][];
 }
 
-/** What the site asks from the app that shows it. */
 /** Files that the app writes: a hike, or all of them. */
 export const FILE_TYPES = { gpx: "application/gpx+xml", json: "application/json" };
 export type FileFormat = keyof typeof FILE_TYPES;
 
+/** What the site asks from the app that shows it. */
 export type ToPhone =
   | { type: "hello" }
   | ({ type: "start" } & Pick<Outing, "name" | "line" | "texts">)
   | { type: "pause" | "resume" | "finish" }
   /** The outing is safe elsewhere, or not wanted. */
   | { type: "forget"; id: string }
+  /** Whether something can be closed by the back button. */
+  | { type: "open"; any: boolean }
   | { type: "share"; name: string; format: FileFormat; content: string };
 
 /** What the app answers. */
 export type FromPhone =
   | { type: "outing"; outing: Outing | null }
   | { type: "fix"; fix: Fix }
-  | { type: "refused" };
+  | { type: "refused" }
+  /** The back button was pressed while something was open. */
+  | { type: "back" };
 
 /** Whether a position adds something to the walk. */
 export function isStep(last: Fix | undefined, { at, accuracy }: Fix) {

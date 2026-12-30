@@ -4,11 +4,13 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
 import { groundSource } from "../data/ground.ts";
+import { loadRest } from "../loading.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
 import { useWalk } from "../useOuting.ts";
 import { useTheme } from "../theme.ts";
 import { areaOf } from "./area.ts";
+import { type Cells, clearance } from "./cells.ts";
 import { contourTiles, createMap } from "./createMap.ts";
 import { lookOf } from "./looks.ts";
 import "./map.css";
@@ -28,10 +30,8 @@ import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
 import { useTrails } from "./useTrails.ts";
 
-/** Space around a route so that it stays clear of the panels, in pixels: a column on wide screens, and a sheet at the bottom of phones. */
-const BESIDE_COLUMN = { top: 80, right: 80, bottom: 90, left: 440 };
-const [OVER_SHEET, SHEET] = [{ top: 120, right: 70, left: 30 }, 0.5];
-const clearance = () => (matchMedia("(width >= 48rem)").matches ? BESIDE_COLUMN : { ...OVER_SHEET, bottom: innerHeight * SHEET });
+/** Space around a route, for the markers at its ends, in pixels. */
+const AROUND = 24;
 /** Holds what is drawn among the buttons of the map. */
 const createBox = () => document.createElement("div");
 /** Whether something points at the map before it touches it. A finger does not. */
@@ -39,7 +39,7 @@ const HOVERS = matchMedia("(hover: hover)").matches;
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
-export function HikeMap() {
+export function HikeMap({ cells }: { cells: Cells }) {
   const { locale } = useI18n();
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
@@ -77,7 +77,9 @@ export function HikeMap() {
   });
 
   useEffect(() => {
-    const { map: instance, ...tools } = createMap({ container: container.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale });
+    const { map: instance, ...tools } = createMap({
+      container: container.current!, tools: cells.tools.current!, credits: cells.credits.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale,
+    });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     drawArrow(instance);
     instance.once("style.load", () => {
@@ -85,6 +87,7 @@ export function HikeMap() {
       setTools(tools);
       report();
     });
+    instance.once("idle", loadRest);
     instance.on("moveend", report);
     instance.on("click", click);
     return () => instance.remove();
@@ -102,7 +105,7 @@ export function HikeMap() {
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
 
   useEffect(() => {
-    if (focus) map?.fitBounds(focus.bounds, { padding: clearance(), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch(), animate: !reducedMotion() });
+    if (map && focus) map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch(), animate: !reducedMotion() });
   }, [map, focus]);
 
   return (
@@ -112,7 +115,7 @@ export function HikeMap() {
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <RouteMarkers map={map} />}
       {map && !touched && HOVERS && <MapPointer map={map} trails={trails} />}
-      {map && touched && <PointPopup key={touched.at.join()} map={map} target={touched} onClose={() => setTouched(null)} />}
+      {map && touched && <PointPopup key={touched.at.join()} map={map} cells={cells} target={touched} onClose={() => setTouched(null)} />}
     </>
   );
 }

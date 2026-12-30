@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Check, ChevronDown } from "lucide-react";
 import { Select } from "radix-ui";
+import { useOpen } from "../back.ts";
 
 interface Props<Value extends string> {
   label: string;
@@ -13,8 +14,9 @@ interface Props<Value extends string> {
 
 /** Chooses one value in a menu. The only menu of the app. */
 export function Picker<Value extends string>({ label, value, options, onChange, size = "default", className }: Props<Value>) {
+  const [open, setOpen] = useOpen();
   return (
-    <Select.Root value={value} onValueChange={(next) => onChange(next as Value)}>
+    <Select.Root open={open} onOpenChange={setOpen} value={value} onValueChange={(next) => onChange(next as Value)}>
       <Select.Trigger
         aria-label={label} title={label}
         className={cn(

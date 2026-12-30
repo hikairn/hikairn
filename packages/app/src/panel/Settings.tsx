@@ -1,5 +1,7 @@
 import { Moon, Settings as Gear, Sun } from "lucide-react";
+import { Suspense } from "react";
 import { type Locale, locales, nameOf, useI18n } from "../i18n.ts";
+import { later } from "../loading.ts";
 import { useParts, useStore } from "../store.ts";
 import { setTheme, type Theme, useTheme } from "../theme.ts";
 import { Button } from "../ui/button.tsx";
@@ -8,8 +10,10 @@ import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Input } from "../ui/input.tsx";
 import { Picker } from "../ui/picker.tsx";
+import { Skeleton } from "../ui/skeleton.tsx";
 import { measuresOf, type Units } from "../units.ts";
-import { Backup } from "./Backup.tsx";
+
+const Backup = later(async () => (await import("./Backup.tsx")).Backup);
 
 /** Weights that can be given, in kilograms. */
 const [LIGHTEST, HEAVIEST] = [30, 200];
@@ -45,7 +49,7 @@ export function Settings() {
           {unit}
         </span>
       </Field>
-      <Backup />
+      <Suspense fallback={<Skeleton className="h-32" />}><Backup /></Suspense>
     </Flyout>
   );
 }

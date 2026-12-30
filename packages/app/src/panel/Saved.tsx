@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { listSaved } from "../data/saved.ts";
+import { listSaved } from "../data/database.ts";
 import { useI18n } from "../i18n.ts";
 import { GpxImport } from "./GpxImport.tsx";
 import { ListHead } from "./ListHead.tsx";

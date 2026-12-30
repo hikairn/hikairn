@@ -19,6 +19,7 @@ const en = {
   trailsFailed: "The trails could not be loaded. Move the map to try again.",
   hikesFailed: "The hikes could not be loaded. Move the map to try again.",
   firstOpening: "The first time, the map needs the internet. After that, it also opens without a network.",
+  broken: "Something went wrong and the map stopped.",
   retry: "Try again",
   zoomForReception: "Zoom in to see the reception.",
   zoomForHikes: "Zoom in on the map to see the hikes.",

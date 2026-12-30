@@ -1,9 +1,17 @@
-import type { Map as MapLibre } from "maplibre-gl";
+import type { IControl, Map as MapLibre } from "maplibre-gl";
 import { paintLittle } from "./detail.ts";
 import { stayAbove } from "./gestures.ts";
 import { keepCoarser } from "./tiles.ts";
 
 export { keepDetail } from "./detail.ts";
+
+/** Puts a control in a place of ours, rather than in a corner of the map, which knows nothing of the rest of the screen. */
+export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
+  const element = control.onAdd(map);
+  place.append(element);
+  map.once("remove", () => control.onRemove(map));
+  return element;
+}
 
 /** All that the app changes inside MapLibre, which has no setting for it. To check at each new version, with `Surface` in the engine. */
 export function adapt(map: MapLibre) {

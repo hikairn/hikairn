@@ -21,6 +21,7 @@ export default {
   trailsFailed: "Die Wege konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   hikesFailed: "Die Touren konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
   firstOpening: "Beim ersten Mal braucht die Karte Internet. Danach öffnet sie sich auch ohne Netz.",
+  broken: "Etwas ist schiefgelaufen, und die Karte wurde angehalten.",
   retry: "Erneut versuchen",
   zoomForReception: "Zoome hinein, um den Empfang zu sehen.",
   zoomForHikes: "Zoome in die Karte, um die Touren zu sehen.",

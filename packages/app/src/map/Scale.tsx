@@ -24,5 +24,10 @@ export function Scale({ map }: { map: MapLibre }) {
   const most = metres / size;
   const power = 10 ** Math.floor(Math.log10(most));
   const length = power * ROUND.find((digit) => digit * power <= most)!;
-  return <div className="maplibregl-ctrl-scale" style={{ width: Math.round((WIDEST * length) / most) }}>{`${length}\u00a0${unit}`}</div>;
+  // Its room stays the same, so that nothing around it moves.
+  return (
+    <div className="flex justify-end" style={{ width: WIDEST }}>
+      <div className="maplibregl-ctrl-scale" style={{ width: Math.round((WIDEST * length) / most) }}>{`${length}\u00a0${unit}`}</div>
+    </div>
+  );
 }

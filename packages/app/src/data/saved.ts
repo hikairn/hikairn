@@ -1,6 +1,5 @@
 import { decode, encode } from "@googlemaps/polyline-codec";
 import { type LonLat, rulerAt, summarise, type Track } from "@hikairn/engine";
-import Dexie, { type EntityTable } from "dexie";
 import simplify from "simplify-js";
 
 /** How far a saved line can be from the real one, in metres. */
@@ -21,9 +20,8 @@ export interface Saved {
   summary: { distance: number; ascent: number; descent: number; hours: number; grade: number; estimated: boolean };
 }
 
-const database = new Dexie("hikairn") as Dexie & { saved: EntityTable<Saved, "id"> };
-database.version(1).stores({ saved: "id, made" });
-export const { saved } = database;
+/** Where they are kept, which is only loaded when it is used. */
+export const openSaved = async () => (await import("./database.ts")).saved;
 
 /** Leaves out the points that say nothing, then writes the others in a short text. */
 export function packLine(points: Track["points"]) {
@@ -38,14 +36,3 @@ export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "s
   const { distance, ascent, descent, hours, grade } = summarise(track);
   return { line: packLine(track.points), stops, summary: { distance, ascent, descent, hours, grade: grade.level, estimated: grade.estimated > 0 } };
 }
-
-/** Keeps the hikes that this device does not have, and tells how many. Those that it has stay as they are. */
-export async function addMissing(hikes: Saved[]) {
-  const known = await saved.bulkGet(hikes.map(({ id }) => id));
-  const missing = hikes.filter((_, i) => !known[i]);
-  await saved.bulkAdd(missing);
-  return missing.length;
-}
-
-/** Hikes to do, or walks that were recorded, the last ones first. */
-export const listSaved = (walked: boolean) => saved.orderBy("made").reverse().filter(({ outing }) => !!outing === walked).toArray();

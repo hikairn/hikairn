@@ -21,6 +21,7 @@ export default {
   trailsFailed: "Non è stato possibile caricare i sentieri. Sposta la mappa per riprovare.",
   hikesFailed: "Non è stato possibile caricare le escursioni. Sposta la mappa per riprovare.",
   firstOpening: "La prima volta la mappa ha bisogno di internet. Poi si apre anche senza rete.",
+  broken: "Qualcosa è andato storto e la mappa si è fermata.",
   retry: "Riprova",
   zoomForReception: "Ingrandisci per vedere la copertura.",
   zoomForHikes: "Ingrandisci la mappa per vedere le escursioni.",

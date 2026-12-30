@@ -19,6 +19,8 @@ const { site, description } = await loadStrings(locale);
     <script>
       import { type Locale, loadStrings } from "@hikairn/app/i18n";
       loadStrings(document.documentElement.lang as Locale);
+      // Asks for all the files of the app together. Otherwise, those that it shares with its other parts would wait for the main one.
+      import("@hikairn/app");
     </script>
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
     {locales.map((other) => <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />)}

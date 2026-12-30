@@ -21,6 +21,7 @@ export default {
   trailsFailed: "Les sentiers n'ont pas pu être chargés. Déplace la carte pour réessayer.",
   hikesFailed: "Les randos n'ont pas pu être chargées. Déplace la carte pour réessayer.",
   firstOpening: "La première fois, la carte a besoin d'internet. Ensuite, elle s'ouvre aussi sans réseau.",
+  broken: "Un problème est survenu et la carte s'est arrêtée.",
   retry: "Réessayer",
   zoomForReception: "Zoome pour voir la réception.",
   zoomForHikes: "Zoome sur la carte pour voir les randos.",

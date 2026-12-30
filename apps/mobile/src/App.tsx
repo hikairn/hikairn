@@ -5,7 +5,7 @@ import { shareAsync } from "expo-sharing";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { Linking, useColorScheme } from "react-native";
+import { BackHandler, Linking, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as recorder from "./recorder.ts";
@@ -30,6 +30,8 @@ async function share(name: string, format: FileFormat, content: string) {
 /** The site is the whole interface. The app only adds what a page cannot do. */
 export function App() {
   const page = useRef<WebView<object>>(null);
+  /** Whether something is open in the page, which the back button then closes instead of leaving. */
+  const open = useRef(false);
   const theme = themes[useColorScheme() === "dark" ? "dark" : "light"];
   useEffect(() => void recorder.carryOn(), []);
   useEffect(() => {
@@ -39,6 +41,14 @@ export function App() {
 
   const tell = (message: FromPhone) =>
     page.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent("phone", { detail: ${JSON.stringify(message)} })); true;`);
+  useEffect(() => {
+    const pressed = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (open.current) tell({ type: "back" });
+      return open.current;
+    });
+    return () => pressed.remove();
+  }, []);
+
   const receive = (message: ToPhone) => {
     switch (message.type) {
       case "hello":
@@ -49,6 +59,9 @@ export function App() {
       case "resume": return recorder.change("recording");
       case "finish": return recorder.change("finished");
       case "forget": return recorder.forget(message.id);
+      case "open":
+        open.current = message.any;
+        return;
       case "share": return share(message.name, message.format, message.content);
     }
   };
@@ -60,6 +73,7 @@ export function App() {
         <WebView<object>
           ref={page} source={{ uri: HOME }} applicationNameForUserAgent="Hikairn" style={{ flex: 1 }}
           geolocationEnabled domStorageEnabled setSupportMultipleWindows={false} overScrollMode="never"
+          onLoadStart={() => { open.current = false; }}
           onMessage={({ nativeEvent }) => void receive(JSON.parse(nativeEvent.data))}
           onShouldStartLoadWithRequest={({ url }) => {
             if (url.startsWith(HOME)) return true;

@@ -33,7 +33,7 @@ export function Search() {
 
   return (
     <form
-      className="floating relative max-md:mr-12" role="search"
+      className="floating relative [grid-area:search]" role="search"
       onSubmit={(event) => {
         event.preventDefault();
         if (places?.length) open(places[0]);

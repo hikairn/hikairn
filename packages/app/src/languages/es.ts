@@ -21,6 +21,7 @@ export default {
   trailsFailed: "No se han podido cargar los senderos. Mueve el mapa para volver a intentarlo.",
   hikesFailed: "No se han podido cargar las rutas. Mueve el mapa para volver a intentarlo.",
   firstOpening: "La primera vez, el mapa necesita internet. Después también se abre sin red.",
+  broken: "Algo ha fallado y el mapa se ha detenido.",
   retry: "Reintentar",
   zoomForReception: "Acércate para ver la cobertura.",
   zoomForHikes: "Acércate en el mapa para ver las rutas.",

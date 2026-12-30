@@ -1,17 +1,19 @@
 import { cn } from "cn";
 import { Bookmark, ChartColumn, Disc, List, Trash2, Undo2 } from "lucide-react";
-import { type ReactNode, Suspense, use, useMemo, useState } from "react";
+import { type ReactNode, Suspense, use, useMemo, useRef, useState } from "react";
+import { ErrorBoundary } from "react-error-boundary";
+import { useBack } from "./back.ts";
+import { Broken } from "./Broken.tsx";
 import { onPhone } from "./data/phone.ts";
 import { formatter, I18n, type Locale, loadStrings, type Strings, useI18n } from "./i18n.ts";
-import { useLoading } from "./loading.ts";
+import { later, useLoading } from "./loading.ts";
+import type { Cells } from "./map/cells.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
-import { Activities } from "./panel/Activities.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
 import { Result } from "./panel/Result.tsx";
-import { Saved } from "./panel/Saved.tsx";
 import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
 import { Sheet } from "./panel/Sheet.tsx";
@@ -19,6 +21,9 @@ import { FIRST_ZOOM } from "./map/zooms.ts";
 import { type State, useParts, useStore } from "./store.ts";
 import { Button, IconButton } from "./ui/button.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
+
+const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
+const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 
 /** Opens the lists, and starts a walk on the phone. Over the map on wide screens, and in a bar under it on phones, where thumbs are. */
 function Places({ bar }: { bar?: boolean }) {
@@ -78,12 +83,16 @@ function Status() {
 /** What is open beside the map. It only opens on demand. */
 function Panel() {
   const { selection, list, stops } = useParts("selection", "list", "stops");
-  if (!selection && !list) return null;
+  const { toggleList, close } = useStore.getState();
+  useBack(!!list, () => toggleList(list!));
+  useBack(!!selection || stops.length > 0, close);
+  // What was walked has a page of its own.
+  if (!selection && (!list || list === "walked")) return null;
   // The route goes on being drawn under it.
-  return <Sheet name={selection ? "result" : list!} low={stops.length > 0}>{selection ? <Result {...selection} /> : list === "saved" ? <Saved /> : <Hikes />}</Sheet>;
+  return <Sheet name={selection ? "result" : list!} low={stops.length > 0}>{selection ? <Result {...selection} /> : list === "saved" ? <Suspense><Saved /></Suspense> : <Hikes />}</Sheet>;
 }
 
-/** A map with everything else floating over it. On phones, what one does most is under it. A walk being recorded leaves nothing else. */
+/** A map with everything else floating over it, in a single grid. On phones, what one does most is under it. A walk being recorded leaves nothing else. */
 function Everything({ locale, strings }: { locale: Locale; strings: Promise<Strings> }) {
   const t = use(strings);
   useOuting();
@@ -91,28 +100,39 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const units = useStore((state) => state.units);
   const open = useStore(({ list, selection }) => !!list || !!selection);
   const paged = useStore(({ list, selection }) => list === "walked" && !selection) && !walk;
+  const cells: Cells = { tools: useRef(null), credits: useRef(null), view: useRef(null), panel: useRef(null) };
   const i18n = useMemo(() => ({ locale, t, format: formatter(locale, units) }), [locale, t, units]);
   return (
     <I18n value={i18n}>
       <div className="flex h-dvh flex-col overflow-hidden">
         <div className="relative min-h-0 flex-1">
-          <div className="contents" inert={paged}><HikeMap /></div>
-          <Loading />
-          {paged ? <Activities /> : (
-            <div className="pointer-events-none absolute inset-3 z-1 flex flex-col gap-2 [&_.floating]:pointer-events-auto">
-              <div className="absolute top-0 right-0 [&>button]:pointer-events-auto"><Settings /></div>
-              {walk ? <Status /> : (
-                <>
-                  <div className="grid min-h-0 flex-1 gap-2 max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_auto_minmax(0,1fr)] md:grid-cols-[var(--panel)_1fr] md:grid-rows-[auto_minmax(0,1fr)]">
-                    <Search />
-                    <div className="mr-12 flex flex-wrap content-start gap-2 md:row-span-2"><div className="contents max-md:hidden"><Places /></div><Limits /><Status /></div>
-                    <div className="flex min-h-0 flex-col max-md:-mx-3 max-md:-mb-3 max-md:justify-end"><Panel /></div>
-                  </div>
-                  <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>
-                </>
-              )}
+          <div className="contents" inert={paged}>
+            <HikeMap cells={cells} />
+            <div
+              className="pointer-events-none absolute inset-0 z-1 grid gap-2 p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']"
+            >
+              {!walk && <Search />}
+              {/* A walk leaves the room of the search and of the panel. */}
+              <div className={cn("max-md:contents md:flex md:min-h-0 md:flex-col md:gap-2", walk ? "md:col-[1/3] md:row-[1/3]" : "md:[grid-area:middle]")}>
+                <div className={cn("flex flex-wrap content-start gap-2", walk ? "max-md:[grid-area:search]" : "max-md:[grid-area:bar]")}>
+                  {!walk && <><div className="contents max-md:hidden"><Places /></div><Limits /></>}
+                  <Status />
+                </div>
+                <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
+              </div>
+              <div ref={cells.tools} className="flex min-h-0 flex-col gap-2 [grid-area:tools]"><Settings /></div>
+              <div className="flex items-end justify-between gap-2 [grid-area:foot]">
+                {!walk && <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>}
+                <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-2" />
+              </div>
+              {/* On phones, it goes over all that is under the search. */}
+              <div ref={cells.panel} className="z-1 flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel]">
+                {!walk && <Panel />}
+              </div>
             </div>
-          )}
+          </div>
+          <Loading />
+          {paged && <Suspense><Activities /></Suspense>}
         </div>
         {walk ? <OutingSheet outing={walk} /> : <nav className="flex border-t md:hidden"><Places bar /></nav>}
       </div>
@@ -122,6 +142,13 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
 
 /** The whole app, in one language. The page around it sets the theme before it shows. */
 export default function App({ locale }: { locale: Locale }) {
-  const [strings] = useState(() => loadStrings(locale));
-  return <Suspense><Everything locale={locale} strings={strings} /></Suspense>;
+  const [{ strings, texts }] = useState(() => {
+    const strings = loadStrings(locale);
+    return { strings, texts: strings.catch(() => null) };
+  });
+  return (
+    <Suspense>
+      <ErrorBoundary fallback={<Broken strings={texts} />}><Everything locale={locale} strings={strings} /></ErrorBoundary>
+    </Suspense>
+  );
 }

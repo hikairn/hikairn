@@ -35,6 +35,8 @@
 
 @theme static {
   --spacing-edge: 1.25rem;
+  /* Between the sides of the screen and what floats over the map. */
+  --spacing-side: .75rem;
   /* Caption, body, heading and title. No other size is used. */
   --text-*: initial;
   --text-xs: .8125rem;

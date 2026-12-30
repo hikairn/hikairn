@@ -21,6 +21,7 @@ export default {
   trailsFailed: "Não foi possível carregar os trilhos. Move o mapa para tentar de novo.",
   hikesFailed: "Não foi possível carregar as caminhadas. Move o mapa para tentar de novo.",
   firstOpening: "Na primeira vez, o mapa precisa de internet. Depois, também abre sem rede.",
+  broken: "Algo correu mal e o mapa parou.",
   retry: "Tentar de novo",
   zoomForReception: "Aproxima para ver a cobertura.",
   zoomForHikes: "Aproxima o mapa para ver as caminhadas.",

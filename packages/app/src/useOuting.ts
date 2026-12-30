@@ -2,7 +2,7 @@ import { type FromPhone, type LonLat, type Outing, progressOf, type Track } from
 import { useEffect } from "react";
 import { askPhone, onPhone } from "./data/phone.ts";
 import { rating } from "./data/rating.ts";
-import { describe, packLine, saved, unpackLine } from "./data/saved.ts";
+import { describe, openSaved, packLine, unpackLine } from "./data/saved.ts";
 import { useI18n } from "./i18n.ts";
 import { useStore } from "./store.ts";
 
@@ -19,7 +19,7 @@ async function keep(outing: Outing) {
     const track = await full;
     const { id, name, parts } = outing;
     const about = describe(track, []);
-    await saved.put({ id, name, made: parts.flat()[0].time, outing: true, ...about, summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 } });
+    await (await openSaved()).put({ id, name, made: parts.flat()[0].time, outing: true, ...about, summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 } });
     if (useStore.getState().selection?.lines === lines) useStore.setState({ selection: { name, saved: id, lines, track } });
   }
   askPhone({ type: "forget", id: outing.id });
@@ -32,6 +32,7 @@ function receive({ detail }: CustomEvent<FromPhone>) {
     if (outing) useStore.setState({ outing: { ...outing, parts: outing.parts.with(-1, [...outing.parts.at(-1)!, detail.fix]) } });
     return;
   }
+  if (detail.type !== "outing") return;
   const { outing } = detail;
   useStore.setState({ outing });
   if (outing?.state !== "finished") return;

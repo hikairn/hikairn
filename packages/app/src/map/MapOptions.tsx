@@ -26,7 +26,7 @@ const Step = (props: ComponentProps<typeof Swatch>) => (props.step === CLOSED ? 
 /** Keeps the same size whatever it explains, so that nothing around it moves. */
 function Legend() {
   return (
-    <span className="flex w-44 overflow-hidden rounded-sm md:w-64">
+    <span className="flex w-44 min-w-0 overflow-hidden rounded-sm md:w-64">
       {useLevels().map(({ label, meaning, step }) => <Step key={step} step={step} title={meaning} className="min-w-0 flex-1 rounded-none px-0">{label}</Step>)}
     </span>
   );
@@ -64,8 +64,8 @@ export function MapOptions() {
   const { t } = useI18n();
   return (
     <>
-      <div className="floating flex w-fit items-center gap-2 p-1.5 max-md:hidden"><Choices /><Legend /></div>
-      <Flyout label={t.mapOptions} side="top" button={<Button variant="floating" className="w-fit px-2! md:hidden"><Layers /><Legend /></Button>}>
+      <div className="floating flex min-w-0 items-center gap-2 p-1.5 max-md:hidden"><Choices /><Legend /></div>
+      <Flyout label={t.mapOptions} side="top" button={<Button variant="floating" className="min-w-0 shrink px-2! md:hidden"><Layers /><Legend /></Button>}>
         <Choices /><Meanings />
       </Flyout>
     </>

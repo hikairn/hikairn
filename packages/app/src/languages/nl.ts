@@ -21,6 +21,7 @@ export default {
   trailsFailed: "De paden konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   hikesFailed: "De tochten konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
   firstOpening: "De eerste keer heeft de kaart internet nodig. Daarna opent hij ook zonder netwerk.",
+  broken: "Er ging iets mis en de kaart is gestopt.",
   retry: "Opnieuw proberen",
   zoomForReception: "Zoom in om het bereik te zien.",
   zoomForHikes: "Zoom in op de kaart om de tochten te zien.",

@@ -2,6 +2,7 @@ import { Route } from "lucide-react";
 import { type Map as MapLibre, Popup } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { useBack } from "../back.ts";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
@@ -9,15 +10,14 @@ import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
+import { type Cells, clearance } from "./cells.ts";
 import { type Target, titleOf } from "./targets.ts";
 
 /** How far a trail can be from the point that it describes, in metres. */
 const BESIDE = 60;
-/** Space for the bars and the buttons around the map, in pixels. */
-const CLEAR = { top: 72, right: 72, bottom: 80, left: 24 };
 
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
-export function PointPopup({ map, target: { at: point, place, hikes }, onClose }: { map: MapLibre; target: Target; onClose: () => void }) {
+export function PointPopup({ map, cells, target: { at: point, place, hikes }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
@@ -28,13 +28,15 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
   /** A figure, once it is known. */
   const figure = (value?: string | null) => value ?? (ground === undefined ? <Skeleton className="ml-auto h-5 w-14" /> : t.unknown);
 
+  useBack(true, onClose);
   useEffect(() => {
-    const popup = new Popup({ closeOnClick: false, closeButton: false, maxWidth: "18rem", padding: CLEAR }).setLngLat(point).setDOMContent(content).addTo(map);
+    const popup = new Popup({ closeOnClick: false, closeButton: false, maxWidth: "18rem", padding: clearance(map, cells) }).setLngLat(point).setDOMContent(content).addTo(map);
     // The bars would cover its end where the screen is short.
     const resized = new ResizeObserver(() => {
+      const clear = clearance(map, cells);
       const [box, { width, height }] = [content.getBoundingClientRect(), map.getContainer().getBoundingClientRect()];
       const missing = (start: number, end: number, least: number, most: number) => Math.min(start - least, 0) || Math.max(end - most, 0);
-      const move = [missing(box.left, box.right, CLEAR.left, width - CLEAR.right), missing(box.top, box.bottom, CLEAR.top, height - CLEAR.bottom)] as [number, number];
+      const move = [missing(box.left, box.right, clear.left, width - clear.right), missing(box.top, box.bottom, clear.top, height - clear.bottom)] as [number, number];
       if (move.some(Boolean)) map.panBy(move);
     });
     resized.observe(content);

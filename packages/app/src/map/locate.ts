@@ -1,5 +1,6 @@
 import { GeolocateControl, type Map as MapLibre, Marker } from "maplibre-gl";
 import { watchHeading } from "./heading.ts";
+import { hang } from "./maplibre/index.ts";
 
 /** Time to turn the map towards a new heading, in milliseconds. */
 const TURN = 200;
@@ -10,9 +11,9 @@ const OURS = { geolocateSource: true };
  * The button that finds the user, and shows where the phone points to. A first touch follows the user, a second one also turns the map with
  * the phone, and a third one stops.
  */
-export function addLocate(map: MapLibre) {
+export function addLocate(map: MapLibre, tools: HTMLElement) {
   const locate = new GeolocateControl({ trackUserLocation: true, positionOptions: { enableHighAccuracy: true, timeout: Infinity } });
-  map.addControl(locate, "top-right");
+  const buttons = hang(map, locate, tools);
 
   const beam = document.createElement("div");
   beam.className = "heading";
@@ -23,7 +24,7 @@ export function addLocate(map: MapLibre) {
 
   const setTurning = (value: boolean) => {
     turning = value;
-    locate._container.toggleAttribute("data-turning", value);
+    buttons.toggleAttribute("data-turning", value);
   };
   const turn = () => {
     if (turning && heading !== null) map.easeTo({ center: marker.getLngLat(), bearing: heading, duration: TURN, easing: (share) => share }, OURS);
@@ -66,5 +67,5 @@ export function addLocate(map: MapLibre) {
   };
   beam.hidden = true;
   map.once("remove", () => stop?.());
-  return { buttons: locate._container, follow: () => { if (!follows()) locate.trigger(); } };
+  return { buttons, follow: () => { if (!follows()) locate.trigger(); } };
 }

@@ -6,7 +6,7 @@ import type { ColourMode } from "./colours.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
-import { describe, type Saved, saved, unpackLine } from "./data/saved.ts";
+import { describe, openSaved, type Saved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
@@ -97,7 +97,7 @@ export interface State {
   openSaved: (hike: Saved) => Promise<void>;
   /** Keeps what is being looked at on this device, or removes it. */
   toggleSaved: (name: string) => Promise<void>;
-  rename: (name: string) => void;
+  rename: (name: string) => Promise<void>;
   close: () => void;
 }
 
@@ -197,15 +197,16 @@ export const useStore = create<State>()(
           const { saved: known, track } = selection;
           const id = known ? undefined : crypto.randomUUID();
           set({ selection: { ...selection, name, saved: id } });
+          const saved = await openSaved();
           if (known) await saved.delete(known);
           else await saved.add({ id: id!, name, made: Date.now(), ...describe(track, stops) });
         },
 
-        rename: (name) => {
+        rename: async (name) => {
           const { selection } = get();
           if (!selection?.saved || !name) return;
           set({ selection: { ...selection, name } });
-          saved.update(selection.saved, { name });
+          await (await openSaved()).update(selection.saved, { name });
         },
 
         setLog: (change) => set({ log: { ...get().log, ...change } }),

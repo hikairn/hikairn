@@ -11,7 +11,7 @@ import { INK, OWN_COLOUR, PAPER } from "../colours.ts";
 import { measuresOf, type Units } from "../units.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
-import { adapt, keepDetail } from "./maplibre/index.ts";
+import { adapt, hang, keepDetail } from "./maplibre/index.ts";
 import { drawPhoto } from "./photos.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
@@ -43,17 +43,19 @@ const CREDITS_TIME = 5000;
 
 interface Settings {
   container: HTMLElement;
+  /** Where the buttons go, then the scale and the credits. */
+  tools: HTMLElement;
+  credits: HTMLElement;
   style: StyleSpecification;
   /** Layers of our own at this moment, each with the one it goes under. */
   layers: () => (readonly [layer: CustomLayerInterface, next: string])[];
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
-  /** Holds the scale, beside the credits. */
   scale: HTMLElement;
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, style, layers, buttons, scale }: Settings) {
+export function createMap({ container, tools, credits, style, layers, buttons, scale }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), maxTileCacheZoomLevels: KEPT,
@@ -63,8 +65,8 @@ export function createMap({ container, style, layers, buttons, scale }: Settings
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
-  // The colours of what is on the map, for its style sheet.
-  for (const [name, colour] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOUR]]) container.style.setProperty(name, colour);
+  // The colours of what is on the map, for the style sheets.
+  for (const [name, colour] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOUR]]) document.documentElement.style.setProperty(name, colour);
 
   const added = new Set<string>();
   /** Puts our layers in the style. */
@@ -90,13 +92,14 @@ export function createMap({ container, style, layers, buttons, scale }: Settings
   map.once("style.load", thinLines);
   map.on("pitchend", thinLines);
 
-  map.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
-  const { buttons: group, follow } = addLocate(map);
+  hang(map, new NavigationControl({ visualizePitch: true }), tools);
+  const { buttons: group, follow } = addLocate(map, tools);
   group.prepend(buttons);
-  map.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }), "bottom-right");
-  map.addControl({ onAdd: () => scale, onRemove: () => scale.remove() }, "bottom-right");
+  credits.append(scale);
+  map.once("remove", () => scale.remove());
+  const sources = hang(map, new AttributionControl({ compact: true, customAttribution: CREDITS }), credits);
   // The credits are read once, then fold behind their button.
-  const folding = setTimeout(() => container.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
+  const folding = setTimeout(() => sources.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
   map.once("remove", () => clearTimeout(folding));
   return { map, follow, arrange };
 }

@@ -1,6 +1,6 @@
 import { isSame, join, type LonLat } from "@hikairn/engine";
 import { rating } from "./data/rating.ts";
-import { describe, saved } from "./data/saved.ts";
+import { describe, openSaved } from "./data/saved.ts";
 import { limitsOf } from "./limits.ts";
 import { during } from "./loading.ts";
 import type { State } from "./store.ts";
@@ -35,7 +35,7 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
     if (get().stops !== stops) return;
     set(change);
     const { saved: id, track } = change.selection ?? {};
-    if (id && track) await saved.update(id, describe(track, stops));
+    if (id && track) await (await openSaved()).update(id, describe(track, stops));
   };
 
   const change = (stops: LonLat[]) => {

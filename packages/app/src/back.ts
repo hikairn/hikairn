@@ -1,0 +1,36 @@
+import { useEffect, useEffectEvent, useState } from "react";
+import { askPhone, onPhone } from "./data/phone.ts";
+
+/** How to close each thing that is open, in the order in which they were opened. */
+const open: (() => void)[] = [];
+/** The phone must know at once, when its back button is pressed, whether there is something to close. */
+const tell = () => askPhone({ type: "open", any: open.length > 0 });
+
+if (onPhone) window.addEventListener("phone", ({ detail }) => { if (detail.type === "back") open.at(-1)?.(); });
+
+/** Lets the back button of the phone close something while it is open. */
+export function useBack(isOpen: boolean, close: () => void) {
+  const last = useEffectEvent(close);
+  useEffect(() => {
+    if (!isOpen) return;
+    const layer = () => last();
+    open.push(layer);
+    tell();
+    return () => {
+      open.splice(open.indexOf(layer), 1);
+      tell();
+    };
+  }, [isOpen]);
+}
+
+/** Whether a menu or a small panel is open, for one that opens by itself as for one that is told to. */
+export function useOpen(given?: boolean, onChange?: (open: boolean) => void) {
+  const [own, setOwn] = useState(false);
+  const isOpen = given ?? own;
+  const change = (value: boolean) => {
+    setOwn(value);
+    onChange?.(value);
+  };
+  useBack(isOpen, () => change(false));
+  return [isOpen, change] as const;
+}
