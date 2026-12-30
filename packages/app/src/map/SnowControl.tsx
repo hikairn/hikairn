@@ -1,20 +1,19 @@
-import { BANDS } from "@hikairn/snow";
 import { Snowflake } from "lucide-react";
 import { SNOW_INKS, STEEP_COLOR, unknownColor } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
+import { Days } from "../panel/Days.tsx";
 import { Notes } from "../panel/Notes.tsx";
 import { useParts, useStore } from "../store.ts";
 import { useTheme } from "../theme.ts";
-import { Field } from "../ui/field.tsx";
 import { MapPopover } from "../ui/map-popover.tsx";
-import { Slider } from "../ui/slider.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { useToday } from "../useToday.ts";
-import { dateAfter, INKED, SNOW_DAYS, STEEP_SHARE, WHITES } from "./snow.ts";
+import { dateAfter, DEPTHS, SNOW_DAYS, STEEP_SHARE } from "./snow.ts";
 import { palettes } from "./style.ts";
 
-/** Stripes in the style sheet, some pixels apart, that cover a share of a color. */
-const stripes = (way: number, ink: string, share: number, under: string) => `repeating-linear-gradient(${way}deg, ${ink} 0 ${6 * share}px, ${under} ${6 * share}px 6px)`;
+/** Depths written under the colors, in meters. */
+const MARKS = [0.05, 0.2, 0.5, 1, 2, 4];
+const placeOf = (depth: number) => Math.log(depth / DEPTHS[0]) / Math.log(DEPTHS[1] / DEPTHS[0]);
 
 /** What the colors of the snow mean, as they are on the map. */
 function SnowLegend() {
@@ -25,29 +24,32 @@ function SnowLegend() {
   const { snow } = colors;
   const ground = "wood" in colors ? colors.wood : colors.bare;
   const { size, unit } = format.measures.snow;
-  const depths = BANDS.map((depth) => format.number(depth / size));
-  const ranges = [`< ${depths[0]}`, ...depths.map((depth, i) => (i < depths.length - 1 ? `${depth} – ${depths[i + 1]}` : `> ${depth}`))];
-  const rows = [
-    ...t.snowBands.map((name, i) => ({ name, range: `${ranges[i]} ${unit}`, look: i ? stripes(-45, SNOW_INKS[i - 1], INKED[i - 1], `color-mix(in srgb, ${snow} ${100 * WHITES[i - 1]}%, ${ground})`) : ground })),
-    { name: t.unknown, range: "", look: stripes(45, unknownColor, 0.5, ground) },
-    ...(steep ? [{ name: t.steepSnow, range: "", look: `color-mix(in srgb, ${STEEP_COLOR} ${100 * STEEP_SHARE}%, ${snow})` }] : []),
+  const others = [
+    [t.unknown, `repeating-linear-gradient(45deg, ${unknownColor} 0 3px, ${ground} 3px 6px)`],
+    ...(steep ? [[t.steepSnow, `color-mix(in srgb, ${STEEP_COLOR} ${100 * STEEP_SHARE}%, ${snow})`]] : []),
   ];
   return (
-    <ul className="grid gap-1.5">
-      {rows.map(({ name, range, look }) => (
-        <li key={name} className="flex items-center gap-2">
-          <span className="h-5 w-8 shrink-0 rounded-sm border" style={{ background: look }} />
-          <span className="mr-auto first-letter:uppercase">{name}</span>
-          <span className="caption whitespace-nowrap tabular-nums">{range}</span>
-        </li>
+    <div className="grid gap-3">
+      <div className="grid gap-1">
+        <span className="h-5 rounded-sm border" style={{ background: `repeating-linear-gradient(-45deg, transparent 0 3px, ${snow} 3px 6px), linear-gradient(to right, ${SNOW_INKS.join()})` }} />
+        <span className="relative h-4 text-xs text-muted-foreground tabular-nums">
+          {MARKS.map((depth, i) => (
+            <span key={depth} className="absolute whitespace-nowrap" style={{ left: `${100 * placeOf(depth)}%`, translate: `${-100 * (i / (MARKS.length - 1))}%` }}>
+              {format.number(depth / size)}{!i && ` ${unit}`}
+            </span>
+          ))}
+        </span>
+      </div>
+      {others.map(([name, look]) => (
+        <span key={name} className="flex items-center gap-2 first-letter:uppercase"><span className="h-5 w-8 shrink-0 rounded-sm border" style={{ background: look }} />{name}</span>
       ))}
-    </ul>
+    </div>
   );
 }
 
 /** Shows how deep the snow lies on a day, and the slopes where avalanches start. */
 export function SnowControl() {
-  const { t, format } = useI18n();
+  const { t } = useI18n();
   const { snow, snowDate, steep } = useParts("snow", "snowDate", "steep");
   const today = useToday();
   const dates = Array.from({ length: SNOW_DAYS }, (_, days) => dateAfter(today, days));
@@ -60,12 +62,9 @@ export function SnowControl() {
       </label>
       {snow && (
         <>
-          <Field label={t.day} chosen={<span className="first-letter:uppercase">{format.day(dates[day])}</span>}>
-            <Slider
-              aria-label={t.day} aria-valuetext={format.day(dates[day])} min={0} max={SNOW_DAYS - 1} value={[day]}
-              onValueChange={([days]) => useStore.setState({ snowDate: days ? dates[days] : null })}
-            />
-          </Field>
+          <Days dates={dates} day={day} onDay={(days) => useStore.setState({ snowDate: days ? dates[days] : null })}>
+            {(i) => <span className="font-semibold text-foreground">{Number(dates[i].slice(-2))}</span>}
+          </Days>
           <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
             {t.steepSnow}
             <Switch checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />

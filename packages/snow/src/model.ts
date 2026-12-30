@@ -1,5 +1,5 @@
 import { EARTH_CIRCUMFERENCE, modulo, radians } from "@hikairn/engine";
-import { BANDS, type Sample } from "./tiles.ts";
+import { type Sample, SOME } from "./tiles.ts";
 
 /** Cells of the model across the world and from a pole to the other, both included. */
 export const [COLUMNS, ROWS] = [3600, 1801];
@@ -108,7 +108,7 @@ export class Model {
     this.land.forEach((land, i) => {
       const width = land * Math.cos(radians(90 - Math.floor(i / COLUMNS) / PER_DEGREE));
       all += width;
-      if (!(depths[i] < BANDS[0])) white += width;
+      if (!(depths[i] < SOME)) white += width;
     });
     return white / all;
   }

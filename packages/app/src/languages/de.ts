@@ -45,7 +45,6 @@ export default {
   technology: "Technik des Netzes",
   operators: "Anbieter",
   snowCover: "Schnee",
-  snowBands: ["Wenig oder keiner", "Etwas", "Genug, um zu behindern", "Viel"],
   steepSnow: "Hänge ab 30°",
   snowSafety: "Lawinen können auf jedem verschneiten Hang ab 30° abgehen, auch dort, wo das Relief zu grob ist, um ihn zu zeigen. Lies vor dem Aufbruch den offiziellen Lawinenbericht. Kein Bericht hier heißt nicht, dass keine Gefahr besteht.",
   snowLimits: "Eine Schätzung aus dem Wettermodell von ECMWF, auf die Höhe jedes Ortes umgerechnet. Wind, Schatten und alte Schneefelder zählen nicht, und eine dünne Schicht kann fehlen. Eine Lawine kann auch flaches Gelände unter einem Hang erreichen.",

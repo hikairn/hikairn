@@ -32,6 +32,8 @@ export interface CoverSource {
   picture(x: number, y: number): Promise<Uint8Array | null>;
 }
 
+type Ends = readonly [first: number, last: number];
+
 /** The snow of a day all over the world. Colors are written as in style sheets. */
 export interface SnowSource {
   /** Finest zoom of its tiles, and samples across each, those of its sides being also in the next tiles. */
@@ -42,8 +44,12 @@ export interface SnowSource {
    * what each meter of altitude adds, the least depth, then 1, or four times 0 where nobody knows. All in meters.
    */
   tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
-  /** The three depths from which the snow looks different, in meters: how white the ground gets, up to 1, then the color of the stripes on it and the share that they cover. */
-  bands: readonly { depth: number; white: number; ink: string; inked: number }[];
+  /** Depths from which the snow shows, then from which it looks the same, in meters. In between, it changes as much each time that it is so many times deeper. */
+  depths: Ends;
+  /** What changes from the first depth to the last: how white the ground gets, up to 1, then the share of it under stripes, and their color. */
+  white: Ends;
+  inked: Ends;
+  inks: readonly [string, string, string, string];
   /** Color of the slopes under snow that are steep enough for avalanches, and how much of it covers them, or `null` to leave them alone. */
   steep: { color: string; share: number } | null;
   /** Color of the stripes where nobody knows. */

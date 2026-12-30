@@ -11,8 +11,8 @@ export const DAYS = 8;
 /** Days after which a forecast is too old to say anything. */
 const LASTS = 3;
 
-/** Depths from which there is some snow, then enough to hinder a walk, then a lot, in meters. */
-export const BANDS = [0.05, 0.2, 0.5] as const;
+/** Depth from which there is snow to show, in meters. */
+export const SOME = 0.05;
 /** Where the model has snow, the correction with the altitude always leaves this much of it, in meters, or all of it if there is less. */
 export const LEFT = 0.1;
 

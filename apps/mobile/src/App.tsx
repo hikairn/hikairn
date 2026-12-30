@@ -48,9 +48,8 @@ export function App() {
 
   const receive = (message: ToPhone) => {
     switch (message.type) {
-      case "hello":
-        setReady(true);
-        return recorder.listen(tell);
+      case "hello": return recorder.listen(tell);
+      case "shown": return setReady(true);
       case "start": return recorder.start(message);
       case "pause": return recorder.change("paused");
       case "resume": return recorder.change("recording");

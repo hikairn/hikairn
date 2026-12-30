@@ -44,6 +44,8 @@ export type FileFormat = keyof typeof FILE_TYPES;
 /** What the site asks from the app that shows it. */
 export type ToPhone =
   | { type: "hello" }
+  /** The map is there. */
+  | { type: "shown" }
   | ({ type: "start" } & Pick<Outing, "name" | "line" | "away" | "texts">)
   | ({ type: "warn" } & Pick<Outing, "away">)
   | { type: "pause" | "resume" | "finish" }

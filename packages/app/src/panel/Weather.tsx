@@ -4,10 +4,10 @@ import {
 import { Fragment } from "react";
 import type { Hourly } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
-import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
 import { cloudAt, daysOf, daytime, type Hazard, hourOf, type judge, type Sky, skyOf, valuesOf } from "../conditions.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
+import { Days } from "./Days.tsx";
 import { Notes } from "./Notes.tsx";
 
 interface Props {
@@ -49,12 +49,11 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
   return (
     <>
       <Card>
-        <ToggleGroup type="single" className="-mx-2 grid w-auto grid-cols-7 gap-0.5" aria-label={t.day} value={String(day)} onValueChange={(value) => value && onDay(+value)}>
-          {daysOf(forecast).map((date, i) => {
+        <Days dates={daysOf(forecast)} day={day} onDay={onDay}>
+          {(i) => {
             const temperatures = valuesOf(forecast, i, "temperature_2m");
             return (
-              <ToggleGroupItem key={date} value={String(i)} aria-label={format.day(date)} className="h-auto flex-col gap-0 rounded-md! px-0 py-2.5 tabular-nums">
-                <span className="text-xs font-normal first-letter:uppercase">{format.weekday(date)}</span>
+              <>
                 <SkyIcon className="my-2.5 size-5! text-foreground" code={Math.max(...valuesOf(forecast, i, "weather_code"))} />
                 {temperatures.length > 0 && (
                   <>
@@ -62,10 +61,10 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
                     <span className="text-xs font-normal">{temperature(Math.min(...temperatures))}°</span>
                   </>
                 )}
-              </ToggleGroupItem>
+              </>
             );
-          })}
-        </ToggleGroup>
+          }}
+        </Days>
       </Card>
 
       <Card

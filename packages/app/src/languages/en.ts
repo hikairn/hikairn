@@ -43,7 +43,6 @@ const en = {
   technology: "Technology",
   operators: "Operators",
   snowCover: "Snow",
-  snowBands: ["Little or none", "Some", "Enough to hinder", "Deep"],
   steepSnow: "Slopes from 30°",
   snowSafety: "Avalanches can start on any slope of 30° or more under snow, even where the relief is too coarse to show it. Read the official bulletin before you leave. No bulletin here does not mean no danger.",
   snowLimits: "An estimate from the weather model of ECMWF, brought to the altitude of each place. It does not count wind, shade or old patches of snow, and it can miss a thin layer. An avalanche can also reach flat ground below a slope.",

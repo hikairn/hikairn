@@ -45,7 +45,6 @@ export default {
   technology: "Technologie",
   operators: "Providers",
   snowCover: "Sneeuw",
-  snowBands: ["Weinig of geen", "Wat", "Genoeg om te hinderen", "Veel"],
   steepSnow: "Hellingen vanaf 30°",
   snowSafety: "Lawines kunnen ontstaan op elke besneeuwde helling van 30° of meer, ook waar het reliëf te grof is om die te tonen. Lees het officiële bulletin voordat je vertrekt. Geen bulletin hier betekent niet dat er geen gevaar is.",
   snowLimits: "Een schatting uit het weermodel van ECMWF, omgerekend naar de hoogte van elke plek. Wind, schaduw en oude sneeuwvelden tellen niet mee, en een dun laagje kan ontbreken. Een lawine kan ook vlak terrein onder een helling bereiken.",

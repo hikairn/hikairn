@@ -45,7 +45,6 @@ export default {
   technology: "Tecnología",
   operators: "Operadores",
   snowCover: "Nieve",
-  snowBands: ["Poca o nada", "Algo", "Suficiente para estorbar", "Mucha"],
   steepSnow: "Pendientes desde 30°",
   snowSafety: "Los aludes pueden salir de cualquier pendiente nevada de 30° o más, incluso donde el relieve es demasiado basto para mostrarla. Lee el boletín oficial antes de salir. Que aquí no haya boletín no significa que no haya peligro.",
   snowLimits: "Una estimación del modelo meteorológico de ECMWF, llevada a la altitud de cada lugar. No cuenta el viento, la sombra ni los neveros viejos, y puede pasar por alto una capa fina. Un alud también puede llegar al llano bajo una pendiente.",

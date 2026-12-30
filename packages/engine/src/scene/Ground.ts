@@ -87,6 +87,9 @@ export class Ground {
   private look!: Look;
   readonly source: GroundSource;
 
+  /** Called each time that the ground shows, after there was nothing. */
+  onShown?: () => void;
+
   constructor(source: GroundSource) {
     this.source = source;
   }
@@ -169,6 +172,7 @@ export class Ground {
       this.ready = !awaited && found.every(({ lit }) => lit);
       if (!this.ready) return map.triggerRepaint();
       map.getCanvas().style.opacity = "";
+      this.onShown?.();
     }
     if (!this.told) this.tell(pieces);
     if (!map.terrain) return;

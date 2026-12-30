@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
 import { readLink } from "../data/link.ts";
+import { askPhone } from "../data/phone.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { useParts, useStore } from "../store.ts";
@@ -52,6 +53,11 @@ export function HikeMap({ cells }: { cells: Cells }) {
   const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
   const [{ ground, trails, relief, plane }] = useState(() => {
     const ground = new Ground(groundSource);
+    // The logo then leaves, here or in the phone app.
+    ground.onShown = () => {
+      document.querySelector(".opening")?.classList.add("leaving");
+      askPhone({ type: "shown" });
+    };
     return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground) };
   });
   const [buttons, scale] = useMemo(() => [createBox(), createBox()], []);
