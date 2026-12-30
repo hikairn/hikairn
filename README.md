@@ -46,3 +46,7 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed.
 ## Sources
 
 [OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the snow, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas.
+
+## License
+
+Anyone may use, change and share this code, as long as it is not to make money: [PolyForm Noncommercial 1.0.0](LICENSE.md). The data of the map keeps the licenses of its sources.
