@@ -1,4 +1,4 @@
-import { clamp, cornerFrom, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE } from "@hikairn/engine";
+import { clamp, cornerFrom, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE, worldMeters } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
@@ -8,7 +8,8 @@ import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
-import type { CoverSource, GroundSource, Sun } from "./source.ts";
+import { Snow } from "./Snow.ts";
+import type { CoverSource, GroundSource, SnowSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
@@ -29,11 +30,13 @@ interface Shows {
   heights: string | null;
   /** What lights each quarter, one after the other. */
   lights: number[];
+  /** Where it is in the snow, and its width in meters. */
+  snow: { u_snowPlace: number[]; u_tileMeters: number };
   /** Both, for those who keep what they read of it. */
   state: string;
 }
 
-const lightOf = ({ zoom, x, y }: Place, piece?: Placed) => {
+const lightOf = ({ zoom, x, y }: Place, piece?: Place & { layer: number }) => {
   if (!piece) return UNLIT;
   const size = 2 ** (piece.zoom - zoom);
   return [x * size - piece.x, y * size - piece.y, size, piece.layer];
@@ -70,6 +73,8 @@ export class Ground {
   /** Color laid on it, if any. */
   cover!: Cover;
   private covering: CoverSource | null = null;
+  snow!: Snow;
+  private snowing: SnowSource | null = null;
   /** The view in relief of this picture, and all that shaders need to draw the ground in it. */
   view!: View;
   uniforms: object = {};
@@ -100,6 +105,12 @@ export class Ground {
     this.cover?.lay(source);
   }
 
+  /** Lays the snow of a day on it, or takes it away. */
+  setSnow(source: SnowSource | null) {
+    this.snowing = source;
+    this.snow?.lay(source);
+  }
+
   start(map: MapLibre, gl: WebGL2RenderingContext) {
     if (this.gl === gl) return;
     this.map = map;
@@ -113,6 +124,11 @@ export class Ground {
     this.surface = new Surface(map, gl);
     this.cover = new Cover(gl, () => map.triggerRepaint());
     this.cover.lay(this.covering);
+    this.snow = new Snow(gl, () => {
+      this.told = false;
+      map.triggerRepaint();
+    });
+    this.snow.lay(this.snowing);
   }
 
   /** To call by a layer that has just started to compile its programs. Nothing shows until they can be used. */
@@ -183,10 +199,13 @@ export class Ground {
     this.told = true;
     this.range = pieces.range;
     this.version++;
+    this.snow.follow(this.surface.tiles);
     this.shows = new Map(this.surface.tiles.map((tile) => {
       const heights = this.stateOf(tile);
       const lit = quartersOf(tile).map((quarter) => this.litOver(quarter));
-      return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
+      const meters = worldMeters(fromTile([tile.x, tile.y + 0.5], tile.zoom)[1]) / 2 ** tile.zoom;
+      const snow = { u_snowPlace: lightOf(tile, this.snow.at(tile)), u_tileMeters: meters };
+      return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), snow, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
     }));
     this.surface.draw({ finest: this.windows.finest, stateOf: (tile) => this.on(tile).heights, uniforms: (origin) => this.uniformsAt(origin) });
   }
@@ -278,7 +297,7 @@ export class Ground {
       u_usualSun: this.moment === null ? [east, south, up] : [0, 0, 0], u_sunward: [east, up * sin - south * cos, up * cos + south * sin],
       ...this.air.uniforms(),
       u_exposure: this.air.exposureAt(sun.altitude) ** this.between(...USED), u_exposed: exposureOf(look),
-      u_airShown: look.air, u_wall: toRgb(look.wall),
+      u_airShown: look.air, u_wall: toRgb(look.wall), u_snowColor: toRgb(look.snow),
       u_contour: look.contours ? toRgb(look.contours.color) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
     };
   }

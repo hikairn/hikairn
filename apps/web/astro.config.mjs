@@ -12,11 +12,10 @@ import { defineConfig, fontProviders } from "astro/config";
 const HEAVIEST = 5e6;
 /** The two styles that the menus of Radix add to the page when they open. An update of Radix can change them. */
 const MENU_STYLES = ["sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=", "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo="];
-/** Without the antennas on this computer, those of the published site stand in while developing. */
-const ANTENNAS = "/antennas";
-const proxy = {
-  [ANTENNAS]: { target: SITE, changeOrigin: true, bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined) },
-};
+/** Without the antennas or the snow on this computer, those of the published site stand in while developing. */
+const proxy = Object.fromEntries(["/antennas", "/snow"].map((folder) => [
+  folder, { target: SITE, changeOrigin: true, bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined) },
+]));
 
 export default defineConfig({
   site: SITE,

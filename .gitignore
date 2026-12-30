@@ -6,6 +6,7 @@ dist/
 .taste-skill/
 reference/
 apps/web/public/antennas/
+apps/web/public/snow/
 apps/web/public/hikairn.apk
 
 # Built by npm install.

@@ -1,0 +1,50 @@
+name: Snow
+
+# Cuts the forecast of the snow of the whole world into the small files that the site reads, keeps them in a release, then puts them on the
+# published site. Nothing else changes there. A day that fails is no harm, as each forecast holds for the next days too.
+on:
+  workflow_dispatch:
+  schedule:
+    # The forecast of midnight is given out at 9:34, universal time.
+    - cron: "7 10 * * *"
+  push:
+    branches: [main]
+    paths: [.github/workflows/snow.yml, packages/snow/src/*]
+
+# The site has one writer at a time, and none of those that wait is dropped.
+concurrency:
+  group: publish
+  queue: max
+
+permissions:
+  contents: write
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The tools of ECMWF, to unpack its files.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libeccodes-tools
+      - run: npm run cut -w @hikairn/snow
+      - run: tar --create --gzip --file=snow.tar.gz --directory=apps/web/public snow
+      - run: |
+          gh release view snow || gh release create snow --title Snow --latest=false --notes "Snow forecast of ECMWF, cut for the site. CC BY 4.0."
+          gh release upload snow snow.tar.gz --clobber
+      # The commit of the site is made again with the new snow, so it stays a single one.
+      - run: |
+          git clone --quiet --depth=1 --branch=site "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
+          rm -rf site/snow
+          cp -r apps/web/public/snow site/snow
+          cd site
+          git add --all
+          git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --amend --no-edit
+          git push --quiet --force origin site

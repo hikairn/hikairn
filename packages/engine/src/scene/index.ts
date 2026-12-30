@@ -2,7 +2,7 @@ export { Ground } from "./Ground.ts";
 export { type Look, toRgb } from "./look.ts";
 export { FlatScene } from "./FlatScene.ts";
 export { Scene } from "./Scene.ts";
-export type { CoverSource, GroundSource, GroundTile, Sun } from "./source.ts";
+export type { CoverSource, GroundSource, GroundTile, SnowSource, Sun } from "./source.ts";
 export { GroundLayer } from "./GroundLayer.ts";
 export { RETRY, Tiles } from "./Tiles.ts";
 

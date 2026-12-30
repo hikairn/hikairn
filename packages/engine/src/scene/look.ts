@@ -11,6 +11,8 @@ export interface Look {
   air: number;
   /** Walls and roofs. */
   wall: string;
+  /** Ground under deep snow. */
+  snow: string;
   /** Color of the contour lines, and heights between two of them, then between two of the stronger ones, at each zoom, in meters. */
   contours?: { color: string; at: (zoom: number) => readonly [every: number, strong: number] | undefined };
 }

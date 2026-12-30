@@ -44,7 +44,7 @@ export class Drape {
     for (const { mapTile, heights, ...tile } of ground.surface.drawnTiles()) {
       const painted = mapTile.getRTT(0)?.texture.texture;
       if (!painted) continue;
-      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile), u_ground: heights, u_painted: painted, u_pole: 0, u_pieces: ground.on(tile).lights });
+      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile), u_ground: heights, u_painted: painted, u_pole: 0, u_pieces: ground.on(tile).lights, ...ground.on(tile).snow });
       draw();
       for (const pole of [-1, 1]) {
         if (tile.y !== (pole < 0 ? 0 : 2 ** tile.zoom - 1)) continue;

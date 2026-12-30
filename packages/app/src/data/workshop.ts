@@ -30,5 +30,8 @@ export const groundSource: GroundSource = {
 /** The picture that holds the relief of a tile, as its service gives it. */
 export const reliefPicture = (z: number, x: number, y: number) => makerOf(z, x, y).reliefPicture(z, x, y);
 
+/** The snow of a tile on a day, for each of its samples. */
+export const snowTile = (day: number, z: number, x: number, y: number) => makerOf(z, x, y).snow(day, z, x, y);
+
 /** The trails of a tile, ready to be drawn. */
 export const trailLines = (set: TrailSet, z: number, x: number, y: number) => makerOf(z, x, y).trailLines(set, z, x, y);

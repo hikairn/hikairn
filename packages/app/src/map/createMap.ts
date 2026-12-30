@@ -35,6 +35,7 @@ const START = { center: [6.45, 45.02] as LonLat, zoom: 11.5 };
 
 /** Sources that are not layers of the map. */
 const CREDITS = [
+  '<a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
   '<a href="https://openstreetmap.us">OpenStreetMap US</a>',
   '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://nominatim.org">Nominatim</a>', '<a href="https://open-meteo.com">Open-Meteo</a>',

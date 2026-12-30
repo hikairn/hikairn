@@ -38,6 +38,11 @@ export interface State {
   /** Whether the map shows where phones find a network. */
   reception: boolean;
   networks: Networks;
+  /** Whether the map shows the snow, then the date of it, or `null` for today. */
+  snow: boolean;
+  snowDate: string | null;
+  /** Whether it also shows the slopes under snow where avalanches can start. */
+  steep: boolean;
   color: ColorMode;
   range: Range;
   /** Time that lights the map, or `null` for the usual shading. */
@@ -145,6 +150,9 @@ export const useStore = create<State>()(
         flat: false,
         reception: false,
         networks: USUAL_NETWORKS,
+        snow: false,
+        snowDate: null,
+        steep: false,
         color: "grade",
         range: USUAL,
         moment: null,
@@ -229,8 +237,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight, pace, away, offersApp }) => ({
-        basemap, flat, reception, networks, color, range, units, weight, pace, away, offersApp,
+      partialize: ({ basemap, flat, reception, networks, snow, steep, color, range, list, units, weight, pace, away, offersApp }) => ({
+        basemap, flat, reception, networks, snow, steep, color, range, units, weight, pace, away, offersApp,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),

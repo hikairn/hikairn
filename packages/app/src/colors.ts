@@ -11,6 +11,8 @@ export const CLOSED = ramp.length;
 export const [INK, PAPER] = ["#1c1e1d", "#ffffff"];
 /** What belongs to the user: what was walked, and where the phone points to. */
 export const OWN_COLOR = "#1476ff";
+/** Slopes under snow where avalanches can start. Nothing else on the map has this color. */
+export const STEEP_COLOR = "#d6246e";
 /** Steps of the ramp that are too light for a white text. */
 const LIGHT_STEPS = 2;
 

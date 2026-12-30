@@ -11,6 +11,7 @@ import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
 import { useWalk } from "../useOuting.ts";
 import { useTheme } from "../theme.ts";
+import { useToday } from "../useToday.ts";
 import { areaOf } from "./area.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { contourTiles, createMap } from "./createMap.ts";
@@ -24,6 +25,8 @@ import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { Pin, PIN, RouteMarkers } from "./RouteMarkers.tsx";
 import { Scale } from "./Scale.tsx";
+import { snowOf } from "./snow.ts";
+import { SnowControl } from "./SnowControl.tsx";
 import { createStyle } from "./style.ts";
 import { legAt, type Target, targetAt } from "./targets.ts";
 import { TiltControl } from "./TiltControl.tsx";
@@ -55,8 +58,8 @@ export function HikeMap({ cells }: { cells: Cells }) {
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { basemap, reception, networks, stops, hikes, selection, focus, moment, outing, units } = useParts(
-    "basemap", "reception", "networks", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { basemap, reception, networks, snow, snowDate, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
+    "basemap", "reception", "networks", "snow", "snowDate", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
@@ -105,6 +108,10 @@ export function HikeMap({ cells }: { cells: Cells }) {
   }, [map, palette, locale, units, level]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
   useEffect(() => ground.setCover(reception ? receptionOf(networks) : null), [ground, reception, networks]);
+  const today = useToday();
+  // A day that is over gives way to the present one.
+  const date = snowDate && snowDate > today ? snowDate : today;
+  useEffect(() => ground.setSnow(snow ? snowOf(date, steep) : null), [ground, snow, date, steep]);
   useTrails(map, trails);
   useHikes();
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
@@ -116,7 +123,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
-      {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
+      {createPortal(<><TiltControl /><TimeControl /><SnowControl /><ReceptionControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <RouteMarkers map={map} />}
       {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}

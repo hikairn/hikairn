@@ -3,6 +3,7 @@ import { loadBuildings } from "./buildings.ts";
 import { findBitmap, once } from "./fetch.ts";
 import { loadGround } from "./groundTile.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
+import { loadSnow } from "./snow.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
@@ -30,6 +31,11 @@ const api = {
   async buildings(x: number, y: number) {
     const shapes = await loadBuildings(x, y);
     return shapes && transfer(shapes, [shapes.corners.buffer, shapes.triangles.buffer]);
+  },
+
+  async snow(day: number, z: number, x: number, y: number) {
+    const numbers = await loadSnow(day, z, x, y);
+    return numbers && transfer(numbers, [numbers.buffer]);
   },
 
   async trailLines(set: TrailSet, zoom: number, x: number, y: number) {

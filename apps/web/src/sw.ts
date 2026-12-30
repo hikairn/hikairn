@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { SERVERS } from "@hikairn/app/sources";
+import { SNOW } from "@hikairn/snow";
 import { clientsClaim, registerQuotaErrorCallback } from "@vite-pwa/workbox-swkit/core";
 import { CacheExpiration } from "@vite-pwa/workbox-swkit/expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "@vite-pwa/workbox-swkit/precaching";
@@ -69,3 +70,5 @@ clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 for (const [name, server] of Object.entries(SERVERS)) registerRoute(({ url }) => url.origin === server, new Kept(name));
+const [SNOW_FOLDER] = SNOW.split("{");
+registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(SNOW_FOLDER), new Kept("snow"));

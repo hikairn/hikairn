@@ -32,6 +32,24 @@ export interface CoverSource {
   picture(x: number, y: number): Promise<Uint8Array | null>;
 }
 
+/** The snow of a day all over the world. Colors are written as in style sheets. */
+export interface SnowSource {
+  /** Finest zoom of its tiles, and samples across each, those of its sides being also in the next tiles. */
+  finest: number;
+  samples: number;
+  /**
+   * Four numbers for each sample, row by row, or `null` where nobody knows: the depth at the level of the sea, along a line that goes on under it,
+   * what each meter of altitude adds, the least depth, then 1, or four times 0 where nobody knows. All in meters.
+   */
+  tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
+  /** The three depths from which the ground gets whiter, in meters, and how white, up to 1. */
+  bands: readonly { depth: number; white: number }[];
+  /** Color of the slopes under snow that are steep enough for avalanches, and how much of it covers them, or `null` to leave them alone. */
+  steep: { color: string; share: number } | null;
+  /** Color of the stripes where nobody knows. */
+  unknown: string;
+}
+
 /** Units across a tile of buildings. */
 export const BUILDINGS_GRID = 2 ** 14;
 /** Units of the height of buildings in a meter, then of a whole side that a wall faces. */
