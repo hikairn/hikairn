@@ -13,8 +13,8 @@ import { FINEST, FORECAST, hourOf, type LayerName, LAYERS, pack, SAMPLES, stepOf
 const SOURCE = "https://data.ecmwf.int/forecasts";
 /** Where the site finds the files. */
 const PUBLIC = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
-/** Hours between two forecasts that go far enough: those of midnight and of noon, universal time. */
-const EVERY = 12;
+/** Hours between two forecasts, and how many of the last ones are tried. */
+const [EVERY, TRIED] = [6, 6];
 /** What turns a height of the model into meters. */
 const GRAVITY = 9.80665;
 /** Degrees at which water freezes, from the lowest temperature that there is. */
@@ -25,44 +25,50 @@ const LEVELS = [925, 850, 700, 600, 500, 400];
 const USUAL = { snow: [0.03, 0.7], rain: [0.05, 0.4] } as const;
 
 const work = mkdtempSync(join(tmpdir(), "forecast-"));
-const curl = (...args: string[]) => execFileSync("curl", ["--fail", "--silent", "--show-error", "--location", "--retry", "5", "--retry-all-errors", ...args], { maxBuffer: 2 ** 26 });
+/** ECMWF often closes a connection before its answer. */
+const curl = (...args: string[]) => execFileSync("curl", ["--silent", "--show-error", "--location", "--retry", "5", "--retry-all-errors", ...args], { maxBuffer: 2 ** 26 });
 
-/** A forecast some hours after its start, on the ground or on levels of the free air. */
-function openHour(start: number, hours: number, kind: "sfc" | "pl" = "sfc") {
+const download = (...args: string[]) => curl("--fail", ...args);
+const isThere = (address: string) => curl("--head", "--output", "/dev/null", "--write-out", "%{http_code}", address).toString() === "200";
+
+/** Address of a forecast some hours after its start, on the ground or on levels of the free air, without its ending. */
+function addressOf(start: number, hours: number, kind: "sfc" | "pl" = "sfc") {
   const [date, run] = new Date(start * 3600 * 1000).toISOString().replaceAll("-", "").split(/[T:]/);
-  const name = `${SOURCE}/${date}/${run}z/ifs/0p1/oper/${date}${run}0000-${hours}h-oper-fc-${kind}`;
-  const fields = curl(`${name}.index`).toString().trim().split("\n").map((line) => JSON.parse(line));
+  return `${SOURCE}/${date}/${run}z/ifs/0p1/oper/${date}${run}0000-${hours}h-oper-fc-${kind}`;
+}
+
+function openHour(...about: Parameters<typeof addressOf>) {
+  const name = addressOf(...about);
+  const fields = download(`${name}.index`).toString().trim().split("\n").map((line) => JSON.parse(line));
   return (wanted: string, level?: number) => {
     const { _offset: from, _length: length } = fields.find(({ param, levelist }) => param === wanted && (!level || +levelist === level));
     const [packed, plain] = [join(work, "packed"), join(work, "plain")];
-    curl("--range", `${from}-${from + length - 1}`, "--output", packed, `${name}.grib2`);
+    download("--range", `${from}-${from + length - 1}`, "--output", packed, `${name}.grib2`);
     execFileSync("grib_set", ["-r", "-s", "packingType=grid_ieee", packed, plain]);
     return readField(readFileSync(plain));
   };
 }
 
-/** Hours from the start of a forecast to the end of the last day of snow. */
-const lastHour = (start: number) => LAYERS.snow.hours * (stepOf("snow", start) + LAYERS.snow.steps) - start;
+/** Hours from the start of a forecast to the end of the last step of a layer. */
+const lastHour = (layer: LayerName, start: number) => LAYERS[layer].hours * (stepOf(layer, start) + LAYERS[layer].steps) - start;
 
-/** Start of the last forecast that is whole. */
-function openLast() {
+/** Start of the last forecast that goes far enough for a layer. Those of midnight and of noon, universal time, go further than the two others. */
+function findLast(layer: LayerName) {
   const last = Math.floor(hourOf(Date.now()) / EVERY) * EVERY;
-  for (const start of [last, last - EVERY]) {
-    try {
-      openHour(start, lastHour(start));
-      return start;
-    } catch {}
+  for (let i = 0; i < TRIED; i++) {
+    const start = last - i * EVERY;
+    if (isThere(`${addressOf(start, lastHour(layer, start))}.index`)) return start;
   }
-  return last - 2 * EVERY;
+  throw new Error(`No forecast goes far enough for ${layer}.`);
 }
 
-const start = openLast();
-const ground = openHour(start, 0);
+const starts = { snow: findLast("snow"), air: findLast("rain") };
+const ground = openHour(starts.air, 0);
 const model = new Model(ground("z").map((value) => value / GRAVITY), ground("lsm"));
 rmSync(PUBLIC + FORECAST.split("{")[0], { recursive: true, force: true });
 
-/** Writes the tiles of a layer for a step, counted from the start of the forecast. */
-function write(layer: LayerName, step: number, about: Step) {
+/** Writes the tiles of a layer for a step, counted from the start of its forecast. */
+function write(layer: LayerName, start: number, step: number, about: Step) {
   let size = 0;
   for (let zoom = 0; zoom <= FINEST; zoom++) {
     for (const [x, y] of squareOf(0, 0, 2 ** zoom)) {
@@ -84,22 +90,22 @@ function check(layer: keyof typeof USUAL, share: number) {
 }
 
 const depthAfter = (hours: number) => {
-  const read = openHour(start, hours);
+  const read = openHour(starts.snow, hours);
   return depthOf(read("sd"), read("rsn"));
 };
 let depths = depthAfter(0);
 for (let step = 0; step < LAYERS.snow.steps; step++) {
-  const after = depthAfter(lastHour(start) - LAYERS.snow.hours * (LAYERS.snow.steps - 1 - step));
+  const after = depthAfter(lastHour("snow", starts.snow) - LAYERS.snow.hours * (LAYERS.snow.steps - 1 - step));
   // New snow of the day counts, and so does what melts during it.
   const snow = model.snowOf(mostOf(depths, after));
   if (!step) check("snow", model.shareUnder(snow));
-  write("snow", step, snow);
+  write("snow", starts.snow, step, snow);
   depths = after;
 }
 
 /** What makes the rain and the gusts at an hour. */
 function readAir(hours: number) {
-  const [read, over] = [openHour(start, hours), openHour(start, hours, "pl")];
+  const [read, over] = [openHour(starts.air, hours), openHour(starts.air, hours, "pl")];
   function* levels() {
     for (const level of LEVELS) yield { heights: over("gh", level), values: speedOf(over("u", level), over("v", level)) };
   }
@@ -110,9 +116,9 @@ for (let step = 0; step < LAYERS.rain.steps; step++) {
   const [before, after] = [air, readAir((step + 1) * LAYERS.rain.hours)];
   const rain = model.rainOf(after.fallen.map((water, i) => (water - before.fallen[i]) * 1000), after.temperature.map((value, i) => (value + before.temperature[i]) / 2 - FREEZING));
   if (!step) check("rain", rain.values.filter(Boolean).length / rain.values.length);
-  write("rain", step, rain);
-  write("gusts", step, model.gustsOf(mostOf(before.gusts, after.gusts), mostOf(before.wind, after.wind)));
+  write("rain", starts.air, step, rain);
+  write("gusts", starts.air, step, model.gustsOf(mostOf(before.gusts, after.gusts), mostOf(before.wind, after.wind)));
   air = after;
 }
 rmSync(work, { recursive: true });
-console.log(`Forecast of ${new Date(start * 3600 * 1000).toISOString()}`);
+for (const [name, start] of Object.entries(starts)) console.log(`${name}: forecast of ${new Date(start * 3600 * 1000).toISOString()}`);
