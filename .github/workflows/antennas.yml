@@ -5,6 +5,7 @@ name: Antennas
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: [.github/workflows/antennas.yml, packages/coverage/src/cut.ts, packages/coverage/src/networks.ts, packages/coverage/src/tiles.ts]
 
 concurrency: antennas
