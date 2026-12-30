@@ -1,5 +1,5 @@
 import { Snowflake } from "lucide-react";
-import { SNOW_INKS, STEEP_COLOR, unknownColor } from "../colors.ts";
+import { SNOW_INKS, unknownColor } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { Days } from "../panel/Days.tsx";
 import { Notes } from "../panel/Notes.tsx";
@@ -8,12 +8,14 @@ import { useTheme } from "../theme.ts";
 import { MapPopover } from "../ui/map-popover.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { useToday } from "../useToday.ts";
-import { dateAfter, DEPTHS, SNOW_DAYS, STEEP_SHARE } from "./snow.ts";
+import { dateAfter, DEPTHS, SNOW_DAYS } from "./snow.ts";
 import { palettes } from "./style.ts";
 
 /** Depths written under the colors, in meters. */
 const MARKS = [0.05, 0.2, 0.5, 1, 2, 4];
 const placeOf = (depth: number) => Math.log(depth / DEPTHS[0]) / Math.log(DEPTHS[1] / DEPTHS[0]);
+
+const stripes = (way: number, ink: string, under: string) => `repeating-linear-gradient(${way}deg, ${ink} 0 2px, ${under} 2px 6px)`;
 
 /** What the colors of the snow mean, as they are on the map. */
 function SnowLegend() {
@@ -25,13 +27,13 @@ function SnowLegend() {
   const ground = "wood" in colors ? colors.wood : colors.bare;
   const { size, unit } = format.measures.snow;
   const others = [
-    [t.unknown, `repeating-linear-gradient(45deg, ${unknownColor} 0 3px, ${ground} 3px 6px)`],
-    ...(steep ? [[t.steepSnow, `color-mix(in srgb, ${STEEP_COLOR} ${100 * STEEP_SHARE}%, ${snow})`]] : []),
+    [t.unknown, stripes(45, unknownColor, ground)],
+    ...(steep ? [[t.steepSnow, stripes(-45, `color-mix(in srgb, ${SNOW_INKS[1]} 35%, black)`, SNOW_INKS[1])]] : []),
   ];
   return (
     <div className="grid gap-3">
       <div className="grid gap-1">
-        <span className="h-5 rounded-sm border" style={{ background: `repeating-linear-gradient(-45deg, transparent 0 3px, ${snow} 3px 6px), linear-gradient(to right, ${SNOW_INKS.join()})` }} />
+        <span className="h-5 rounded-sm border" style={{ background: `linear-gradient(to right, ${SNOW_INKS.join()}) ${snow}`, backgroundBlendMode: "multiply" }} />
         <span className="relative h-4 text-xs text-muted-foreground tabular-nums">
           {MARKS.map((depth, i) => (
             <span key={depth} className="absolute whitespace-nowrap" style={{ left: `${100 * placeOf(depth)}%`, translate: `${-100 * (i / (MARKS.length - 1))}%` }}>

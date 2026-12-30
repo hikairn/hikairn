@@ -46,12 +46,11 @@ export interface SnowSource {
   tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
   /** Depths from which the snow shows, then from which it looks the same, in meters. In between, it changes as much each time that it is so many times deeper. */
   depths: Ends;
-  /** What changes from the first depth to the last: how white the ground gets, up to 1, then the share of it under stripes, and their color. */
-  white: Ends;
-  inked: Ends;
+  /** How much of the ground its color hides at both, then the colors from one to the other. */
+  hides: Ends;
   inks: readonly [string, string, string, string];
-  /** Color of the slopes under snow that are steep enough for avalanches, and how much of it covers them, or `null` to leave them alone. */
-  steep: { color: string; share: number } | null;
+  /** Whether darker stripes tell the slopes under snow that are steep enough for avalanches. */
+  steep: boolean;
   /** Color of the stripes where nobody knows. */
   unknown: string;
 }

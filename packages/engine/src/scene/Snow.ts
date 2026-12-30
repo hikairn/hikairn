@@ -10,7 +10,7 @@ const ROOM = 32;
 const [NOTHING, UNKNOWN] = [-1, -2];
 
 /**
- * Lays the snow on what the map paints, and a color on the slopes that hold some and are steep enough for avalanches. Its depth goes along a
+ * Lays the snow on what the map paints, and stripes on the slopes that hold some and are steep enough for avalanches. Its depth goes along a
  * line with the altitude, so each pixel gets that of its own ground.
  */
 export const snowShader = `
@@ -21,24 +21,22 @@ uniform vec4 u_snowPlace;
 /** Width of the tile, in meters. */
 uniform float u_tileMeters;
 uniform vec3 u_snowColor;
-uniform vec3 u_steepColor;
-uniform float u_steepShare;
+uniform bool u_steepShown;
 uniform vec3 u_unknownColor;
 /** Depths from which the snow shows, then from which it looks the same, in meters. */
 uniform vec2 u_snowDepths;
-/** From the first depth to the last: how white the ground gets, the share of it under stripes, then their colors. */
-uniform vec2 u_snowWhite;
-uniform vec2 u_snowInked;
+/** From the first depth to the last: how much of the ground the snow hides, then its colors. */
+uniform vec2 u_snowHides;
 uniform vec3 u_snowInks[4];
 
 /** Slopes from which avalanches start, as the tangent of 30 degrees, and just before. */
 const vec2 STEEP = vec2(0.545, 0.577);
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** Stripes across a tile. Those of the snow and those that say that nobody knows go two different ways. */
-const float STRIPES = 40.0;
-/** How much of what is under a stripe it hides. */
-const float INK = 0.55;
+/** Stripes across a tile. Those of steep slopes and those that say that nobody knows go two different ways. */
+const float STRIPES = 48.0;
+/** How much darker those of steep slopes are than the snow. */
+const float DARKER = 0.65;
 
 /** Whether a place is on a stripe, when they cover some share of the ground. */
 float striped(float along, float share) {
@@ -66,20 +64,20 @@ vec3 snowed(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, floa
   float land = 1.0 - water;
   vec2 ways = vec2(part.x + part.y, part.x - part.y);
   float unknown = striped(ways.y, 0.5);
+  float steep = striped(ways.x, 0.24);
   float depth = max(snow.r + snow.g * height, snow.b) / max(snow.a, 0.5);
   // Twice as much snow is the same change, whether there is little or a lot.
   float deep = clamp(log(max(depth, 0.001) / u_snowDepths.x) / log(u_snowDepths.y / u_snowDepths.x), 0.0, 1.0);
-  float inked = striped(ways.x, mix(u_snowInked.x, u_snowInked.y, deep));
-  if (snow.a < 0.5) return mix(painted, u_unknownColor, land * mix(0.2, INK, unknown));
+  if (snow.a < 0.5) return mix(painted, u_unknownColor, land * mix(0.2, 0.75, unknown));
   land *= smoothstep(0.85, 1.15, depth / u_snowDepths.x);
   if (land == 0.0) return painted;
-  vec3 color = mix(painted, u_snowColor, land * mix(u_snowWhite.x, u_snowWhite.y, deep));
-  if (u_steepShare > 0.0 && piece.w >= 0.0) {
-    float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
-    color = mix(color, u_steepColor, u_steepShare * land * smoothstep(STEEP.x, STEEP.y, slope));
-  }
   int ink = min(int(deep * 3.0), 2);
-  return mix(color, mix(u_snowInks[ink], u_snowInks[ink + 1], deep * 3.0 - float(ink)), INK * land * inked);
+  // On a dark map, the snow is darker too.
+  vec3 color = u_snowColor * mix(u_snowInks[ink], u_snowInks[ink + 1], deep * 3.0 - float(ink));
+  color = mix(painted, color, land * mix(u_snowHides.x, u_snowHides.y, deep));
+  if (!u_steepShown || piece.w < 0.0) return color;
+  float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
+  return color * (1.0 - DARKER * land * steep * smoothstep(STEEP.x, STEEP.y, slope));
 }`;
 
 /** Snow of a tile, then its picture once it is on the graphics card. */
@@ -200,10 +198,10 @@ export class Snow {
   /** What the shader needs besides the place of each tile. */
   get uniforms() {
     if (!this.shown) return { u_snow: this.empty };
-    const { texture, source: { depths, white, inked, inks, steep, unknown } } = this.shown;
+    const { texture, source: { depths, hides, inks, steep, unknown } } = this.shown;
     return {
-      u_snow: texture, u_snowDepths: depths, u_snowWhite: white, u_snowInked: inked, u_snowInks: inks.flatMap(toRgb),
-      u_steepColor: toRgb(steep?.color ?? unknown), u_steepShare: steep?.share ?? 0, u_unknownColor: toRgb(unknown),
+      u_snow: texture, u_snowDepths: depths, u_snowHides: hides, u_snowInks: inks.flatMap(toRgb),
+      u_steepShown: steep, u_unknownColor: toRgb(unknown),
     };
   }
 }
