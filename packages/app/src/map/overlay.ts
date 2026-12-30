@@ -55,17 +55,15 @@ const overlayLayers: LayerSpecification[] = [
   },
   {
     id: "webcams", type: "symbol", source: "webcams",
-    layout: { "icon-image": "attraction_11", "icon-overlap": "always" },
+    // From further away, they leave room for names and for each other.
+    layout: { "icon-image": "attraction_11", "icon-overlap": ["step", ["zoom"], "never", FIRST_ZOOM, "always"] },
   },
 ];
 
 /** Shows points of the route, or the webcams, once the style is there. */
 export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[number], data: Data) {
   if (!map) return;
-  const source = map.getSource<GeoJSONSource>(id);
-  // They go no further than trails: those of the base map also stop where its tiles get too wide.
-  if (source && id === "webcams") source.minzoom = FIRST_ZOOM;
-  source?.setData(data);
+  map.getSource<GeoJSONSource>(id)?.setData(data);
   for (const layer of overlayLayers) if ("source" in layer && layer.source === id && map.getLayer(layer.id)) map.setLayoutProperty(layer.id, "visibility", visibilityOf(data));
 }
 
