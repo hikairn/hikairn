@@ -63,10 +63,10 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
         <Figure label={t.altitude}>{typeof altitude === "number" ? format.height(altitude) : altitude}</Figure>
         <Figure label={t.slope}>{ground && `${format.number(ground.slope)}°`}</Figure>
         <LayerFigures point={point} altitude={altitude} />
-        {near && (
+        {way && (
           <>
-            <Figure label={t.grade}><Level scale="T" level={near.grade} atLeast={near.estimated} /></Figure>
-            <Figure label={t.exposure}><Level scale="E" level={near.exposure} atLeast={near.atLeast} /></Figure>
+            <Figure label={t.grade}>{near && <Level scale="T" level={near.grade} atLeast={near.estimated} />}</Figure>
+            <Figure label={t.exposure}>{near && <Level scale="E" level={near.exposure} atLeast={near.atLeast} />}</Figure>
           </>
         )}
       </dl>
