@@ -28,5 +28,7 @@ export const BENT_RADIUS = (4 / 3) * EARTH_RADIUS;
 
 /** Signal on flat open ground at one meter, then what each logarithm of the distance takes away. */
 export const [AT_ONE_METER, FADING] = [SENT - FIRST_LOSS + 3 * MORE_LOSS, MORE_LOSS / Math.LN10];
-/** Distance after which no chance counts, even on flat open ground, in meters. */
-export const REACH = Math.exp((AT_ONE_METER - WORST) / FADING);
+/** Distance up to which a signal is better than this one on flat open ground, in meters. */
+export const reachOf = (signal: number) => Math.exp((AT_ONE_METER - signal) / FADING);
+/** Distance after which no chance counts. */
+export const REACH = reachOf(WORST);

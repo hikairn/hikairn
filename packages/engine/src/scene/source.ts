@@ -28,7 +28,8 @@ export interface CoverSource {
   size: number;
   /** How far it shows at a zoom of the map, the center of the view being at 1. */
   reach: (zoom: number) => number;
-  picture(x: number, y: number): Promise<ImageBitmap | null>;
+  /** Row by row, in red, green, blue and opacity, or `null` where there is nothing. */
+  picture(x: number, y: number): Promise<Uint8Array | null>;
 }
 
 /** Units across a tile of buildings. */

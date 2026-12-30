@@ -1,10 +1,14 @@
 import { TILE_SIZE } from "@hikairn/engine";
 
-/** Pixels across a picture, as across the tile of relief under it, then the zoom of all of them. A pixel is about 100 m wide in the Alps. */
-export const SIZE = TILE_SIZE;
-export const ZOOM = 9;
+/** Zoom of the relief that is read. A pixel is about 100 m wide in the Alps. */
+export const RELIEF_ZOOM = 9;
+/** Pixels of relief across one of a picture. What antennas give is spread much wider than that, as nobody knows exactly where they are. */
+export const COARSE = 2;
+/** Zoom of the pictures, and pixels across each. Small ones show early what is looked at, and work out little that is not. */
+export const ZOOM = RELIEF_ZOOM + 1;
+export const SIZE = TILE_SIZE / 2 / COARSE;
 /** Pixels worked out around it on each side, so that neighbors agree at their edge. */
-export const PAD = 32;
+export const PAD = 8;
 
 /** One color, as only the chance changes, in red, green and blue. */
 export const COLOR = [70, 120, 235] as const;
@@ -13,7 +17,7 @@ export const COLOR = [70, 120, 235] as const;
 export const SHOWN = 0.28;
 
 /**
- * A file of antennas serves four pictures, two across: a column, a row and a kind for each antenna, on two bytes each. The address changes
+ * A file of antennas serves four tiles of relief, two across, and counts in their pixels: a column, a row and a kind for each antenna, on two bytes each. The address changes
  * with this format, as browsers keep what they had.
  */
 export const ANTENNAS = "/antennas/v2/{x}/{y}.bin";

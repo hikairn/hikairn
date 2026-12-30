@@ -5,7 +5,7 @@ import { Tiles } from "./Tiles.ts";
 import type { flatViewOf, View } from "./view.ts";
 
 /** Pictures across what is held, around the one under the eye. */
-const SPAN = 3;
+const SPAN = 7;
 /** Part of its reach from which the color starts to fade. */
 const FADE = 0.7;
 
@@ -30,9 +30,9 @@ export class Cover {
   private repaint: () => void;
   private texture: WebGLTexture | null = null;
   private source: CoverSource | null = null;
-  private pictures?: Tiles<ImageBitmap>;
+  private pictures?: Tiles<Uint8Array>;
   /** Which picture each part of the texture holds. */
-  private laid: (ImageBitmap | null)[] = [];
+  private laid: (Uint8Array | null)[] = [];
 
   constructor(gl: WebGL2RenderingContext, repaint: () => void) {
     this.gl = gl;
@@ -45,8 +45,8 @@ export class Cover {
     this.source = source;
     this.laid = [];
     this.pictures?.clear();
-    // One at a time, as each takes long to work out.
-    this.pictures = source ? new Tiles({ atOnce: 1, load: ({ x, y }) => source.picture(x, y), free: (picture) => picture.close(), ready: this.repaint }) : undefined;
+    // The next one loads what it needs while one is worked out.
+    this.pictures = source ? new Tiles({ atOnce: 2, load: ({ x, y }) => source.picture(x, y), ready: this.repaint }) : undefined;
     const side = source ? SPAN * source.size : 1;
     gl.deleteTexture(this.texture);
     // Each picture has its part of the texture, wherever the eye goes, so it goes on from one side to the other.
@@ -55,13 +55,12 @@ export class Cover {
   }
 
   /** Puts a picture in its part of the texture, or nothing. */
-  private put(slot: number, size: number, picture: ImageBitmap | null) {
+  private put(slot: number, size: number, picture: Uint8Array | null) {
     const { gl } = this;
     const place = [(slot % SPAN) * size, Math.floor(slot / SPAN) * size] as const;
     sendAsIs(gl);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    if (picture) gl.texSubImage2D(gl.TEXTURE_2D, 0, ...place, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-    else gl.texSubImage2D(gl.TEXTURE_2D, 0, ...place, size, size, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(size * size * 4));
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, ...place, size, size, gl.RGBA, gl.UNSIGNED_BYTE, picture ?? new Uint8Array(size * size * 4));
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
@@ -73,10 +72,12 @@ export class Cover {
     if (source && pictures && far) {
       const [column, row] = origin.map((from, axis) => (from + eye[axis]) * across);
       const [west, north] = [column, row].map((place) => Math.floor(place) - (SPAN - 1) / 2);
+      const [middle, center] = origin.map((from) => from * across - 0.5);
       const wanted = squareOf(west, north, SPAN).map(([x, y]) => ({ zoom: source.zoom, x, y })).filter(({ x, y }) => {
         const gap = Math.hypot(Math.max(x - column, column - x - 1, 0), Math.max(y - row, row - y - 1, 0));
         return y >= 0 && y < across && gap < far * across;
-      });
+      // Around the center of the view first, as it is what one looks at.
+      }).sort((a, b) => Math.hypot(a.x - middle, a.y - center) - Math.hypot(b.x - middle, b.y - center));
       pictures.want(wanted);
       for (const place of wanted) {
         const slot = modulo(place.y, SPAN) * SPAN + modulo(place.x, SPAN);
