@@ -6,13 +6,16 @@ type Manager = MapLibre["style"]["tileManagers"][string];
 /** Zooms between a tile and the coarser one that stands in for it, itself with a coarser one, up to the whole planet. */
 const COARSER = 3;
 
-/** Keeps coarser tiles at hand. MapLibre only has the finer ones when the view widens, so the ground around them would stay bare. */
+/**
+ * Keeps coarser tiles at hand. MapLibre only has the finer ones when the view widens, so the ground around them would stay bare. They can be ten
+ * times as heavy, so they only come once the view is whole.
+ */
 export function keepCoarser(map: MapLibre) {
   map.once("style.load", () => {
     const shared: Manager = Object.getPrototypeOf(Object.values(map.style.tileManagers)[0]);
     const usual = shared._retainLoadedChildren;
     shared._retainLoadedChildren = function (this: Manager, kept, missing) {
-      for (const id of Object.values(kept)) {
+      for (const id of missing.size ? [] : Object.values(kept)) {
         for (let zoom = id.overscaledZ - COARSER; zoom >= this._source.minzoom; zoom -= COARSER) {
           const coarser = id.scaledTo(zoom);
           // Once there, it waits out of view, where MapLibre looks for what stands in.
