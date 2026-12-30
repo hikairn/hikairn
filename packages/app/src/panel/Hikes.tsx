@@ -19,7 +19,6 @@ import { ListHead } from "./ListHead.tsx";
 
 /** Hikes rated at first, then each time that more are asked for. */
 const PAGE = 30;
-const SKETCHES_KEPT = 200;
 /** Shorter routes are links between signposts, not hikes. In metres. */
 const SHORTEST = 1000;
 
@@ -27,7 +26,7 @@ const SHORTEST = 1000;
 const AT_ONCE = 4;
 const turns = pLimit(AT_ONCE);
 /** The list changes with each part of the map that comes, and must not work out the same hikes again. */
-const sketch = once((id: number) => during(turns(() => rating.sketchHike(id))), SKETCHES_KEPT);
+const sketch = once((id: number) => during(turns(() => rating.sketchHike(id))));
 
 type Rated = { track: Track; summary: Summary } | "failed";
 

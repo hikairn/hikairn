@@ -5,10 +5,6 @@ import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
-/** Tiles of relief that neighbouring pictures share. */
-const KEPT = 48;
-/** Pictures whose antennas are remembered, so that another choice of networks shows sooner. */
-const PICTURES_KEPT = 12;
 
 /** Pictures and files of antennas across the world. */
 const PICTURES = 2 ** ZOOM;
@@ -16,12 +12,12 @@ const FILES = PICTURES / 2;
 
 /** A tile of relief, or `null` at sea. Its colours are heights, so nothing may change them. */
 const loadRelief = once(async (x: number, y: number) =>
-  (y >= 0 && y < PICTURES ? findBitmap(tileUrl(RELIEF_TILES, ZOOM, x, y), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null), KEPT);
+  (y >= 0 && y < PICTURES ? findBitmap(tileUrl(RELIEF_TILES, ZOOM, x, y), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null));
 
 const loadAntennas = once(async (x: number, y: number) => {
   const response = await find(location.origin + tileUrl(ANTENNAS, ZOOM - 1, x, y));
   return new Uint16Array(response ? await response.arrayBuffer() : []);
-}, KEPT);
+});
 
 const loadOperators = once(() => getJson<string[]>(location.origin + OPERATORS));
 
@@ -58,7 +54,7 @@ const antennasAround = once(async (x: number, y: number) => {
     }
   }
   return found;
-}, PICTURES_KEPT);
+});
 
 /** Places of the antennas that count, one after the other. Several on the same pixel are worth one. */
 async function placesOf(antennas: Antenna[], { least, operators }: Networks) {

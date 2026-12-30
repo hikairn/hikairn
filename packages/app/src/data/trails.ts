@@ -12,8 +12,6 @@ import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
 /** Roads one can walk on to get from a trail to another. */
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];
 
-/** Tiles whose trails are remembered. */
-const KEPT = 256;
 
 /** Lines this close are the same way in both sets of tiles, in metres. */
 const SAME_WAY = 10;
@@ -43,7 +41,7 @@ const walkable = ({ tags }: Way) => !!tags.highway && !["no", "private"].include
 
 const isTrail = ({ tags }: Way) => readTags(tags).kind !== "road";
 
-const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y), KEPT);
+const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y));
 const readTrails = async (zoom: number, x: number, y: number) => (await readAll(zoom, x, y)).filter(walkable);
 /** Dashes and the gaps between them, in pixels of a tile. */
 const [DASH, GAP] = [6, 6];
@@ -72,7 +70,7 @@ const readRest = once(async (x: number, y: number): Promise<Way[]> => {
     return !trails.some((trail) => distanceToLine(ruler, trail.line, middle) < SAME_WAY);
   });
   return [...tracks, ...ofClass(ROADS)];
-}, KEPT);
+});
 
 type ListHikes = (x: number, y: number) => Promise<Hike[]>;
 
@@ -130,12 +128,12 @@ async function rate(ways: Way[], zoom: number): Promise<Trail[]> {
   return trails;
 }
 
-const rateTrails = once(async (zoom: number, x: number, y: number) => rate((await readTrails(zoom, x, y)).filter(isTrail), zoom), KEPT);
+const rateTrails = once(async (zoom: number, x: number, y: number) => rate((await readTrails(zoom, x, y)).filter(isTrail), zoom));
 /** The map leaves these to its background, but routes follow them too. */
 const rateRest = once(async (x: number, y: number) => {
   const roads = (await readTrails(TRAIL_TILES_ZOOM, x, y)).filter((way) => !isTrail(way));
   return rate([...roads, ...await readRest(x, y)], TRAIL_TILES_ZOOM);
-}, KEPT);
+});
 
 export const rateTile = async (x: number, y: number) => (await Promise.all([rateTrails(TRAIL_TILES_ZOOM, x, y), rateRest(x, y)])).flat();
 

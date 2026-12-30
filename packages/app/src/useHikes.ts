@@ -3,7 +3,7 @@ import { Tiles } from "@hikairn/engine/scene";
 import { useEffect } from "react";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
-import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM } from "./data/sources.ts";
+import { HIKE_TILES_ZOOM } from "./data/sources.ts";
 import { during } from "./loading.ts";
 import { FIRST_ZOOM } from "./map/zooms.ts";
 import { useParts, useStore } from "./store.ts";
@@ -11,7 +11,6 @@ import { useParts, useStore } from "./store.ts";
 const tiles = new Tiles<Hike[]>({
   // The worker already paces what it asks from the service.
   atOnce: Infinity,
-  room: HIKE_TILES_KEPT,
   load: ({ x, y }) => during(rating.listHikes(x, y)),
   ready: show,
 });

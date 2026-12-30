@@ -1,15 +1,10 @@
 import { type Place, TILE_SIZE } from "@hikairn/engine";
-import { LEVELS, SPAN } from "./groundShaders.ts";
 import { createTexture, sendAsIs } from "./pictures.ts";
 import type { GroundSource, GroundTile } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
-/** Shortest side of the screens that are not those of phones, in points. */
-const LARGE = 600;
-/** Pieces that the screen of a phone needs, which are 78 at most, on its side. */
-const PHONE_ROOM = 80;
-/** Pieces kept on the graphics card, 2.6 MB each: all that the windows hold, or fewer on a phone. */
-const ROOM = Math.min(screen.width, screen.height) < LARGE ? PHONE_ROOM : LEVELS * SPAN * SPAN;
+/** Pieces by which the stacks grow, 2.6 MB each. */
+const STEP = 8;
 /** Answers waited for at once. With few, the coarsest ground comes first and shows, rather than share the network with all the rest. */
 const ASKED = 6;
 /** Sizes of the light of a piece, each half as wide as the one before. */
@@ -27,18 +22,24 @@ export interface Piece extends Place {
   lit?: { moment: number | null; at: number; partly?: boolean };
 }
 
+/** One picture of a stack: the stack, the size, then the place in it. */
+type Picture = readonly [stack: WebGLTexture, level: number, layer: number];
+
 /** A piece that is on the graphics card. */
 export type Placed = Piece & { layer: number };
 
+/** Pictures that hold the same thing for every piece, one for each. */
+type Stacks = Record<"heights" | "lights" | "water", WebGLTexture>;
+
 /** The ground around the camera, kept on the graphics card. */
 export class Pieces {
-  /** Pictures that hold the same thing for every piece, one for each. */
-  readonly heights: WebGLTexture;
+  stacks!: Stacks;
+  /** How many pieces they hold. */
+  private size = 0;
   readonly linearHeights: boolean;
-  readonly lights: WebGLTexture;
-  readonly water: WebGLTexture;
   private tiles: Tiles<Piece>;
-  private layers = Array.from({ length: ROOM }, (_, layer) => layer);
+  /** Places of the stacks that are free. */
+  private layers: number[] = [];
   private arrivals: Piece[] = [];
   private answered = false;
   private target: WebGLFramebuffer;
@@ -50,15 +51,11 @@ export class Pieces {
     this.gl = gl;
     this.repaint = repaint;
     this.linearHeights = !!gl.getExtension("OES_texture_float_linear");
-    const createStack = (settings: Parameters<typeof createTexture>[2]) => createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: ROOM });
-    this.heights = createStack({ format: gl.R32F, filter: this.linearHeights ? gl.LINEAR : gl.NEAREST });
-    this.lights = createStack({ format: gl.RGBA8, levels: SIZES });
-    this.water = createStack({ format: gl.R8 });
     this.target = gl.createFramebuffer();
     this.smaller = gl.createFramebuffer();
     this.tiles = new Tiles<Piece>({
       atOnce: ASKED,
-      room: ROOM,
+      places: () => this.size,
       load: async (place) => {
         const ground = await source.ground(place.zoom, place.x, place.y);
         if (!ground) return null;
@@ -75,6 +72,7 @@ export class Pieces {
         repaint();
       },
     });
+    this.resize(STEP);
   }
 
   /** The piece of a place, `null` when there is no ground there, or `undefined` as long as nobody knows. */
@@ -98,6 +96,49 @@ export class Pieces {
     this.tiles.want(places);
   }
 
+  /** Gives the stacks the size that the view needs. It stops the picture for a moment, so it is for a map at rest, and only when it is worth it. */
+  fit() {
+    const size = Math.max(Math.ceil(this.tiles.room / STEP), 1) * STEP;
+    if (this.tiles.inViewCount > this.size || 2 * size < this.size) this.resize(size);
+  }
+
+  /** Makes stacks for as many pieces, with those that are there. */
+  private resize(size: number) {
+    const { gl, stacks: before } = this;
+    const create = (settings: Parameters<typeof createTexture>[2]) => createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: size });
+    this.stacks = {
+      heights: create({ format: gl.R32F, filter: this.linearHeights ? gl.LINEAR : gl.NEAREST }),
+      lights: create({ format: gl.RGBA8, levels: SIZES }),
+      water: create({ format: gl.R8 }),
+    };
+    const placed = this.tiles.all.filter((piece): piece is Placed => piece.layer !== undefined);
+    if (before) {
+      gl.disable(gl.SCISSOR_TEST);
+      for (const name of ["heights", "lights", "water"] as const) {
+        const levels = name === "lights" ? SIZES : 1;
+        placed.forEach(({ layer }, i) => { for (let level = 0; level < levels; level++) this.copy([before[name], level, layer], [this.stacks[name], level, i]); });
+        gl.deleteTexture(before[name]);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    placed.forEach((piece, i) => { piece.layer = i; });
+    this.size = size;
+    this.layers = Array.from({ length: size - placed.length }, (_, i) => placed.length + i);
+    // Those who read the stacks have to look at them again.
+    this.answered = true;
+  }
+
+  /** Draws a picture of a stack into another one, from a size to the same or to a smaller one. */
+  private copy(from: Picture, to: Picture) {
+    const { gl } = this;
+    for (const [where, framebuffer, [stack, level, layer]] of [[gl.READ_FRAMEBUFFER, this.target, from], [gl.DRAW_FRAMEBUFFER, this.smaller, to]] as const) {
+      gl.bindFramebuffer(where, framebuffer);
+      gl.framebufferTextureLayer(where, gl.COLOR_ATTACHMENT0, stack, level, layer);
+    }
+    const [large, small] = [from, to].map(([, level]) => TILE_SIZE >> level);
+    gl.blitFramebuffer(0, 0, large, large, 0, 0, small, small, gl.COLOR_BUFFER_BIT, large === small ? gl.NEAREST : gl.LINEAR);
+  }
+
   /** Puts pixels in the place of a piece. */
   private send(stack: WebGLTexture, layer: number, content: Float32Array | Uint8Array) {
     const { gl } = this;
@@ -114,8 +155,8 @@ export class Pieces {
     const placed = arrivals.splice(0, take(Math.min(arrivals.length, layers.length)));
     for (const piece of placed) {
       const layer = layers.pop()!;
-      this.send(this.heights, layer, piece.ground!.heights);
-      this.send(this.water, layer, piece.ground!.water);
+      this.send(this.stacks.heights, layer, piece.ground!.heights);
+      this.send(this.stacks.water, layer, piece.ground!.water);
       piece.ground = undefined;
       piece.layer = layer;
       // The light of the piece that was there before.
@@ -134,20 +175,13 @@ export class Pieces {
   aim(layer: number) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.lights, 0, layer);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.stacks.lights, 0, layer);
     gl.viewport(0, 0, TILE_SIZE, TILE_SIZE);
   }
 
   /** Makes the smaller pictures of a light that was just drawn. */
   shrink(layer: number) {
-    const { gl } = this;
-    for (let size = 1; size < SIZES; size++) {
-      for (const [where, framebuffer, from] of [[gl.READ_FRAMEBUFFER, this.target, size - 1], [gl.DRAW_FRAMEBUFFER, this.smaller, size]] as const) {
-        gl.bindFramebuffer(where, framebuffer);
-        gl.framebufferTextureLayer(where, gl.COLOR_ATTACHMENT0, this.lights, from, layer);
-      }
-      const [large, small] = [TILE_SIZE >> (size - 1), TILE_SIZE >> size];
-      gl.blitFramebuffer(0, 0, large, large, 0, 0, small, small, gl.COLOR_BUFFER_BIT, gl.LINEAR);
-    }
+    const { lights } = this.stacks;
+    for (let size = 1; size < SIZES; size++) this.copy([lights, size - 1, layer], [lights, size, layer]);
   }
 }

@@ -4,13 +4,11 @@ import { once } from "./fetch.ts";
 import { loadPicture } from "./picture.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
-/** Tiles remembered by each worker, 1 MB each: enough for the trails of a few places at once. */
-const KEPT = 24;
 /** Heights of a tile, or `null` where the relief is not that fine. Whoever wants them, they are only read once. */
 export const loadHeights = once(async (z: number, x: number, y: number) => {
   const colours = await loadPicture(tileUrl(RELIEF_TILES, z, x, y));
   return colours && (await pixels).readHeights(colours.data);
-}, KEPT);
+});
 const loadTile = async (z: number, x: number, y: number) => (await loadHeights(z, x, y))?.heights ?? null;
 
 /** Zoom for walks of several days, about 110 m per pixel in the Alps. */

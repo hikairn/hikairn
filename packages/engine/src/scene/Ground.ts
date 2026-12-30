@@ -78,6 +78,7 @@ export class Ground {
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
     this.surface = new Surface(map, gl);
+    map.on("moveend", () => map.triggerRepaint());
   }
 
   /** To call by a layer that has just started to compile its programs. Nothing shows until they can be used. */
@@ -99,6 +100,8 @@ export class Ground {
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), centre, camera);
     this.surface.look();
     this.follow(pieces);
+    // Until then, coarser pieces stand in for those that have no place.
+    if (!map.isMoving()) pieces.fit();
     if (pieces.receive(this.take)) {
       this.stale = true;
       this.version++;
@@ -228,7 +231,7 @@ export class Ground {
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],
-      u_heights: pieces!.heights, u_linearHeights: pieces!.linearHeights, u_level: this.windows.finest - this.map.getZoom() + 1, u_lights: pieces!.lights, u_waters: pieces!.water, u_origin: y,
+      u_heights: pieces!.stacks.heights, u_linearHeights: pieces!.linearHeights, u_level: this.windows.finest - this.map.getZoom() + 1, u_lights: pieces!.stacks.lights, u_waters: pieces!.stacks.water, u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.windows.finest,
       u_windows: this.windows.from(x, y),
       u_layers: this.layers,

@@ -6,9 +6,7 @@ import type { Api as RatingApi } from "./rating.worker.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
 let rating: Remote<RatingApi>;
-/** Tiles of hikes remembered here too, as many tiles of trails lie on the same one. */
-const KEPT = 16;
-const listHikes = once((x: number, y: number) => rating.listHikes(x, y), KEPT);
+const listHikes = once((x: number, y: number) => rating.listHikes(x, y));
 
 /** Makes all that the map draws of a place from its tiles, away from the page so that the map stays smooth. */
 const api = {

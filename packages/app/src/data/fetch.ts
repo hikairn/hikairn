@@ -1,3 +1,5 @@
+import { LRUCache } from "lru-cache";
+
 /** Answer of a server, or `null` when it has nothing there. The error only names the server, as an address may hold a key. */
 export async function find(url: string, options?: RequestInit) {
   const response = await fetch(url, options);
@@ -12,16 +14,46 @@ export async function getJson<T>(url: string): Promise<T> {
   return response.json();
 }
 
-/** Remembers successful answers, or only the last ones used. A failed request can be tried again. */
-export function once<Args extends unknown[], T>(load: (...args: Args) => Promise<T>, kept = Infinity) {
-  const answers = new Map<string, Promise<T>>();
+/** Most that the page, or a worker, remembers of what it read and worked out, in bytes. */
+const ROOM = 32 * 2 ** 20;
+/** What an object takes besides what it holds, in bytes, about. */
+const OBJECT = 48;
+
+/** Weight of an answer in bytes, about, with all that it holds. */
+function weigh(answer: unknown) {
+  const [seen, left] = [new Set<unknown>(), [answer]];
+  let bytes = 1;
+  while (left.length) {
+    const value = left.pop();
+    if (typeof value === "string") bytes += value.length;
+    else if (typeof value !== "object" || value === null) bytes += 8;
+    else if (!seen.has(value)) {
+      seen.add(value);
+      bytes += OBJECT;
+      if (ArrayBuffer.isView(value)) bytes += value.byteLength;
+      else if (typeof ImageBitmap !== "undefined" && value instanceof ImageBitmap) bytes += 4 * value.width * value.height;
+      else for (const held of value instanceof Map ? value.values() : Object.values(value)) left.push(held);
+    }
+  }
+  return bytes;
+}
+
+/** All that is remembered, whatever it is, the last used being kept. A single limit in bytes suits a few heavy answers as well as many light ones. */
+const memory = new LRUCache<string, Promise<unknown>>({ maxSize: ROOM });
+let kinds = 0;
+
+/** Remembers successful answers as long as there is room. A failed request can be tried again. */
+export function once<Args extends unknown[], T>(load: (...args: Args) => Promise<T>) {
+  const kind = kinds++;
   return (...args: Args) => {
-    const key = args.join();
-    const answer = answers.get(key) ?? load(...args);
-    answers.delete(key);
-    answers.set(key, answer);
-    if (answers.size > kept) answers.delete(answers.keys().next().value!);
-    answer.catch(() => answers.delete(key));
+    const key = `${kind}:${args.join()}`;
+    const known = memory.get(key) as Promise<T> | undefined;
+    if (known) return known;
+    const answer = load(...args);
+    const isLast = () => memory.peek(key) === answer;
+    // Its weight is only known once it is there.
+    memory.set(key, answer, { size: 1 });
+    answer.then((value) => { if (isLast()) memory.set(key, answer, { size: weigh(value) }); }, () => { if (isLast()) memory.delete(key); });
     return answer;
   };
 }

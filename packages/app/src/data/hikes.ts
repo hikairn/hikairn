@@ -2,7 +2,7 @@ import { analyse, type Bounds, boundsOf, fromTile, join, type LonLat, type Mappe
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
-import { HIKE_TILES_KEPT, HIKE_TILES_ZOOM, HIKES } from "./sources.ts";
+import { HIKE_TILES_ZOOM, HIKES } from "./sources.ts";
 
 /** Width of the world for the service, which counts from its centre. */
 const WORLD = 2 * 20037508.34;
@@ -85,7 +85,7 @@ export const listHikes = once(async (x: number, y: number): Promise<Hike[]> => {
     // Those with only a number are links between signposts.
     return group !== TOO_LONG && /\p{L}/u.test(shown) ? [{ id, name: shown, lines }] : [];
   });
-}, HIKE_TILES_KEPT);
+});
 
 /** Lines up the ways of a hike and keeps its longest unbroken part. */
 function follow(ways: Way[]) {

@@ -10,13 +10,9 @@ const ASIDE = 0.25;
 const [LEAST_ASIDE, MOST_ASIDE] = [1000, 5000];
 /** What the search is widened by when nothing suits closer. */
 const WIDER = 2.5;
-/** Legs remembered, so that only those that change are worked out. */
-const KEPT = 200;
 
-/** Places whose trails are remembered as an index, for the stop that is being moved. Those of long legs are heavy. */
-const INDEXES = 4;
 
-const indexOf = once(async (...tiles: [x: number, y: number][]) => new TrailIndex((await Promise.all(tiles.map(([x, y]) => rateTile(x, y)))).flat()), INDEXES);
+const indexOf = once(async (...tiles: [x: number, y: number][]) => new TrailIndex((await Promise.all(tiles.map(([x, y]) => rateTile(x, y)))).flat()));
 const trailsNear = (line: LonLat[], within: number) => indexOf(...tilesAlong(line, within));
 
 /** Tiles within some metres of a line with one or two points. */
@@ -68,4 +64,4 @@ export const findLeg = once(async (fromLon: number, fromLat: number, toLon: numb
   };
   const result = await search(aside);
   return result.status === "found" ? result : search(aside * WIDER);
-}, KEPT);
+});

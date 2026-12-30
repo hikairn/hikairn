@@ -31,6 +31,7 @@
     "earcut": "^3.2.5",
     "flatbush": "^4.10.0",
     "lineclip": "^2.0.0",
+    "lru-cache": "^11.6.8",
     "lucide-react": "^1.96.0",
     "maplibre-contour": "^0.2.0",
     "maplibre-gl": "6.23.1",

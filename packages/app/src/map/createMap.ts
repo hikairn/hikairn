@@ -36,8 +36,6 @@ const CREDITS = [
 ];
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;
-/** Tiles kept out of view, for each one that would cover the screen from above. A view up to the horizon has several times as many. */
-const KEPT = 10;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
@@ -58,7 +56,7 @@ interface Settings {
 export function createMap({ container, tools, credits, style, layers, buttons, scale }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
-    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), maxTileCacheZoomLevels: KEPT,
+    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,
     // Smoothing the edges takes a fifth of the time of the ground, and dense screens hardly show it.
