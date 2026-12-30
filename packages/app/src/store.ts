@@ -36,13 +36,12 @@ export interface State {
   basemap: "map" | "satellite";
   /** Whether the map is only seen straight from above. */
   flat: boolean;
-  /** Whether the map shows where phones find a network. */
-  reception: boolean;
+  /** What is painted on the ground: the forecast, or where phones find a network. One at a time, as colors laid on others say nothing. */
+  painted: "forecast" | "reception" | null;
   networks: Networks;
   /** Whether the map shows where there is a webcam. */
   webcams: boolean;
-  /** Whether the map shows the forecast, then which part of it. One at a time, as colors laid on others say nothing. */
-  forecast: boolean;
+  /** Which part of the forecast is painted. */
   layer: LayerName;
   /** Whether the snow comes with the slopes where avalanches can start. */
   steep: boolean;
@@ -153,10 +152,9 @@ export const useStore = create<State>()(
       return {
         basemap: "map",
         flat: false,
-        reception: false,
+        painted: null,
         networks: USUAL_NETWORKS,
         webcams: false,
-        forecast: false,
         layer: "rain",
         steep: false,
         color: "grade",
@@ -247,15 +245,15 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, webcams, forecast, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
-        basemap, flat, reception, networks, webcams, forecast, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
+      partialize: ({ basemap, flat, painted, networks, webcams, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
+        basemap, flat, painted, networks, webcams, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),
-      version: 2,
+      version: 3,
       migrate: (kept) => {
-        const { colour: color, snow, ...others } = kept as { colour?: ColorMode; snow?: boolean };
-        return { ...others, ...(color && { color }), ...(snow && { forecast: true, layer: "snow" }) };
+        const { colour: color, snow, forecast = snow, reception, ...others } = kept as { colour?: ColorMode; snow?: boolean; forecast?: boolean; reception?: boolean };
+        return { ...others, ...(color && { color }), ...(snow && { layer: "snow" }), painted: forecast ? "forecast" : reception ? "reception" : null };
       },
       // What was kept before a scale existed says nothing of it.
       merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),

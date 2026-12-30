@@ -2,7 +2,8 @@ import type { Track } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
-import { FIRST_ZOOM } from "../zooms.ts";
+import { FIRST_ZOOM, WEBCAMS_ZOOM } from "../zooms.ts";
+import { placedBetween } from "./fading.ts";
 
 export const collection = (features: Feature[] = []): FeatureCollection => ({ type: "FeatureCollection", features });
 const position = ([lon, lat]: readonly number[]) => [lon, lat];
@@ -41,6 +42,8 @@ export function drawArrow(map: MapLibre) {
   });
 }
 
+const webcams = placedBetween(WEBCAMS_ZOOM);
+
 /** Each one has the name of its source. */
 const overlayLayers: LayerSpecification[] = [
   {
@@ -55,9 +58,10 @@ const overlayLayers: LayerSpecification[] = [
     },
   },
   {
-    id: "webcams", type: "symbol", source: "webcams",
+    id: "webcams", type: "symbol", source: "webcams", ...webcams.zooms,
     // From further away, they leave room for names and for each other.
     layout: { "icon-image": "attraction_11", "icon-overlap": ["step", ["zoom"], "never", FIRST_ZOOM, "always"] },
+    paint: { "icon-opacity": webcams.opacity },
   },
 ];
 

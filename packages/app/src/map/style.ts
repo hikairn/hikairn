@@ -3,30 +3,31 @@ import type {
 } from "maplibre-gl";
 import { FINE, TILE_SIZE } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
-import { MAP_FONTS, MAP_ICONS, MAP_TILES, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_FONTS, MAP_ICONS, MAP_TILES, PARK_CLASS, PARK_LAYER, RELIEF_TILES } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
 import { CONTOUR_HEIGHTS } from "./contours.ts";
+import { placedBetween } from "./fading.ts";
 import type { Theme } from "../theme.ts";
 import { measuresOf, type Units } from "../units.ts";
 import { PHOTOS } from "./pictures.ts";
-import { PHOTO_TILES_ZOOM } from "../zooms.ts";
+import { FIRST_ZOOM, PARKS_ZOOM, PHOTO_TILES_ZOOM } from "../zooms.ts";
 
 /** Few colors, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
   light: {
     air: 1, bare: "#d6d0bf", snow: "#fbfcfe", sand: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",
     water: "#6a93ad", building: "#a3998b", road: "#f4f1ea", roadEdge: "#9d9587", contour: "#7a5f42",
-    ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78",
+    ink: "#20262e", halo: "#fbfaf5", waterInk: "#1d5a78", park: "#00803a", parkInk: "#00662e",
   },
   dark: {
     air: 0.15, bare: "#3b3b37", snow: "#a9b1b8", sand: "#4a4336", ice: "#727b80", wood: "#2e3a32", grass: "#3b4338", rock: "#454540", town: "#4a4944",
     water: "#2c4b58", building: "#5e5c57", road: "#7d7b75", roadEdge: "#262724", contour: "#9a8867",
-    ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2",
+    ink: "#f2f2ee", halo: "#141513", waterInk: "#a9d3e2", park: "#1f6b34", parkInk: "#8fcf9b",
   },
   /** Photos cover the ground, so `bare` is only their usual tone, which sets how long they are exposed and shows until they come. */
   satellite: {
     air: 1, bare: "#7d7a68", snow: "#f4f7fa", building: "#8d867b", contour: "#f4f1ea",
-    ink: PAPER, halo: INK, waterInk: "#cfe6f0",
+    ink: PAPER, halo: INK, waterInk: "#cfe6f0", park: "#4fd068", parkInk: "#c6efb9",
   },
 };
 export type Palette = keyof typeof palettes;
@@ -111,11 +112,12 @@ interface StyleOptions {
 }
 
 export function createStyle({ palette, locale, units, contourTiles, pitch, flat }: StyleOptions): StyleSpecification {
-  const { bare, ink, halo, waterInk } = palettes[palette];
+  const { bare, ink, halo, waterInk, parkInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
   const altitude = units === "metric" ? "ele" : "ele_ft";
   const label = { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 };
+  const parks = placedBetween(PARKS_ZOOM, FIRST_ZOOM);
 
   return {
     version: 8,
@@ -195,6 +197,13 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
           "text-max-width": 8,
         },
         paint: label,
+      },
+      // It comes and goes with the color of the park, after the places, which would take its room.
+      {
+        ...base, id: "park-name", type: "symbol", "source-layer": PARK_LAYER, ...parks.zooms,
+        filter: ["all", ["==", ["get", "class"], PARK_CLASS], ["==", ["geometry-type"], "Point"]],
+        layout: { "symbol-sort-key": ["get", "rank"], "text-field": name, "text-font": BOLD, "text-size": 13, "text-max-width": 8 },
+        paint: { ...label, "text-color": parkInk, "text-opacity": parks.opacity },
       },
       {
         ...base, id: "country", type: "symbol", "source-layer": "place", maxzoom: 6, filter: ["==", ["get", "class"], "country"],

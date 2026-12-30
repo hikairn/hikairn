@@ -10,7 +10,7 @@ import { Field } from "../ui/field.tsx";
 import { Gradient } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { LayerPopover } from "./LayerPopover.tsx";
+import { PaintPopover } from "./LayerPopover.tsx";
 import { listOperators } from "./reception.ts";
 
 /** Generations from which antennas can count. */
@@ -50,7 +50,7 @@ function NetworkChoice() {
 export function ReceptionControl() {
   const { t, format } = useI18n();
   return (
-    <LayerPopover icon={Signal} label={t.reception} shown="reception">
+    <PaintPopover icon={Signal} label={t.reception} paint="reception">
       <NetworkChoice />
       <div className="grid gap-1">
         <p className="text-sm">{t.receptionChance}</p>
@@ -58,6 +58,6 @@ export function ReceptionControl() {
       </div>
       <p className="caption">{t.receptionSafety}</p>
       <Notes>{[t.receptionLimits]}</Notes>
-    </LayerPopover>
+    </PaintPopover>
   );
 }

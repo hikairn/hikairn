@@ -6,6 +6,7 @@ import { loadBuildings } from "./buildings.ts";
 import { once } from "./fetch.ts";
 import { loadStart, loadTile } from "./forecast.ts";
 import { loadGround } from "./groundTile.ts";
+import { paintParks } from "./parks.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
@@ -27,6 +28,11 @@ const api = {
   async buildings(x: number, y: number) {
     const shapes = await loadBuildings(x, y);
     return shapes && transfer(shapes, [shapes.corners.buffer, shapes.triangles.buffer]);
+  },
+
+  async parks(x: number, y: number) {
+    const picture = await paintParks(x, y);
+    return picture && transfer(picture, [picture.buffer]);
   },
 
   /** What a layer of the forecast says of a tile for a step, for each of its samples. */

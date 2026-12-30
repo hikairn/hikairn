@@ -29,6 +29,7 @@ import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { Pin, PIN, RouteMarkers } from "./RouteMarkers.tsx";
 import { Scale } from "./Scale.tsx";
+import { parksOf } from "./parks.ts";
 import { createStyle } from "./style.ts";
 import { legAt, type Target, targetAt } from "./targets.ts";
 import { TimeControl } from "./TimeControl.tsx";
@@ -43,6 +44,8 @@ const AROUND = 24;
 const createBox = (className = "") => Object.assign(document.createElement("div"), { className });
 /** Whether something points at the map before it touches it. A finger does not. */
 const HOVERS = matchMedia("(hover: hover)").matches;
+/** Places of the colors laid on the ground, from the first one to the one above. */
+const [PARKS, RECEPTION] = [0, 1];
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
@@ -67,8 +70,8 @@ export function HikeMap({ cells }: { cells: Cells }) {
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { basemap, reception, networks, webcams, forecast, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
-    "basemap", "reception", "networks", "webcams", "forecast", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { basemap, painted, networks, webcams, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
+    "basemap", "painted", "networks", "webcams", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
@@ -117,10 +120,11 @@ export function HikeMap({ cells }: { cells: Cells }) {
     tools?.arrange();
   }, [map, palette, locale, units, level]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
-  useEffect(() => ground.setCover(reception ? receptionOf(networks) : null), [ground, reception, networks]);
+  useEffect(() => ground.setCover(PARKS, parksOf(palette)), [ground, palette]);
+  useEffect(() => ground.setCover(RECEPTION, painted === "reception" ? receptionOf(networks) : null), [ground, painted, networks]);
   useEffect(() => showOverlay(map, "webcams", webcams ? WEBCAMS : collection()), [map, webcams]);
   const step = useStep(layer);
-  useEffect(() => ground.setForecast(forecast ? forecastOf(layer, step, steep) : null), [ground, forecast, layer, step, steep]);
+  useEffect(() => ground.setForecast(painted === "forecast" ? forecastOf(layer, step, steep) : null), [ground, painted, layer, step, steep]);
   useTrails(map, trails);
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
 

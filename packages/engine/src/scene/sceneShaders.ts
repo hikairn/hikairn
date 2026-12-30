@@ -146,7 +146,8 @@ ${pixelNoiseShader}
 const float SHINES = 0.5;
 
 void main() {
-  float distance = length(v_way.xyz);
+  // On the flat map, everything is as far as the center.
+  float distance = ${flat ? "-v_way.z" : "length(v_way.xyz)"};
   vec2 inside = v_piece.xy + v_place.xy * v_piece.z;
   bool lit = v_piece.w >= 0.0;
   // The first and the last pixels of a light are on the sides of its piece.
@@ -156,10 +157,10 @@ void main() {
   // Beyond the map, there is sea in the north and ice in the south.
   if (!lit) water = u_origin + v_place.w < 0.0 ? 1.0 : 0.0;
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
-  float height = lit && (u_contours.x > 0.0 || u_forecastPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
+  float height = lit && (u_contours.z > 0.0 || u_forecastPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
   float hidden;
   vec3 own = lightIn(covered(forecastOn(painted, v_place.xy, inside, v_piece, height, water, hidden), v_place.zw, distance));
-  if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - water));
+  if (lit && u_contours.z > 0.0) own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - water));
   vec3 around = v_sun.rgb * received.x + v_sky * received.y;
   // The colors of the forecast shine by themselves at night.
   around = mix(around, max(around, vec3(SHINES)), hidden);

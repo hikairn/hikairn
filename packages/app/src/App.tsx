@@ -23,7 +23,7 @@ import { type State, useParts, useStore } from "./store.ts";
 import { Button, IconButton } from "./ui/button.tsx";
 import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
-import { FIRST_ZOOM } from "./zooms.ts";
+import { FIRST_ZOOM, WEBCAMS_ZOOM } from "./zooms.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
@@ -61,11 +61,11 @@ function Loading() {
 /** What the map is waiting for. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { notice, reception, zoom, stops, legs, past, undo, close } = useParts(
-    "notice", "reception", "zoom", "stops", "legs", "past", "undo", "close",
+  const { notice, painted, webcams, zoom, stops, legs, past, undo, close } = useParts(
+    "notice", "painted", "webcams", "zoom", "stops", "legs", "past", "undo", "close",
   );
-  const tooFar = reception && zoom < FIRST_ZOOM;
-  const message = notice ? t[notice] : stops.length || past.length ? (legs.length ? t.moveStop : t.nextStop) : tooFar ? t.zoomForReception : null;
+  const tooFar = painted === "reception" && zoom < FIRST_ZOOM ? t.zoomForReception : webcams && zoom < WEBCAMS_ZOOM ? t.zoomForWebcams : null;
+  const message = notice ? t[notice] : stops.length || past.length ? (legs.length ? t.moveStop : t.nextStop) : tooFar;
   return (
     <div role="status" className="min-w-0">
       {message && (

@@ -25,14 +25,15 @@ function ForecastFigure({ layer, point, altitude }: { layer: LayerName; point: L
   return <Figure label={t.legends.rain}>{found && about(found.value, format.measure("rain", found.value, format.measures.rain.digits - 1 + digitsOf(found.value)))}</Figure>;
 }
 
-/** What each layer that is on says of a point, from what it draws there. The altitude is `undefined` until it is known, and `null` when it cannot be. */
+/** What what is painted there says of a point, from what it draws there. The altitude is `undefined` until it is known, and `null` when it cannot be. */
 export function LayerFigures({ point, altitude }: { point: LonLat; altitude?: number | null }) {
   const { t, format } = useI18n();
-  const { forecast, layer, reception, networks } = useParts("forecast", "layer", "reception", "networks");
+  const { painted, layer, networks } = useParts("painted", "layer", "networks");
+  const reception = painted === "reception";
   const found = useAnswer(reception && (async () => ({ chance: await chanceOf(point, networks) })), [reception, networks, point]);
   return (
     <>
-      {forecast && <ForecastFigure key={layer} layer={layer} point={point} altitude={altitude} />}
+      {painted === "forecast" && <ForecastFigure key={layer} layer={layer} point={point} altitude={altitude} />}
       {reception && <Figure label={t.reception}>{found && (found.chance === null ? `< ${format.percent(SCALE[0].chance)}` : `≈ ${format.percent(found.chance)}`)}</Figure>}
     </>
   );

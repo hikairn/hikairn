@@ -15,7 +15,7 @@ import { Switch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { useStep } from "../useTime.ts";
 import { endsOf, FRESH, LOOKS, SLOPES } from "./forecast.ts";
-import { LayerPopover } from "./LayerPopover.tsx";
+import { PaintPopover } from "./LayerPopover.tsx";
 import { palettes } from "./style.ts";
 import { TimeChoice } from "./TimeControl.tsx";
 
@@ -79,7 +79,7 @@ export function ForecastControl() {
   const { t } = useI18n();
   const layer = useStore((state) => state.layer);
   return (
-    <LayerPopover icon={CloudSun} label={t.weather} shown="forecast">
+    <PaintPopover icon={CloudSun} label={t.weather} paint="forecast">
       <Choice
         small label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
         options={[["rain", t.skies.rain], ["gusts", t.gusts], ["snow", t.snowCover]]}
@@ -92,6 +92,6 @@ export function ForecastControl() {
         <p className="caption">{layer === "snow" ? t.snowSafety : t.weatherSafety}</p>
       </div>
       <Notes>{[layer === "snow" && t.avalanches, t.forecastLimits[layer], t.noForecast]}</Notes>
-    </LayerPopover>
+    </PaintPopover>
   );
 }

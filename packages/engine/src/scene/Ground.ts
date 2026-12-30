@@ -2,7 +2,7 @@ import { clamp, cornerFrom, FINEST, fromTile, latitudeAt, metersAcross, modulo, 
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
-import { Cover } from "./Cover.ts";
+import { Cover, COVERS } from "./Cover.ts";
 import { Lighting } from "./Lighting.ts";
 import { Forecast } from "./Forecast.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
@@ -65,9 +65,9 @@ export class Ground implements Known {
   range: readonly [low: number, high: number] = [0, 0];
   surface!: Surface;
   private air!: Air;
-  /** Color laid on it, if any. */
-  cover!: Cover;
-  private covering: CoverSource | null = null;
+  /** Colors laid on it, from the first one to the one above. */
+  private covers: Cover[] = [];
+  private covering: (CoverSource | null)[] = Array(COVERS).fill(null);
   forecast!: Forecast;
   private forecasting: ForecastSource | null = null;
   /** The view in relief of this picture, and all that shaders need to draw the ground in it. */
@@ -97,10 +97,16 @@ export class Ground implements Known {
     this.map?.triggerRepaint();
   }
 
-  /** Lays a color on it, or takes it away. */
-  setCover(source: CoverSource | null) {
-    this.covering = source;
-    this.cover?.lay(source);
+  /** Lays a color on it in one of the places for them, or takes it away. */
+  setCover(place: number, source: CoverSource | null) {
+    this.covering[place] = source;
+    this.covers[place]?.lay(source);
+  }
+
+  /** What the shaders need to lay these colors in a view. */
+  covered(view: Parameters<Cover["look"]>[0]) {
+    const looks = this.covers.map((cover) => cover.look(view, this.map.getZoom(), this.surface.tiles));
+    return { u_covers: looks.map(({ cover }) => cover), u_coverPictures: looks.map(({ picture }) => picture) };
   }
 
   /** Lays a layer of the forecast on it, or takes it away. */
@@ -120,8 +126,11 @@ export class Ground implements Known {
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
     this.surface = new Surface(map, gl, this);
-    this.cover = new Cover(gl, () => map.triggerRepaint());
-    this.cover.lay(this.covering);
+    this.covers = this.covering.map((source) => {
+      const cover = new Cover(gl, () => map.triggerRepaint());
+      cover.lay(source);
+      return cover;
+    });
     this.forecast = new Forecast(gl, () => {
       this.told = false;
       map.triggerRepaint();
@@ -328,7 +337,7 @@ export class Ground implements Known {
       ...this.air.uniforms(this.air.exposureAt(sun.altitude) ** this.between(...USED)),
       u_exposed: exposureOf(look),
       u_airShown: look.air, u_wall: toRgb(look.wall), u_snowColor: toRgb(look.snow),
-      u_contour: look.contours ? toRgb(look.contours.color) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0],
+      u_contour: look.contours ? toRgb(look.contours.color) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0, 0],
     };
   }
 }

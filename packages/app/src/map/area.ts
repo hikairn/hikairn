@@ -2,7 +2,7 @@ import { distanceToLine, type LonLat, radians, rulerAt } from "@hikairn/engine";
 import { reachOf } from "@hikairn/engine/scene";
 import type { Map as MapLibre, PointLike } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
-import { LOOKED_AT } from "./distance.ts";
+import { LOOKED_AT } from "./fading.ts";
 
 /** Highest that the ground is looked at over the center of the screen. */
 const HIGHEST = radians(60);

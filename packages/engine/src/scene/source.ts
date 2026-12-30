@@ -25,16 +25,19 @@ export interface GroundTile {
   water: Uint8Array;
 }
 
-/** A color to lay on the ground, from pictures that say how much of it each place gets, by their opacity. */
+/** A color to lay on the ground, from pictures that say how much of it each place gets. */
 export interface CoverSource {
   /** Red, green and blue from 0 to 1. */
   color: readonly number[];
   /** Zoom of the pictures, and pixels across each of them. */
   zoom: number;
   size: number;
-  /** Where it starts to fade and where it is gone at a zoom of the map, the center of the view being at 1, or `null` when nothing shows. */
-  reach: (zoom: number) => Ends | null;
-  /** Row by row, in red, green, blue and opacity, or `null` where there is nothing. */
+  /** How much shows at a zoom of the map, up to 1, then where it starts to fade and where it is gone, the center of the view being at 1, or `null` when nothing shows. */
+  shownAt: (zoom: number) => { strength: number; reach: Ends } | null;
+  /** How much of the color shows where the pictures say the most, then on their limit. Without them, all of it, and no limit. */
+  inside?: number;
+  limit?: number;
+  /** Row by row, up to 255 where only the color is seen, or `null` where there is nothing. */
   picture(x: number, y: number): Promise<Uint8Array | null>;
 }
 

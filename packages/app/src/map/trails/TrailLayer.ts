@@ -6,7 +6,7 @@ import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } fr
 import type { Hike } from "../../data/hikes.ts";
 import { OWN_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
 import { createSquareProgram, drawSquare, flatViewOf, GroundLayer, reachOf, sightOf, toRgb } from "@hikairn/engine/scene";
-import { shownUpTo } from "../distance.ts";
+import { shownAt } from "../fading.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
 import { TrailTiles } from "./TrailTiles.ts";
@@ -169,8 +169,8 @@ export class TrailLayer extends GroundLayer {
     const flat = !this.map.terrain;
     const shapes = this.shapesOf(gl, flat);
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
-    const shown = shownUpTo(zoom);
-    const fades = shown ?? NOWHERE;
+    const shown = shownAt(zoom);
+    const { strength, reach: fades } = shown ?? { strength: 0, reach: NOWHERE };
     if (!shown && !own.length) return;
     const { program } = shapes;
     const { nearZ, farZ } = input;
@@ -210,20 +210,20 @@ export class TrailLayer extends GroundLayer {
     };
     const grow = ([far, near]: readonly [number, number]) => mix(far, near, clamp((zoom - GROWING[0]) / (GROWING[1] - GROWING[0])));
     if (hikes.length || pointed.length) {
-      twgl.setUniforms(program, { u_glow: true, u_opacity: GLOW });
+      twgl.setUniforms(program, { u_glow: true, u_opacity: GLOW * strength });
       this.startGlow(gl);
       drawAll(hikes, 0, grow(WIDTHS.glow));
-      twgl.setUniforms(program, { u_opacity: POINTED_GLOW });
+      twgl.setUniforms(program, { u_opacity: POINTED_GLOW * strength });
       drawAll(pointed, 0, grow(WIDTHS.pointedGlow));
       this.endGlow(gl);
       gl.useProgram(program.program);
       gl.depthMask(false);
       if (!flat) gl.enable(gl.DEPTH_TEST);
     }
-    twgl.setUniforms(program, { u_glow: false, u_opacity: 1 });
+    twgl.setUniforms(program, { u_glow: false, u_opacity: strength });
     this.drawn = places;
     drawAll(places, grow(WIDTHS.edge), grow(WIDTHS.line));
-    twgl.setUniforms(program, { u_fades: EVERYWHERE });
+    twgl.setUniforms(program, { u_fades: EVERYWHERE, u_opacity: 1 });
     drawAll(own, OWN_EDGE, OWN_LINE);
 
     gl.bindVertexArray(null);

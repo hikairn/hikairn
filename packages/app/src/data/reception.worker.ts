@@ -1,5 +1,6 @@
 import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SHOWN, SIZE, ZOOM } from "@hikairn/coverage";
 import { DISTANT_ZOOM, type LonLat, metersAcross, modulo, TILE_SIZE, tileAt } from "@hikairn/engine";
+import { pixels } from "@hikairn/pixels";
 import { expose } from "comlink";
 import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson, once } from "./fetch.ts";
@@ -97,7 +98,7 @@ const paint = once(async (x: number, y: number, least: number, ...operators: str
   const corner = [across, down].map(({ start, first }) => start - first * TILE_SIZE) as [number, number];
   const painted = last.then(() => painterNow().paint({ meters, relief, across: across.last - across.first + 1, corner }, antennas));
   last = painted.catch(() => {});
-  return painted;
+  return (await pixels).readRed(await painted);
 });
 
 const api = {
@@ -109,7 +110,7 @@ const api = {
     const { x, y, within: [across, down] } = tileAt(place, ZOOM);
     const picture = await paint(x, y, least, ...operators);
     const pixel = Math.floor(down * SIZE) * SIZE + Math.floor(across * SIZE);
-    return picture && chanceAt(picture[4 * pixel + 3] / 255 / SHOWN);
+    return picture && chanceAt(picture[pixel] / 255 / SHOWN);
   },
 
   /** Operators with antennas of these generations close enough to reach a place, those that have the most first. */

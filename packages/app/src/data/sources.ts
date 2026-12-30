@@ -4,6 +4,8 @@ export const tileUrl = (tiles: string, z: number, x: number, y: number) => fillI
 
 /** Tiles that cover the whole world. Each need has a single source. */
 export const MAP_TILES = "https://tiles.openfreemap.org/planet";
+/** Where these tiles have the national parks: their layer, then their class in it. */
+export const [PARK_LAYER, PARK_CLASS] = ["park", "national_park"];
 export const TRAIL_TILES = "https://tiles.openstreetmap.us/vector/trails/{z}/{x}/{y}.mvt";
 export const RELIEF_TILES = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 /** Marked hikes, by a volunteer service. */

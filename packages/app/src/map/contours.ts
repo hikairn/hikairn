@@ -1,4 +1,5 @@
 import { measuresOf, type Units } from "../units.ts";
+import { strengthAt } from "./fading.ts";
 
 /** From each zoom, the heights between two contour lines, then between two of the stronger ones, in meters or in feet. */
 export const CONTOURS: Record<Units, Record<number, [every: number, strong: number]>> = {
@@ -13,9 +14,9 @@ export const CONTOUR_RELIEF = { minzoom: FIRST, maxzoom: 13 };
 /** Zooms between which the heights are written on the lines. */
 export const CONTOUR_HEIGHTS = { minzoom: 14, maxzoom: LAST };
 
-/** Heights between the lines of a view in meters, or nothing when it is too far for them. */
+/** Heights between the lines of a view in meters, then how much they show. The first ones come in a zoom ahead, before the trails. */
 export const contoursAt = (units: Units) => (zoom: number) => {
-  const heights = CONTOURS[units][Math.min(Math.floor(zoom), LAST)];
+  const heights = CONTOURS[units][Math.min(Math.max(Math.floor(zoom), FIRST), LAST)];
   const { size } = measuresOf(units).height;
-  return heights && ([heights[0] * size, heights[1] * size] as const);
+  return [heights[0] * size, heights[1] * size, strengthAt(zoom, FIRST - 1)] as const;
 };

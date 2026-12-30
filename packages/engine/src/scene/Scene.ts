@@ -34,8 +34,8 @@ export class Scene extends SceneLayer {
   }
 
   protected draw(gl: WebGL2RenderingContext) {
-    const { map, ground, ground: { view, uniforms } } = this;
-    this.drape.draw(view, { ...uniforms, ...ground.cover.look(view, map.getZoom()), ...ground.forecast.uniforms });
+    const { ground, ground: { view, uniforms } } = this;
+    this.drape.draw(view, { ...uniforms, ...ground.covered(view), ...ground.forecast.uniforms });
     this.buildings.draw(view, uniforms, ground.range);
     gl.useProgram(this.sky.program);
     gl.bindVertexArray(withoutCorners(gl));
