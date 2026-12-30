@@ -55,8 +55,9 @@ export function useOuting() {
 /** Starts to record a walk, along a route if there is one. */
 export function useRecord() {
   const { t, format } = useI18n();
+  const away = useStore((state) => state.away);
   return (route?: { name: string; track: Track }) => askPhone({
     type: "start", name: route?.name ?? t.outingOn(format.date(new Date().toLocaleDateString("sv"))),
-    line: route ? unpackLine(packLine(route.track.points)) : null, texts: { recording: t.recording, strayed: t.strayed },
+    line: route ? unpackLine(packLine(route.track.points)) : null, away, texts: { recording: t.recording, strayed: t.strayed },
   });
 }

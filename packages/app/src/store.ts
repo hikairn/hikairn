@@ -1,8 +1,9 @@
-import { type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx, type Track } from "@hikairn/engine";
+import { AWAY, type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx, type Track } from "@hikairn/engine";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import type { ColorMode } from "./colors.ts";
+import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
 import { rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
@@ -48,6 +49,8 @@ export interface State {
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
+  /** How far from a route the phone lets one go before it warns, in meters, or `null` for never. */
+  away: number | null;
   /** Whether the site still offers the phone app over the map. */
   offersApp: boolean;
   /** Corners of the ground that is looked at, then the box around it. */
@@ -61,6 +64,8 @@ export interface State {
   /** The stops before each change. */
   past: LonLat[][];
   selection: Selection | null;
+  /** Where the user is, once the map was asked to find them. */
+  position: Sent | null;
   /** Walk that the phone records. */
   outing: Outing | null;
   /** Marked hikes around the place that is looked at, or `null` while they are not known. */
@@ -145,10 +150,12 @@ export const useStore = create<State>()(
         log: { span: "year", at: null, measure: "distance" },
         units: usualUnits(),
         weight: 70,
+        away: AWAY,
         offersApp: true,
         area: [],
         bounds: null,
         zoom: 0,
+        position: null,
         outing: null,
         hikes: null,
         hikeTiles: [],
@@ -219,8 +226,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight, offersApp }) => ({
-        basemap, flat, reception, networks, color, range, units, weight, offersApp,
+      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight, away, offersApp }) => ({
+        basemap, flat, reception, networks, color, range, units, weight, away, offersApp,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),

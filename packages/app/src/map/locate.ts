@@ -1,4 +1,5 @@
 import { GeolocateControl, type Map as MapLibre, Marker } from "maplibre-gl";
+import type { Sent } from "../data/link.ts";
 import { watchHeading } from "./heading.ts";
 import { hang } from "./maplibre/index.ts";
 
@@ -11,7 +12,7 @@ const OURS = { geolocateSource: true };
  * The button that finds the user, and shows where the phone points to. A first touch follows the user, a second one also turns the map with
  * the phone, and a third one stops.
  */
-export function addLocate(map: MapLibre, tools: HTMLElement) {
+export function addLocate(map: MapLibre, tools: HTMLElement, onFound: (position: Sent | null) => void) {
   const locate = new GeolocateControl({ trackUserLocation: true, positionOptions: { enableHighAccuracy: true, timeout: Infinity } });
   const buttons = hang(map, locate, tools);
 
@@ -36,7 +37,8 @@ export function addLocate(map: MapLibre, tools: HTMLElement) {
     turn();
   };
 
-  locate.on("geolocate", ({ coords }) => {
+  locate.on("geolocate", ({ coords, timestamp }) => {
+    onFound({ at: [coords.longitude, coords.latitude], time: timestamp });
     marker.setLngLat([coords.longitude, coords.latitude]).addTo(map);
     // Only a touch brings the map closer. What follows keeps the zoom that the user chose.
     locate.options.zoomToUserAccuracy = false;
@@ -62,6 +64,7 @@ export function addLocate(map: MapLibre, tools: HTMLElement) {
       heading = null;
       beam.hidden = true;
       marker.remove();
+      onFound(null);
     }
     return done;
   };

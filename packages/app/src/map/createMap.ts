@@ -7,6 +7,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { ROOM } from "../data/fetch.ts";
+import type { Sent } from "../data/link.ts";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { INK, OWN_COLOR, PAPER } from "../colors.ts";
 import { measuresOf, type Units } from "../units.ts";
@@ -56,12 +57,17 @@ interface Settings {
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
   scale: HTMLElement;
+  /** Told where the user is, then `null` once nobody asks. */
+  onFound: (position: Sent | null) => void;
+  /** View to start from, rather than the usual one. */
+  center?: LonLat;
+  zoom?: number;
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, tools, credits, style, layers, buttons, scale }: Settings) {
+export function createMap({ container, tools, credits, style, layers, buttons, scale, onFound, center = START.center, zoom = START.zoom }: Settings) {
   const map = new MapLibre({
-    container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
+    container, style, center, zoom, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,
@@ -97,7 +103,7 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   map.on("pitchend", thinLines);
 
   hang(map, new NavigationControl({ visualizePitch: true }), tools);
-  const { buttons: group, follow } = addLocate(map, tools);
+  const { buttons: group, follow } = addLocate(map, tools, onFound);
   group.prepend(buttons);
   credits.append(scale);
   map.once("remove", () => scale.remove());

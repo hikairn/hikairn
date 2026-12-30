@@ -27,9 +27,11 @@ export function read(): Outing | null {
   return { id: row.id, state: row.state, parts, ...JSON.parse(row.about) };
 }
 
-export function create({ id, name, line, texts, state }: Outing) {
-  database.runSync("INSERT INTO outing VALUES (?, ?, ?, 0)", id, JSON.stringify({ name, line, texts }), state);
-}
+const aboutOf = ({ name, line, away, texts }: Outing) => JSON.stringify({ name, line, away, texts });
+
+export const create = (outing: Outing) => database.runSync("INSERT INTO outing VALUES (?, ?, ?, 0)", outing.id, aboutOf(outing), outing.state);
+
+export const setAbout = (outing: Outing) => database.runSync("UPDATE outing SET about = ?", aboutOf(outing));
 
 /** Each time that the recording goes on, a new part starts. */
 export const setState = ({ state, parts }: Outing) => database.runSync("UPDATE outing SET state = ?, part = ?", state, parts.length - 1);

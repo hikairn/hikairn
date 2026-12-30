@@ -4,7 +4,7 @@ import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Linking, useColorScheme, View } from "react-native";
+import { BackHandler, Linking, Share, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Cover } from "./Cover.tsx";
@@ -60,6 +60,8 @@ export function App() {
         open.current = message.any;
         return;
       case "share": return share(message.name, message.format, message.content);
+      case "send": return Share.share({ message: message.text });
+      case "warn": return recorder.warn(message.away);
     }
   };
 

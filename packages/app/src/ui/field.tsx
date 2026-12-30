@@ -21,7 +21,7 @@ export function Field({ label, note, chosen, all, className, children }: Props) 
     <div className={cn("grid gap-1.5", className)}>
       <div className="flex items-center gap-2">
         <div className="mr-auto"><span className="font-semibold">{label}</span>{note && <p className="caption">{note}</p>}</div>
-        {chosen && <span className="flex items-center gap-1 text-muted-foreground tabular-nums">{chosen}</span>}
+        {chosen && <span className="flex items-center gap-1 whitespace-nowrap text-muted-foreground tabular-nums">{chosen}</span>}
         {all && <Button variant="ghost" className="h-8 px-2 aria-pressed:bg-selected" aria-label={`${label}: ${t.everything}`} aria-pressed={all[0]} onClick={all[1]}>{t.everything}</Button>}
       </div>
       {children}

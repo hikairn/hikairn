@@ -59,7 +59,7 @@ async function open() {
 }
 const told = () => heard.findLast((message) => message.type === "outing")!.outing as Outing | null;
 
-const route = { name: "Tour", line: [at(0, 0), at(0, 1000)], texts: { recording: "Recording", strayed: "Off the route" } };
+const route = { name: "Tour", line: [at(0, 0), at(0, 1000)], away: 40, texts: { recording: "Recording", strayed: "Off the route" } };
 
 beforeEach(() => {
   Object.assign(phone, { following: false, allowed: true, warnings: 0, database: new DatabaseSync(":memory:") });
@@ -117,10 +117,26 @@ describe("recording on the phone", () => {
   it("warns once each time one leaves the route", async () => {
     const recorder = await open();
     await recorder.start(route);
-    const away = Array.from({ length: FAR + 2 }, (_, i): [number, number] => [100, 100 + 20 * i]);
+    const away = Array.from({ length: FAR + 2 }, (_, i): [number, number] => [60, 100 + 20 * i]);
     await walk(...away);
     expect(phone.warnings).toBe(1);
     await walk([0, 300], ...away);
     expect(phone.warnings).toBe(2);
+  });
+
+  it("follows the limit that the user chooses, even during the walk", async () => {
+    let recorder = await open();
+    await recorder.start({ ...route, away: null });
+    const away = Array.from({ length: FAR + 2 }, (_, i): [number, number] => [60, 100 + 20 * i]);
+    await walk(...away);
+    expect(phone.warnings).toBe(0);
+    recorder.warn(100);
+    recorder = await open();
+    expect(told()).toMatchObject({ away: 100 });
+    await walk([0, 300], ...away);
+    expect(phone.warnings).toBe(0);
+    recorder.warn(20);
+    await walk([0, 300], ...away);
+    expect(phone.warnings).toBe(1);
   });
 });

@@ -1,4 +1,4 @@
-import { countFar, FAR, type FromPhone, isStep, type Outing, STEP } from "@hikairn/engine";
+import { AWAY, type FromPhone, isStep, type Outing, STEP, stray, type Straying } from "@hikairn/engine";
 import { randomUUID } from "expo-crypto";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
@@ -13,8 +13,8 @@ const OFTEN = 2000;
 const SHAKES = [0, 600, 200, 600, 200, 600];
 
 let outing: Outing | null = storage.read();
-/** Positions in a row that were off the route. */
-let far = 0;
+/** How the walk leaves its route, if it does. */
+let straying: Straying | undefined;
 let tell: (message: FromPhone) => void = () => {};
 
 Notifications.setNotificationHandler({
@@ -36,10 +36,9 @@ function receive(locations: Location.LocationObject[]) {
     storage.add(outing.parts.length - 1, fix);
     part.push(fix);
     tell({ type: "fix", fix });
-    if (!outing.line) continue;
-    const before = far;
-    far = countFar(outing.line, fix, far);
-    if (before < FAR && far >= FAR) {
+    if (!outing.line || !outing.away) continue;
+    straying = stray(outing.line, fix, outing.away, straying);
+    if (straying.warns) {
       Notifications.scheduleNotificationAsync({ content: { title: outing.name, body: outing.texts.strayed }, trigger: { channelId: WARNINGS } });
     }
   }
@@ -68,7 +67,7 @@ export async function carryOn() {
   if (outing?.state === "recording") await follow(outing);
 }
 
-export async function start({ name, line, texts }: Pick<Outing, "name" | "line" | "texts">) {
+export async function start({ name, line, away = AWAY, texts }: Pick<Outing, "name" | "line" | "away" | "texts">) {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return tell({ type: "refused" });
   // Without this one, the walk is still recorded.
@@ -78,8 +77,8 @@ export async function start({ name, line, texts }: Pick<Outing, "name" | "line" 
   await Notifications.requestPermissionsAsync();
   // Two touches ask for two walks.
   if (outing) return;
-  outing = { id: randomUUID(), name, line, texts, state: "recording", parts: [[]] };
-  far = 0;
+  outing = { id: randomUUID(), name, line, away, texts, state: "recording", parts: [[]] };
+  straying = undefined;
   storage.create(outing);
   tell({ type: "outing", outing });
   await follow(outing);
@@ -91,6 +90,14 @@ export async function change(state: Outing["state"]) {
   storage.setState(outing);
   tell({ type: "outing", outing });
   await (state === "recording" ? follow(outing) : rest());
+}
+
+/** Changes how far one can go without a warning. */
+export function warn(away: Outing["away"]) {
+  if (!outing) return;
+  outing = { ...outing, away };
+  straying = undefined;
+  storage.setAbout(outing);
 }
 
 export function forget(id: string) {

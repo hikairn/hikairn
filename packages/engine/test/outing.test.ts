@@ -1,6 +1,6 @@
 import CheapRuler from "cheap-ruler";
 import { describe, expect, it } from "vitest";
-import { countFar, FAR, type Fix, isStep, type LonLat, progressOf } from "../src/index.ts";
+import { FAR, type Fix, isStep, type LonLat, progressOf, stray, type Straying } from "../src/index.ts";
 
 const ruler = new CheapRuler(45, "meters");
 const at = (east: number, north: number): LonLat => ruler.offset([6, 45], east, north) as LonLat;
@@ -24,13 +24,22 @@ describe("recording", () => {
 
 describe("following a route", () => {
   const line = [at(0, 0), at(0, 1000)];
-  const count = (fixes: Fix[]) => fixes.reduce((far, one) => countFar(line, one, far), 0);
+  /** Warnings given along some positions. */
+  const count = (fixes: Fix[], away = 40) => {
+    let straying: Straying | undefined;
+    return fixes.filter((one) => (straying = stray(line, one, away, straying)).warns).length;
+  };
+  const beside = (east: number, times = FAR) => Array.from({ length: times }, (_, i) => fix(east, 100 + 10 * i));
 
-  it("warns once one is surely away for a while", () => {
-    expect(count([fix(80, 100), fix(90, 110), fix(100, 120)])).toBe(FAR);
+  it("warns once, then each time that the distance doubles", () => {
+    expect(count(beside(70, 3 * FAR))).toBe(1);
+    expect(count([...beside(70), ...beside(100), ...beside(200)])).toBe(3);
+    expect(count([...beside(70), ...beside(5, 1), ...beside(70)])).toBe(2);
   });
-  it("does not warn for a single wrong position, nor for one that may still be on the route", () => {
-    expect(count([fix(200, 100), fix(5, 110), fix(200, 120)])).toBeLessThan(FAR);
-    expect(count([fix(60, 100, 40), fix(60, 110, 40), fix(60, 120, 40), fix(60, 130, 40)])).toBe(0);
+
+  it("takes several positions, that are surely too far", () => {
+    expect(count([...beside(200, FAR - 1), ...beside(5, 1), ...beside(200, FAR - 1)])).toBe(0);
+    expect(count(beside(45))).toBe(0);
+    expect(count(beside(70), 100)).toBe(0);
   });
 });

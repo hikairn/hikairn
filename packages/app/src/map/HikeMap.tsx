@@ -1,8 +1,10 @@
 import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
+import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
+import { readLink } from "../data/link.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { useParts, useStore } from "../store.ts";
@@ -20,7 +22,7 @@ import { drawArrow, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
-import { RouteMarkers } from "./RouteMarkers.tsx";
+import { Pin, PIN, RouteMarkers } from "./RouteMarkers.tsx";
 import { Scale } from "./Scale.tsx";
 import { createStyle } from "./style.ts";
 import { legAt, type Target, targetAt } from "./targets.ts";
@@ -40,7 +42,7 @@ const HOVERS = matchMedia("(hover: hover)").matches;
 const CLOSEST = 16;
 
 export function HikeMap({ cells }: { cells: Cells }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
@@ -50,7 +52,9 @@ export function HikeMap({ cells }: { cells: Cells }) {
     return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground) };
   });
   const [buttons, scale] = useMemo(() => [createBox(), createBox()], []);
-  const [touched, setTouched] = useState<Target | null>(null);
+  // The map then writes its own view in the address.
+  const [sent] = useState(() => readLink(location.hash));
+  const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
   const { basemap, reception, networks, stops, hikes, selection, focus, moment, outing, units } = useParts(
     "basemap", "reception", "networks", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
@@ -65,8 +69,8 @@ export function HikeMap({ cells }: { cells: Cells }) {
     // A touch in a pocket must not change what is followed.
     if (walking || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
-    const { addStop, openHike, legs } = useStore.getState();
-    const hit = targetAt(target, point, trails, hikes ?? [], stops, locale) ?? { at: lngLat.toArray(), hikes: [] };
+    const { addStop, openHike, legs, position } = useStore.getState();
+    const hit = targetAt(target, point, trails, hikes ?? [], stops, position, locale) ?? { at: lngLat.toArray(), hikes: [] };
     if (stops.length) {
       const leg = hit.stop ? -1 : legAt(target, point, legs);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
@@ -79,6 +83,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   useEffect(() => {
     const { map: instance, ...tools } = createMap({
       container: container.current!, tools: cells.tools.current!, credits: cells.credits.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale,
+      onFound: (position) => useStore.setState({ position }), ...(sent && { center: sent.at, zoom: CLOSEST }),
     });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     drawArrow(instance);
@@ -114,6 +119,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
       {createPortal(<><TiltControl /><TimeControl /><ReceptionControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <RouteMarkers map={map} />}
+      {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}
       {map && !touched && HOVERS && <MapPointer map={map} trails={trails} />}
       {map && touched && <PointPopup key={touched.at.join()} map={map} cells={cells} target={touched} onClose={() => setTouched(null)} />}
     </>

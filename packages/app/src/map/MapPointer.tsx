@@ -29,7 +29,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
     const move = ({ point }: MapMouseEvent) => {
       cancelAnimationFrame(waiting);
       // The ground under the pointer takes long to find, so it waits for the map to rest.
-      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, trails, hikes ?? [], useStore.getState().stops, locale)); });
+      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, trails, hikes ?? [], useStore.getState().stops, useStore.getState().position, locale)); });
     };
     map.on("mousemove", move);
     map.on("mouseout", leave);

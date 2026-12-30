@@ -13,6 +13,7 @@ import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { measuresOf, type Units } from "../units.ts";
 import { AppField } from "./GetApp.tsx";
+import { Warnings } from "./Warnings.tsx";
 
 const Backup = later(async () => (await import("./Backup.tsx")).Backup);
 
@@ -50,6 +51,7 @@ export function Settings() {
           {unit}
         </span>
       </Field>
+      <Warnings />
       <Suspense fallback={<Skeleton className="h-32" />}><Backup /></Suspense>
       <AppField />
     </Flyout>

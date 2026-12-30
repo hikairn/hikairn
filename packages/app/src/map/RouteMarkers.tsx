@@ -12,10 +12,10 @@ import { stopAt } from "./targets.ts";
 /** A hike that ends this close to its start is a loop, in meters. */
 const LOOP = 50;
 /** A disc with room for a finger around it. */
-const PIN = "grid p-1.5 [&>span]:grid [&>span]:size-7 [&>span]:place-items-center [&>span]:rounded-full [&>span]:border-2 [&>span]:border-(--paper) [&>span]:bg-(--ink) [&>span]:text-xs [&>span]:font-semibold [&>span]:text-(--paper) [&_svg]:size-3.5";
+export const PIN = "grid p-1.5 [&>span]:grid [&>span]:size-7 [&>span]:place-items-center [&>span]:rounded-full [&>span]:border-2 [&>span]:border-(--paper) [&>span]:bg-(--ink) [&>span]:text-xs [&>span]:font-semibold [&>span]:text-(--paper) [&_svg]:size-3.5";
 
 /** A place on the map. When it can move, `others` attract it. */
-function Pin({ map, at, onMove, others = [], children }: { map: MapLibre; at: LonLat; onMove?: (to: LonLat) => Promise<void>; others?: LonLat[]; children: ReactNode }) {
+export function Pin({ map, at, onMove, others = [], children }: { map: MapLibre; at: LonLat; onMove?: (to: LonLat) => Promise<void>; others?: LonLat[]; children: ReactNode }) {
   const element = useMemo(() => document.createElement("div"), []);
   useEffect(() => {
     const marker = new Marker({ element, draggable: !!onMove }).setLngLat(at).addTo(map);

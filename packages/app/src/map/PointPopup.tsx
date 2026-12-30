@@ -6,6 +6,7 @@ import { useBack } from "../back.ts";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
+import { SendPlace } from "../panel/SendPlace.tsx";
 import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
@@ -17,13 +18,13 @@ import { type Target, titleOf } from "./targets.ts";
 const BESIDE = 60;
 
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
-export function PointPopup({ map, cells, target: { at: point, place, hikes }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
+export function PointPopup({ map, cells, target: { at: point, place, hikes, time }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
   const near = useAnswer(() => rating.describeTrail(point, BESIDE), [point]);
   const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
-  const title = place ? titleOf(place, t) : near?.name;
+  const title = time ? t.positionAt(format.when(time)) : place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? ground?.altitude;
   /** A figure, once it is known. */
   const figure = (value?: string | null) => value ?? (ground === undefined ? <Skeleton className="ml-auto h-5 w-14" /> : t.unknown);
@@ -88,6 +89,7 @@ export function PointPopup({ map, cells, target: { at: point, place, hikes }, on
         </div>
       )}
       <Button onClick={() => { addStop(point); onClose(); }}><Route />{t.startHere}</Button>
+      <SendPlace place={{ at: point, time }} name={title} altitude={altitude}>{t.send}</SendPlace>
     </div>,
     content,
   );
