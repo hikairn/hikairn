@@ -2,12 +2,13 @@ import { clamp, cornerFrom, fromTile, latitudeAt, modulo, type Place, quartersOf
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
+import { Cover } from "./Cover.ts";
 import { Lighting } from "./Lighting.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
-import type { GroundSource, Sun } from "./source.ts";
+import type { CoverSource, GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import { viewOf } from "./view.ts";
@@ -43,6 +44,9 @@ export class Ground {
   private held = "";
   surface!: Surface;
   private air!: Air;
+  /** Color laid on it, if any. */
+  cover!: Cover;
+  private covering: CoverSource | null = null;
   /** What shaders need to read the sky of the view. */
   sky: object = {};
   /** Whether the programs are. */
@@ -67,6 +71,12 @@ export class Ground {
     this.map?.triggerRepaint();
   }
 
+  /** Lays a color on it, or takes it away. */
+  setCover(source: CoverSource | null) {
+    this.covering = source;
+    this.cover?.lay(source);
+  }
+
   start(map: MapLibre, gl: WebGL2RenderingContext) {
     if (this.gl === gl) return;
     this.map = map;
@@ -78,7 +88,8 @@ export class Ground {
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
     this.surface = new Surface(map, gl);
-    map.on("moveend", () => map.triggerRepaint());
+    this.cover = new Cover(gl, () => map.triggerRepaint());
+    this.cover.lay(this.covering);
   }
 
   /** To call by a layer that has just started to compile its programs. Nothing shows until they can be used. */
@@ -100,8 +111,6 @@ export class Ground {
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), center, camera);
     this.surface.look();
     this.follow(pieces);
-    // Until then, coarser pieces stand in for those that have no place.
-    if (!map.isMoving()) pieces.fit();
     if (pieces.receive(this.take)) {
       this.stale = true;
       this.version++;
@@ -231,7 +240,7 @@ export class Ground {
     const [sin, cos] = [Math.sin(latitude), Math.cos(latitude)];
     return {
       u_sunSide: [east, south, up],
-      u_heights: pieces!.stacks.heights, u_linearHeights: pieces!.linearHeights, u_level: this.windows.finest - this.map.getZoom() + 1, u_lights: pieces!.stacks.lights, u_waters: pieces!.stacks.water, u_origin: y,
+      u_heights: pieces!.heights, u_linearHeights: pieces!.linearHeights, u_level: this.windows.finest - this.map.getZoom() + 1, u_lights: pieces!.lights, u_waters: pieces!.water, u_origin: y,
       u_pixels: TILE_SIZE * 2 ** this.windows.finest,
       u_windows: this.windows.from(x, y),
       u_layers: this.layers,

@@ -25,7 +25,6 @@ export class Scene extends SceneLayer {
     this.drape = new Drape(map, gl, ground);
     this.buildings = new Buildings(gl, ground.source, () => map.triggerRepaint());
     this.sky = createProgram(gl, [skyVertexShader, skyFragmentShader]);
-    super.prepare(gl);
     this.cloudProgram = createCloudProgram(gl);
     this.clouds = undefined;
   }
@@ -39,7 +38,7 @@ export class Scene extends SceneLayer {
     const { map, ground } = this;
     const view = viewOf(map, input);
     const uniforms = { ...ground.uniforms(view.origin), ...view.uniforms, ...ground.sky };
-    this.drape.draw(view, { ...uniforms, ...this.cover.look(view, map.getZoom()) });
+    this.drape.draw(view, { ...uniforms, ...ground.cover.look(view, map.getZoom()) });
     this.buildings.draw(view, uniforms, ground.range);
     gl.useProgram(this.sky.program);
     gl.bindVertexArray(withoutCorners(gl));

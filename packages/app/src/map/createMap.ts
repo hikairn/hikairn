@@ -1,4 +1,4 @@
-import type { LonLat } from "@hikairn/engine";
+import { type LonLat, TILE_SIZE } from "@hikairn/engine";
 import contour from "maplibre-contour";
 import {
   addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, setWorkerUrl,
@@ -6,6 +6,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { ROOM } from "../data/fetch.ts";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { INK, OWN_COLOR, PAPER } from "../colors.ts";
 import { measuresOf, type Units } from "../units.ts";
@@ -17,7 +18,9 @@ import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
 
-const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", ...CONTOUR_RELIEF, sparse: true, worker: true });
+/** Heights of a tile of relief, in bytes. */
+const HEIGHTS = 4 * TILE_SIZE ** 2;
+const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", ...CONTOUR_RELIEF, sparse: true, worker: true, cacheSize: ROOM / HEIGHTS });
 contours.setupMaplibre({ addProtocol });
 addProtocol("photo", drawPhoto);
 /** Address of the heights written on the stronger contour lines, worked out from the relief. The scene draws the lines themselves. */
@@ -39,6 +42,9 @@ const SHARPEST = 2;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
+/** Tiles kept out of view, for each one that would cover the screen from above. A view up to the horizon has several times as many. */
+const KEPT = 10;
+
 interface Settings {
   container: HTMLElement;
   /** Where the buttons go, then the scale and the credits. */
@@ -55,7 +61,7 @@ interface Settings {
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
 export function createMap({ container, tools, credits, style, layers, buttons, scale }: Settings) {
   const map = new MapLibre({
-    container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
+    container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,

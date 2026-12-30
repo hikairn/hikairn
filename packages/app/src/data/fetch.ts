@@ -15,7 +15,7 @@ export async function getJson<T>(url: string): Promise<T> {
 }
 
 /** Most that the page, or a worker, remembers of what it read and worked out, in bytes. */
-const ROOM = 64 * 2 ** 20;
+export const ROOM = 64 * 2 ** 20;
 /** What an object takes besides what it holds, in bytes, about. */
 const OBJECT = 48;
 

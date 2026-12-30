@@ -23,8 +23,8 @@ const meansOf = once(async (z: number, x: number, y: number) => {
 });
 
 /** How much lighter the picture before shows the same ground, for each cell and color of a picture. */
-const changeOf = once(async (z: number, x: number, y: number) => {
-  const [own, before] = await Promise.all([meansOf(z, x, y), meansOf(z - 1, x >> 1, y >> 1)]);
+async function changeFrom(own: Uint8ClampedArray | null, z: number, x: number, y: number) {
+  const before = z ? await meansOf(z - 1, x >> 1, y >> 1) : null;
   if (!own || !before) return null;
   const at = (means: Uint8ClampedArray, column: number, row: number, color: number) => means[(row * CELLS * 2 + column) * 4 + color];
   return Float32Array.from({ length: CELLS * CELLS * 3 }, (_, i) => {
@@ -32,22 +32,23 @@ const changeOf = once(async (z: number, x: number, y: number) => {
     const mean = squareOf(column * 2, row * 2, 2).reduce((sum, [aside, below]) => sum + at(own, aside, below, color), 0) / 4;
     return toneOf(at(before, (x & 1) * CELLS + column, (y & 1) * CELLS + row, color)) - toneOf(mean);
   });
-});
+}
+const changeOf = once(async (z: number, x: number, y: number) => changeFrom(await meansOf(z, x, y), z, x, y));
 
 /**
- * Sum of the changes from the picture of the whole Earth down to a zoom, at the middle of each cell of a picture. The pictures beside it count
- * too, so that no edge shows, but not at its own zoom: there, they would be many more to load.
+ * Sum of the changes from the picture of the whole Earth down to the zoom before a picture, at the middle of each of its cells. The pictures
+ * beside count too, so that no edge shows.
  */
-async function changesDownTo(zoom: number, column: number, row: number) {
+async function changesBefore(zoom: number, column: number, row: number) {
   const sums = new Float32Array(CELLS * CELLS * 3);
-  await Promise.all(Array.from({ length: zoom }, async (_, i) => {
+  await Promise.all(Array.from({ length: Math.max(zoom - 1, 0) }, async (_, i) => {
     const z = i + 1;
     const world = 2 ** z;
     const axes = [column, row].map((place) => Array.from({ length: CELLS }, (_, j) => {
       // Changes belong to the middle of their cell, and are even in between.
       const at = (place * CELLS + j + 0.5) * (world / 2 ** zoom) - 0.5;
       const first = Math.floor(at);
-      return z === zoom ? { cells: [first, first], part: 0 } : { cells: [first, first + 1], part: at - first };
+      return { cells: [first, first + 1], part: at - first };
     }));
     const [across, down] = axes.map((places) => [...new Set(places.flatMap(({ cells }) => cells.map((cell) => Math.floor(cell / CELLS))))]);
     const changes = new Map<string, Float32Array | null>();
@@ -70,8 +71,11 @@ const api = {
    * broad tones stay those of the zoom before, up to the picture of the whole Earth.
    */
   async photo(z: number, x: number, y: number) {
-    const [picture, changes] = await Promise.all([load(z, x, y), changesDownTo(z, x, y)]);
+    const [picture, changes] = await Promise.all([load(z, x, y), changesBefore(z, x, y)]);
     if (!picture) return null;
+    // At its own zoom, the pictures beside would be many more to load.
+    const own = await changeFrom(read(picture, CELLS * 2).data, z, x, y);
+    own?.forEach((change, i) => { changes[i] += change; });
     const image = read(picture, picture.width);
     (await pixels).changeTones(image.data, changes);
     const photo = await createImageBitmap(image);

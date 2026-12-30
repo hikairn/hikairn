@@ -20,7 +20,6 @@ export class FlatScene extends SceneLayer {
 
   protected prepare(gl: WebGL2RenderingContext) {
     this.program = createProgram(gl, [flatVertexShader, groundFragmentShader(true)]);
-    super.prepare(gl);
   }
 
   protected draw(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
@@ -31,7 +30,7 @@ export class FlatScene extends SceneLayer {
     gl.useProgram(program.program);
     gl.bindVertexArray(withoutCorners(gl));
     for (const test of [gl.DEPTH_TEST, gl.CULL_FACE]) gl.disable(test);
-    twgl.setUniforms(program, { ...ground.uniforms(origin), ...view.uniforms, ...this.cover.look(view, map.getZoom()), u_painted: this.painted });
+    twgl.setUniforms(program, { ...ground.uniforms(origin), ...view.uniforms, ...ground.cover.look(view, map.getZoom()), u_painted: this.painted });
     for (const tile of ground.surface.tiles) {
       twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile) });
       quartersOf(tile).forEach((quarter, i) => {

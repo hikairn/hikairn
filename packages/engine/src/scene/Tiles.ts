@@ -2,10 +2,7 @@ import { modulo, type Place } from "@hikairn/engine";
 import pLimit from "p-limit";
 
 /** Waiting time before what failed is asked again, in milliseconds. */
-const RETRY = 5000;
-
-/** What is kept out of view, for each thing in view. The only rule for all that the map draws: tiles, relief on the graphics card, and what MapLibre holds. */
-export const SPARE = 1;
+export const RETRY = 5000;
 
 /** More than the finest zoom. */
 const ZOOMS = 32;
@@ -20,8 +17,8 @@ interface Settings<T> {
   free?: (value: T) => void;
   /** Tiles loaded at the same time. */
   atOnce: number;
-  /** Most that there is a place for at this moment. */
-  places?: () => number;
+  /** Most tiles kept. Without it, as many stay out of view as there are in view. */
+  room?: number;
 }
 
 /** Loads tiles as long as they are in view, asks again for those that failed, and forgets those left the longest ago. */
@@ -74,27 +71,13 @@ export class Tiles<T> {
     this.forget();
   }
 
-  /** Tiles worth keeping: those that are in view, and those that may come back. */
-  get room() {
-    return Math.ceil((1 + SPARE) * this.wanted.size);
-  }
-
-  get inViewCount() {
-    return this.wanted.size;
-  }
-
-  /** All that is there, in view or not. */
-  get all() {
-    return [...this.held.values()].filter((value) => value !== null);
-  }
-
   clear() {
     this.wanted.clear();
     this.forget(0);
   }
 
-  private forget(room = Math.min(this.room, this.settings.places?.() ?? Infinity)) {
-    let held = this.all.length;
+  private forget(room = this.settings.room ?? 2 * this.wanted.size) {
+    let held = [...this.held.values()].filter((value) => value !== null).length;
     for (const [key, value] of this.held) {
       if (held <= room) return;
       if (this.wanted.has(key)) continue;

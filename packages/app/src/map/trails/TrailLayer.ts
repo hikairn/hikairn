@@ -5,11 +5,11 @@ import { type ColorMode, COLORS, OWN_COLOR, PAPER } from "../../colors.ts";
 import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
-import { createSquareProgram, drawSquare, flatViewOf, type Ground, GroundLayer, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
+import { createSquareProgram, drawSquare, flatViewOf, GroundLayer, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
 import { shownUpTo } from "../distance.ts";
-import { type Drawn, type Shape, TrailShapes, WHOLE } from "./TrailShapes.ts";
+import { type Drawn, freeShape, type Shape, shapeOf, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
-import { type DrawnTrails, TrailTiles } from "./TrailTiles.ts";
+import { TrailTiles } from "./TrailTiles.ts";
 
 /** Hikes stand out by a white glow under the ways that they follow. A dark one would look like a shadow. */
 const BAND: Levels = { ...UNRATED, band: true };
@@ -37,24 +37,24 @@ interface Own {
 function placeOf(lines: Line[], zoom: number): Drawn {
   const [[lon, lat]] = lines[0].points;
   const [x, y] = toTile([lon, lat], zoom).map(Math.floor);
-  return { zoom, x, y, clip: WHOLE, away: 0, shape: { data: layOut(lines, zoom, x, y), buffers: [], count: 0 } };
+  return { zoom, x, y, clip: WHOLE, away: 0, shape: shapeOf(layOut(lines, zoom, x, y)) };
 }
 
 const bandOf = (hikes: Hike[]) => waysOf(hikes).map((points): Line => ({ points, levels: () => BAND }));
 
 /**
  * Trails drawn over the relief. MapLibre paints lines on the ground, which stretches them on cliffs and close to the camera.
- * These keep the same width everywhere. The flat map has its own, without any height.
+ * These keep the same width everywhere, on the flat map too, where they have no height.
  */
 export class TrailLayer extends GroundLayer {
-  readonly id: string;
+  readonly id = "trails";
   readonly renderingMode = "3d";
 
-  private flat: boolean;
-  private shapes!: TrailShapes;
+  /** With the ground, and without it for the flat map. */
+  private shapes = new Map<boolean, TrailShapes>();
   private glow!: twgl.ProgramInfo;
   private tiles?: TrailTiles;
-  private drawn: DrawnTrails[] = [];
+  private drawn: Drawn[] = [];
   private color: ColorMode = "grade";
   private track: Own = { lines: [] };
   private walked: Own = { lines: [] };
@@ -64,16 +64,20 @@ export class TrailLayer extends GroundLayer {
   /** Shapes that are no longer shown. */
   private old: Shape[] = [];
 
-  constructor(ground: Ground, flat: boolean) {
-    super(ground);
-    this.flat = flat;
-    this.id = flat ? "flat-trails" : "trails";
+  protected prepare(gl: WebGL2RenderingContext) {
+    this.glow = createSquareProgram(gl, glowShader);
+    this.tiles = new TrailTiles(this.map, gl);
   }
 
-  protected prepare(gl: WebGL2RenderingContext) {
-    this.shapes = new TrailShapes(this.map, gl, this.flat ? null : this.ground);
-    this.glow = createSquareProgram(gl, glowShader);
-    this.tiles = new TrailTiles(this.map, this.shapes);
+  /** Those of a mode, whose programs are only made once it shows. */
+  private shapesOf(gl: WebGL2RenderingContext, flat: boolean) {
+    let shapes = this.shapes.get(flat);
+    if (!shapes) {
+      shapes = new TrailShapes(this.map, gl, flat ? null : this.ground);
+      this.shapes.set(flat, shapes);
+      this.ground.wait();
+    }
+    return shapes;
   }
 
   setColor(color: ColorMode) {
@@ -166,12 +170,13 @@ export class TrailLayer extends GroundLayer {
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const zoom = this.map.getZoom();
     this.drawn = [];
-    const { flat } = this;
+    const flat = !this.map.terrain;
+    const shapes = this.shapesOf(gl, flat);
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
     const shown = shownUpTo(zoom);
     const fades = shown ?? NOWHERE;
     if ((!shown && !own.length) || !this.ground.ready) return;
-    const { program } = this.shapes;
+    const { program } = shapes;
     const { fov, nearZ, farZ } = input;
     const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(input, fades[1]);
     const pixelRatio = this.map.getPixelRatio();
@@ -179,7 +184,7 @@ export class TrailLayer extends GroundLayer {
 
     const glows = (hikes: Own[]) => (shown ? hikes.flatMap((own) => this.seen(own)) : []);
     const [hikes, pointed] = [glows([...this.hikes.values()]), glows([this.pointed])];
-    this.shapes.prepare([...places, ...hikes, ...pointed, ...own]);
+    shapes.prepare([...places, ...hikes, ...pointed, ...own]);
     gl.useProgram(program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -226,6 +231,6 @@ export class TrailLayer extends GroundLayer {
     gl.bindVertexArray(null);
     gl.depthMask(true);
     if (flat) gl.enable(gl.DEPTH_TEST);
-    for (const shape of this.old.splice(0)) this.shapes.free(shape);
+    for (const shape of this.old.splice(0)) freeShape(gl, shape);
   }
 }

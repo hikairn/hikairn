@@ -42,7 +42,7 @@ These come before any feature. A feature that breaks them is not added.
   | Routes | trails, relief | the best way |
   | Satellite | photos | pictures with even tones |
 
-  What is kept follows the same idea. What the map draws is kept as long as it is in view, with as much around it (`SPARE`), whoever draws it. What only serves to prepare it shares a single memory in each worker, limited in bytes (`once`).
+  What is kept follows the same idea. What only serves to prepare tiles shares a single memory in each worker, limited in bytes (`once`). Less memory never excuses a slower map: coming back to a place loads nothing again.
 
   When moving is slow, nobody makes the trails faster on their side, then the ground on its side. The shared part is corrected, and the ground, the trails, the routes, the photos, the phone and the computer all gain. A new use, such as snow, is one more line in this table, not one more way to load tiles.
 

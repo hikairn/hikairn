@@ -1,7 +1,5 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
-import { Cover } from "./Cover.ts";
 import type { Ground } from "./Ground.ts";
-import type { CoverSource } from "./source.ts";
 
 /** A layer of the map that draws the ground, or something on it. */
 export abstract class GroundLayer implements CustomLayerInterface {
@@ -31,22 +29,8 @@ export abstract class GroundLayer implements CustomLayerInterface {
   abstract render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void;
 }
 
-/** One that draws the ground itself, with a color laid on it or none. */
+/** One that draws the ground itself. */
 export abstract class SceneLayer extends GroundLayer {
-  protected cover!: Cover;
-  private covering: CoverSource | null = null;
-
-  /** Lays a color on the ground, or takes it away. */
-  setCover(source: CoverSource | null) {
-    this.covering = source;
-    this.cover?.lay(source);
-  }
-
-  protected prepare(gl: WebGL2RenderingContext) {
-    this.cover = new Cover(gl, () => this.map.triggerRepaint());
-    this.cover.lay(this.covering);
-  }
-
   prerender(_: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     this.ground.update(input);
   }

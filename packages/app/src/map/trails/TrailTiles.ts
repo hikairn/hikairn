@@ -6,21 +6,11 @@ import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
 import type { TrailSet } from "../../data/trails.ts";
 import { trailLines } from "../../data/workshop.ts";
 import { FIRST_ZOOM } from "../zooms.ts";
-import { type Drawn, type Shape, type TrailShapes, WHOLE } from "./TrailShapes.ts";
+import { type Drawn, freeShape, type Shape, shapeOf, WHOLE } from "./TrailShapes.ts";
 
 /** Tiles loaded at the same time. */
 const ASKED = 8;
 
-/** The trails of a tile. */
-interface Trails {
-  shape: Shape;
-  /** Its points, to find the one that is pointed at. */
-  points: Float32Array;
-}
-/** The same in their place. */
-export interface DrawnTrails extends Drawn {
-  points: Float32Array;
-}
 /** How far a tile starts, or nothing where it is out of view. */
 type Distance = (tile: Place) => number | null;
 
@@ -28,29 +18,26 @@ type Distance = (tile: Place) => number | null;
 export class TrailTiles {
   private map: MapLibre;
   /** The trails as they are mapped, and those that already have their ratings. */
-  private mapped: Tiles<Trails>;
-  private rated: Tiles<Trails>;
+  private mapped: Tiles<Shape>;
+  private rated: Tiles<Shape>;
   /** Closed ways, and the parts of marked hikes that no trail covers. */
-  private others: Tiles<Trails>[];
+  private others: Tiles<Shape>[];
 
-  constructor(map: MapLibre, shapes: TrailShapes) {
+  constructor(map: MapLibre, gl: WebGL2RenderingContext) {
     this.map = map;
-    [this.mapped, this.rated, ...this.others] = (["mapped", "rated", "closed", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Trails>({
+    [this.mapped, this.rated, ...this.others] = (["mapped", "rated", "closed", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Shape>({
       atOnce: ASKED,
-      load: async ({ zoom, x, y }) => {
-        const points = await trailLines(set, zoom, x, y);
-        return { points, shape: { data: points, buffers: [], count: 0 } };
-      },
-      free: ({ shape }) => shapes.free(shape),
+      load: async ({ zoom, x, y }) => shapeOf(await trailLines(set, zoom, x, y)),
+      free: (shape) => freeShape(gl, shape),
       ready: () => map.triggerRepaint(),
     }));
   }
 
   /** Restrict the search on the ground, then measure the distance on the screen. */
-  nearest(drawn: DrawnTrails[], place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
+  nearest(drawn: Drawn[], place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
     const reach = within / worldMeters(place[1]);
     let found: LonLat | null = null;
-    for (const { zoom, x, y, clip, points } of drawn) {
+    for (const { zoom, x, y, clip, shape: { data: points } } of drawn) {
       const [px, py] = toTile(place, zoom);
       const left = px - x, top = py - y, margin = reach * 2 ** zoom;
       if (Math.max(-left, left - 1, -top, top - 1) > margin) continue;
@@ -76,7 +63,7 @@ export class TrailTiles {
   }
 
   /** Trails on some tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in. */
-  places(ground: Place[], distance: Distance, gone: number): DrawnTrails[] {
+  places(ground: Place[], distance: Distance, gone: number): Drawn[] {
     type Square = Place & { away: number };
     const split = (tile: Place): Square[] => {
       const away = distance(tile);
@@ -91,14 +78,13 @@ export class TrailTiles {
     this.rated.want(tiles);
     this.mapped.want(tiles.filter((tile) => !this.rated.get(tile)));
     for (const other of this.others) other.want(tiles);
-    return tiles.flatMap(({ away, ...own }): DrawnTrails[] => {
+    return tiles.flatMap(({ away, ...own }): Drawn[] => {
       const { zoom, x, y } = own;
-      const place = (from: Tiles<Trails>, tile: Place, clip = WHOLE): DrawnTrails[] => {
-        const trails = from.get(tile);
-        if (!trails) return [];
-        return [{ ...tile, shape: trails.shape, points: trails.points, clip, away }];
+      const place = (from: Tiles<Shape>, tile: Place, clip = WHOLE): Drawn[] => {
+        const shape = from.get(tile);
+        return shape ? [{ ...tile, shape, clip, away }] : [];
       };
-      const parent = (from: Tiles<Trails>) => {
+      const parent = (from: Tiles<Shape>) => {
         for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
           const span = 2 ** up;
           const [left, top] = [modulo(x, span) / span, (y % span) / span];
@@ -107,8 +93,8 @@ export class TrailTiles {
         }
         return [];
       };
-      const children = (from: Tiles<Trails>) => quartersOf(own).map((tile) => place(from, tile));
-      const closest = (from: Tiles<Trails>) => {
+      const children = (from: Tiles<Shape>) => quartersOf(own).map((tile) => place(from, tile));
+      const closest = (from: Tiles<Shape>) => {
         const found = place(from, own);
         if (found.length) return found;
         const finer = children(from);

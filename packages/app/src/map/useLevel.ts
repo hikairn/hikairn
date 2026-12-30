@@ -1,5 +1,5 @@
 import type { Map as MapLibre } from "maplibre-gl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store.ts";
 import { reducedMotion } from "./motion.ts";
 import { MAX_PITCH, USUAL_PITCH } from "./style.ts";
@@ -8,16 +8,18 @@ import { MAX_PITCH, USUAL_PITCH } from "./style.ts";
 export function useLevel(map: MapLibre | null) {
   const flat = useStore((state) => state.flat);
   const [level, setLevel] = useState(flat);
+  useEffect(() => void map?.setMaxPitch(level ? 0 : MAX_PITCH), [map, level]);
+  /** What the map was last asked for. */
+  const asked = useRef(flat);
   useEffect(() => {
-    if (!map || (flat && map.getMaxPitch() === 0)) return;
+    if (!map) return;
     if (!flat && level) return setLevel(false);
-    const lock = () => {
-      map.setMaxPitch(0);
-      setLevel(true);
-    };
+    if (asked.current === flat) return setLevel(flat);
+    asked.current = flat;
+    // The end of the move before must not count as the end of this one.
+    map.stop();
+    const lock = () => setLevel(true);
     if (flat) map.once("moveend", lock);
-    else if (map.getMaxPitch() === MAX_PITCH) return;
-    map.setMaxPitch(MAX_PITCH);
     map.easeTo({ pitch: flat ? 0 : USUAL_PITCH, animate: !reducedMotion() });
     return () => void map.off("moveend", lock);
   }, [map, flat, level]);

@@ -17,6 +17,13 @@ function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: P
   return under + meters * CLEARANCE - (elevation + meters * Math.cos(radians(pitch)));
 }
 
+/** Leaves out the moves of a finger that nobody listens to. For each one, MapLibre looks for the relief under it. */
+export function hearLess(map: MapLibre) {
+  const { mapEvent } = map["_handlerManager"]._handlersById;
+  const usual = mapEvent.touchmove.bind(mapEvent);
+  mapEvent.touchmove = (event: TouchEvent) => { if (mapEvent.listens("touchmove")) usual(event); };
+}
+
 /**
  * The ground is solid: where it would come too close, it pushes the camera up, and nothing else changes. MapLibre turns the camera down
  * instead, and leaves it there. Here, each movement around a place holds the height of the view, and ends where it was drawn.

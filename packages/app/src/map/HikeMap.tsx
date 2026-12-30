@@ -45,9 +45,9 @@ export function HikeMap({ cells }: { cells: Cells }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
-  const [{ ground, relief, plane }] = useState(() => {
+  const [{ ground, trails, relief, plane }] = useState(() => {
     const ground = new Ground(groundSource);
-    return { ground, relief: { trails: new TrailLayer(ground, false), scene: new Scene(ground) }, plane: { trails: new TrailLayer(ground, true), scene: new FlatScene(ground) } };
+    return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground) };
   });
   const [buttons, scale] = useMemo(() => [createBox(), createBox()], []);
   const [touched, setTouched] = useState<Target | null>(null);
@@ -55,7 +55,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
     "basemap", "reception", "networks", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
-  const { trails, scene } = level ? plane : relief;
+  const scene = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
   const palette = basemap === "satellite" ? "satellite" : theme;
   const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level });
@@ -99,7 +99,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
     tools?.arrange();
   }, [map, palette, locale, units, level]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
-  useEffect(() => scene.setCover(reception ? receptionOf(networks) : null), [scene, reception, networks]);
+  useEffect(() => ground.setCover(reception ? receptionOf(networks) : null), [ground, reception, networks]);
   useTrails(map, trails);
   useHikes();
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);

@@ -8,8 +8,10 @@ import { fragmentShader, nothingShader, POINT_VALUES, pointShader, vertexShader 
 /** Bytes of a number. */
 const FLOAT = Float32Array.BYTES_PER_ELEMENT;
 
+/** Some lines, and what the graphics card has of them for the mode in which they were last drawn. */
 export interface Shape {
-  data?: Float32Array;
+  data: Float32Array;
+  owner?: TrailShapes;
   /** The points, then the ground at each of them. */
   buffers: WebGLBuffer[];
   points?: twgl.VertexArrayInfo;
@@ -20,6 +22,13 @@ export interface Shape {
   count: number;
   /** Which ground was read for them, and in which picture. */
   read?: { ground: string; at: number };
+}
+
+export const shapeOf = (data: Float32Array): Shape => ({ data, buffers: [], count: 0 });
+
+export function freeShape(gl: WebGL2RenderingContext, { buffers, points, segments }: Shape) {
+  for (const buffer of buffers) gl.deleteBuffer(buffer);
+  for (const vertices of [points, segments]) if (vertices?.vertexArrayObject) gl.deleteVertexArray(vertices.vertexArrayObject);
 }
 
 /** A shape in its place. */
@@ -111,9 +120,11 @@ export class TrailShapes {
   }
 
   private upload(shape: Shape) {
-    if (!shape.data) return;
+    if (shape.owner === this) return;
     const { gl } = this;
-    this.free(shape);
+    freeShape(gl, shape);
+    shape.owner = this;
+    shape.read = undefined;
     const context = gl as unknown as WebGLRenderingContext;
     const points = shape.data.length / POINT_SIZE;
     const values = POINT_VALUES.p_ground + POINT_VALUES.p_received;
@@ -145,13 +156,5 @@ export class TrailShapes {
     });
     // Nothing can be written to a buffer that is still bound for reading.
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    shape.data = undefined;
-    shape.read = undefined;
-  }
-
-  free({ buffers, points, segments }: Shape) {
-    const { gl } = this;
-    for (const buffer of buffers) gl.deleteBuffer(buffer);
-    for (const vertices of [points, segments]) if (vertices?.vertexArrayObject) gl.deleteVertexArray(vertices.vertexArrayObject);
   }
 }
