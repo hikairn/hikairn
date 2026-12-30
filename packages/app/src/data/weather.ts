@@ -1,5 +1,6 @@
 import type { Point } from "@hikairn/engine";
 import { getJson } from "./fetch.ts";
+import { FORECASTS } from "./sources.ts";
 
 const FORECAST = [
   "temperature_2m", "precipitation", "wind_gusts_10m", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high",
@@ -20,5 +21,5 @@ export async function loadForecast([lon, lat, altitude]: Point): Promise<Hourly>
     timezone: "auto",
     forecast_days: String(DAYS),
   });
-  return (await getJson<{ hourly: Hourly }>(`https://api.open-meteo.com/v1/forecast?${parameters}`)).hourly;
+  return (await getJson<{ hourly: Hourly }>(`${FORECASTS}?${parameters}`)).hourly;
 }

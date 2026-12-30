@@ -15,6 +15,11 @@ export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.web
 /** Glyphs and icons of the map. */
 export const MAP_FONTS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 export const MAP_ICONS = "https://tiles.openfreemap.org/sprites/ofm_f384/ofm";
+export const PLACES = "https://nominatim.openstreetmap.org/search";
+export const FORECASTS = "https://api.open-meteo.com/v1/forecast";
 
-/** The servers that hold them, each with a single kind of data. */
+/** The servers of the map, each with a single kind of data. */
 export const SERVERS = { map: new URL(MAP_TILES).origin, trails: new URL(TRAIL_TILES).origin, relief: new URL(RELIEF_TILES).origin, hikes: new URL(HIKES).origin };
+
+/** All the servers that the app asks. The site allows no other. */
+export const ASKED = [...Object.values(SERVERS), new URL(PLACES).origin, new URL(FORECASTS).origin];

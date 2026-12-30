@@ -61,7 +61,7 @@ It is an estimate, and the app says so. The antennas are those of [OpenCelliD](h
 
 ## Publish it
 
-The site is at https://hikairn.pages.dev. At each change of `main`, `.github/workflows/publish.yml` tests and builds it, then puts it in the `site` branch, which Cloudflare Pages shows as it is. No key is needed: Cloudflare is linked to the repository.
+The site is at https://hikairn.com. At each change of `main`, `.github/workflows/publish.yml` tests and builds it, then puts it in the `site` branch, which Cloudflare Pages shows as it is. No key is needed: Cloudflare is linked to the repository.
 
 ## How a picture is made
 

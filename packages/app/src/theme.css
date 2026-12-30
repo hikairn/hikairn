@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@plugin "./falling.ts";
 
 @source ".";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

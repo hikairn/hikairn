@@ -1,5 +1,6 @@
 import type { LonLat } from "@hikairn/engine";
 import { getJson, once } from "./fetch.ts";
+import { PLACES } from "./sources.ts";
 
 export interface Place {
   id: string;
@@ -26,7 +27,7 @@ export const findPlaces = once(async (query: string, [lon, lat]: LonLat, languag
     q: query, format: "jsonv2", addressdetails: "1", limit: String(MOST), "accept-language": language,
     viewbox: [lon - NEAR, lat - NEAR, lon + NEAR, lat + NEAR].map((side) => side.toFixed(1)).join(),
   });
-  const found = await getJson<Found[]>(`https://nominatim.openstreetmap.org/search?${parameters}`);
+  const found = await getJson<Found[]>(`${PLACES}?${parameters}`);
   const places = found.filter(({ name }) => name).map(({ name, lon, lat, address: { city, town, village, state, country } }): Place => {
     const detail = [...new Set([city ?? town ?? village, state, country])].filter(Boolean).join(", ");
     return { id: `${name}, ${detail}`, name, detail, position: [+lon, +lat] };

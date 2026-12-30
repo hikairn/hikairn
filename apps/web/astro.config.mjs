@@ -5,10 +5,13 @@ import tailwind from "@tailwindcss/vite";
 import { AstroPWAIntegration as offline } from "@vite-pwa/astro";
 import { locales } from "@hikairn/app/i18n";
 import { SITE } from "@hikairn/app/site";
+import { ASKED } from "@hikairn/app/sources";
 import { defineConfig, fontProviders } from "astro/config";
 
 /** Weight of the largest file of the app that is kept, in bytes. */
 const HEAVIEST = 5e6;
+/** The two styles that the menus of Radix add to the page when they open. An update of Radix can change them. */
+const MENU_STYLES = ["sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=", "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo="];
 /** Without the antennas on this computer, those of the published site stand in while developing. */
 const ANTENNAS = "/antennas";
 const proxy = {
@@ -33,6 +36,19 @@ export default defineConfig({
     },
   })],
   prefetch: { prefetchAll: true },
+  security: {
+    csp: {
+      directives: [
+        "default-src 'none'",
+        `connect-src 'self' ${ASKED.join(" ")}`,
+        "img-src 'self' data: blob:",
+        "worker-src 'self' blob:",
+        "base-uri 'none'",
+        "form-action 'none'",
+      ],
+      styleDirective: { hashes: MENU_STYLES },
+    },
+  },
   vite: { plugins: [tailwind()], server: { proxy }, worker: { format: "es" }, optimizeDeps: { exclude: ["@jsquash/webp"] } },
   fonts: [{
     provider: fontProviders.fontsource(), name: "Figtree", cssVariable: "--font-body", weights: [400, 500, 600], styles: ["normal"],
