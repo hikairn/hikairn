@@ -5,7 +5,7 @@ import pLimit from "p-limit";
 const RETRY = 5000;
 
 /** What is kept out of view, for each thing in view. The only rule for all that the map draws: tiles, relief on the graphics card, and what MapLibre holds. */
-export const SPARE = 0.5;
+export const SPARE = 1;
 
 /** More than the finest zoom. */
 const ZOOMS = 32;
