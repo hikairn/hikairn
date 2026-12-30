@@ -21,6 +21,7 @@ import { Sheet } from "./panel/Sheet.tsx";
 import { FIRST_ZOOM } from "./map/zooms.ts";
 import { type State, useParts, useStore } from "./store.ts";
 import { Button, IconButton } from "./ui/button.tsx";
+import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
@@ -106,7 +107,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   return (
     <I18n value={i18n}>
       <div className="flex h-dvh flex-col overflow-hidden">
-        <div className="relative min-h-0 flex-1">
+        <div id={STAGE} className="relative min-h-0 flex-1">
           <div className="contents" inert={paged}>
             <HikeMap cells={cells} />
             <div
