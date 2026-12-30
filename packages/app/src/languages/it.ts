@@ -61,6 +61,8 @@ export default {
     gusts: "Una stima del modello meteo di ECMWF, per quadrati di circa 10 km e intervalli di 3 ore, portata all'altitudine di ogni luogo. Non conosce né le brezze di valle, né i temporali, né i vortici dietro una cresta. Le raffiche forti in fondo alle valli spesso le sfuggono.",
   },
   noForecast: "Il grigio vuol dire che non c'è una previsione per questo luogo o quest'ora.",
+  calculated: (time) => `Ultimo calcolo: ${time}`,
+  hide: "Nascondi",
   fromTo: (from, to) => `Dalle ${from} alle ${to}`,
   sunlight: "Ora, data e luce del sole",
   time: "Ora",

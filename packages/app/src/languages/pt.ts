@@ -61,6 +61,8 @@ export default {
     gusts: "Uma estimativa do modelo meteorológico do ECMWF, por quadrados de cerca de 10 km e períodos de 3 horas, levada à altitude de cada lugar. Não conhece as brisas de vale, nem as trovoadas, nem os remoinhos atrás de uma crista. As rajadas fortes no fundo dos vales escapam-lhe muitas vezes.",
   },
   noForecast: "O cinzento quer dizer que não há previsão para este lugar ou esta hora.",
+  calculated: (time) => `Último cálculo: ${time}`,
+  hide: "Ocultar",
   fromTo: (from, to) => `Das ${from} às ${to}`,
   sunlight: "Hora, data e luz do sol",
   time: "Hora",

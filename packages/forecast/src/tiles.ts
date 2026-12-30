@@ -45,6 +45,7 @@ export const LAYERS: Record<LayerName, Layer> = layers;
 const HOUR = 3600 * 1000;
 /** Hours from 1970 to a time. */
 export const hourOf = (time: number) => Math.floor(time / HOUR);
+export const timeOf = (hour: number) => hour * HOUR;
 /** Step of a layer that holds one of these hours. */
 export const stepOf = (layer: LayerName, hour: number) => Math.floor(hour / LAYERS[layer].hours);
 
@@ -102,8 +103,11 @@ export async function open(file: ReadableStream<Uint8Array<ArrayBuffer>>) {
   return bytes;
 }
 
+/** Hour when the forecast of a file starts. */
+export const startOf = (bytes: Uint8Array) => new DataView(bytes.buffer).getUint32(0);
+
 /** Whether what a file says still holds at an hour. */
-export const isFresh = (layer: LayerName, bytes: Uint8Array, hour: number) => hour - new DataView(bytes.buffer).getUint32(0) < LAYERS[layer].lasts;
+export const isFresh = (layer: LayerName, bytes: Uint8Array, hour: number) => hour - startOf(bytes) < LAYERS[layer].lasts;
 
 /**
  * Four numbers for each sample: the value that its line would give at the level of the sea, what it gains with each meter, the least that is left, then

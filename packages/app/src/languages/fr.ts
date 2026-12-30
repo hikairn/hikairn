@@ -61,6 +61,8 @@ export default {
     gusts: "Une estimation du modèle météo d'ECMWF, par carrés d'environ 10 km et par tranches de 3 heures, ramenée à l'altitude de chaque endroit. Elle ne connaît ni les brises de vallée, ni les orages, ni les tourbillons derrière une crête. Les fortes rafales au fond des vallées lui échappent souvent.",
   },
   noForecast: "Le gris veut dire qu'il n'y a pas de prévision pour ce lieu ou cette heure.",
+  calculated: (time) => `Dernier calcul : ${time}`,
+  hide: "Masquer",
   fromTo: (from, to) => `De ${from} à ${to}`,
   sunlight: "Heure, date et soleil",
   time: "Heure",

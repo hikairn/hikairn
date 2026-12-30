@@ -61,6 +61,8 @@ export default {
     gusts: "Una estimación del modelo meteorológico de ECMWF, por cuadrados de unos 10 km y tramos de 3 horas, llevada a la altitud de cada lugar. No conoce las brisas de valle, las tormentas ni los remolinos detrás de una cresta. Las rachas fuertes en el fondo de los valles se le escapan a menudo.",
   },
   noForecast: "El gris quiere decir que no hay previsión para este lugar o esta hora.",
+  calculated: (time) => `Último cálculo: ${time}`,
+  hide: "Ocultar",
   fromTo: (from, to) => `De ${from} a ${to}`,
   sunlight: "Hora, fecha y luz del sol",
   time: "Hora",

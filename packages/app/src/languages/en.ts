@@ -59,6 +59,8 @@ const en = {
     gusts: "An estimate from the weather model of ECMWF, over squares about 10 km wide and steps of 3 hours, brought to the altitude of each place. It knows neither valley breezes, nor storms, nor eddies behind a ridge. Strong gusts in valleys are often missed.",
   },
   noForecast: "Gray means that there is no forecast for this place or this time.",
+  calculated: (time: string) => `Last calculated: ${time}`,
+  hide: "Hide",
   fromTo: (from: string, to: string) => `From ${from} to ${to}`,
   sunlight: "Time, date and sunlight",
   time: "Time",

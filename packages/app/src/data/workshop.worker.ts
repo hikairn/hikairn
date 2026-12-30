@@ -4,7 +4,7 @@ import { FINEST, type LayerName, valueIn } from "@hikairn/forecast";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
 import { once } from "./fetch.ts";
-import { loadTile } from "./forecast.ts";
+import { loadStart, loadTile } from "./forecast.ts";
 import { loadGround } from "./groundTile.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
@@ -40,6 +40,8 @@ const api = {
     const numbers = await loadTile(layer, step, FINEST, x, y);
     return numbers && valueIn(layer, numbers, [across - x, down - y], altitude);
   },
+
+  forecastStart: (layer: LayerName, step: number, x: number, y: number) => loadStart(layer, step, FINEST, x, y),
 
   async trailLines(set: TrailSet, zoom: number, x: number, y: number, under?: ReliefUnder) {
     const lines = await trailLines(set, zoom, x, y, under, listHikes);

@@ -61,6 +61,8 @@ export default {
     gusts: "Eine Schätzung aus dem Wettermodell des ECMWF, für Quadrate von etwa 10 km und Schritte von 3 Stunden, auf die Höhe jedes Ortes gebracht. Sie kennt weder Talwinde noch Gewitter noch Wirbel hinter einem Grat. Starke Böen im Tal verpasst sie oft.",
   },
   noForecast: "Grau heißt, dass es für diesen Ort oder diese Zeit keine Vorhersage gibt.",
+  calculated: (time) => `Zuletzt berechnet: ${time}`,
+  hide: "Ausblenden",
   fromTo: (from, to) => `${from} bis ${to}`,
   sunlight: "Uhrzeit, Datum und Sonnenlicht",
   time: "Uhrzeit",

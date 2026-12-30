@@ -1,16 +1,19 @@
-import { type LayerName, LAYERS } from "@hikairn/forecast";
+import { centerOf, toTile } from "@hikairn/engine";
+import { FINEST, hourOf, type LayerName, LAYERS, stepOf, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
 import { SLOPE_INKS } from "../colors.ts";
+import { forecastStart } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../panel/Notes.tsx";
 import { useParts, useStore } from "../store.ts";
 import { useTheme } from "../theme.ts";
 import { Choice } from "../ui/choice.tsx";
 import { Gradient } from "../ui/gradient.tsx";
-import { MapPopover } from "../ui/map-popover.tsx";
+import { LayerPopover } from "../ui/layer-popover.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Switch } from "../ui/switch.tsx";
+import { useAnswer } from "../useAnswer.ts";
 import { FRESH, LOOKS, SLOPES } from "./forecast.ts";
 import { palettes } from "./style.ts";
 import { TimeChoice } from "./TimeControl.tsx";
@@ -58,29 +61,34 @@ function Steep() {
   );
 }
 
+/** When the forecast in view was worked out, by the clock of the device. */
+function Calculated({ layer }: { layer: LayerName }) {
+  const { t, format } = useI18n();
+  const bounds = useStore((state) => state.bounds);
+  const [x, y] = bounds ? toTile(centerOf(bounds), FINEST).map(Math.floor) : [];
+  const start = useAnswer(x !== undefined && (() => forecastStart(layer, stepOf(layer, hourOf(Date.now())), x, y)), [layer, x, y]);
+  // The line keeps its place meanwhile.
+  return <p className="caption min-h-lh">{start && t.calculated(format.when(timeOf(start)))}</p>;
+}
+
 /** Shows the rain, the gusts or the snow on the map, at the time that lights it. */
 export function ForecastControl() {
   const { t } = useI18n();
   const { forecast, layer } = useParts("forecast", "layer");
   return (
-    <MapPopover icon={CloudSun} label={t.weather} on={forecast}>
-      <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
-        {t.weather}
-        <Switch checked={forecast} onCheckedChange={(value) => useStore.setState({ forecast: value })} />
-      </label>
-      {forecast && (
-        <>
-          <Choice
-            small label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
-            options={[["rain", t.skies.rain], ["gusts", t.gusts], ["snow", t.snowCover]]}
-          />
-          <Suspense fallback={<Skeleton className="h-44" />}><TimeChoice days={LOOKS[layer].days} hours={LAYERS[layer].hours} /></Suspense>
-          <Legend layer={layer} />
-          {layer === "snow" && <Steep />}
-          <p className="caption">{layer === "snow" ? t.snowSafety : t.weatherSafety}</p>
-          <Notes>{[layer === "snow" && t.avalanches, t.forecastLimits[layer], t.noForecast]}</Notes>
-        </>
-      )}
-    </MapPopover>
+    <LayerPopover icon={CloudSun} label={t.weather} on={forecast} onChange={(value) => useStore.setState({ forecast: value })}>
+      <Choice
+        small label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
+        options={[["rain", t.skies.rain], ["gusts", t.gusts], ["snow", t.snowCover]]}
+      />
+      <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice days={LOOKS[layer].days} hours={LAYERS[layer].hours} /></Suspense>
+      <Legend layer={layer} />
+      {layer === "snow" && <Steep />}
+      <div className="grid gap-1">
+        <Calculated layer={layer} />
+        <p className="caption">{layer === "snow" ? t.snowSafety : t.weatherSafety}</p>
+      </div>
+      <Notes>{[layer === "snow" && t.avalanches, t.forecastLimits[layer], t.noForecast]}</Notes>
+    </LayerPopover>
   );
 }

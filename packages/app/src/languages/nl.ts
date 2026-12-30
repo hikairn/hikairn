@@ -61,6 +61,8 @@ export default {
     gusts: "Een schatting van het weermodel van ECMWF, voor vakken van ongeveer 10 km en stappen van 3 uur, omgerekend naar de hoogte van elke plek. Ze kent geen dalwinden, geen onweer en geen wervelingen achter een kam. Sterke windstoten in dalen mist ze vaak.",
   },
   noForecast: "Grijs betekent dat er voor deze plek of dit uur geen verwachting is.",
+  calculated: (time) => `Laatst berekend: ${time}`,
+  hide: "Verbergen",
   fromTo: (from, to) => `Van ${from} tot ${to}`,
   sunlight: "Tijd, datum en zonlicht",
   time: "Tijd",

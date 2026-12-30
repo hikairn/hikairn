@@ -1,4 +1,4 @@
-import { FORECAST, hourOf, isFresh, type LayerName, numbersOf, open } from "@hikairn/forecast";
+import { FORECAST, hourOf, isFresh, type LayerName, numbersOf, open, startOf } from "@hikairn/forecast";
 import { find, once } from "./fetch.ts";
 import { tileUrl } from "./sources.ts";
 
@@ -11,8 +11,16 @@ const loadFile = once(async (hour: number, layer: LayerName, step: number, z: nu
   return file;
 });
 
+const loadNow = (...about: [layer: LayerName, step: number, z: number, x: number, y: number]) => loadFile(hourOf(Date.now()), ...about);
+
 /** What a layer says of the samples of a tile for a step, or `null` where nobody knows. */
-export async function loadTile(layer: LayerName, step: number, z: number, x: number, y: number) {
-  const file = await loadFile(hourOf(Date.now()), layer, step, z, x, y);
-  return file && numbersOf(layer, file);
+export async function loadTile(...about: Parameters<typeof loadNow>) {
+  const file = await loadNow(...about);
+  return file && numbersOf(about[0], file);
+}
+
+/** Hour when the forecast of a tile starts. */
+export async function loadStart(...about: Parameters<typeof loadNow>) {
+  const file = await loadNow(...about);
+  return file && startOf(file);
 }

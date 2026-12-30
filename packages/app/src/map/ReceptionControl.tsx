@@ -9,9 +9,8 @@ import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Field } from "../ui/field.tsx";
 import { Gradient } from "../ui/gradient.tsx";
-import { MapPopover } from "../ui/map-popover.tsx";
+import { LayerPopover } from "../ui/layer-popover.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
-import { Switch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { listOperators } from "./reception.ts";
 
@@ -57,18 +56,14 @@ export function ReceptionControl() {
   const { t, format } = useI18n();
   const reception = useStore((state) => state.reception);
   return (
-    <MapPopover icon={Signal} label={t.reception} on={reception}>
-        <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
-          {t.reception}
-          <Switch checked={reception} onCheckedChange={(value) => useStore.setState({ reception: value })} />
-        </label>
-        {reception && <NetworkChoice />}
-        <div className="grid gap-1">
-          <p className="text-sm">{t.receptionChance}</p>
-          <Gradient look={{ background: `linear-gradient(to right, transparent, rgb(${COLOR.join(" ")}))` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
-        </div>
-        <p className="caption">{t.receptionSafety}</p>
-        <Notes>{[t.receptionLimits]}</Notes>
-    </MapPopover>
+    <LayerPopover icon={Signal} label={t.reception} on={reception} onChange={(value) => useStore.setState({ reception: value })}>
+      <NetworkChoice />
+      <div className="grid gap-1">
+        <p className="text-sm">{t.receptionChance}</p>
+        <Gradient look={{ background: `linear-gradient(to right, transparent, rgb(${COLOR.join(" ")}))` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
+      </div>
+      <p className="caption">{t.receptionSafety}</p>
+      <Notes>{[t.receptionLimits]}</Notes>
+    </LayerPopover>
   );
 }

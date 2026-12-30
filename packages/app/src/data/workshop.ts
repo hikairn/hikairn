@@ -24,5 +24,8 @@ export const forecastTile = (layer: LayerName, step: number, z: number, x: numbe
 /** What it says of a place, or `null` where nobody knows. */
 export const forecastAt = (layer: LayerName, step: number, place: LonLat, altitude: number) => worker.forecastAt(layer, step, place, altitude);
 
+/** Hour when the forecast of one of its finest tiles starts. */
+export const forecastStart = (layer: LayerName, step: number, x: number, y: number) => worker.forecastStart(layer, step, x, y);
+
 /** The trails of a tile, ready to be drawn, from the relief under them. */
 export const trailLines = (set: TrailSet, z: number, x: number, y: number, under?: ReliefUnder) => worker.trailLines(set, z, x, y, under);
