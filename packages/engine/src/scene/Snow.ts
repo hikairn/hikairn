@@ -24,16 +24,26 @@ uniform vec3 u_snowColor;
 uniform vec3 u_steepColor;
 uniform float u_steepShare;
 uniform vec3 u_unknownColor;
-/** Depths from which the ground gets whiter, in meters, and by how much. */
+/** Depths from which the snow looks different, in meters, then for each one: how much whiter the ground gets, the color of its stripes, and how much more they cover. */
 uniform vec3 u_snowBands;
 uniform vec3 u_snowWhiter;
+uniform vec3 u_snowInks[3];
+uniform vec3 u_snowInked;
 
 /** Slopes from which avalanches start, as the tangent of 30 degrees, and just before. */
 const vec2 STEEP = vec2(0.545, 0.577);
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** Stripes across a tile where nobody knows. */
-const float STRIPES = 24.0;
+/** Stripes across a tile. Those of the snow and those that say that nobody knows go two different ways. */
+const float STRIPES = 40.0;
+/** How much of what is under a stripe it hides. */
+const float INK = 0.55;
+
+/** Whether a place is on a stripe, when they cover some share of the ground. */
+float striped(float along, float share) {
+  float place = along * STRIPES;
+  return clamp((0.5 * share - abs(fract(place) - 0.5)) / fwidth(place) + 0.5, 0.0, 1.0);
+}
 
 /** Tangent of the slope around a pixel of a piece, whose pixels are so many meters wide. */
 float slopeIn(vec2 pixel, int layer, float meters) {
@@ -53,17 +63,19 @@ vec3 snowed(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, floa
   vec2 samples = vec2(textureSize(u_snow, 0));
   vec4 snow = u_snowPlace.w < 0.0 ? vec4(0.0) : textureLod(u_snow, vec3(((u_snowPlace.xy + part * u_snowPlace.z) * (samples - 1.0) + 0.5) / samples, u_snowPlace.w), 0.0);
   float land = 1.0 - water;
-  float stripe = (part.x + part.y) * STRIPES;
-  float edge = fwidth(stripe);
-  if (snow.a < 0.5) {
-    float inked = clamp((0.25 - abs(fract(stripe) - 0.5)) / edge + 0.5, 0.0, 1.0);
-    return mix(painted, u_unknownColor, land * mix(0.2, 0.75, inked));
+  vec2 ways = vec2(part.x + part.y, part.x - part.y);
+  float unknown = striped(ways.y, 0.5);
+  float depth = max(snow.r + snow.g * height, snow.b) / max(snow.a, 0.5);
+  vec3 reached = smoothstep(0.85 * u_snowBands, 1.15 * u_snowBands, vec3(depth));
+  float inked = striped(ways.x, dot(u_snowInked, reached));
+  if (snow.a < 0.5) return mix(painted, u_unknownColor, land * mix(0.2, INK, unknown));
+  vec3 color = mix(painted, u_snowColor, land * dot(u_snowWhiter, reached));
+  if (depth < 0.85 * u_snowBands.x) return color;
+  if (u_steepShare > 0.0 && piece.w >= 0.0) {
+    float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
+    color = mix(color, u_steepColor, u_steepShare * land * smoothstep(STEEP.x, STEEP.y, slope));
   }
-  float depth = max(snow.r + snow.g * height, snow.b) / snow.a;
-  vec3 color = mix(painted, u_snowColor, land * dot(u_snowWhiter, smoothstep(0.85 * u_snowBands, 1.15 * u_snowBands, vec3(depth))));
-  if (u_steepShare == 0.0 || depth < u_snowBands.x || piece.w < 0.0) return color;
-  float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
-  return mix(color, u_steepColor, u_steepShare * land * smoothstep(STEEP.x, STEEP.y, slope));
+  return mix(color, mix(mix(u_snowInks[0], u_snowInks[1], reached.y), u_snowInks[2], reached.z), INK * land * inked);
 }`;
 
 /** Snow of a tile, then its picture once it is on the graphics card. */
@@ -185,6 +197,7 @@ export class Snow {
   get uniforms() {
     if (!this.shown) return { u_snow: this.empty };
     const { texture, source: { bands, steep, unknown } } = this.shown;
-    return { u_snow: texture, u_snowBands: bands.map(({ depth }) => depth), u_snowWhiter: bands.map(({ white }, i) => white - (bands[i - 1]?.white ?? 0)), u_steepColor: toRgb(steep?.color ?? unknown), u_steepShare: steep?.share ?? 0, u_unknownColor: toRgb(unknown) };
+    const gains = (part: "white" | "inked") => bands.map((band, i) => band[part] - (bands[i - 1]?.[part] ?? 0));
+    return { u_snow: texture, u_snowBands: bands.map(({ depth }) => depth), u_snowWhiter: gains("white"), u_snowInked: gains("inked"), u_snowInks: bands.flatMap(({ ink }) => toRgb(ink)), u_steepColor: toRgb(steep?.color ?? unknown), u_steepShare: steep?.share ?? 0, u_unknownColor: toRgb(unknown) };
   }
 }

@@ -42,8 +42,8 @@ export interface SnowSource {
    * what each meter of altitude adds, the least depth, then 1, or four times 0 where nobody knows. All in meters.
    */
   tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
-  /** The three depths from which the ground gets whiter, in meters, and how white, up to 1. */
-  bands: readonly { depth: number; white: number }[];
+  /** The three depths from which the snow looks different, in meters: how white the ground gets, up to 1, then the color of the stripes on it and the share that they cover. */
+  bands: readonly { depth: number; white: number; ink: string; inked: number }[];
   /** Color of the slopes under snow that are steep enough for avalanches, and how much of it covers them, or `null` to leave them alone. */
   steep: { color: string; share: number } | null;
   /** Color of the stripes where nobody knows. */

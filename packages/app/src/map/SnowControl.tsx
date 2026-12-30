@@ -1,6 +1,6 @@
 import { BANDS } from "@hikairn/snow";
 import { Snowflake } from "lucide-react";
-import { STEEP_COLOR, unknownColor } from "../colors.ts";
+import { SNOW_INKS, STEEP_COLOR, unknownColor } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../panel/Notes.tsx";
 import { useParts, useStore } from "../store.ts";
@@ -10,8 +10,11 @@ import { MapPopover } from "../ui/map-popover.tsx";
 import { Slider } from "../ui/slider.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { useToday } from "../useToday.ts";
-import { dateAfter, SNOW_DAYS, STEEP_SHARE, WHITES } from "./snow.ts";
+import { dateAfter, INKED, SNOW_DAYS, STEEP_SHARE, WHITES } from "./snow.ts";
 import { palettes } from "./style.ts";
+
+/** Stripes in the style sheet, some pixels apart, that cover a share of a color. */
+const stripes = (way: number, ink: string, share: number, under: string) => `repeating-linear-gradient(${way}deg, ${ink} 0 ${6 * share}px, ${under} ${6 * share}px 6px)`;
 
 /** What the colors of the snow mean, as they are on the map. */
 function SnowLegend() {
@@ -25,8 +28,8 @@ function SnowLegend() {
   const depths = BANDS.map((depth) => format.number(depth / size));
   const ranges = [`< ${depths[0]}`, ...depths.map((depth, i) => (i < depths.length - 1 ? `${depth} – ${depths[i + 1]}` : `> ${depth}`))];
   const rows = [
-    ...t.snowBands.map((name, i) => ({ name, range: `${ranges[i]} ${unit}`, look: `color-mix(in srgb, ${snow} ${100 * (WHITES[i - 1] ?? 0)}%, ${ground})` })),
-    { name: t.unknown, range: "", look: `repeating-linear-gradient(135deg, ${unknownColor} 0 3px, ${ground} 3px 6px)` },
+    ...t.snowBands.map((name, i) => ({ name, range: `${ranges[i]} ${unit}`, look: i ? stripes(-45, SNOW_INKS[i - 1], INKED[i - 1], `color-mix(in srgb, ${snow} ${100 * WHITES[i - 1]}%, ${ground})`) : ground })),
+    { name: t.unknown, range: "", look: stripes(45, unknownColor, 0.5, ground) },
     ...(steep ? [{ name: t.steepSnow, range: "", look: `color-mix(in srgb, ${STEEP_COLOR} ${100 * STEEP_SHARE}%, ${snow})` }] : []),
   ];
   return (

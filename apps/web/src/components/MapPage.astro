@@ -19,8 +19,6 @@ const { site, description } = await loadStrings(locale);
     <script>
       import { type Locale, loadStrings } from "@hikairn/app/i18n";
       loadStrings(document.documentElement.lang as Locale);
-      // Asks for all the files of the app together. Otherwise, those that it shares with its other parts would wait for the main one.
-      import("@hikairn/app");
     </script>
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
     {locales.map((other) => <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />)}
@@ -35,9 +33,20 @@ const { site, description } = await loadStrings(locale);
   </Fragment>
   <h1 class="sr-only">{site}</h1>
   <main>
-    <App client:only="react" locale={locale}>
-      <div slot="fallback" class="grid h-dvh place-content-center"><NamedLogo /></div>
-    </App>
+    <div class="grid h-dvh place-content-center"><NamedLogo /></div>
+    {/* The app only starts once the logo is whole. Both together would share the page and the graphics card, and the stones would fall by jerks. */}
+    <template><App client:only="react" locale={locale} /></template>
+    <script>
+      import { STACKED } from "@hikairn/app/stones";
+      const main = document.querySelector("main")!;
+      const { content } = main.querySelector("template")!;
+      // Its files come meanwhile, without being run.
+      for (const file of ["component-url", "renderer-url"]) {
+        const href = content.querySelector("astro-island")!.getAttribute(file)!;
+        document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href }));
+      }
+      setTimeout(() => main.replaceChildren(content), STACKED);
+    </script>
   </main>
   <div class="opening fixed inset-0 z-50 grid place-content-center bg-background in-data-phone:hidden"><NamedLogo stacking /></div>
 </Page>

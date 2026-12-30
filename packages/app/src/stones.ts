@@ -26,6 +26,8 @@ export const NAME = {
   ].map((path, i) => ({ path, color: ramp[i + 1] })),
   delay: STONES.length * FALL.every,
 };
+/** When the logo is whole, in milliseconds. */
+export const STACKED = NAME.delay + FALL.duration;
 export const NAME_HEIGHT = (NAME_WIDTH * NAME.box.height) / NAME.box.width;
 export const NAME_BOX = Object.values(NAME.box).join(" ");
 

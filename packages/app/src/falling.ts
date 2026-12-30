@@ -1,9 +1,9 @@
 import plugin from "tailwindcss/plugin";
-import { FALL, NAME, STONES } from "./stones.ts";
+import { FALL, NAME, STACKED, STONES } from "./stones.ts";
 
 /** Once the logo is whole, how long it stands, then how long it takes to leave, in milliseconds. */
 const [STANDS, LEAVES] = [500, 250];
-const OPENING = NAME.delay + FALL.duration + STANDS + LEAVES;
+const OPENING = STACKED + STANDS + LEAVES;
 
 /** How the stones of the logo come one on the other, then its name. It is in the style sheet, as the site allows no style inside its pages. */
 export default plugin(({ addBase, addUtilities }) => {
