@@ -17,6 +17,13 @@ const proxy = Object.fromEntries(["/antennas", "/forecast", "/webcams.json"].map
   folder, { target: SITE, changeOrigin: true, bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined) },
 ]));
 
+/** Shaders are text for the tool that makes the code smaller, which leaves them as they are. This takes their comments and their blanks away. */
+const smallShaders = {
+  name: "small-shaders", apply: "build", enforce: "pre",
+  transform: (code, id) => (/\/packages\/.*\.ts$/.test(id) && code.includes("uniform ")
+    ? { code: code.replace(/\/\*[^]*?\*\/|(?<=^|\s)\/\/.*$/gm, "").replace(/^[ \t]+|[ \t]+$/gm, "").replace(/\n{2,}/g, "\n"), map: null } : undefined),
+};
+
 export default defineConfig({
   site: SITE,
   devToolbar: { enabled: false },
@@ -48,7 +55,7 @@ export default defineConfig({
       styleDirective: { hashes: MENU_STYLES },
     },
   },
-  vite: { plugins: [tailwind()], server: { proxy }, worker: { format: "es" }, optimizeDeps: { exclude: ["@jsquash/webp"] } },
+  vite: { plugins: [tailwind(), smallShaders], server: { proxy }, worker: { format: "es", plugins: () => [smallShaders] }, optimizeDeps: { exclude: ["@jsquash/webp"] } },
   fonts: [{
     provider: fontProviders.fontsource(), name: "Figtree", cssVariable: "--font-body", weights: [400, 500, 600], styles: ["normal"],
     fallbacks: ["system-ui", "sans-serif"],
