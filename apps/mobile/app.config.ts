@@ -13,12 +13,13 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   };
   const theme = (block: string) => ({ background: colour(block, "background"), foreground: colour(block, "foreground") });
   const themes = { light: theme(":root"), dark: theme('[data-theme="dark"]') };
-  const splash = (look: keyof typeof themes) => ({ image: "./assets/logo.png", backgroundColor: themes[look].background });
+  // Without an image, the system only shows the background. The logo is for `Cover.tsx`.
+  const splash = (look: keyof typeof themes) => ({ backgroundColor: themes[look].background });
 
   return {
     ...(config as ExpoConfig),
     android: { ...config.android, adaptiveIcon: { ...config.android!.adaptiveIcon, backgroundColor: INK } },
-    plugins: [...config.plugins!, ["expo-splash-screen", { ...splash("light"), imageWidth: 120, dark: splash("dark") }]],
+    plugins: [...config.plugins!, ["expo-splash-screen", { ...splash("light"), dark: splash("dark") }]],
     extra: { themes },
   };
 };
