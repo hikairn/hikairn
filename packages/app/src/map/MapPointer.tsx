@@ -12,7 +12,6 @@ const NAMED = 5;
 /** Shows what a touch would hold on to: its exact point, its name, and the hikes that pass there. */
 export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer }) {
   const { t, locale } = useI18n();
-  const hikes = useStore((state) => state.hikes);
   const [found, setFound] = useState<(Target & { x: number; y: number }) | null>(null);
 
   useEffect(() => {
@@ -29,7 +28,11 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
     const move = ({ point }: MapMouseEvent) => {
       cancelAnimationFrame(waiting);
       // The ground under the pointer takes long to find, so it waits for the map to rest.
-      waiting = requestAnimationFrame(() => { if (!map.isMoving()) show(targetAt(map, point, trails, hikes ?? [], useStore.getState().stops, useStore.getState().position, locale)); });
+      waiting = requestAnimationFrame(() => {
+        if (map.isMoving()) return;
+        const { hikes, stops, position } = useStore.getState();
+        show(targetAt(map, point, trails, hikes ?? [], stops, position, locale));
+      });
     };
     map.on("mousemove", move);
     map.on("mouseout", leave);
@@ -40,7 +43,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
       map.off("movestart", leave);
       leave();
     };
-  }, [map, trails, hikes, locale]);
+  }, [map, trails, locale]);
 
   if (!found) return null;
   const { place, stop } = found;
