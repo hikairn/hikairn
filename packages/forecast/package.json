@@ -8,7 +8,8 @@
     "cut": "node src/cut.ts"
   },
   "dependencies": {
-    "@hikairn/engine": "^0.0.0"
+    "@hikairn/engine": "^0.0.0",
+    "p-limit": "^7.3.3"
   },
   "exports": {
     ".": "./src/tiles.ts"
