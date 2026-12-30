@@ -1,8 +1,7 @@
 name: Visits
 
-# Writes down each week how many people came each day, as Cloudflare only remembers it for a while. It counts what its servers are asked, so nothing
-# is added to the pages, and robots count too. GitHub stops what is scheduled in a public repository where nothing happens for 60 days, and these
-# commits also prevent that.
+# Says each week in the README how many visits the site had. Cloudflare counts what its servers are asked, so nothing is added to the pages, and
+# robots count too. GitHub stops what is scheduled in a public repository where nothing happens for 60 days, and these commits also prevent that.
 on:
   workflow_dispatch:
   schedule:
@@ -26,17 +25,15 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      # The days after the last one that is written, or after the site got its name, up to yesterday, which is the last whole one.
+      # Someone who comes on several days counts once for each. Today is left out, as it is not over.
       - run: |
-          last=$(sed 1d visits.csv | tail --lines=1 | cut --delimiter=, --fields=1)
-          jq --null-input --arg zone "$ZONE" --arg last "${last:-2026-11-30}" --arg today "$(date --utc +%F)" '{ variables: { $zone, $last, $today }, query: "
-            query ($zone: string, $last: Date, $today: Date) { viewer { zones(filter: { zoneTag: $zone }) {
-              httpRequests1dGroups(limit: 100, orderBy: [date_ASC], filter: { date_gt: $last, date_lt: $today }) { dimensions { date } uniq { uniques } sum { pageViews } }
+          jq --null-input --arg zone "$ZONE" --arg from "$(date --utc --date="30 days ago" +%F)" --arg today "$(date --utc +%F)" '{ variables: { $zone, $from, $today }, query: "
+            query ($zone: string, $from: Date, $today: Date) { viewer { zones(filter: { zoneTag: $zone }) {
+              httpRequests1dGroups(limit: 30, filter: { date_geq: $from, date_lt: $today }) { uniq { uniques } }
             } } }" }' |
-            curl --fail --silent --show-error --retry 3 --header "Authorization: Bearer $TOKEN" --json @- https://api.cloudflare.com/client/v4/graphql > answer.json
-          jq --exit-status '.errors | not' answer.json > /dev/null || { jq .errors answer.json; exit 1; }
-          jq --raw-output '.data.viewer.zones[0].httpRequests1dGroups[] | [.dimensions.date, .uniq.uniques, .sum.pageViews] | join(",")' answer.json >> visits.csv
-          rm answer.json
+            curl --fail --silent --show-error --retry 3 --header "Authorization: Bearer $TOKEN" --json @- https://api.cloudflare.com/client/v4/graphql > "$RUNNER_TEMP/answer.json"
+          visits=$(jq --exit-status '[.data.viewer.zones[0].httpRequests1dGroups[].uniq.uniques] | add // 0' "$RUNNER_TEMP/answer.json") || { jq .errors "$RUNNER_TEMP/answer.json"; exit 1; }
+          sed --in-place "s|badge/visits-[0-9]*_|badge/visits-${visits}_|" README.md
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
           ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
@@ -44,7 +41,7 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add visits.csv
+          git add README.md
           git diff --cached --quiet && exit
           git commit --message "Count the visits"
           git pull --rebase origin main

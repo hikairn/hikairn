@@ -1,5 +1,7 @@
 # Hikairn
 
+![Visits](https://img.shields.io/badge/visits-0_in_30_days-dd7012)
+
 A worldwide hiking map that answers one question first: is this hike right for me, today?
 
 **[hikairn.com](https://hikairn.com)**, on the web and as an Android app.
