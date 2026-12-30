@@ -85,6 +85,10 @@ export function addLocate(map: MapLibre, tools: HTMLElement, placed: boolean, on
     ready(supported);
     if (supported) rest();
   };
+  // The circle that tells how precise the position is reads the relief under it. MapLibre would do so for each picture.
+  const measure = locate._onUpdate;
+  locate._onUpdate = () => { if (!map.isMoving()) measure(); };
+  map.on("moveend", measure);
   const buttons = hang(map, locate, tools);
   map.once("remove", () => stop?.());
   return { buttons, follow: () => { if (!follows()) locate.trigger(); } };

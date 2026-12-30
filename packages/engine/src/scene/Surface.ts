@@ -105,6 +105,8 @@ export class Surface {
   private listed = "";
   /** For a tile whose relief is not there yet. */
   private flat: Table;
+  /** Draws the depth of the ground, which hides the names behind it. */
+  private drawDepth?: () => void;
 
   constructor(map: MapLibre, gl: WebGL2RenderingContext) {
     this.map = map;
@@ -114,6 +116,18 @@ export class Surface {
     this.flat = this.createHeights();
     gl.clearBufferfv(gl.COLOR, 0, SEA_LEVEL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // MapLibre would do it first, while the tiles that have just come are still flat, and names would flash through the mountains.
+    const { painter } = map;
+    const usual = painter.maybeDrawDepth.bind(painter);
+    painter.maybeDrawDepth = (context) => { this.drawDepth = () => usual(context); };
+  }
+
+  /** To call once the tiles have their heights. */
+  hideNames() {
+    this.map.painter.context.setDirty();
+    this.drawDepth?.();
+    this.drawDepth = undefined;
   }
 
   private createHeights() {

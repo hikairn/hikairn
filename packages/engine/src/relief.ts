@@ -6,6 +6,10 @@ import { FINE, WORLD_ZOOM } from "./zooms.ts";
 /** Returns the elevations of a tile, row by row, or `null` when the tile does not exist. */
 type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | null>;
 
+interface Tile { x: number; y: number }
+/** Half a pixel, in tiles. */
+const EDGE = 0.5 / TILE_SIZE;
+
 /** Height between four pixels, from the two above to the two below. */
 function between(a: number, b: number, c: number, d: number, across: number, down: number) {
   return mix(mix(a, b, across), mix(c, d, across), down);
@@ -16,8 +20,17 @@ export class Heights {
   /** Tiles of each zoom, finest first, by their column and row. */
   private levels: { zoom: number; scale: number; tiles: Map<number, Float32Array>; column: number; row: number; tile?: Float32Array }[];
 
-  constructor(levels: { zoom: number; tiles: Map<number, Float32Array> }[]) {
+  /** The tile beyond which nothing is known, unless one beside it is there. */
+  private home?: Tile;
+
+  constructor(levels: { zoom: number; tiles: Map<number, Float32Array> }[], home?: Tile) {
+    this.home = home;
     this.levels = levels.map((level) => ({ ...level, scale: 2 ** (level.zoom - levels[0].zoom), column: NaN, row: NaN }));
+  }
+
+  /** How many times as wide as on the finest relief a pixel is here. */
+  get coarseness() {
+    return 2 ** (FINE - this.levels[0].zoom);
   }
 
   /** Whether the relief is fine enough here to judge exposure. */
@@ -67,7 +80,10 @@ export class Heights {
       };
       return between(pixel(left, top), pixel(left + 1, top), pixel(left, top + 1), pixel(left + 1, top + 1), px - left, py - top);
     }
-    return 0;
+    if (!this.home) return 0;
+    // As for its pixels, the edge is repeated, so that no fall is made up there.
+    const inside = (at: number, from: number) => clamp(at, from + EDGE, from + 1 - EDGE);
+    return this.read(inside(x, this.home.x), inside(y, this.home.y));
   }
 }
 
@@ -78,10 +94,12 @@ export class Relief {
   private load: TileLoader;
   /** Zooms to read, finest first. */
   private zooms: number[];
+  private home?: Tile;
 
-  /** Where the finest zoom asked for does not exist, the next ones stand in, down to the one of the whole world. */
-  constructor(load: TileLoader, finest = FINE) {
+  /** Where the finest zoom asked for does not exist, the next ones stand in, down to the one of the whole world. With a `home`, only that tile is sure to be there. */
+  constructor(load: TileLoader, finest = FINE, home?: Tile) {
     this.load = load;
+    this.home = home;
     this.zooms = Array.from({ length: Math.max(finest - WORLD_ZOOM, 0) + 1 }, (_, i) => finest - i);
   }
 
@@ -106,6 +124,6 @@ export class Relief {
         if (tile) return void tiles.set(keyOf(zoom, column, row), tile);
       }
     }));
-    return new Heights(levels);
+    return new Heights(levels, this.home);
   }
 }

@@ -1,3 +1,9 @@
+/** The relief that the scene has under a tile: its zoom, and which of the nine tiles around are there, row by row. */
+export interface ReliefUnder {
+  zoom: number;
+  beside: boolean[];
+}
+
 /** What the scene asks about the world, and how it wants the answers. Places are tiles of the usual web maps. */
 export interface GroundSource {
   /** The relief of a tile and its water, or `null` where the relief is not that fine. */

@@ -9,7 +9,7 @@ import { Pace } from "./Pace.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import { Snow } from "./Snow.ts";
-import type { CoverSource, GroundSource, SnowSource, Sun } from "./source.ts";
+import type { CoverSource, GroundSource, ReliefUnder, SnowSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
@@ -236,10 +236,16 @@ export class Ground {
 
   /** What the heights of a tile come from: the finest piece that holds it, and which ones are there beside it. */
   private stateOf(tile: Place) {
+    const relief = this.reliefUnder(tile);
+    return relief && `${relief.zoom}:${relief.beside.map(Number)}`;
+  }
+
+  /** The finest relief that is there under a tile, for all that reads it. With `settled`, nothing as long as a finer one is on its way. */
+  reliefUnder(tile: Place, settled = false): ReliefUnder | null {
     for (const place of this.windows.around(tile)) {
-      if (!this.pieces!.at(place)) continue;
-      const beside = squareOf(place.x - 1, place.y - 1, 3).map(([x, y]) => Number(!!this.pieces!.at({ zoom: place.zoom, x, y })));
-      return `${place.zoom}:${beside}`;
+      const around = squareOf(place.x - 1, place.y - 1, 3).map(([x, y]) => ({ zoom: place.zoom, x, y }));
+      if (settled && around.some((other) => this.pieces!.awaits(other))) return null;
+      if (this.pieces!.at(place)) return { zoom: place.zoom, beside: around.map((other) => !!this.pieces!.at(other)) };
     }
     return null;
   }

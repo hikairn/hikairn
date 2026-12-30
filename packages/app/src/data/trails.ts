@@ -1,11 +1,12 @@
-import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, type Relief, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
 import { runs } from "../colors.ts";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
-import { reliefAt } from "./relief.ts";
+import { relief, reliefShown } from "./relief.ts";
 import { TRAIL_TILES } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
 import { HIKE_TILES_ZOOM, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
@@ -120,9 +121,8 @@ async function giveWay() {
   since = performance.now();
 }
 
-/** Rates ways from the relief of a zoom, at points as far apart as it is coarse. */
-async function rate(ways: Way[], zoom: number): Promise<Trail[]> {
-  const relief = reliefAt(zoom);
+/** Rates ways from some relief, at points as far apart as their zoom is coarse. */
+async function rate(ways: Way[], relief: Relief, zoom: number): Promise<Trail[]> {
   // All that the ways need is asked for together, then they are rated one after the other.
   await relief.near(ways.flatMap(({ line }) => line), EXPOSURE_MARGIN);
   const trails: Trail[] = [];
@@ -135,14 +135,14 @@ async function rate(ways: Way[], zoom: number): Promise<Trail[]> {
   return trails;
 }
 
-const rateTrails = once(async (zoom: number, x: number, y: number) => rate((await readTrails(zoom, x, y)).filter(isTrail), zoom));
+const rateTrails = once(async (x: number, y: number) => rate((await readTrails(TRAIL_TILES_ZOOM, x, y)).filter(isTrail), relief, TRAIL_TILES_ZOOM));
 /** The map leaves these to its background, but routes follow them too. */
 const rateRest = once(async (x: number, y: number) => {
   const roads = (await readTrails(TRAIL_TILES_ZOOM, x, y)).filter((way) => !isTrail(way));
-  return rate([...roads, ...await readRest(x, y)], TRAIL_TILES_ZOOM);
+  return rate([...roads, ...await readRest(x, y)], relief, TRAIL_TILES_ZOOM);
 });
 
-export const rateTile = async (x: number, y: number) => (await Promise.all([rateTrails(TRAIL_TILES_ZOOM, x, y), rateRest(x, y)])).flat();
+export const rateTile = async (x: number, y: number) => (await Promise.all([rateTrails(x, y), rateRest(x, y)])).flat();
 
 /** A coarse relief shows the drops that it knows. It gets finer when the map comes closer. */
 const ratedLines = (trails: Trail[]) =>
@@ -161,15 +161,18 @@ const mappedLines = (ways: Way[]) =>
 const sets = {
   mapped: async (zoom: number, x: number, y: number) => mappedLines((await readTrails(zoom, x, y)).filter(isTrail)),
   /** The same with their ratings, which take longer. */
-  rated: async (zoom: number, x: number, y: number) => ratedLines(await rateTrails(zoom, x, y)),
+  rated: async (zoom: number, x: number, y: number, under: ReliefUnder) =>
+    ratedLines(await rate((await readTrails(zoom, x, y)).filter(isTrail), reliefShown({ zoom, x, y }, under), zoom)),
   closed: closedLines,
   /** What marked hikes add to them. */
-  hikes: async (zoom: number, x: number, y: number, listHikes: ListHikes) => ratedLines(await rate(await readHikes(zoom, x, y, listHikes), zoom)),
+  hikes: async (zoom: number, x: number, y: number, under: ReliefUnder, listHikes: ListHikes) =>
+    ratedLines(await rate(await readHikes(zoom, x, y, listHikes), reliefShown({ zoom, x, y }, under), zoom)),
 };
 export type TrailSet = keyof typeof sets;
 
-/** Trails of a tile, ready to be drawn. */
-export const trailLines = async (set: TrailSet, zoom: number, x: number, y: number, listHikes: ListHikes) => layOut(await sets[set](zoom, x, y, listHikes), zoom, x, y);
+/** Trails of a tile, ready to be drawn. Those that are rated read the relief that is under them. */
+export const trailLines = async (set: TrailSet, zoom: number, x: number, y: number, under: ReliefUnder | undefined, listHikes: ListHikes) =>
+  layOut(await sets[set](zoom, x, y, under!, listHikes), zoom, x, y);
 
 export async function rateAlong(line: LonLat[]): Promise<Trail[]> {
   const tiles = new Map(line.map((point) => {

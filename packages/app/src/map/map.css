@@ -29,6 +29,9 @@
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--background); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--background); }
 
+/* MapLibre would let what lies behind a mountain, or on the other side of the Earth, show through. */
+.maplibregl-marker-covered { visibility: hidden; }
+
 /* A touch on the dot of the user goes through to the map, which knows who is there. */
 :is(.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle) { pointer-events: none; }
 

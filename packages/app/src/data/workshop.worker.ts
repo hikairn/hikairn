@@ -1,4 +1,5 @@
 import { type LonLat, toTile } from "@hikairn/engine";
+import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import { depthIn, FINEST } from "@hikairn/snow";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
@@ -47,8 +48,8 @@ const api = {
     return numbers && depthIn(numbers, [across - x, down - y], altitude);
   },
 
-  async trailLines(set: TrailSet, zoom: number, x: number, y: number) {
-    const lines = await trailLines(set, zoom, x, y, listHikes);
+  async trailLines(set: TrailSet, zoom: number, x: number, y: number, under?: ReliefUnder) {
+    const lines = await trailLines(set, zoom, x, y, under, listHikes);
     return transfer(lines, [lines.buffer]);
   },
 };

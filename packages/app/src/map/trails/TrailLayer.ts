@@ -64,7 +64,7 @@ export class TrailLayer extends GroundLayer {
 
   protected prepare(gl: WebGL2RenderingContext) {
     this.glow = createSquareProgram(gl, glowShader);
-    this.tiles = new TrailTiles(this.map, gl);
+    this.tiles = new TrailTiles(this.map, gl, this.ground);
   }
 
   /** Those of a mode, whose programs are only made once it shows. */
@@ -133,17 +133,17 @@ export class TrailLayer extends GroundLayer {
   /** On the flat map, everything is as far as the center. */
   private lookFlat(input: CustomRenderMethodInput, gone: number) {
     const { origin, uniforms } = flatViewOf(this.map, input);
-    return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1, gone, this.ground.ready), uniforms };
+    return { origin, places: this.tiles!.places(() => 1, gone), uniforms };
   }
 
   private lookOnRelief(gone: number) {
     const { ground, ground: { view, view: { origin, uniforms } } } = this;
     const sight = sightOf(view, ground.range);
-    const places = this.tiles!.places(ground.surface.tiles, (tile) => {
+    const places = this.tiles!.places((tile) => {
       const [x, y, size] = cornerFrom([0, 0], tile);
       const away = sight([x, y], size);
       return away === null ? null : away / uniforms.u_meters / uniforms.u_reach;
-    }, gone, ground.ready);
+    }, gone);
     return { origin, places, uniforms: ground.uniforms };
   }
 

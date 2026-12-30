@@ -12,6 +12,7 @@ const exposureRules = {
   reach: 6,
   /** Possible error in the position of a mapped trail. */
   trackError: 10,
+  /** Distance between two readings on the finest relief. A coarser one has nothing more to tell in between. */
   step: 3,
 };
 
@@ -22,8 +23,8 @@ export const EXPOSURE_MARGIN = 150;
 type Read = (east: number, north: number) => number;
 
 /** Height lost along the steepest descent before the ground is gentle enough to stop. */
-function fallHeight(read: Read, x: number, y: number): number {
-  const { levels, slidingSlope, reach, step } = exposureRules;
+function fallHeight(read: Read, x: number, y: number, step: number): number {
+  const { levels, slidingSlope, reach } = exposureRules;
   const steep = Math.tan(radians(slidingSlope)) * step;
   let elevation = read(x, y);
   let crossed = 0;
@@ -52,7 +53,8 @@ export interface Exposure {
 
 /** Exposure on both sides of a point, for someone walking along `bearing` (degrees). */
 export function exposureAround(heights: Heights, point: LonLat, bearing: number): Exposure {
-  const { trackError, step } = exposureRules;
+  const { trackError } = exposureRules;
+  const step = exposureRules.step * heights.coarseness;
   const angle = radians(bearing);
   const read = heights.around(point);
 
@@ -60,9 +62,9 @@ export function exposureAround(heights: Heights, point: LonLat, bearing: number)
   const aside = (meters: number) => [Math.cos(angle) * meters, -Math.sin(angle) * meters] as const;
   const sideLevel = (shift: number, side: 1 | -1) => {
     const edge = aside(shift + side * step);
-    return read(...edge) > read(...aside(shift)) ? 0 : stepOf(fallHeight(read, ...edge), exposureRules.levels);
+    return read(...edge) > read(...aside(shift)) ? 0 : stepOf(fallHeight(read, ...edge, step), exposureRules.levels);
   };
-  const shifts = [0, -trackError, trackError];
+  const shifts = step < trackError ? [0, -trackError, trackError] : [0];
   const left = shifts.map((shift) => sideLevel(shift, -1));
   const right = shifts.map((shift) => sideLevel(shift, 1));
   return { left: Math.max(...left), right: Math.max(...right), mapped: Math.max(left[0], right[0]) };

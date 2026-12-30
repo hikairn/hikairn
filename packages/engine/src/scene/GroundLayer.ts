@@ -33,6 +33,7 @@ export abstract class GroundLayer implements CustomLayerInterface {
 export abstract class SceneLayer extends GroundLayer {
   prerender(_: WebGL2RenderingContext, input: CustomRenderMethodInput) {
     this.ground.update(input);
+    this.ground.surface.hideNames();
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
