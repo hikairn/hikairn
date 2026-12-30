@@ -15,7 +15,7 @@ export const receptionOf = (networks: Networks): CoverSource => ({
   color: COLOR.map((value) => value / 255),
   zoom: ZOOM,
   size: SIZE,
-  reach: (zoom) => shownUpTo(zoom)?.[1] ?? 0,
+  reach: shownUpTo,
   picture: (x, y) => reception().paint(x, y, networks),
 });
 

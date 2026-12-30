@@ -7,21 +7,23 @@ interface Manner {
   pause?: number;
   /** Asks a single time, for a service that shuts out those who insist. */
   once?: boolean;
+  /** Goes on giving the last answer until the next one is known. */
+  keep?: boolean;
 }
 
 /**
  * What some work gives: `undefined` until it is known, `null` when it failed, until it comes at last. It starts again each time that what it
  * is `about` changes, and the answers to what was asked before no longer count. The bar at the top of the app shows meanwhile.
  */
-export function useAnswer<Answer>(ask: (() => Promise<Answer>) | false, about: unknown[], { pause = 0, once = false }: Manner = {}) {
+export function useAnswer<Answer>(ask: (() => Promise<Answer>) | false, about: unknown[], { pause = 0, once = false, keep = false }: Manner = {}) {
   const [answer, setAnswer] = useState<Answer | null>();
   useEffect(() => {
-    setAnswer(undefined);
+    if (!keep) setAnswer(undefined);
     if (!ask) return;
     let current = true;
     const fail = () => {
       if (!current) return;
-      setAnswer(null);
+      setAnswer((last) => (keep && last) || null);
       if (once) current = false;
     };
     const start = () => insist(() => during(ask()), () => current, fail).then((found) => { if (current && found !== undefined) setAnswer(() => found); });

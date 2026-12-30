@@ -54,19 +54,19 @@ export function OutingSheet({ outing }: { outing: Outing }) {
       {strayed && <p role="alert" className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground">{t.strayed}</p>}
       <FigureGrid figures={figures} large />
       <div className="grid grid-cols-2 gap-2">
-        {last && <SendPlace place={last} className="col-span-2 h-12">{t.sendPosition}</SendPlace>}
+        {last && <SendPlace place={last} size="large" className="col-span-2">{t.sendPosition}</SendPlace>}
         {/* One cannot finish by mistake, as it takes a pause first. */}
-        {!recording && <Button variant="secondary" className="col-span-2 h-12" onClick={() => askPhone({ type: "finish" })}><Square />{t.finishOuting}</Button>}
+        {!recording && <Button variant="secondary" size="large" className="col-span-2" onClick={() => askPhone({ type: "finish" })}><Square />{t.finishOuting}</Button>}
         <Popover>
-          <PopoverTrigger asChild><Button variant="secondary" className="h-12"><Trash2 />{t.discard}</Button></PopoverTrigger>
+          <PopoverTrigger asChild><Button variant="secondary" size="large"><Trash2 />{t.discard}</Button></PopoverTrigger>
           <PopoverContent className="grid gap-4">
             <p>{t.discardOuting}</p>
-            <Button className="h-12" onClick={discard}><Trash2 />{t.discard}</Button>
+            <Button size="large" onClick={discard}><Trash2 />{t.discard}</Button>
           </PopoverContent>
         </Popover>
         {recording
-          ? <Button className="h-12" onClick={() => askPhone({ type: "pause" })}><Pause />{t.pause}</Button>
-          : <Button className="h-12" onClick={() => askPhone({ type: "resume" })}><Play />{t.resume}</Button>}
+          ? <Button size="large" onClick={() => askPhone({ type: "pause" })}><Pause />{t.pause}</Button>
+          : <Button size="large" onClick={() => askPhone({ type: "resume" })}><Play />{t.resume}</Button>}
       </div>
     </section>
   );

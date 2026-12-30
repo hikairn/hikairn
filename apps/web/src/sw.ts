@@ -14,6 +14,8 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Parameters<typeo
 const KEPT = 2000;
 /** New answers between two cleanings, as each one goes through all that is kept. */
 const CLEAN_EVERY = 100;
+/** How long a kept forecast gives way to a newer one before it shows, in milliseconds. */
+const PATIENCE = 3000;
 /** How long an answer is good when its service does not say, in seconds. */
 const USUAL = 24 * 3600;
 /** What is written on each kept answer: where it comes from, and until when it is good. */
@@ -21,16 +23,18 @@ const [FROM, UNTIL] = ["x-kept-from", "x-kept-until"];
 
 /**
  * The only way in which the map keeps what it asked for. As long as its service says that it is good, a kept answer is used as it is. After
- * that, it still shows at once, and is asked for again behind. Without a network, all that was kept stays.
+ * that, it still shows at once, or once a newer one has had some time to come, and is asked for again behind. Without a network, all that was
+ * kept stays.
  */
 class Kept extends Strategy {
   private entries: CacheExpiration;
   /** Those used since the worker started, so that each one is only noted once. */
   private used = new Set<string>();
   private added = 0;
+  private patience: number;
 
   /** A tile that does not exist is an answer too, unless it can come later. */
-  constructor(name: string, statuses = [200, 404]) {
+  constructor(name: string, statuses: readonly number[] = [200, 404], patience = 0) {
     super({ cacheName: name, plugins: [{
       // Each edition of the map has its own address, but the same places.
       cacheKeyWillBeUsed: async ({ request }) => request.url.replace(/(openfreemap\.org\/planet\/)[^/]+\//, "$1"),
@@ -43,6 +47,7 @@ class Kept extends Strategy {
         return new Response(response.body, { status: response.status, headers });
       },
     }] });
+    this.patience = patience;
     this.entries = new CacheExpiration(name, { maxEntries: KEPT });
     registerQuotaErrorCallback(async () => {
       await self.caches.delete(name);
@@ -61,8 +66,9 @@ class Kept extends Strategy {
     if (this.added++ % CLEAN_EVERY === 0) handler.waitUntil(this.entries.expireEntries());
     const asked = handler.fetchAndCachePut(request);
     if (!kept) return asked;
-    handler.waitUntil(asked.catch(() => {}));
-    return kept;
+    const best = asked.then((answer) => (answer.status < 500 ? answer : kept), () => kept);
+    handler.waitUntil(best);
+    return Promise.race([best, new Promise<Response>((resolve) => { setTimeout(resolve, this.patience, kept); })]);
   }
 }
 
@@ -72,7 +78,9 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 for (const [name, server] of Object.entries(SERVERS)) registerRoute(({ url }) => url.origin === server, new Kept(name));
 // What the site itself gives, besides the app. Only antennas can be missing for good, where there are none.
-for (const [name, path, statuses] of [["antennas", ANTENNAS], ["webcams", WEBCAMS, [200]], ["forecast", FORECAST, [200]]] as const) {
+for (const [path, kept] of [
+  [ANTENNAS, new Kept("antennas")], [WEBCAMS, new Kept("webcams", [200])], [FORECAST, new Kept("forecast", [200], PATIENCE)],
+] as const) {
   const [folder] = path.split("{");
-  registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(folder), new Kept(name, statuses && [...statuses]));
+  registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(folder), kept);
 }

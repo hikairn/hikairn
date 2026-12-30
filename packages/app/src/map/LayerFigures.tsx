@@ -1,11 +1,11 @@
 import { SCALE } from "@hikairn/coverage";
 import type { LonLat } from "@hikairn/engine";
-import { hourOf, type LayerName, stepOf } from "@hikairn/forecast";
-import { forecastAt } from "../data/workshop.ts";
+import type { LayerName } from "@hikairn/forecast";
+import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts } from "../store.ts";
 import { useAnswer } from "../useAnswer.ts";
-import { useTime } from "../useTime.ts";
+import { useStep } from "../useTime.ts";
 import { Figure } from "./Figure.tsx";
 import { FRESH } from "./forecast.ts";
 import { chanceOf } from "./reception.ts";
@@ -16,8 +16,8 @@ const digitsOf = (millimeters: number) => Number(millimeters < 1);
 /** What the forecast says of a point, at its altitude. */
 function ForecastFigure({ layer, point, altitude }: { layer: LayerName; point: LonLat; altitude?: number | null }) {
   const { t, format } = useI18n();
-  const step = stepOf(layer, hourOf(useTime()));
-  const found = useAnswer(altitude !== undefined && (async () => (altitude === null ? null : forecastAt(layer, step, point, altitude))), [layer, step, point, altitude]);
+  const step = useStep(layer);
+  const found = useAnswer(altitude !== undefined && (async () => (altitude === null ? null : workshop.forecastAt(layer, step, point, altitude))), [layer, step, point, altitude]);
   const about = (value: number, text: string) => `${value ? "≈ " : ""}${text}`;
   if (layer === "snow") return <Figure label={t.snowCover}>{found && about(found.value, format.measure("snow", found.value))}</Figure>;
   if (layer === "gusts") return <Figure label={t.gusts}>{found && about(found.value, format.measure("speed", found.value))}</Figure>;

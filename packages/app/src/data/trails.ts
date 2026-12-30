@@ -1,4 +1,4 @@
-import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, readTags, type Relief, rulerAt, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, partOf, tileAt, readTags, type Relief, rulerAt, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
@@ -31,9 +31,7 @@ async function readTile(tiles: string, layerName: string, zoom: number, x: numbe
   if (!layer) return [];
 
   const { extent } = layer;
-  const across = 2 ** (zoom - source.zoom);
-  const size = extent / across;
-  const [left, top] = [(x - source.x * across) * size, (y - source.y * across) * size];
+  const [left, top, size] = partOf({ zoom, x, y }, source).map((part) => part * extent);
   return featuresOf(layer, LINE).flatMap((feature, i) =>
     feature.loadGeometry()
       // Tiles overlap a little. Cutting them at their edge keeps each stretch once.
@@ -169,7 +167,7 @@ export const trailLines = async (set: TrailSet, zoom: number, x: number, y: numb
 
 export async function rateAlong(line: LonLat[]): Promise<Trail[]> {
   const tiles = new Map(line.map((point) => {
-    const [x, y] = toTile(point, TRAIL_TILES_ZOOM).map(Math.floor);
+    const { x, y } = tileAt(point, TRAIL_TILES_ZOOM);
     return [`${x}/${y}`, [x, y]];
   }));
   return (await Promise.all([...tiles.values()].map(([x, y]) => rateTile(x, y)))).flat();

@@ -1,5 +1,6 @@
-export const tileUrl = (tiles: string, z: number, x: number, y: number) =>
-  tiles.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y));
+import { fillIn } from "@hikairn/engine";
+
+export const tileUrl = (tiles: string, z: number, x: number, y: number) => fillIn(tiles, { z, x, y });
 
 /** Tiles that cover the whole world. Each need has a single source. */
 export const MAP_TILES = "https://tiles.openfreemap.org/planet";

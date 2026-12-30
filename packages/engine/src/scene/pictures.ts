@@ -35,6 +35,14 @@ export function sendAsIs(gl: WebGL2RenderingContext) {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 }
 
+/** Puts the pixels of a square picture in its place among those of a stack. */
+export function sendLayer(gl: WebGL2RenderingContext, stack: WebGLTexture, layer: number, size: number, format: number, content: Float32Array | Uint8Array) {
+  sendAsIs(gl);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, stack);
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, size, size, 1, format, content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE, content);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+}
+
 /** Where to draw, with its size in pixels. The screen has no framebuffer. */
 export interface Target {
   framebuffer: WebGLFramebuffer | null;

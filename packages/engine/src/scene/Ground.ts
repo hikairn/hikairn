@@ -1,4 +1,4 @@
-import { clamp, cornerFrom, FINEST, fromTile, latitudeAt, modulo, type Place, quartersOf, squareOf, TILE_SIZE, worldMeters } from "@hikairn/engine";
+import { clamp, cornerFrom, FINEST, fromTile, latitudeAt, metersAcross, modulo, partOf, type Place, quartersOf, squareOf, TILE_SIZE } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
@@ -27,19 +27,13 @@ export const UNLIT = [0, 0, 1, -1];
 interface Shows {
   /** What its heights come from, or `null` as long as nothing is known there. */
   heights: string | null;
-  /** What lights each quarter, one after the other. */
-  lights: number[];
-  /** Where it is in the forecast, and its width in meters. */
-  forecast: { u_forecastPlace: number[]; u_tileMeters: number };
+  /** For the shaders: what lights each quarter, one after the other, then where it is in the forecast, and its width in meters. */
+  uniforms: { u_pieces: number[]; u_forecastPlace: number[]; u_tileMeters: number };
   /** Both, for those who keep what they read of it. */
   state: string;
 }
 
-const lightOf = ({ zoom, x, y }: Place, piece?: Place & { layer: number }) => {
-  if (!piece) return UNLIT;
-  const size = 2 ** (piece.zoom - zoom);
-  return [x * size - piece.x, y * size - piece.y, size, piece.layer];
-};
+const placeIn = (tile: Place, picture?: Place & { layer: number }) => (picture ? [...partOf(tile, picture), picture.layer] : UNLIT);
 
 /**
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
@@ -150,7 +144,7 @@ export class Ground implements Known {
     const center = centerGround(map);
     // From far away, the camera is above what it looks at.
     const close = this.between(...CLOSE);
-    const camera = cameraGround(map, input.fov).map((from, i) => center[i] + (from - center[i]) * close);
+    const camera = cameraGround(map).map((from, i) => center[i] + (from - center[i]) * close);
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), center, camera);
     this.surface.look();
     // Those who load what lies on the ground need it at once. The flat map shows no sky.
@@ -206,7 +200,7 @@ export class Ground implements Known {
 
   /** What the surface is drawn from. */
   private get relief(): Relief {
-    return { finest: this.windows.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniformsAt(origin) };
+    return { finest: this.windows.finest, stateOf: (tile) => this.on(tile).heights, uniforms: (origin) => this.uniformsAt(origin) };
   }
 
   /** Works out what is read at each picture, once for all those where nothing changes. */
@@ -216,11 +210,11 @@ export class Ground implements Known {
     this.version++;
     this.forecast.follow(this.surface.tiles);
     this.shows = new Map(this.surface.tiles.map((tile) => {
-      const heights = this.stateOf(tile);
+      const relief = this.reliefUnder(tile);
+      const heights = relief && `${relief.zoom}:${relief.beside.map(Number)}`;
       const lit = quartersOf(tile).map((quarter) => this.litOver(quarter));
-      const meters = worldMeters(fromTile([tile.x, tile.y + 0.5], tile.zoom)[1]) / 2 ** tile.zoom;
-      const forecast = { u_forecastPlace: lightOf(tile, this.forecast.at(tile)), u_tileMeters: meters };
-      return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), forecast, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
+      const uniforms = { u_pieces: lit.flatMap((piece) => placeIn(tile, piece)), u_forecastPlace: placeIn(tile, this.forecast.at(tile)), u_tileMeters: metersAcross(tile) };
+      return [tile.key, { heights, uniforms, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
     }));
     this.surface.draw(this.relief);
   }
@@ -243,12 +237,6 @@ export class Ground implements Known {
     if (this.stale) this.map.triggerRepaint();
   }
 
-  /** What the heights of a tile come from: the finest piece that holds it, and which ones are there beside it. */
-  private stateOf = (tile: Place) => {
-    const relief = this.reliefUnder(tile);
-    return relief && `${relief.zoom}:${relief.beside.map(Number)}`;
-  };
-
   /** The place of a tile and those that hold it, the finest first, or nothing before the first picture. */
   private around = (tile: Place) => [...((this.windows as Windows | undefined)?.around(tile) ?? [])];
 
@@ -256,7 +244,13 @@ export class Ground implements Known {
     return this.surface.tiles;
   }
 
-  under = (tile: Place) => this.around(tile).map((place) => this.pieces!.at(place)).find((piece) => piece) ?? undefined;
+  /** The finest piece that is there under a tile, where it is in the same copy of the world. */
+  under(tile: Place) {
+    for (const place of this.around(tile)) {
+      const piece = this.pieces!.at(place);
+      if (piece) return { ...piece, ...place };
+    }
+  }
 
   /** Whether a finer relief than the one that is there is on its way. */
   awaits(tile: Place) {
@@ -288,10 +282,9 @@ export class Ground implements Known {
     const found = new Set<Placed>();
     let awaited = !this.surface.tiles.length;
     for (const quarter of this.quarters()) {
-      const places = [...this.windows.around(quarter)];
-      const piece = places.map((place) => this.pieces!.at(place)).find((piece) => piece);
+      const piece = this.around(quarter).map((place) => this.pieces!.at(place)).find((piece) => piece);
       if (piece) found.add(piece);
-      else awaited ||= places.some((place) => this.pieces!.awaits(place));
+      else awaited ||= this.awaits(quarter);
     }
     return { found: [...found], awaited };
   }

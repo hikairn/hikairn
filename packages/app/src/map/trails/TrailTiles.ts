@@ -1,18 +1,16 @@
-import { clamp, fromTile, heldBy, type LonLat, modulo, type Place, quartersOf, toTile, worldMeters } from "@hikairn/engine";
+import { allHeldBy, clamp, fromTile, heldBy, type LonLat, numberOf, partOf, type Place, quartersOf, toTile, worldMeters } from "@hikairn/engine";
 import { type Ground, Tiles } from "@hikairn/engine/scene";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
 import type { TrailSet } from "../../data/trails.ts";
 import { hasHikes, lookAt } from "../../data/around.ts";
-import { trailLines } from "../../data/workshop.ts";
+import { workshop } from "../../data/workshop.ts";
 import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, WHOLE } from "./TrailShapes.ts";
 
 /** Tiles loaded at the same time. */
 const ASKED = 8;
-
-const keyOf = ({ zoom, x, y }: Place) => `${zoom}/${modulo(x, 2 ** zoom)}/${y}`;
 
 /** How far a tile starts, or nothing where it is out of view. */
 type Distance = (tile: Place) => number | null;
@@ -28,16 +26,16 @@ export class TrailTiles {
   private rated: Tiles<Shape>;
   private hikes: Tiles<Shape>;
   /** The relief under each tile, for some version of the ground, and nothing where a finer one is on its way. */
-  private reliefs = new Map<string, ReliefUnder | null>();
+  private reliefs = new Map<number, ReliefUnder | null>();
   private version = -1;
 
   constructor(map: MapLibre, gl: WebGL2RenderingContext, ground: Ground) {
     this.map = map;
     this.ground = ground;
-    const under = (place: Place) => this.reliefs.get(keyOf(place)) ?? undefined;
+    const under = (place: Place) => this.reliefs.get(numberOf(place)) ?? undefined;
     const create = (set: TrailSet, detail?: (place: Place) => number) => new Tiles<Shape>({
       atOnce: ASKED,
-      load: async (place) => shapeOf(await trailLines(set, place.zoom, place.x, place.y, detail && under(place))),
+      load: async (place) => shapeOf(await workshop.trailLines(set, place.zoom, place.x, place.y, detail && under(place))),
       detail,
       free: (shape) => freeShape(gl, shape),
       ready: () => map.triggerRepaint(),
@@ -53,8 +51,8 @@ export class TrailTiles {
     if (!ground.ready) return;
     if (ground.version !== this.version) reliefs.clear();
     this.version = ground.version;
-    for (const tile of tiles) if (!reliefs.has(keyOf(tile))) reliefs.set(keyOf(tile), ground.reliefUnder(tile, true));
-    const known = (set: Tiles<Shape>, tile: Place) => !!(reliefs.get(keyOf(tile)) || set.get(tile));
+    for (const tile of tiles) if (!reliefs.has(numberOf(tile))) reliefs.set(numberOf(tile), ground.reliefUnder(tile, true));
+    const known = (set: Tiles<Shape>, tile: Place) => !!(reliefs.get(numberOf(tile)) || set.get(tile));
     this.rated.want(tiles.filter((tile) => known(this.rated, tile)));
     this.hikes.want(tiles.filter((tile) => known(this.hikes, tile) && hasHikes(tile)));
   }
@@ -99,29 +97,23 @@ export class TrailTiles {
       if (away === null || away >= gone) return [];
       return tile.zoom >= FIRST_ZOOM ? [{ ...tile, away }] : quartersOf(tile).flatMap(split);
     };
-    const squares = new Map(this.ground.surface.tiles.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1).map((tile) => {
-      const square = heldBy(tile, TRAIL_TILES_ZOOM);
-      return [Object.values(square).join(), square];
-    }));
-    const tiles = [...squares.values()].flatMap(split);
+    const tiles = allHeldBy(this.ground.surface.tiles.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1), TRAIL_TILES_ZOOM).flatMap(split);
     // Their service is run by volunteers, so it is only asked where the map comes to rest.
     if (!this.map.isMoving()) lookAt([...tiles].sort((a, b) => a.away - b.away));
     this.rate(tiles);
     this.closed.want(tiles);
     // The widest ones reach far around the view, so there is something to show at once wherever it goes.
-    const widest = new Map(tiles.map((tile) => heldBy(tile, FIRST_ZOOM)).map((tile) => [Object.values(tile).join(), tile]));
-    this.mapped.want([...tiles.filter((tile) => tile.zoom > FIRST_ZOOM && !this.rated.get(tile)), ...widest.values()]);
+    this.mapped.want([...tiles.filter((tile) => tile.zoom > FIRST_ZOOM && !this.rated.get(tile)), ...allHeldBy(tiles, FIRST_ZOOM)]);
     return tiles.flatMap(({ away, ...own }): Drawn[] => {
-      const { zoom, x, y } = own;
       const place = (from: Tiles<Shape>, tile: Place, clip = WHOLE): Drawn[] => {
         const shape = from.get(tile);
         return shape ? [{ ...tile, shape, clip, away }] : [];
       };
       const parent = (from: Tiles<Shape>) => {
-        for (let up = 1; zoom - up >= FIRST_ZOOM; up++) {
-          const span = 2 ** up;
-          const [left, top] = [modulo(x, span) / span, (y % span) / span];
-          const found = place(from, heldBy(own, zoom - up), [left, top, left + 1 / span, top + 1 / span]);
+        for (let zoom = own.zoom - 1; zoom >= FIRST_ZOOM; zoom--) {
+          const wide = heldBy(own, zoom);
+          const [left, top, size] = partOf(own, wide);
+          const found = place(from, wide, [left, top, left + size, top + size]);
           if (found.length) return found;
         }
         return [];

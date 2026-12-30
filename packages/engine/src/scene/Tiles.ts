@@ -1,10 +1,5 @@
-import { insist, modulo, type Place } from "@hikairn/engine";
+import { insist, modulo, numberOf, type Place } from "@hikairn/engine";
 import pLimit from "p-limit";
-
-/** More than the finest zoom. */
-const ZOOMS = 32;
-/** A number for each tile, shared by the copies of the world side by side. */
-const keyOf = ({ zoom, x, y }: Place) => (y * 2 ** zoom + modulo(x, 2 ** zoom)) * ZOOMS + zoom;
 
 interface Settings<T> {
   /** Loads a tile, or `null` where there is nothing. */
@@ -39,12 +34,12 @@ export class Tiles<T> {
 
   /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */
   get(place: Place) {
-    return this.held.get(keyOf(place));
+    return this.held.get(numberOf(place));
   }
 
   /** Whether a tile is on its way for the first time, rather than out of reach. */
   awaits(place: Place) {
-    const key = keyOf(place);
+    const key = numberOf(place);
     return this.wanted.has(key) && !this.held.has(key) && !this.failed.has(key);
   }
 
@@ -53,14 +48,19 @@ export class Tiles<T> {
     return [...this.failed].some((key) => this.wanted.has(key));
   }
 
+  /** Whether some of those in view are on their way. */
+  get waiting() {
+    return [...this.wanted.values()].some((place) => this.awaits(place));
+  }
+
   get inView() {
     return [...this.wanted.keys()].map((key) => this.held.get(key)).filter((value) => value !== undefined && value !== null);
   }
 
   /** Says which tiles are in view, the first ones to load first. */
   want(places: Place[]) {
-    if (places.length === this.wanted.size && places.every((place) => this.wanted.has(keyOf(place)) && !this.outdated(keyOf(place), place))) return;
-    this.wanted = new Map(places.map((place) => [keyOf(place), place]));
+    if (places.length === this.wanted.size && places.every((place) => this.wanted.has(numberOf(place)) && !this.outdated(numberOf(place), place))) return;
+    this.wanted = new Map(places.map((place) => [numberOf(place), place]));
     for (const [key, place] of this.wanted) {
       const value = this.held.get(key);
       if (value === undefined || this.outdated(key, place)) this.load(key, place);

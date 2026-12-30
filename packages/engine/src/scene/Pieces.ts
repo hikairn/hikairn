@@ -1,7 +1,7 @@
-import { type Place, TILE_SIZE } from "@hikairn/engine";
+import { clamp, type Place, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
 import { GRID } from "./MapRelief.ts";
-import { createTexture, sendAsIs } from "./pictures.ts";
+import { createTexture, sendLayer } from "./pictures.ts";
 import type { GroundSource, GroundTile } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
@@ -20,7 +20,7 @@ const SIZES = 4;
 function cornersOf(heights: Float32Array) {
   const step = TILE_SIZE / GRID;
   const corners = new Float32Array((GRID + 1) ** 2);
-  const inside = (pixel: number) => Math.min(Math.max(pixel, 0), TILE_SIZE - 1);
+  const inside = (pixel: number) => clamp(pixel, 0, TILE_SIZE - 1);
   for (let row = 0, i = 0; row <= GRID; row++) {
     // A corner is between four pixels.
     const [above, below] = [inside(row * step - 1) * TILE_SIZE, inside(row * step) * TILE_SIZE];
@@ -116,24 +116,14 @@ export class Pieces {
     this.tiles.want(places);
   }
 
-  /** Puts pixels in the place of a piece. */
-  private send(stack: WebGLTexture, layer: number, content: Float32Array | Uint8Array) {
-    const { gl } = this;
-    const type = content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE;
-    sendAsIs(gl);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, stack);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, TILE_SIZE, TILE_SIZE, 1, gl.RED, type, content);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-  }
-
   /** Puts some of the arrivals on the graphics card. Says whether anything new is known. */
   receive(take: (asked: number) => number) {
     const { gl, arrivals, layers } = this;
     const placed = arrivals.splice(0, take(Math.min(arrivals.length, layers.length)));
     for (const piece of placed) {
       const layer = layers.pop()!;
-      this.send(this.heights, layer, piece.ground!.heights);
-      this.send(this.water, layer, piece.ground!.water);
+      sendLayer(gl, this.heights, layer, TILE_SIZE, gl.RED, piece.ground!.heights);
+      sendLayer(gl, this.water, layer, TILE_SIZE, gl.RED, piece.ground!.water);
       this.shrink(this.water, layer);
       piece.ground = undefined;
       piece.layer = layer;

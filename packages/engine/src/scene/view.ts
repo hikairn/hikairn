@@ -123,19 +123,19 @@ export function sightOf({ origin, uniforms: { u_toScreen: matrix, u_meters: mete
 }
 
 /** The same for the flat map, seen straight from above: the way from a place to the screen, and how far the center is. */
-export function flatViewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
+export function flatViewOf(map: MapLibre, { defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
   const origin = centerGround(map);
   return {
     origin,
     uniforms: {
       // From the origin, as a place in the world is too long a number for the graphics card.
       u_toScreen: m4.translate(Array.from(mainMatrix), [...origin, 0], Array(16)) as number[],
-      u_eyePlace: [0, 0], u_meters: worldMeters(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()), u_pixelRatio: map.getPixelRatio(),
+      u_eyePlace: [0, 0], u_meters: worldMeters(map.getCenter().lat), u_reach: reachOf(map) / worldSize(map.getZoom()), u_pixelRatio: map.getPixelRatio(),
     },
   };
 }
 
-export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
+export function viewOf(map: MapLibre, { defaultProjectionData: { mainMatrix } }: CustomRenderMethodInput) {
   const origin = centerGround(map);
   const frame = axesAt([0, origin[1]]);
   const toWorld = [...frame.flatMap((axis) => [...axis.map((value) => value / EARTH_RADIUS), 0]), ...frame[2], 1];
@@ -151,8 +151,8 @@ export function viewOf(map: MapLibre, { fov, defaultProjectionData: { mainMatrix
     uniforms: {
       u_toScreen: toScreen, u_eye: eye.at,
       u_rays: raysFrom(eye, felt), u_eyePlace: place, u_eyeHeight: (away - 1) * EARTH_RADIUS, u_groundHeight: map.getCenterElevation(),
-      u_meters: worldMeters(map.getCenter().lat), u_reach: reachOf(map, fov) / worldSize(map.getZoom()),
-      u_pixelAngle: 1 / reachOf(map, fov) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
+      u_meters: worldMeters(map.getCenter().lat), u_reach: reachOf(map) / worldSize(map.getZoom()),
+      u_pixelAngle: 1 / reachOf(map) / map.getPixelRatio(), u_pixelRatio: map.getPixelRatio(),
     },
   };
 }

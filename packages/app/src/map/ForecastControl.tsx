@@ -1,20 +1,21 @@
-import { centerOf, toTile } from "@hikairn/engine";
-import { FINEST, hourOf, type LayerName, LAYERS, stepOf, timeOf } from "@hikairn/forecast";
+import { centerOf, tileAt } from "@hikairn/engine";
+import { FINEST, type LayerName, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
 import { SLOPE_INKS } from "../colors.ts";
-import { forecastStart } from "../data/workshop.ts";
+import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../panel/Notes.tsx";
 import { useParts, useStore } from "../store.ts";
 import { useTheme } from "../theme.ts";
 import { Choice } from "../ui/choice.tsx";
 import { Gradient } from "../ui/gradient.tsx";
-import { LayerPopover } from "../ui/layer-popover.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { FRESH, LOOKS, SLOPES } from "./forecast.ts";
+import { useStep } from "../useTime.ts";
+import { endsOf, FRESH, LOOKS, SLOPES } from "./forecast.ts";
+import { LayerPopover } from "./LayerPopover.tsx";
 import { palettes } from "./style.ts";
 import { TimeChoice } from "./TimeControl.tsx";
 
@@ -32,7 +33,8 @@ function useInks() {
 function Legend({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
   const look = useInks();
-  const { inks, frozen, marks, ends: [least, most] } = LOOKS[layer];
+  const { inks, frozen, marks } = LOOKS[layer];
+  const [least, most] = endsOf(layer);
   const { snow, rain, speed } = format.measures;
   /** What is written under the colors, in a measure of which each unit of the layer is worth so many. */
   const written = ({ size, unit, digits }: { size: number; unit: string; digits: number }, worth = 1) =>
@@ -65,8 +67,9 @@ function Steep() {
 function Calculated({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
   const bounds = useStore((state) => state.bounds);
-  const [x, y] = bounds ? toTile(centerOf(bounds), FINEST).map(Math.floor) : [];
-  const start = useAnswer(x !== undefined && (() => forecastStart(layer, stepOf(layer, hourOf(Date.now())), x, y)), [layer, x, y]);
+  const step = useStep(layer);
+  const { x, y } = tileAt(bounds ? centerOf(bounds) : [0, 0], FINEST);
+  const start = useAnswer(() => workshop.forecastStart(layer, step, x, y), [layer, step, x, y], { keep: true });
   // The line keeps its place meanwhile.
   return <p className="caption min-h-lh">{start && t.calculated(format.when(timeOf(start)))}</p>;
 }
@@ -74,14 +77,14 @@ function Calculated({ layer }: { layer: LayerName }) {
 /** Shows the rain, the gusts or the snow on the map, at the time that lights it. */
 export function ForecastControl() {
   const { t } = useI18n();
-  const { forecast, layer } = useParts("forecast", "layer");
+  const layer = useStore((state) => state.layer);
   return (
-    <LayerPopover icon={CloudSun} label={t.weather} on={forecast} onChange={(value) => useStore.setState({ forecast: value })}>
+    <LayerPopover icon={CloudSun} label={t.weather} shown="forecast">
       <Choice
         small label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
         options={[["rain", t.skies.rain], ["gusts", t.gusts], ["snow", t.snowCover]]}
       />
-      <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice days={LOOKS[layer].days} hours={LAYERS[layer].hours} /></Suspense>
+      <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice layer={layer} /></Suspense>
       <Legend layer={layer} />
       {layer === "snow" && <Steep />}
       <div className="grid gap-1">

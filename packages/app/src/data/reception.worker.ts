@@ -1,22 +1,21 @@
-import { ANTENNAS, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SHOWN, SIZE, ZOOM } from "@hikairn/coverage";
-import { DISTANT_ZOOM, fromTile, type LonLat, modulo, TILE_SIZE, toTile, worldMeters } from "@hikairn/engine";
+import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SHOWN, SIZE, ZOOM } from "@hikairn/coverage";
+import { DISTANT_ZOOM, type LonLat, metersAcross, modulo, TILE_SIZE, tileAt } from "@hikairn/engine";
 import { expose } from "comlink";
 import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Tiles of relief and files of antennas across the world. */
-const TILES = 2 ** DISTANT_ZOOM;
-const FILES = TILES / 2;
+const [TILES, FILES] = [2 ** DISTANT_ZOOM, 2 ** ANTENNAS_ZOOM];
 /** Pixels of relief across a picture. */
-const WIDE = TILE_SIZE / 2 ** (ZOOM - DISTANT_ZOOM);
+const WIDE = SIZE * COARSE;
 
 /** A tile of relief, or `null` at sea. Its colors are heights, so nothing may change them. */
 const loadRelief = once(async (x: number, y: number) =>
   (y >= 0 && y < TILES ? findBitmap(tileUrl(RELIEF_TILES, DISTANT_ZOOM, x, y), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null));
 
 const loadAntennas = once(async (x: number, y: number) => {
-  const response = await find(location.origin + tileUrl(ANTENNAS, DISTANT_ZOOM - 1, x, y));
+  const response = await find(location.origin + tileUrl(ANTENNAS, ANTENNAS_ZOOM, x, y));
   return new Uint16Array(response ? await response.arrayBuffer() : []);
 });
 
@@ -24,7 +23,7 @@ const loadOperators = once(() => getJson<string[]>(location.origin + OPERATORS))
 
 /** Meters across a pixel of the relief of a picture, then how many of them antennas reach. */
 function scaleOf(y: number) {
-  const meters = worldMeters(fromTile([0, y + 0.5], ZOOM)[1]) / TILES / TILE_SIZE;
+  const meters = metersAcross({ zoom: ZOOM, x: 0, y }) / WIDE;
   return { meters, reach: REACH / meters + PAD * COARSE };
 }
 
@@ -40,12 +39,11 @@ const NUMBERS = 3;
 /** Antennas that reach a picture, by their column and row from its corner. Those of every file take turns, so that they stay mixed. */
 const antennasAround = once(async (x: number, y: number) => {
   const { reach } = scaleOf(y);
-  const size = 2 * TILE_SIZE;
-  const [across, down] = [x, y].map((place) => around(place, reach, size));
+  const [across, down] = [x, y].map((place) => around(place, reach, ANTENNAS_SIZE));
   const files: Promise<{ west: number; north: number; antennas: Uint16Array }>[] = [];
   for (let column = across.first; column <= across.last; column++) {
     for (let row = Math.max(down.first, 0); row <= Math.min(down.last, FILES - 1); row++) {
-      files.push(loadAntennas(modulo(column, FILES), row).then((antennas) => ({ west: column * size - across.start, north: row * size - down.start, antennas })));
+      files.push(loadAntennas(modulo(column, FILES), row).then((antennas) => ({ west: column * ANTENNAS_SIZE - across.start, north: row * ANTENNAS_SIZE - down.start, antennas })));
     }
   }
   const loaded = await Promise.all(files);
@@ -108,23 +106,21 @@ const api = {
 
   /** Chance to find one of these networks at a place, or `null` under the least one that is told. */
   async chance(place: LonLat, { least, operators }: Networks) {
-    const [across, down] = toTile(place, ZOOM);
-    const [x, y] = [Math.floor(across), Math.floor(down)];
+    const { x, y, within: [across, down] } = tileAt(place, ZOOM);
     const picture = await paint(x, y, least, ...operators);
-    const pixel = Math.floor((down - y) * SIZE) * SIZE + Math.floor((across - x) * SIZE);
+    const pixel = Math.floor(down * SIZE) * SIZE + Math.floor(across * SIZE);
     return picture && chanceAt(picture[4 * pixel + 3] / 255 / SHOWN);
   },
 
   /** Operators with antennas of these generations close enough to reach a place, those that have the most first. */
   async listOperators(place: LonLat, least: number) {
-    const [across, down] = toTile(place, ZOOM);
-    const [x, y] = [Math.floor(across), Math.floor(down)];
+    const { x, y, within: [across, down] } = tileAt(place, ZOOM);
     const [antennas, names] = await Promise.all([antennasAround(x, y), loadOperators()]);
     const reach = REACH / scaleOf(y).meters;
     const counts = new Map<string, number>();
     for (let i = 0; i < antennas.length; i += NUMBERS) {
       const [column, row, kind] = [antennas[i], antennas[i + 1], antennas[i + 2]];
-      if (generationOf(kind) < least || Math.hypot(column - (across - x) * WIDE, row - (down - y) * WIDE) > reach) continue;
+      if (generationOf(kind) < least || Math.hypot(column - across * WIDE, row - down * WIDE) > reach) continue;
       const name = names[operatorOf(kind)];
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }

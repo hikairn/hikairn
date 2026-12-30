@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         floating: "floating hover:bg-accent aria-pressed:bg-selected data-[state=open]:bg-selected",
       },
-      size: { default: "h-10 px-4 py-2 has-[>svg]:px-3", icon: "size-10", row: "h-auto w-full justify-start px-2 py-2 text-left whitespace-normal" },
+      size: { default: "h-10 px-4 py-2 has-[>svg]:px-3", icon: "size-10", small: "h-8 px-2.5 pointer-coarse:h-10", large: "h-12 px-4", row: "h-auto w-full justify-start px-2 py-2 text-left whitespace-normal" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },

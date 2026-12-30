@@ -58,8 +58,7 @@ describe("the files of the site", () => {
   });
 
   it("are too old after some time, sooner for the rain than for the snow", () => {
-    expect([0, 71, 72].map((hours) => isFresh("snow", file, start + hours))).toEqual([true, true, false]);
-    expect([0, 47, 48].map((hours) => isFresh("rain", file, start + hours))).toEqual([true, true, false]);
+    expect([0, 71, 72].map((hours) => isFresh(file, start + hours))).toEqual([true, true, false]);
   });
 
   it("are counted from 1970, in steps of a day or of three hours", async () => {

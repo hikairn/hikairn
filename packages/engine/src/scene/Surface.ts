@@ -1,8 +1,8 @@
-import { cornerFrom, float, type Place, SEA_LEVEL, TERRARIUM, terrariumShader, TILE_SIZE } from "@hikairn/engine";
+import { cornerFrom, float, isIn, type Place, SEA_LEVEL, TERRARIUM, terrariumShader, TILE_SIZE } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
 import { groundShader } from "./groundShaders.ts";
-import { giveRelief, isIn, type Known, placeOf, SQUARES, type Terrain } from "./MapRelief.ts";
+import { giveRelief, type Known, placeOf, SQUARES, type Terrain } from "./MapRelief.ts";
 import { createList, createTable, fillList, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 
@@ -16,12 +16,14 @@ const EXTENT = 8192;
 /** Most squares across a tile of names, which can be far wider than those of the ground on it. */
 const MOST = 512;
 
+const squaresOf = ({ size: [size] }: Table) => size - 1 - 2 * BORDER;
+
 /** Heights as MapLibre reads them, on three bytes. */
-function readFrom({ texture, size: [size] }: Table) {
-  const squares = size - 1 - 2 * BORDER;
+function readFrom(table: Table) {
+  const squares = squaresOf(table);
   // Each corner of a square falls on the middle of a pixel.
   const [scale, middle] = [1 / EXTENT, 0.5 / squares];
-  return { texture, u_terrain_dim: squares, u_terrain_unpack: TERRARIUM, u_terrain_matrix: [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 0, 0, middle, middle, 0, 1] };
+  return { texture: table.texture, u_terrain_dim: squares, u_terrain_unpack: TERRARIUM, u_terrain_matrix: [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 0, 0, middle, middle, 0, 1] };
 }
 
 /** Level of the relief with as many pixels as a tile. */
@@ -68,14 +70,10 @@ interface Heights {
 export interface Relief {
   finest: number;
   /** What the heights of a tile come from, or `null` as long as nothing is known there. */
-  stateOf: (tile: Place) => string | null;
+  stateOf: (tile: { key: string }) => string | null;
   uniforms: (origin: readonly [number, number]) => object;
 }
 
-/**
- * Heights at the corners of each tile of the map, from the same relief as the trails and the light. MapLibre would read those of each tile in
- * its own file, so two tiles side by side would not meet while files are on their way.
- */
 /** Fills a table with heights, given by a formula from the `place` in the world, the `part` of the tile and the `level` of the relief. */
 const heightsShader = (height: string) => `#version 300 es
 precision highp float;
@@ -97,6 +95,10 @@ void main() {
   color = colorOf(${height});
 }`;
 
+/**
+ * Heights at the corners of each tile of the map, from the same relief as the trails and the light. MapLibre would read those of each tile in
+ * its own file, so two tiles side by side would not meet while files are on their way.
+ */
 export class Surface {
   private gl: WebGL2RenderingContext;
   private map: MapLibre;
@@ -209,10 +211,12 @@ export class Surface {
       const state = ground.map((other) => `${other.key}:${relief.stateOf(other)}`).join();
       const before = named.get(key);
       if (before?.state === state) continue;
-      if (before) this.forget(key, before.table);
       // As fine as the finest ground on it.
       const finest = Math.max(tile.zoom, ...ground.map(({ zoom }) => zoom));
-      const table = this.createHeights(Math.min(SQUARES * 2 ** (finest - tile.zoom), MOST));
+      const squares = Math.min(SQUARES * 2 ** (finest - tile.zoom), MOST);
+      const fits = before && squaresOf(before.table) === squares;
+      if (before && !fits) this.forget(key, before.table);
+      const table = fits ? before.table : this.createHeights(squares);
       this.fill(table, "named", tile, relief);
       named.set(key, { state, table });
     }
@@ -223,7 +227,7 @@ export class Surface {
     const [x, y, size] = cornerFrom([0, 0], tile);
     fillTable(this.gl, table, this.programs[kind], {
       ...relief.uniforms([x, y]), ...this.uniforms, u_tile: [tile.x, tile.y, tile.zoom], u_size: size,
-      u_squares: table.size[0] - 1 - 2 * BORDER, u_ownLevel: levelOf(relief.finest, tile.zoom),
+      u_squares: squaresOf(table), u_ownLevel: levelOf(relief.finest, tile.zoom),
     });
   }
 

@@ -10,6 +10,7 @@ import { ROOM } from "../data/fetch.ts";
 import type { Sent } from "../data/link.ts";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { INK, OWN_COLOR, PAPER } from "../colors.ts";
+import { SOURCES } from "../legal.ts";
 import { measuresOf, type Units } from "../units.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
@@ -34,13 +35,10 @@ const WHOLE = 1.5;
 /** View until the user is found, when the address holds none: the Earth, on the side where it is the time of their clock, and in the north, where most land is. */
 const EARTH = { center: [-new Date().getTimezoneOffset() / 4, 30] as LonLat, zoom: WHOLE };
 
-/** Sources that are not layers of the map. */
-const CREDITS = [
-  '<a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
-  '<a href="https://opencellid.org">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)',
-  'Tiles by <a href="https://tiles.openstreetmap.us">OSM US</a>',
-  '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>', '<a href="https://photon.komoot.io">Photon</a>', '<a href="https://open-meteo.com">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
-];
+const linkTo = (name: string, address: string) => `<a href="${address}">${name}</a>`;
+/** Sources that are not layers of the map, which tells the others by itself. */
+const CREDITS = SOURCES.filter(({ id }) => !["openstreetmap", "base", "relief"].includes(id)).map(({ name, address, license }) =>
+  linkTo(name, address) + (license ? ` (${linkTo(license.name, license.address)})` : ""));
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;
 /** How long the credits stay open, in milliseconds. */

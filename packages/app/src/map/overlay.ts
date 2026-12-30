@@ -41,6 +41,7 @@ export function drawArrow(map: MapLibre) {
   });
 }
 
+/** Each one has the name of its source. */
 const overlayLayers: LayerSpecification[] = [
   {
     id: "way", type: "symbol", source: "way",
@@ -64,7 +65,7 @@ const overlayLayers: LayerSpecification[] = [
 export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[number], data: Data) {
   if (!map) return;
   map.getSource<GeoJSONSource>(id)?.setData(data);
-  for (const layer of overlayLayers) if ("source" in layer && layer.source === id && map.getLayer(layer.id)) map.setLayoutProperty(layer.id, "visibility", visibilityOf(data));
+  if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visibilityOf(data));
 }
 
 /** Adds these points under the labels, keeping what the previous style was showing. */

@@ -32,8 +32,8 @@ export interface CoverSource {
   /** Zoom of the pictures, and pixels across each of them. */
   zoom: number;
   size: number;
-  /** How far it shows at a zoom of the map, the center of the view being at 1. */
-  reach: (zoom: number) => number;
+  /** Where it starts to fade and where it is gone at a zoom of the map, the center of the view being at 1, or `null` when nothing shows. */
+  reach: (zoom: number) => Ends | null;
   /** Row by row, in red, green, blue and opacity, or `null` where there is nothing. */
   picture(x: number, y: number): Promise<Uint8Array | null>;
 }
@@ -57,8 +57,7 @@ export interface ForecastSource {
   reach?: number;
   /** Values from which it shows, then from which it looks the same. In between, it changes as much each time that it is so many times higher. */
   ends: Ends;
-  /** How much of the ground its color hides at both, then the colors from one to the other. */
-  hides: Ends;
+  /** Colors from one to the other. */
   inks: Inks;
   /** Colors of the slopes that are steep enough for avalanches, between two slopes in degrees. */
   steep?: { slopes: Ends; inks: Inks };

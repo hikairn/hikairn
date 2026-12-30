@@ -1,4 +1,4 @@
-import type { Place } from "@hikairn/engine";
+import { partOf, type Place } from "@hikairn/engine";
 import { createProgram, type Ground } from "@hikairn/engine/scene";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
@@ -54,12 +54,12 @@ function boundsOf(data: Float32Array): Shape["bounds"] {
 }
 
 /** The tiles of the ground that a shape lies on. */
-function drawnUnder(tiles: (Place & { key: string })[], { zoom, x, y, shape: { bounds } }: Drawn) {
+function drawnUnder(tiles: (Place & { key: string })[], drawn: Drawn) {
+  const { bounds } = drawn.shape;
   if (!bounds) return [];
   const [west, north, east, south] = bounds;
   return tiles.filter((tile) => {
-    const size = 2 ** (zoom - tile.zoom);
-    const [left, top] = [tile.x * size - x, tile.y * size - y];
+    const [left, top, size] = partOf(tile, drawn);
     return left <= east && left + size >= west && top <= south && top + size >= north;
   });
 }

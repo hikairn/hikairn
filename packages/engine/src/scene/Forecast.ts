@@ -1,6 +1,6 @@
-import { heldBy, type Place } from "@hikairn/engine";
+import { allHeldBy, heldBy, type Place } from "@hikairn/engine";
 import { toRgb } from "./look.ts";
-import { createTexture, sendAsIs } from "./pictures.ts";
+import { createTexture, sendLayer } from "./pictures.ts";
 import type { ForecastSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
@@ -29,8 +29,7 @@ uniform vec3 u_snowColor;
 uniform vec3 u_unknownColor;
 /** Values from which it shows, then from which it looks the same. */
 uniform vec2 u_forecastEnds;
-/** From the first value to the last: how much of the ground is hidden, then the colors. */
-uniform vec2 u_forecastHides;
+/** Colors from the first value to the last. */
 uniform vec3 u_forecastInks[4];
 /** Which ones have other colors, and these. For steep slopes, they go from an angle to another, in degrees. */
 uniform int u_others;
@@ -41,7 +40,9 @@ const int STEEP = ${OTHERS.steep};
 const int FROZEN = ${OTHERS.frozen};
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** How much of the ground is hidden on steep slopes, then where nobody knows. */
+/** How much of the ground is hidden, from the first value to the last. */
+const vec2 HIDDEN = vec2(0.5, 0.75);
+/** The same on steep slopes, then where nobody knows. */
 const vec2 HIDES = vec2(0.5, 0.55);
 /** Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as much. */
 const float MIXED = 200.0;
@@ -65,25 +66,31 @@ float slopeIn(vec2 pixel, int layer, float meters) {
   return degrees(atan(length(rise / (most - least)) / meters));
 }
 
-/** Color of a part of the tile, which is also given by its piece of ground and its place there. Nothing changes where there is water. */
-vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water) {
+/**
+ * Color of a part of the tile, which is also given by its piece of ground and its place there. Nothing changes where there is water. It also tells
+ * how much of the ground is hidden, as these colors must be read at night too.
+ */
+vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water, out float hidden) {
+  hidden = 0.0;
   if (u_forecastPlace.w == ${NOTHING}.0) return painted;
   vec2 samples = vec2(textureSize(u_forecast, 0));
   vec4 cell = u_forecastPlace.w < 0.0 ? vec4(0.0) : textureLod(u_forecast, vec3(((u_forecastPlace.xy + part * u_forecastPlace.z) * (samples - 1.0) + 0.5) / samples, u_forecastPlace.w), 0.0);
   float land = 1.0 - water;
-  if (cell.a < 0.5) return mix(painted, u_unknownColor, land * HIDES.y);
+  hidden = land * HIDES.y;
+  if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
   float value = max(line, cell.b);
   if (u_forecastReach >= 0.0) value = min(value, cell.b + cell.g * u_forecastReach);
   value /= cell.a;
   land *= smoothstep(0.85, 1.15, value / u_forecastEnds.x);
-  if (land == 0.0) return painted;
   // Twice as much is the same change, whether there is little or a lot.
   float share = clamp(log(value / u_forecastEnds.x) / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
   vec3 ink = inkAt(u_forecastInks, share);
   if (u_others == FROZEN) ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
   // On a dark map, the colors are darker too.
-  vec3 color = mix(painted, u_snowColor * ink, land * mix(u_forecastHides.x, u_forecastHides.y, share));
+  hidden = land * mix(HIDDEN.x, HIDDEN.y, share);
+  if (hidden == 0.0) return painted;
+  vec3 color = mix(painted, u_snowColor * ink, hidden);
   if (u_others != STEEP || piece.w < 0.0) return color;
   float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
   vec3 steep = u_snowColor * inkAt(u_otherInks, (slope - u_slopes.x) / (u_slopes.y - u_slopes.x));
@@ -105,8 +112,7 @@ class Sheets {
   private gl: WebGL2RenderingContext;
   private tiles: Tiles<Sheet>;
   private layers = Array.from({ length: ROOM }, (_, layer) => layer);
-  /** What is asked for, and its finest zoom. */
-  private wanted: Place[] = [];
+  /** Finest zoom of what is asked for. */
   private finest = 0;
 
   constructor(gl: WebGL2RenderingContext, source: ForecastSource, ready: () => void) {
@@ -125,16 +131,15 @@ class Sheets {
 
   /** Whether some of what is asked for is on its way. */
   get waits() {
-    return this.wanted.some((place) => this.tiles.awaits(place));
+    return this.tiles.waiting;
   }
 
   /** Asks for the forecast of the tiles of the map. */
   want(tiles: Place[]) {
-    const holding = (finest: number) => [...new Map(tiles.map((tile) => heldBy(tile, finest)).map((place) => [`${place.zoom}/${place.x}/${place.y}`, place])).values()];
     this.finest = this.source.finest;
-    while (holding(this.finest).length > ROOM) this.finest--;
-    this.wanted = holding(this.finest);
-    this.tiles.want(this.wanted);
+    let wanted = allHeldBy(tiles, this.finest);
+    while (wanted.length > ROOM) wanted = allHeldBy(tiles, --this.finest);
+    this.tiles.want(wanted);
   }
 
   /** The finest forecast that is there for a tile of the map, with its picture. */
@@ -152,10 +157,7 @@ class Sheets {
   private put(sheet: Sheet) {
     const { gl, source: { samples } } = this;
     const layer = this.layers.pop()!;
-    sendAsIs(gl);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texture);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, samples, samples, 1, gl.RGBA, gl.FLOAT, sheet.numbers!);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+    sendLayer(gl, this.texture, layer, samples, gl.RGBA, sheet.numbers!);
     Object.assign(sheet, { layer, numbers: undefined });
     return layer;
   }
@@ -208,10 +210,10 @@ export class Forecast {
   /** What the shader needs besides the place of each tile. */
   get uniforms() {
     if (!this.shown) return { u_forecast: this.empty };
-    const { texture, source: { ends, reach = -1, hides, inks, steep, frozen, unknown } } = this.shown;
+    const { texture, source: { ends, reach = -1, inks, steep, frozen, unknown } } = this.shown;
     const others = steep?.inks ?? frozen;
     return {
-      u_forecast: texture, u_forecastEnds: ends, u_forecastReach: reach, u_forecastHides: hides, u_forecastInks: inks.flatMap(toRgb), u_unknownColor: toRgb(unknown),
+      u_forecast: texture, u_forecastEnds: ends, u_forecastReach: reach, u_forecastInks: inks.flatMap(toRgb), u_unknownColor: toRgb(unknown),
       u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none, ...(others && { u_otherInks: others.flatMap(toRgb) }), ...(steep && { u_slopes: steep.slopes }),
     };
   }

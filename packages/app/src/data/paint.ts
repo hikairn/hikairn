@@ -1,4 +1,4 @@
-import { heldBy, modulo } from "@hikairn/engine";
+import { heldBy, partOf } from "@hikairn/engine";
 import type { VectorTileFeature } from "@mapbox/vector-tile";
 import { AREA, featuresOf, mapTiles, readLayers } from "./vectorTiles.ts";
 import { MAP_TILES_ZOOM } from "../zooms.ts";
@@ -14,9 +14,7 @@ export interface Paint {
 export async function openMap(z: number, x: number, y: number) {
   const held = heldBy({ zoom: z, x, y }, MAP_TILES_ZOOM);
   const layers = await readLayers(await mapTiles(), held.zoom, held.x, held.y);
-  /** Tiles like this one across the one that was read, then its place among them. */
-  const across = 2 ** (z - held.zoom);
-  const [column, row] = [x, y].map((place) => modulo(place, across));
+  const [left, top, across] = partOf({ zoom: z, x, y }, held);
 
   /** Pixels of a square picture of the tile, or `null` when it holds none of these surfaces. */
   return function paint(paints: Paint[], size: number) {
@@ -26,11 +24,11 @@ export async function openMap(z: number, x: number, y: number) {
     const context = new OffscreenCanvas(size, size).getContext("2d", { alpha: false, willReadFrequently: true })!;
     context.globalCompositeOperation = "lighter";
     for (const { feature, color } of shapes) {
-      const scale = (size * across) / feature.extent;
+      const at = (place: number, from: number) => ((place / feature.extent - from) / across) * size;
       context.fillStyle = color;
       context.beginPath();
       for (const ring of feature.loadGeometry()) {
-        for (const point of ring) context.lineTo(point.x * scale - column * size, point.y * scale - row * size);
+        for (const point of ring) context.lineTo(at(point.x, left), at(point.y, top));
         context.closePath();
       }
       context.fill("evenodd");

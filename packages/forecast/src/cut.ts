@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { fromTile, squareOf } from "@hikairn/engine";
+import { fillIn, fromTile, squareOf } from "@hikairn/engine";
 import { readField } from "./grib.ts";
 import { aloft, depthOf, Model, mostOf, speedOf, type Step } from "./model.ts";
-import { FINEST, FORECAST, hourOf, type LayerName, LAYERS, pack, SAMPLES, stepOf } from "./tiles.ts";
+import { FINEST, FORECAST, hourOf, type LayerName, LAYERS, pack, SAMPLES, stepOf, timeOf } from "./tiles.ts";
 
 /** Forecasts of ECMWF. Those of the last four days are there. */
 const SOURCE = "https://data.ecmwf.int/forecasts";
@@ -33,7 +33,7 @@ const isThere = (address: string) => curl("--head", "--output", "/dev/null", "--
 
 /** Address of a forecast some hours after its start, on the ground or on levels of the free air, without its ending. */
 function addressOf(start: number, hours: number, kind: "sfc" | "pl" = "sfc") {
-  const [date, run] = new Date(start * 3600 * 1000).toISOString().replaceAll("-", "").split(/[T:]/);
+  const [date, run] = new Date(timeOf(start)).toISOString().replaceAll("-", "").split(/[T:]/);
   return `${SOURCE}/${date}/${run}z/ifs/0p1/oper/${date}${run}0000-${hours}h-oper-fc-${kind}`;
 }
 
@@ -74,8 +74,7 @@ function write(layer: LayerName, start: number, step: number, about: Step) {
     for (const [x, y] of squareOf(0, 0, 2 ** zoom)) {
       const places = Array.from({ length: SAMPLES }, (_, i) => fromTile([x + i / (SAMPLES - 1), y + i / (SAMPLES - 1)], zoom));
       const file = gzipSync(pack(layer, start, (sample) => model.at(about, places[sample % SAMPLES][0], places[Math.floor(sample / SAMPLES)][1])), { level: 9 });
-      const parts = { layer, step: stepOf(layer, start) + step, z: zoom, x, y };
-      const name = PUBLIC + FORECAST.replace(/{(\w+)}/g, (_, part: keyof typeof parts) => `${parts[part]}`);
+      const name = PUBLIC + fillIn(FORECAST, { layer, step: stepOf(layer, start) + step, z: zoom, x, y });
       mkdirSync(dirname(name), { recursive: true });
       writeFileSync(name, file);
       size += file.length;
@@ -121,4 +120,4 @@ for (let step = 0; step < LAYERS.rain.steps; step++) {
   air = after;
 }
 rmSync(work, { recursive: true });
-for (const [name, start] of Object.entries(starts)) console.log(`${name}: forecast of ${new Date(start * 3600 * 1000).toISOString()}`);
+for (const [name, start] of Object.entries(starts)) console.log(`${name}: forecast of ${new Date(timeOf(start)).toISOString()}`);

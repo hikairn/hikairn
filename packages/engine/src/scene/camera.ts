@@ -4,8 +4,8 @@ import type { Map as MapLibre } from "maplibre-gl";
 /** Width of the world, in pixels. */
 export const worldSize = (zoom: number) => TILE_SIZE * 2 ** zoom;
 
-/** Distance from the camera to the center of the view, in pixels, for the angle that the view has from its top to its bottom, in radians. */
-export const reachOf = (map: MapLibre, fov = radians(map.getVerticalFieldOfView())) => map.getCanvas().height / map.getPixelRatio() / 2 / Math.tan(fov / 2);
+/** Distance from the camera to the center of the view, in pixels. */
+export const reachOf = (map: MapLibre) => map.getCanvas().height / map.getPixelRatio() / 2 / Math.tan(radians(map.getVerticalFieldOfView()) / 2);
 
 /** Center of the view, the world being 1 wide. */
 export function centerGround(map: MapLibre) {
@@ -13,22 +13,12 @@ export function centerGround(map: MapLibre) {
   return toTile([lng, lat], 0);
 }
 
-interface Pose {
-  /** Center of the view, the world being 1 wide. */
-  center: readonly [number, number];
-  /** Distance to the center, the world being 1 wide, then angles in degrees. */
-  away: number;
-  bearing: number;
-  pitch: number;
-}
+const poseOf = (map: MapLibre) => ({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
 
-/** Point of the ground under a camera, the world being 1 wide. */
-export function groundUnder({ center: [x, y], away, bearing, pitch }: Pose): [number, number] {
+/** Point of the ground under the camera, as it is or in another pose, the world being 1 wide. */
+export function cameraGround(map: MapLibre, { center: { lng, lat }, zoom, bearing, pitch }: ReturnType<typeof poseOf> = poseOf(map)): [number, number] {
+  const [x, y] = toTile([lng, lat], 0);
   const turn = radians(bearing);
-  const back = away * Math.sin(radians(pitch));
+  const back = (reachOf(map) / worldSize(zoom)) * Math.sin(radians(pitch));
   return [x - back * Math.sin(turn), y + back * Math.cos(turn)];
 }
-
-/** Point of the ground under the camera, the world being 1 wide. */
-export const cameraGround = (map: MapLibre, fov: number) =>
-  groundUnder({ center: centerGround(map), away: reachOf(map, fov) / worldSize(map.getZoom()), bearing: map.getBearing(), pitch: map.getPitch() });

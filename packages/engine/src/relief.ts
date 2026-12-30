@@ -1,4 +1,4 @@
-import { clamp, mix, radians } from "./numbers.ts";
+import { clamp, mixFour, radians } from "./numbers.ts";
 import { EARTH_CIRCUMFERENCE, TILE_SIZE, toTile, worldMeters } from "./tiles.ts";
 import type { LonLat } from "./track.ts";
 import { FINE, WORLD_ZOOM } from "./zooms.ts";
@@ -9,11 +9,6 @@ type TileLoader = (z: number, x: number, y: number) => Promise<Float32Array | nu
 interface Tile { x: number; y: number }
 /** Half a pixel, in tiles. */
 const EDGE = 0.5 / TILE_SIZE;
-
-/** Height between four pixels, from the two above to the two below. */
-function between(a: number, b: number, c: number, d: number, across: number, down: number) {
-  return mix(mix(a, b, across), mix(c, d, across), down);
-}
 
 /** Heights around some points, read without waiting. Positions are counted in tiles of the finest zoom. */
 export class Heights {
@@ -68,7 +63,7 @@ export class Heights {
       // Nearly always, all four are in the tile. Ratings read millions of them.
       if (left >= 0 && top >= 0 && left < TILE_SIZE - 1 && top < TILE_SIZE - 1) {
         const at = top * TILE_SIZE + left;
-        return between(tile[at], tile[at + 1], tile[at + TILE_SIZE], tile[at + TILE_SIZE + 1], px - left, py - top);
+        return mixFour(tile[at], tile[at + 1], tile[at + TILE_SIZE], tile[at + TILE_SIZE + 1], px - left, py - top);
       }
       /** Past a missing neighbor, the edge is repeated. */
       const pixel = (across: number, down: number) => {
@@ -78,7 +73,7 @@ export class Heights {
         const inside = (place: number) => clamp(place, 0, TILE_SIZE - 1);
         return tile[inside(down) * TILE_SIZE + inside(across)];
       };
-      return between(pixel(left, top), pixel(left + 1, top), pixel(left, top + 1), pixel(left + 1, top + 1), px - left, py - top);
+      return mixFour(pixel(left, top), pixel(left + 1, top), pixel(left, top + 1), pixel(left + 1, top + 1), px - left, py - top);
     }
     if (!this.home) return 0;
     // As for its pixels, the edge is repeated, so that no fall is made up there.

@@ -32,7 +32,7 @@ export class FlatScene extends SceneLayer {
     for (const test of [gl.DEPTH_TEST, gl.CULL_FACE]) gl.disable(test);
     twgl.setUniforms(program, { ...ground.uniformsAt(origin), ...view.uniforms, ...ground.cover.look(view, map.getZoom()), ...ground.forecast.uniforms, u_painted: this.painted });
     for (const tile of ground.surface.tiles) {
-      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile), u_pieces: ground.on(tile).lights, ...ground.on(tile).forecast });
+      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile), ...ground.on(tile).uniforms });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, QUARTERS);
     }
   }

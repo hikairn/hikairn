@@ -1,4 +1,4 @@
-import { mix, type Place } from "@hikairn/engine";
+import { clamp, cornerFrom, isIn, mixFour, type Place } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { Placed } from "./Pieces.ts";
 
@@ -14,10 +14,6 @@ type TileId = Parameters<Terrain["getTerrainData"]>[0];
 
 export const placeOf = ({ canonical: { z, x, y }, wrap }: TileId): Place => ({ zoom: z, x: x + wrap * 2 ** z, y });
 
-/** Whether a tile is a part of another one, or the same. */
-export const isIn = ({ zoom, x, y }: Place, wide: Place) =>
-  zoom >= wide.zoom && Math.floor(x / 2 ** (zoom - wide.zoom)) === wide.x && Math.floor(y / 2 ** (zoom - wide.zoom)) === wide.y;
-
 /** What the scene knows of the ground. */
 export interface Known {
   /** Whether the ground shows. */
@@ -32,12 +28,15 @@ export interface Known {
   awaits(tile: Place): boolean;
 }
 
-/** Height in a piece, from its corners, where the piece is 1 wide. */
-function heightIn({ corners }: Placed, x: number, y: number) {
-  const [column, row] = [x, y].map((at) => Math.min(Math.max(Math.floor(at * GRID), 0), GRID - 1));
+/** The tile that stands for a point of the world, which is 1 wide. */
+const pointAt = ([x, y]: readonly [number, number]): Place => ({ zoom: DEEP, x: Math.floor(x * 2 ** DEEP), y: Math.floor(y * 2 ** DEEP) });
+
+/** Height of a place of the world in a piece, from its corners. */
+function heightIn({ corners, zoom, x, y }: Placed, place: readonly [number, number]) {
+  const [across, down] = [place[0] * 2 ** zoom - x, place[1] * 2 ** zoom - y].map((part) => part * GRID);
+  const [column, row] = [across, down].map((at) => clamp(Math.floor(at), 0, GRID - 1));
   const from = row * (GRID + 1) + column;
-  const [across, down] = [x * GRID - column, y * GRID - row];
-  return mix(mix(corners[from], corners[from + 1], across), mix(corners[from + GRID + 1], corners[from + GRID + 2], across), down);
+  return mixFour(corners[from], corners[from + 1], corners[from + GRID + 1], corners[from + GRID + 2], across - column, down - row);
 }
 
 /**
@@ -46,15 +45,7 @@ function heightIn({ corners }: Placed, x: number, y: number) {
  */
 export function giveRelief({ tileManager }: Terrain, known: Known) {
   const drawnAt = (tile: Place) => known.tiles.find((ground) => isIn(tile, ground));
-  /** Height of a place of a tile, where the tile is 1 wide. */
-  const heightAt = ({ zoom, x, y }: Place, across: number, down: number) => {
-    const scale = 2 ** (DEEP - zoom);
-    const point = { zoom: DEEP, x: Math.floor((x + across) * scale), y: Math.floor((y + down) * scale) };
-    const piece = known.under(drawnAt(point) ?? point);
-    if (!piece) return 0;
-    const [column, row] = [x + across, y + down].map((at) => at * 2 ** (piece.zoom - zoom));
-    return heightIn(piece, column - piece.x, row - piece.y);
-  };
+  const pieceAt = (place: readonly [number, number]) => known.under(drawnAt(pointAt(place)) ?? pointAt(place));
   // For each tile that it asks about, one with heights that are those of the ground, as MapLibre reads them.
   tileManager.getSourceTile = (id, search) => {
     const tile = placeOf(id);
@@ -62,8 +53,13 @@ export function giveRelief({ tileManager }: Terrain, known: Known) {
     const ground = drawnAt(tile);
     const piece = ground && known.under(ground);
     const [min, max] = piece ? [piece.low, piece.high] : known.range;
-    // Its places count from the middle of the first square.
-    const sampleBilinear = (x: number, y: number) => heightAt(tile, (x + 0.5) / SQUARES, (y + 0.5) / SQUARES);
+    const [west, north, size] = cornerFrom([0, 0], tile);
+    // Its places count from the middle of the first square. A tile wider than those of the ground has several pieces.
+    const sampleBilinear = (x: number, y: number) => {
+      const place = [west + ((x + 0.5) / SQUARES) * size, north + ((y + 0.5) / SQUARES) * size] as const;
+      const own = piece ?? pieceAt(place);
+      return own ? heightIn(own, place) : 0;
+    };
     return { tileID: id, dem: { dim: SQUARES, min, max, sampleBilinear } } as unknown as ReturnType<typeof tileManager.getSourceTile>;
   };
   // Before the ground shows, all of it is on its way. The camera would otherwise settle at the level of the sea.
@@ -71,9 +67,9 @@ export function giveRelief({ tileManager }: Terrain, known: Known) {
 }
 
 /** Whether a finer relief is on its way at a place of the world, which is 1 wide. */
-export function awaitsRelief({ terrain }: MapLibre, [x, y]: readonly [number, number]) {
-  const canonical = { z: DEEP, x: Math.floor(x * 2 ** DEEP), y: Math.floor(y * 2 ** DEEP) };
-  return !!terrain?.tileManager.isStillWaitingForDEM({ canonical, wrap: 0 } as TileId);
+export function awaitsRelief({ terrain }: MapLibre, place: readonly [number, number]) {
+  const { zoom: z, x, y } = pointAt(place);
+  return !!terrain?.tileManager.isStillWaitingForDEM({ canonical: { z, x, y }, wrap: 0 } as TileId);
 }
 
 /** To call when the pieces under the view have changed, and when some have been `received`. */

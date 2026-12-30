@@ -1,6 +1,4 @@
-import { centerOf } from "@hikairn/engine";
-import { FlatScene, Ground, Scene, sunAt } from "@hikairn/engine/scene";
-import { hourOf, stepOf } from "@hikairn/forecast";
+import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
 import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
@@ -14,7 +12,7 @@ import { loadRest } from "../loading.ts";
 import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { useWalk } from "../useOuting.ts";
-import { useTime } from "../useTime.ts";
+import { useStep } from "../useTime.ts";
 import { useTheme } from "../theme.ts";
 import { areaOf } from "./area.ts";
 import { BLOCK, type Cells, clearance } from "./cells.ts";
@@ -118,13 +116,10 @@ export function HikeMap({ cells }: { cells: Cells }) {
     // At once, as our layers for a mode cannot be drawn in the other one.
     tools?.arrange();
   }, [map, palette, locale, units, level]);
-  // The colors of the forecast could not be read at night, so it comes in the usual light.
-  const dark = useStore((state) => state.forecast && state.moment !== null && state.bounds !== null && sunAt(state.moment, centerOf(state.bounds)).altitude < 0);
-  const light = dark ? null : moment;
-  useEffect(() => ground.set(light, lookOf(palette, units)), [ground, light, palette, units]);
+  useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
   useEffect(() => ground.setCover(reception ? receptionOf(networks) : null), [ground, reception, networks]);
   useEffect(() => showOverlay(map, "webcams", webcams ? WEBCAMS : collection()), [map, webcams]);
-  const step = stepOf(layer, hourOf(useTime()));
+  const step = useStep(layer);
   useEffect(() => ground.setForecast(forecast ? forecastOf(layer, step, steep) : null), [ground, forecast, layer, step, steep]);
   useTrails(map, trails);
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);

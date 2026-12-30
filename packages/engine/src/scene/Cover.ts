@@ -6,8 +6,6 @@ import type { flatViewOf, View } from "./view.ts";
 
 /** Pictures across what is held, around the one under the eye. */
 const SPAN = 7;
-/** Part of its reach from which the color starts to fade. */
-const FADE = 0.7;
 
 /** Reads how much of the color lies on a place. It ends little by little, as far as the source says. */
 export const coverShader = `
@@ -15,13 +13,13 @@ uniform sampler2D u_cover;
 uniform vec3 u_coverColor;
 /** Place of the origin in what is held, then how much of the world it covers. */
 uniform vec3 u_coverPlace;
-/** How far it shows, in meters, or 0 when there is none. */
-uniform float u_coverReach;
+/** Where it starts to fade, then where it is gone, in meters, or 0 when there is none. */
+uniform vec2 u_coverReach;
 
 vec3 covered(vec3 color, vec2 place, float distance) {
-  if (distance >= u_coverReach) return color;
+  if (distance >= u_coverReach.y) return color;
   float share = textureLod(u_cover, u_coverPlace.xy + place / u_coverPlace.z, 0.0).a;
-  return mix(color, u_coverColor, share * (1.0 - smoothstep(${FADE} * u_coverReach, u_coverReach, distance)));
+  return mix(color, u_coverColor, share * (1.0 - smoothstep(u_coverReach.x, u_coverReach.y, distance)));
 }`;
 
 /** A color laid on the ground around the eye, from pictures that belong to fixed places of the world. */
@@ -67,7 +65,7 @@ export class Cover {
   /** What the shader needs for a view, after asking for the pictures that it lacks. */
   look({ origin, uniforms: { u_eyePlace: eye, u_reach: reach, u_meters: meters } }: View | ReturnType<typeof flatViewOf>, zoom: number) {
     const { source, pictures } = this;
-    const far = source ? source.reach(zoom) * reach : 0;
+    const [fade, far] = (source?.reach(zoom) ?? [0, 0]).map((part) => part * reach);
     const across = source ? 2 ** source.zoom : 1;
     if (source && pictures && far) {
       const [column, row] = origin.map((from, axis) => (from + eye[axis]) * across);
@@ -88,7 +86,7 @@ export class Cover {
       }
     }
     return {
-      u_cover: this.texture, u_coverColor: source?.color ?? [0, 0, 0], u_coverReach: far * meters,
+      u_cover: this.texture, u_coverColor: source?.color ?? [0, 0, 0], u_coverReach: [fade * meters, far * meters],
       u_coverPlace: [...origin.map((from) => modulo((from * across) / SPAN, 1)), SPAN / across],
     };
   }

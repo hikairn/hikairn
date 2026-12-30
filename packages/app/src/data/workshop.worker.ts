@@ -1,4 +1,4 @@
-import { type LonLat, toTile } from "@hikairn/engine";
+import { type LonLat, tileAt } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import { FINEST, type LayerName, valueIn } from "@hikairn/forecast";
 import { expose, type Remote, transfer, wrap } from "comlink";
@@ -29,20 +29,23 @@ const api = {
     return shapes && transfer(shapes, [shapes.corners.buffer, shapes.triangles.buffer]);
   },
 
+  /** What a layer of the forecast says of a tile for a step, for each of its samples. */
   async forecast(layer: LayerName, step: number, z: number, x: number, y: number) {
     const numbers = await loadTile(layer, step, z, x, y);
     return numbers && transfer(numbers, [numbers.buffer]);
   },
 
+  /** What it says of a place, or `null` where nobody knows. */
   async forecastAt(layer: LayerName, step: number, place: LonLat, altitude: number) {
-    const [across, down] = toTile(place, FINEST);
-    const [x, y] = [Math.floor(across), Math.floor(down)];
+    const { x, y, within } = tileAt(place, FINEST);
     const numbers = await loadTile(layer, step, FINEST, x, y);
-    return numbers && valueIn(layer, numbers, [across - x, down - y], altitude);
+    return numbers && valueIn(layer, numbers, within, altitude);
   },
 
+  /** Hour when the forecast of one of its finest tiles starts. */
   forecastStart: (layer: LayerName, step: number, x: number, y: number) => loadStart(layer, step, FINEST, x, y),
 
+  /** The trails of a tile, ready to be drawn, from the relief under them. */
   async trailLines(set: TrailSet, zoom: number, x: number, y: number, under?: ReliefUnder) {
     const lines = await trailLines(set, zoom, x, y, under, listHikes);
     return transfer(lines, [lines.buffer]);

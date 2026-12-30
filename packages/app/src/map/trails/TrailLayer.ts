@@ -173,7 +173,7 @@ export class TrailLayer extends GroundLayer {
     const fades = shown ?? NOWHERE;
     if (!shown && !own.length) return;
     const { program } = shapes;
-    const { fov, nearZ, farZ } = input;
+    const { nearZ, farZ } = input;
     // Trails take long to come, so they are asked for before the ground shows.
     const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(fades[1]);
     if (!this.ground.ready) return;
@@ -188,7 +188,7 @@ export class TrailLayer extends GroundLayer {
     gl.depthMask(false);
     if (flat) gl.disable(gl.DEPTH_TEST);
     twgl.setUniforms(program, {
-      ...uniforms, u_eyeReach: reachOf(this.map, fov),
+      ...uniforms, u_eyeReach: reachOf(this.map),
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
       u_ramp: RAMP, u_ink: toRgb(OWN_COLOR), u_shift: SHIFTS[this.color],
