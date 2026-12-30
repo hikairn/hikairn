@@ -14,7 +14,7 @@ export default {
   recording: "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines, et une notification le signale. La sortie reste sur le téléphone.",
   asked: "Pour afficher la carte, ton appareil interroge directement ces services. Chacun voit ton adresse IP, le type de ton appareil ou de ton navigateur, et la partie de la carte que tu regardes. Quand la carte part de là où tu es ou te suit, cette partie est autour de toi.",
   services: {
-    cloudflare: "Fournit le site, l'app, la météo de la carte, les antennes et la liste des webcams.",
+    cloudflare: "Fournit le site, l'app, la météo de la carte, les antennes et la liste des webcams. Compte combien de visiteurs viennent chaque jour, et nous ne gardons que ce nombre.",
     openfreemap: "Fournit le fond de carte.",
     openstreetmapUs: "Fournit les sentiers.",
     mapterhorn: "Fournit le relief et les photos.",

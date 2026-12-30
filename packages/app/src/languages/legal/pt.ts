@@ -14,7 +14,7 @@ export default {
   recording: "A app Android só grava uma saída quando o pedes. Lê então a tua localização mesmo com o ecrã desligado ou a app fechada, até fazeres uma pausa ou terminares, e uma notificação indica-o. A saída fica no telemóvel.",
   asked: "Para mostrar o mapa, o teu dispositivo pede dados diretamente a estes serviços. Cada um vê o teu endereço IP, o tipo de dispositivo ou navegador e a parte do mapa que estás a ver. Quando o mapa começa onde estás ou te segue, essa parte está à tua volta.",
   services: {
-    cloudflare: "Fornece o site, a app, a meteorologia do mapa, as antenas e a lista de webcams.",
+    cloudflare: "Fornece o site, a app, a meteorologia do mapa, as antenas e a lista de webcams. Conta quantos visitantes chegam cada dia, e só guardamos esse número.",
     openfreemap: "Fornece o mapa de base.",
     openstreetmapUs: "Fornece os trilhos.",
     mapterhorn: "Fornece o relevo e as fotografias.",

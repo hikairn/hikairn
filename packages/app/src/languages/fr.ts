@@ -45,7 +45,7 @@ export default {
   receptionSafety: "Ne compte jamais dessus pour ta sécurité.",
   webcams: "Webcams",
   webcamsUse: "Touches-en une sur la carte, puis son lien. Elle s'ouvre sur le site qui la montre.",
-  webcamsLimits: "Elles viennent d'OpenStreetMap, relu deux fois par mois. Il en manque beaucoup, et certains liens ne marchent plus.",
+  webcamsLimits: "Elles viennent d'OpenStreetMap, relu tous les mois. Il en manque beaucoup, et certains liens ne marchent plus.",
   webcamOn: (site) => `Webcam sur ${site}`,
   technology: "Technologie",
   operators: "Opérateurs",

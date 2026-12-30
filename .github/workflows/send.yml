@@ -30,7 +30,7 @@ jobs:
           mkdir site
           gh release download build --pattern site.tar.gz --output - | tar -xzf - -C site
           gh release download forecast --pattern forecast.tar.gz --output - | tar -xzf - -C site
-          gh api "repos/$GH_REPO/contents/apps/web/public/webcams.json" --header "Accept: application/vnd.github.raw" > site/webcams.json
+          gh release download webcams --pattern webcams.json --dir site
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

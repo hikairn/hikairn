@@ -67,7 +67,7 @@ jobs:
       # The site is sent from this release, now and with each new forecast or list of webcams, until the next tag.
       - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
       - run: |
-          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast."
+          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast and the webcams."
           gh release upload build site.tar.gz --clobber
 
   send:

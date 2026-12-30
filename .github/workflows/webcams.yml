@@ -1,12 +1,11 @@
 name: Webcams
 
-# Asks OpenStreetMap twice a month for the webcams of the whole world, keeps them in the repository as the file that the site reads, then sends the
-# site with it. A run that fails is no harm, as the last file stays. GitHub stops what is scheduled in a public repository where nothing happens for
-# 60 days, and these commits also prevent that.
+# Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the file that the site reads, then sends the
+# site with it. A month that fails is no harm, as the last file stays.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 4 3,17 * *"
+    - cron: "23 4 3 * *"
   push:
     branches: [main]
     paths: [.github/workflows/webcams.yml, packages/app/webcams.ts, packages/app/src/data/webcams.ts]
@@ -28,20 +27,15 @@ jobs:
       # The public server of Overpass, which answers this in about 20 seconds.
       SOURCE: https://overpass-api.de/api/interpreter
       QUERY: '[out:json][timeout:180];(nwr["contact:webcam"];nwr[surveillance=webcam];);out tags center;'
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       # The server asks to know who calls.
       - run: curl --fail --silent --show-error --compressed --retry 5 --retry-delay 60 --user-agent hikairn.com --data-urlencode "data=$QUERY" "$SOURCE" | node packages/app/webcams.ts
-      # A commit made here starts no other workflow.
       - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/public/webcams.json
-          git diff --cached --quiet && exit
-          git commit --message "Update the webcams"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          gh release view webcams || gh release create webcams --title Webcams --latest=false --notes "Webcams of OpenStreetMap, cut for the site. © OpenStreetMap contributors, ODbL."
+          gh release upload webcams apps/web/public/webcams.json --clobber
 
   send:
     needs: cut

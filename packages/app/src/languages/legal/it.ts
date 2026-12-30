@@ -14,7 +14,7 @@ export default {
   recording: "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini, e una notifica lo segnala. L'uscita resta sul telefono.",
   asked: "Per mostrare la mappa, il tuo dispositivo chiede direttamente a questi servizi. Ognuno vede il tuo indirizzo IP, il tipo di dispositivo o di browser e la parte della mappa che guardi. Quando la mappa parte da dove sei o ti segue, quella parte è intorno a te.",
   services: {
-    cloudflare: "Fornisce il sito, l'app, il meteo della mappa, le antenne e l'elenco delle webcam.",
+    cloudflare: "Fornisce il sito, l'app, il meteo della mappa, le antenne e l'elenco delle webcam. Conta quanti visitatori arrivano ogni giorno, e noi conserviamo solo questo numero.",
     openfreemap: "Fornisce la mappa di base.",
     openstreetmapUs: "Fornisce i sentieri.",
     mapterhorn: "Fornisce il rilievo e le foto.",

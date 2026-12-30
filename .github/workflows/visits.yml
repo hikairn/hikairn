@@ -1,0 +1,51 @@
+name: Visits
+
+# Writes down each week how many people came each day, as Cloudflare only remembers it for a while. It counts what its servers are asked, so nothing
+# is added to the pages, and robots count too. GitHub stops what is scheduled in a public repository where nothing happens for 60 days, and these
+# commits also prevent that.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 1"
+  push:
+    branches: [main]
+    paths: [.github/workflows/visits.yml]
+
+concurrency: visits
+
+permissions:
+  contents: write
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        # A failure anywhere in a chain of commands stops the job.
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      # The days after the last one that is written, or after the site got its name, up to yesterday, which is the last whole one.
+      - run: |
+          last=$(sed 1d visits.csv | tail --lines=1 | cut --delimiter=, --fields=1)
+          jq --null-input --arg zone "$ZONE" --arg last "${last:-2026-11-30}" --arg today "$(date --utc +%F)" '{ variables: { $zone, $last, $today }, query: "
+            query ($zone: string, $last: Date, $today: Date) { viewer { zones(filter: { zoneTag: $zone }) {
+              httpRequests1dGroups(limit: 100, orderBy: [date_ASC], filter: { date_gt: $last, date_lt: $today }) { dimensions { date } uniq { uniques } sum { pageViews } }
+            } } }" }' |
+            curl --fail --silent --show-error --retry 3 --header "Authorization: Bearer $TOKEN" --json @- https://api.cloudflare.com/client/v4/graphql > answer.json
+          jq --exit-status '.errors | not' answer.json > /dev/null || { jq .errors answer.json; exit 1; }
+          jq --raw-output '.data.viewer.zones[0].httpRequests1dGroups[] | [.dimensions.date, .uniq.uniques, .sum.pageViews] | join(",")' answer.json >> visits.csv
+          rm answer.json
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
+          ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      # A commit made here starts no other workflow.
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add visits.csv
+          git diff --cached --quiet && exit
+          git commit --message "Count the visits"
+          git pull --rebase origin main
+          git push origin HEAD:main

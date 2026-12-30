@@ -16,7 +16,7 @@
 /forecast/*
   Cache-Control: public, max-age=3600
 
-# These change twice a month at most, and the address of the antennas changes with their format.
+# These change once a month at most, and the address of the antennas changes with their format.
 /webcams.json
   Cache-Control: public, max-age=86400
 /antennas/*
