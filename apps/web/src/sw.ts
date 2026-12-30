@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
+import { ANTENNAS } from "@hikairn/coverage";
 import { FORECAST } from "@hikairn/forecast";
-import { SERVERS } from "@hikairn/app/sources";
+import { SERVERS, WEBCAMS } from "@hikairn/app/sources";
 import { clientsClaim, registerQuotaErrorCallback } from "@vite-pwa/workbox-swkit/core";
 import { CacheExpiration } from "@vite-pwa/workbox-swkit/expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "@vite-pwa/workbox-swkit/precaching";
@@ -70,5 +71,8 @@ clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 for (const [name, server] of Object.entries(SERVERS)) registerRoute(({ url }) => url.origin === server, new Kept(name));
-const [FORECAST_FOLDER] = FORECAST.split("{");
-registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(FORECAST_FOLDER), new Kept("forecast", [200]));
+// What the site itself gives, besides the app. Only antennas can be missing for good, where there are none.
+for (const [name, path, statuses] of [["antennas", ANTENNAS], ["webcams", WEBCAMS, [200]], ["forecast", FORECAST, [200]]] as const) {
+  const [folder] = path.split("{");
+  registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(folder), new Kept(name, statuses && [...statuses]));
+}

@@ -1,4 +1,4 @@
-import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, type Place, readTags, type Relief, rulerAt, SPACING, squareOf, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, readTags, type Relief, rulerAt, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
@@ -9,7 +9,7 @@ import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./line
 import { relief, reliefShown } from "./relief.ts";
 import { TRAIL_TILES } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
-import { HIKE_TILES_ZOOM, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
+import { hikeTilesOf, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
 
 /** Roads one can walk on to get from a trail to another. */
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];
@@ -82,16 +82,9 @@ const readRest = once(async (x: number, y: number): Promise<Way[]> => {
 
 type ListHikes = (x: number, y: number) => Promise<Hike[]>;
 
-/** Tiles of hikes that cover a tile. They all have the same zoom. */
-function hikeTilesOf(tile: Place) {
-  const { zoom, x, y } = heldBy(tile, HIKE_TILES_ZOOM);
-  const across = 2 ** (HIKE_TILES_ZOOM - zoom);
-  return squareOf(x * across, y * across, across);
-}
-
 /** Parts of the marked hikes of a tile that no trail covers. They follow tracks and roads, which the trail tiles leave out. */
 async function readHikes(zoom: number, x: number, y: number, listHikes: ListHikes): Promise<Way[]> {
-  const tiles = hikeTilesOf({ zoom, x, y }).map((place) => listHikes(...place));
+  const tiles = hikeTilesOf({ zoom, x, y }).map((place) => listHikes(place.x, place.y));
   const [trails, hikes] = await Promise.all([readTrails(zoom, x, y), Promise.all(tiles)]);
   const ruler = rulerAt(fromTile([x, y], zoom));
   const same = SAME_WAY * 2 ** (TRAIL_TILES_ZOOM - zoom);

@@ -2,6 +2,7 @@ export * from "./analyze.ts";
 export * from "./effort.ts";
 export * from "./exposure.ts";
 export * from "./gpx.ts";
+export * from "./insist.ts";
 export * from "./outing.ts";
 export * from "./numbers.ts";
 export * from "./relief.ts";

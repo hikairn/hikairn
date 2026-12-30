@@ -1,8 +1,5 @@
-import { modulo, type Place } from "@hikairn/engine";
+import { insist, modulo, type Place } from "@hikairn/engine";
 import pLimit from "p-limit";
-
-/** Waiting time before what failed is asked again, in milliseconds. */
-export const RETRY = 5000;
 
 /** More than the finest zoom. */
 const ZOOMS = 32;
@@ -101,25 +98,22 @@ export class Tiles<T> {
     this.coming.add(key);
     const { zoom, x, y } = place;
     while (this.lacks(key, place)) {
-      try {
-        let detail = 0;
-        const value = await this.queue(() => {
-          detail = this.detailOf(place);
-          return this.lacks(key, place) ? this.settings.load({ zoom, x: modulo(x, 2 ** zoom), y }) : undefined;
-        });
-        if (value === undefined) continue;
-        this.failed.delete(key);
-        const before = this.held.get(key);
-        this.held.set(key, value);
-        this.made.set(key, detail);
-        if (before) this.settings.free?.(before);
-        this.forget();
-        this.settings.ready();
-      } catch {
+      let detail = 0;
+      const value = await insist(() => this.queue(() => {
+        detail = this.detailOf(place);
+        return this.lacks(key, place) ? this.settings.load({ zoom, x: modulo(x, 2 ** zoom), y }) : undefined;
+      }), () => this.lacks(key, place), () => {
         this.failed.add(key);
         this.settings.ready();
-        await new Promise((resolve) => setTimeout(resolve, RETRY));
-      }
+      });
+      if (value === undefined) continue;
+      this.failed.delete(key);
+      const before = this.held.get(key);
+      this.held.set(key, value);
+      this.made.set(key, detail);
+      if (before) this.settings.free?.(before);
+      this.forget();
+      this.settings.ready();
     }
     this.coming.delete(key);
     this.failed.delete(key);

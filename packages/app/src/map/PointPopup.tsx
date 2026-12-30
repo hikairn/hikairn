@@ -17,15 +17,12 @@ import { Figure } from "./Figure.tsx";
 import { LayerFigures } from "./LayerFigures.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
-/** How far a trail can be from the point that it describes, in meters. */
-const BESIDE = 60;
-
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
-export function PointPopup({ map, cells, target: { at: point, place, hikes, webcams = [], time }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
+export function PointPopup({ map, cells, target: { at: point, place, way = false, hikes, webcams = [], time }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
-  const near = useAnswer(() => rating.describeTrail(point, BESIDE), [point]);
+  const near = useAnswer(way && (() => rating.describeTrail(point)), [point, way]);
   const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
   const title = time ? t.positionAt(format.when(time)) : place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? (ground && ground.altitude);

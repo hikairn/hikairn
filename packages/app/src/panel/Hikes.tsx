@@ -1,4 +1,4 @@
-import { hoursOf, type LonLat, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
+import { hoursOf, insist, type LonLat, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
 import pLimit from "p-limit";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { once } from "../data/fetch.ts";
@@ -71,11 +71,13 @@ function useRatedHikes(count: number) {
   }, [known, area, zoom]);
   const wanted = useMemo(() => hikes?.slice(0, count), [hikes, count]);
   useEffect(() => {
+    let current = true;
     for (const { id } of wanted ?? []) {
-      if (ratings.has(id)) continue;
-      const keep = (rated: Rated) => setRatings((known) => (known.has(id) ? known : new Map(known).set(id, rated)));
-      sketch(id).then(keep, () => keep("failed"));
+      if (typeof ratings.get(id) === "object") continue;
+      const keep = (rated: Rated) => { if (current) setRatings((known) => new Map(known).set(id, rated)); };
+      insist(() => sketch(id), () => current, () => keep("failed")).then((rated) => { if (rated) keep(rated); });
     }
+    return () => { current = false; };
   }, [wanted]);
   return { hikes, wanted, ratings };
 }

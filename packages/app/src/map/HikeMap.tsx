@@ -8,12 +8,11 @@ import { createPortal } from "react-dom";
 import { addressIn, useI18n } from "../i18n.ts";
 import { readLink } from "../data/link.ts";
 import { askPhone } from "../data/phone.ts";
-import { WEBCAMS } from "../data/webcams.ts";
+import { WEBCAMS } from "../data/sources.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
-import { useHikes } from "../useHikes.ts";
 import { useWalk } from "../useOuting.ts";
 import { useTime } from "../useTime.ts";
 import { useTheme } from "../theme.ts";
@@ -129,7 +128,6 @@ export function HikeMap({ cells }: { cells: Cells }) {
   const step = stepOf(layer, hourOf(useTime()));
   useEffect(() => ground.setForecast(forecast ? forecastOf(layer, step, steep) : null), [ground, forecast, layer, step, steep]);
   useTrails(map, trails);
-  useHikes();
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
 
   useEffect(() => {

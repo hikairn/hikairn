@@ -11,6 +11,8 @@ export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.web
 /** Glyphs and icons of the map. */
 export const MAP_FONTS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 export const MAP_ICONS = "https://tiles.openfreemap.org/sprites/ofm_f384/ofm";
+/** Points of all the webcams of the world, in one file of the site. */
+export const WEBCAMS = "/webcams.json";
 export const PLACES = "https://photon.komoot.io/api";
 export const FORECASTS = "https://api.open-meteo.com/v1/forecast";
 

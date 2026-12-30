@@ -20,7 +20,7 @@ export function Search() {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const wanted = query.trim();
-  const places = useAnswer(wanted.length >= LEAST && (() => findPlaces(wanted, centerOf(useStore.getState().bounds ?? NOWHERE), locale)), [wanted, locale], PAUSE);
+  const places = useAnswer(wanted.length >= LEAST && (() => findPlaces(wanted, centerOf(useStore.getState().bounds ?? NOWHERE), locale)), [wanted, locale], { pause: PAUSE, once: true });
 
   const open = ({ position: [lon, lat] }: Place) => {
     useStore.setState({ focus: { bounds: [lon - VIEW, lat - VIEW, lon + VIEW, lat + VIEW] } });

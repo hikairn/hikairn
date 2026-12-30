@@ -4,6 +4,7 @@ import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import type { Map as MapLibre } from "maplibre-gl";
 import { POINT_SIZE } from "../../data/lines.ts";
 import type { TrailSet } from "../../data/trails.ts";
+import { hasHikes, lookAt } from "../../data/around.ts";
 import { trailLines } from "../../data/workshop.ts";
 import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, WHOLE } from "./TrailShapes.ts";
@@ -53,7 +54,9 @@ export class TrailTiles {
     if (ground.version !== this.version) reliefs.clear();
     this.version = ground.version;
     for (const tile of tiles) if (!reliefs.has(keyOf(tile))) reliefs.set(keyOf(tile), ground.reliefUnder(tile, true));
-    for (const set of [this.rated, this.hikes]) set.want(tiles.filter((tile) => reliefs.get(keyOf(tile)) || set.get(tile)));
+    const known = (set: Tiles<Shape>, tile: Place) => !!(reliefs.get(keyOf(tile)) || set.get(tile));
+    this.rated.want(tiles.filter((tile) => known(this.rated, tile)));
+    this.hikes.want(tiles.filter((tile) => known(this.hikes, tile) && hasHikes(tile)));
   }
 
   /** Restrict the search on the ground, then measure the distance on the screen. */
@@ -101,6 +104,8 @@ export class TrailTiles {
       return [Object.values(square).join(), square];
     }));
     const tiles = [...squares.values()].flatMap(split);
+    // Their service is run by volunteers, so it is only asked where the map comes to rest.
+    if (!this.map.isMoving()) lookAt([...tiles].sort((a, b) => a.away - b.away));
     this.rate(tiles);
     this.closed.want(tiles);
     // The widest ones reach far around the view, so there is something to show at once wherever it goes.

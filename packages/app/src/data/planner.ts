@@ -1,7 +1,7 @@
-import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, worldMeters, YES } from "@hikairn/engine";
+import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, TILE_SIZE, toTile, TrailIndex, worldMeters, YES } from "@hikairn/engine";
 import { once } from "./fetch.ts";
 import { rateTile } from "./trails.ts";
-import { TRAIL_TILES_ZOOM } from "../zooms.ts";
+import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
 
 /** Furthest a stop can be from a trail, in meters. */
 const SNAP = 300;
@@ -41,8 +41,9 @@ export async function wayNear(point: LonLat): Promise<LonLat | null> {
   return [lon, lat];
 }
 
-/** What is known of the closest trail within some meters, if any. */
-export async function describeTrail(point: LonLat, within: number) {
+/** What is known of the trail that the map draws at a point, if any. It can be off by a pixel of the widest tiles. */
+export async function describeTrail(point: LonLat) {
+  const within = worldMeters(point[1]) / 2 ** FIRST_ZOOM / TILE_SIZE;
   const stop = (await trailsNear([point], within)).nearest(point, within);
   if (!stop) return null;
   const { trail } = stop;

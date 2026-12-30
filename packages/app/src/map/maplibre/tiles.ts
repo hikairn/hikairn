@@ -1,5 +1,5 @@
-import { RETRY } from "@hikairn/engine/scene";
-import type { ErrorEvent, Map as MapLibre, Tile } from "maplibre-gl";
+import { pause } from "@hikairn/engine";
+import type { ErrorEvent, GeoJSONSource, Map as MapLibre, RasterTileSource, Tile, VectorTileSource } from "maplibre-gl";
 
 type Manager = MapLibre["style"]["tileManagers"][string];
 
@@ -29,17 +29,22 @@ export function keepCoarser(map: MapLibre) {
   });
 }
 
-/** Asks again for the tiles that failed, as long as they are in view, like all the others of the map. MapLibre gives them up. */
+/** Asks again for what failed, by the same rule as all that the app loads: tiles as long as they are in view, and files as long as they are shown. MapLibre gives them up. */
 export function askAgain(map: MapLibre) {
-  map.on("error", ({ error, sourceId, tile }: ErrorEvent & { sourceId?: string; tile?: Tile }) => {
+  const failures = new WeakMap<object, number>();
+  map.on("error", async ({ error, sourceId, tile }: ErrorEvent & { sourceId?: string; tile?: Tile }) => {
     console.error(error);
-    if (!sourceId || !tile) return;
-    setTimeout(() => {
-      const manager = map.style?.tileManagers[sourceId];
-      if (manager?.getTile(tile.tileID) !== tile || tile.state !== "errored") return;
-      // MapLibre would otherwise wait for the request that failed.
-      tile.actor = undefined!;
-      manager._reloadTile(tile.tileID.key, "loading");
-    }, RETRY);
+    const source = sourceId && map.getSource<VectorTileSource | RasterTileSource | GeoJSONSource>(sourceId);
+    if (!source) return;
+    const failed = tile ?? source;
+    failures.set(failed, (failures.get(failed) ?? 0) + 1);
+    await pause(failures.get(failed)!);
+    const manager = map.style?.tileManagers[sourceId];
+    if (manager?.getSource() !== source) return;
+    if (!tile) return void (source.type === "geojson" ? source.setData(source.serialize().data) : source.load());
+    if (manager.getTile(tile.tileID) !== tile || tile.state !== "errored") return;
+    // MapLibre would otherwise wait for the request that failed.
+    tile.actor = undefined!;
+    manager._reloadTile(tile.tileID.key, "loading");
   });
 }

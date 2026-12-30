@@ -1,9 +1,17 @@
+import { heldBy, type Place, squareOf } from "@hikairn/engine";
+
 /** Finest zooms of the tiles that the app asks for. Any smaller place is a part of one. */
 export const [MAP_TILES_ZOOM, TRAIL_TILES_ZOOM, PHOTO_TILES_ZOOM] = [14, 14, 13];
 /** Finest zoom at which trails are asked for. Their server is slow to answer, and these already hold the lines of the finest tiles to within about a meter. */
 export const TRAIL_SOURCE_ZOOM = 13;
 /** The only zoom of the tiles of hikes, about 7 km wide in the Alps. */
 export const HIKE_TILES_ZOOM = 12;
+/** Tiles of hikes that cover a tile. */
+export function hikeTilesOf(tile: Place): Place[] {
+  const { zoom, x, y } = heldBy(tile, HIKE_TILES_ZOOM);
+  const across = 2 ** (HIKE_TILES_ZOOM - zoom);
+  return squareOf(x * across, y * across, across).map(([x, y]) => ({ zoom: HIKE_TILES_ZOOM, x, y }));
+}
 
 /** Zoom from which the map shows what is worked out for hikers: trails, hikes and the phone reception. */
 export const FIRST_ZOOM = 11;

@@ -1,6 +1,3 @@
-/** Points of all the webcams of the world, in one file. */
-export const WEBCAMS = "/webcams.json";
-
 export interface Webcam {
   name?: string;
   url: string;

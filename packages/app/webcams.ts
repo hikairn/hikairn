@@ -4,7 +4,8 @@ import { json } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import type { Feature } from "geojson";
 import pLimit from "p-limit";
-import { WEBCAMS, webcamsOf } from "./src/data/webcams.ts";
+import { WEBCAMS } from "./src/data/sources.ts";
+import { webcamsOf } from "./src/data/webcams.ts";
 
 /** Where the site finds them. */
 const PUBLIC = fileURLToPath(new URL("../../apps/web/public", import.meta.url));

@@ -28,6 +28,8 @@ export interface Target {
   webcams?: Webcam[];
   /** When someone was there, if it is their position. */
   time?: number;
+  /** Whether it is on a way that the map draws. */
+  way?: boolean;
   /** Whether it is a stop of the route, to come back to. */
   stop?: boolean;
 }
@@ -92,5 +94,5 @@ export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, h
   const trail = trails.nearest(pointer, ahead, { x, y }, CLOSE);
   const points = [...near.flatMap(({ points }) => points), ...(trail && away(trail) < CLOSE ? [trail] : [])];
   if (!points.length) return null;
-  return { at: closest(points, away), hikes: near.map(({ hike }) => hike) };
+  return { at: closest(points, away), way: true, hikes: near.map(({ hike }) => hike) };
 }
