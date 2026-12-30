@@ -38,9 +38,10 @@ export function stayAbove(map: MapLibre) {
   });
   // Relief that arrives later may rise around a camera at rest, which MapLibre does not check. A move to where it is does.
   map.on("render", () => {
+    if (map.isMoving()) return;
     const { elevation } = camera.renderedState;
     const pose = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), elevation };
-    if (!map.isMoving() && missingAt(map, pose) > TOLERANCE) map.easeTo({ duration: 0 });
+    if (missingAt(map, pose) > TOLERANCE) map.easeTo({ duration: 0 });
   });
 
   const [release, ease] = [camera.releaseElevation.bind(camera), camera.easeTo.bind(camera)];

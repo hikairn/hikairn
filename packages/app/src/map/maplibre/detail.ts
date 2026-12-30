@@ -1,5 +1,5 @@
 import { TILE_SIZE } from "@hikairn/engine";
-import type { CoveringTilesOptions, Map as MapLibre, MapSourceDataEvent, MapStyleDataEvent } from "maplibre-gl";
+import type { CoveringTilesOptions, Map as MapLibre, MapSourceDataEvent, MapStyleDataEvent, Tile } from "maplibre-gl";
 
 /** Zooms on screen up to the horizon when only the distance counts, and how many more tiles that may take. */
 const EVEN = [6.5, 10] as const;
@@ -13,6 +13,30 @@ export function paintLittle(map: MapLibre) {
     const { _coordsAscending: painted = {} } = map.painter.renderToTexture as { _coordsAscending?: object };
     if (event.dataType === "style" || event.sourceId in painted) usual(event, relief);
     else if (event.sourceId === relief) map.style.triggerSymbolPlacement();
+  };
+}
+
+type Program = Parameters<MapLibre["painter"]["programCache"]["getProgram"]>[0];
+/** What MapLibre keeps of the names of a tile, with room for their icons even when they have none. */
+type Names = Tile["buckets"][string] & { icon: { programConfigurations: { get(layer: string): Program["programConfiguration"] } } };
+
+/**
+ * Prepares how icons are drawn along with the first names, while the logo still shows. MapLibre waits for the first icon in view, then stops the
+ * page for about a seventh of a second on a phone, in the middle of a movement.
+ */
+export function prepareIcons(map: MapLibre) {
+  const { programCache } = map.painter;
+  const usual = programCache.getProgram.bind(programCache);
+  programCache.getProgram = (variant) => {
+    if (variant.name === "symbolSDF") {
+      const tiles = Object.values(map.style.tileManagers).flatMap((manager) => manager.getRenderableIds().map((id) => manager.getTileByID(id)));
+      const names = tiles.flatMap((tile) => Object.values(tile?.buckets ?? {})).find((bucket): bucket is Names => "icon" in bucket);
+      if (names) {
+        programCache.getProgram = usual;
+        usual({ ...variant, name: "symbolIcon", programConfiguration: names.icon.programConfigurations.get(names.layerIds[0]) });
+      }
+    }
+    return usual(variant);
   };
 }
 
