@@ -21,7 +21,8 @@ type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
 const visibilityOf = (data: Data) => (typeof data === "string" || data.features.length ? "visible" : "none");
 
-const ARROW = "arrow";
+/** The icons of the map already have an arrow, small and gray, so this one has a name of its own. */
+const ARROW = "way-arrow";
 /** Size of the picture of an arrow, in pixels, for screens with two of them per point. */
 const ARROW_SIZE = 32;
 

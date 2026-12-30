@@ -17,6 +17,15 @@ function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: P
   return under + meters * CLEARANCE - (elevation + meters * Math.cos(radians(pitch)));
 }
 
+/** How far a scroll and a pinch on a trackpad zoom, for each pixel. These are the rates of MapLibre. */
+const [SCROLL, PINCH] = [1 / 450, 1 / 100];
+
+/** Zooms by the length of a scroll alone. MapLibre guesses what it comes from by its rhythm, and the same one could go four times as far. */
+export function scrollEvenly(map: MapLibre) {
+  // Browsers tell a pinch by this key.
+  map.getCanvasContainer().addEventListener("wheel", ({ ctrlKey }) => map.scrollZoom.setZoomRate(ctrlKey ? PINCH : SCROLL), { capture: true, passive: true });
+}
+
 /** Leaves out what a finger does when nobody listens to it. For each event, MapLibre looks for the relief under it. */
 export function hearLess(map: MapLibre) {
   const { mapEvent } = map["_handlerManager"]._handlersById;

@@ -1,6 +1,6 @@
 import type { IControl, Map as MapLibre } from "maplibre-gl";
 import { keepWhole, paintLittle, prepareIcons } from "./detail.ts";
-import { hearLess, stayAbove } from "./gestures.ts";
+import { hearLess, scrollEvenly, stayAbove } from "./gestures.ts";
 import { askAgain, keepCoarser } from "./tiles.ts";
 
 export { keepDetail } from "./detail.ts";
@@ -17,6 +17,7 @@ export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
 export function adapt(map: MapLibre) {
   stayAbove(map);
   hearLess(map);
+  scrollEvenly(map);
   keepCoarser(map);
   askAgain(map);
   paintLittle(map);
