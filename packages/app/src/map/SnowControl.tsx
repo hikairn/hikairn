@@ -41,7 +41,7 @@ function SnowLegend() {
         </span>
       </div>
       {others.map(([name, look]) => (
-        <span key={name} className="flex items-center gap-2 first-letter:uppercase"><span className="h-5 w-8 shrink-0 rounded-sm border" style={{ background: look }} />{name}</span>
+        <span key={name} className="flex items-center gap-2"><span className="h-5 w-8 shrink-0 rounded-sm border" style={{ background: look }} /><span className="inline-block first-letter:uppercase">{name}</span></span>
       ))}
     </div>
   );
@@ -73,7 +73,7 @@ export function SnowControl() {
       )}
       <SnowLegend />
       <p className="caption">{t.snowSafety}</p>
-      <Notes>{[t.snowLimits]}</Notes>
+      <Notes>{[t.avalanches, t.snowLimits]}</Notes>
     </MapPopover>
   );
 }
