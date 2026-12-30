@@ -39,6 +39,7 @@
     "radix-ui": "^1.10.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-error-boundary": "^6.1.7",
     "simplify-js": "^1.2.4",
     "suncalc": "^2.1.4",
     "tailwindcss": "^4.3.5",
