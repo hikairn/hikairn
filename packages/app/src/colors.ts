@@ -13,6 +13,8 @@ export const [INK, PAPER] = ["#1c1e1d", "#ffffff"];
 export const OWN_COLOR = "#1476ff";
 /** Colors of the snow, from the least to the most. */
 export const SNOW_INKS = ["#f0f9ff", "#b4dcf8", "#5b9ce3", "#2348a5"] as const;
+/** Colors of steep slopes, from the least to the most, as on the maps of the French and Swiss services. */
+export const SLOPE_INKS = ["#ffe14d", "#ff9a2e", "#e5383b", "#8e3fa8"] as const;
 /** Steps of the ramp that are too light for a white text. */
 const LIGHT_STEPS = 2;
 

@@ -1,3 +1,5 @@
+import { type LonLat, toTile } from "@hikairn/engine";
+import { depthIn, FINEST } from "@hikairn/snow";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
 import { findBitmap, once } from "./fetch.ts";
@@ -36,6 +38,13 @@ const api = {
   async snow(day: number, z: number, x: number, y: number) {
     const numbers = await loadSnow(day, z, x, y);
     return numbers && transfer(numbers, [numbers.buffer]);
+  },
+
+  async snowDepth(day: number, place: LonLat, altitude: number) {
+    const [across, down] = toTile(place, FINEST);
+    const [x, y] = [Math.floor(across), Math.floor(down)];
+    const numbers = await loadSnow(day, FINEST, x, y);
+    return numbers && depthIn(numbers, [across - x, down - y], altitude);
   },
 
   async trailLines(set: TrailSet, zoom: number, x: number, y: number) {

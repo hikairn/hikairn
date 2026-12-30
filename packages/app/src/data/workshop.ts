@@ -1,5 +1,6 @@
-import { heldBy } from "@hikairn/engine";
+import { heldBy, type LonLat, toTile } from "@hikairn/engine";
 import type { GroundSource } from "@hikairn/engine/scene/source";
+import { FINEST } from "@hikairn/snow";
 import { createEndpoint, transfer, wrap } from "comlink";
 import { rating } from "./rating.ts";
 import type { TrailSet } from "./trails.ts";
@@ -32,6 +33,10 @@ export const reliefPicture = (z: number, x: number, y: number) => makerOf(z, x, 
 
 /** The snow of a tile on a day, for each of its samples. */
 export const snowTile = (day: number, z: number, x: number, y: number) => makerOf(z, x, y).snow(day, z, x, y);
+
+/** Depth of the snow at a place on a day, in meters, or `null` where nobody knows. Its worker is the one that draws it. */
+export const snowDepth = (day: number, place: LonLat, altitude: number) =>
+  makerOf(FINEST, ...(toTile(place, FINEST).map(Math.floor) as [number, number])).snowDepth(day, place, altitude);
 
 /** The trails of a tile, ready to be drawn. */
 export const trailLines = (set: TrailSet, z: number, x: number, y: number) => makerOf(z, x, y).trailLines(set, z, x, y);

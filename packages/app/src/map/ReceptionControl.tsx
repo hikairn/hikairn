@@ -8,6 +8,7 @@ import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Field } from "../ui/field.tsx";
+import { Gradient } from "../ui/gradient.tsx";
 import { MapPopover } from "../ui/map-popover.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Switch } from "../ui/switch.tsx";
@@ -62,14 +63,9 @@ export function ReceptionControl() {
           <Switch checked={reception} onCheckedChange={(value) => useStore.setState({ reception: value })} />
         </label>
         {reception && <NetworkChoice />}
-        <div className="grid gap-1 caption tabular-nums">
-          <p className="text-sm text-foreground">{t.receptionChance}</p>
-          <div className="h-3 rounded-sm border" style={{ background: `linear-gradient(to right, transparent, rgb(${COLOR.join(" ")}))` }} />
-          <div className="relative h-4">
-            {SCALE.map(({ chance, at }) => (
-              <span key={chance} className="absolute" style={{ left: `${at * 100}%`, transform: `translateX(-${at * 100}%)` }}>{format.percent(chance)}</span>
-            ))}
-          </div>
+        <div className="grid gap-1">
+          <p className="text-sm">{t.receptionChance}</p>
+          <Gradient look={{ background: `linear-gradient(to right, transparent, rgb(${COLOR.join(" ")}))` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
         </div>
         <p className="caption">{t.receptionSafety}</p>
         <Notes>{[t.receptionLimits]}</Notes>

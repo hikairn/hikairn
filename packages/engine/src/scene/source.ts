@@ -33,6 +33,8 @@ export interface CoverSource {
 }
 
 type Ends = readonly [first: number, last: number];
+/** Colors from one end to the other. */
+type Inks = readonly [string, string, string, string];
 
 /** The snow of a day all over the world. Colors are written as in style sheets. */
 export interface SnowSource {
@@ -48,10 +50,10 @@ export interface SnowSource {
   depths: Ends;
   /** How much of the ground its color hides at both, then the colors from one to the other. */
   hides: Ends;
-  inks: readonly [string, string, string, string];
-  /** Whether darker stripes tell the slopes under snow that are steep enough for avalanches. */
-  steep: boolean;
-  /** Color of the stripes where nobody knows. */
+  inks: Inks;
+  /** Colors of the slopes under snow that are steep enough for avalanches, between two slopes in degrees, or `null` to leave them alone. */
+  steep: { slopes: Ends; inks: Inks } | null;
+  /** Color where nobody knows. */
   unknown: string;
 }
 

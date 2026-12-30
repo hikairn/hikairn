@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
 import { COLUMNS, type Day, deepest, depthOf, Model, PER_DEGREE, ROWS } from "../src/model.ts";
-import { dayNumber, DAYS, depthAt, isFresh, LEFT, open, pack, type Sample, SAMPLES, snowOn } from "../src/tiles.ts";
+import { dayNumber, DAYS, depthAt, depthIn, isFresh, LEFT, open, pack, type Sample, SAMPLES, snowOn } from "../src/tiles.ts";
 
 const field = (value: (longitude: number, latitude: number) => number) =>
   new Float32Array(COLUMNS * ROWS).map((_, i) => value((i % COLUMNS) / PER_DEGREE - 180, 90 - Math.floor(i / COLUMNS) / PER_DEGREE));
@@ -109,5 +109,18 @@ describe("the snow at the altitude of a place", () => {
 
   it("covers a share of the land that can be checked", () => {
     expect(model.shareUnder(day)).toBeCloseTo(0.7, 1);
+  });
+});
+
+describe("the depth at a place", () => {
+  it("goes from a sample to the next, and is unknown where most of what is around is", () => {
+    const numbers = new Float32Array(4 * SAMPLES * SAMPLES);
+    for (let sample = 0; sample < SAMPLES * SAMPLES; sample++) {
+      const column = sample % SAMPLES;
+      if (column < SAMPLES / 2) numbers.set([column / SAMPLES, 0.001, 0, 1], 4 * sample);
+    }
+    expect(depthIn(numbers, [10.5 / (SAMPLES - 1), 0.3], 0)).toBeCloseTo(10.5 / SAMPLES);
+    expect(depthIn(numbers, [0, 1], 1000)).toBeCloseTo(1);
+    expect(depthIn(numbers, [1, 1], 1000)).toBeNull();
   });
 });

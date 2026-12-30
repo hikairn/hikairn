@@ -9,9 +9,10 @@ import { Level } from "../Level.tsx";
 import { SendPlace } from "../panel/SendPlace.tsx";
 import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
-import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { type Cells, clearance } from "./cells.ts";
+import { Figure } from "./Figure.tsx";
+import { LayerFigures } from "./LayerFigures.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
 /** How far a trail can be from the point that it describes, in meters. */
@@ -25,13 +26,15 @@ export function PointPopup({ map, cells, target: { at: point, place, hikes, time
   const near = useAnswer(() => rating.describeTrail(point, BESIDE), [point]);
   const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
   const title = time ? t.positionAt(format.when(time)) : place ? titleOf(place, t) : near?.name;
-  const altitude = place?.altitude ?? ground?.altitude;
-  /** A figure, once it is known. */
-  const figure = (value?: string | null) => value ?? (ground === undefined ? <Skeleton className="ml-auto h-5 w-14" /> : t.unknown);
+  const altitude = place?.altitude ?? (ground && ground.altitude);
 
   useBack(true, onClose);
   useEffect(() => {
-    const popup = new Popup({ closeOnClick: false, closeButton: false, maxWidth: "18rem", padding: clearance(map, cells) }).setLngLat(point).setDOMContent(content).addTo(map);
+    const { top, bottom } = clearance(map, cells);
+    const middle = (top + map.getContainer().clientHeight - bottom) / 2;
+    // On the side with more room, for good. MapLibre would change it while the map makes room for the rest.
+    const anchor = map.project(point).y < middle ? "top" : "bottom";
+    const popup = new Popup({ closeOnClick: false, closeButton: false, maxWidth: "18rem", anchor }).setLngLat(point).setDOMContent(content).addTo(map);
     // The bars would cover its end where the screen is short.
     const resized = new ResizeObserver(() => {
       const clear = clearance(map, cells);
@@ -58,16 +61,13 @@ export function PointPopup({ map, cells, target: { at: point, place, hikes, time
     <div className="grid gap-4">
       {title && <strong className="text-base font-semibold">{title}</strong>}
       <dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-muted-foreground">
-        <dt>{t.altitude}</dt>
-        <dd>{figure(altitude === undefined ? null : format.height(altitude))}</dd>
-        <dt>{t.slope}</dt>
-        <dd>{figure(ground && `${format.number(ground.slope)}°`)}</dd>
+        <Figure label={t.altitude}>{typeof altitude === "number" ? format.height(altitude) : altitude}</Figure>
+        <Figure label={t.slope}>{ground && `${format.number(ground.slope)}°`}</Figure>
+        <LayerFigures point={point} altitude={altitude} />
         {near && (
           <>
-            <dt>{t.grade}</dt>
-            <dd><Level scale="T" level={near.grade} atLeast={near.estimated} /></dd>
-            <dt>{t.exposure}</dt>
-            <dd><Level scale="E" level={near.exposure} atLeast={near.atLeast} /></dd>
+            <Figure label={t.grade}><Level scale="T" level={near.grade} atLeast={near.estimated} /></Figure>
+            <Figure label={t.exposure}><Level scale="E" level={near.exposure} atLeast={near.atLeast} /></Figure>
           </>
         )}
       </dl>
@@ -89,7 +89,7 @@ export function PointPopup({ map, cells, target: { at: point, place, hikes, time
         </div>
       )}
       <Button onClick={() => { addStop(point); onClose(); }}><Route />{t.startHere}</Button>
-      <SendPlace place={{ at: point, time }} name={title} altitude={altitude}>{t.send}</SendPlace>
+      <SendPlace place={{ at: point, time }} name={title} altitude={altitude ?? undefined}>{t.send}</SendPlace>
     </div>,
     content,
   );

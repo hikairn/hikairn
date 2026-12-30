@@ -10,8 +10,8 @@ const ROOM = 32;
 const [NOTHING, UNKNOWN] = [-1, -2];
 
 /**
- * Lays the snow on what the map paints, and stripes on the slopes that hold some and are steep enough for avalanches. Its depth goes along a
- * line with the altitude, so each pixel gets that of its own ground.
+ * Lays the snow on what the map paints, or another color on the slopes that hold some and are steep enough for avalanches. Its depth goes along
+ * a line with the altitude, so each pixel gets that of its own ground.
  */
 export const snowShader = `
 /** For each sample: the depth at the level of the sea, what each meter of altitude adds, the least depth, then 1 where all this is known. */
@@ -28,23 +28,23 @@ uniform vec2 u_snowDepths;
 /** From the first depth to the last: how much of the ground the snow hides, then its colors. */
 uniform vec2 u_snowHides;
 uniform vec3 u_snowInks[4];
+/** Slopes between which the color of the steep ones changes, in degrees, then these colors. */
+uniform vec2 u_slopes;
+uniform vec3 u_slopeInks[4];
 
-/** Slopes from which avalanches start, as the tangent of 30 degrees, and just before. */
-const vec2 STEEP = vec2(0.545, 0.577);
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** Stripes across a tile. Those of steep slopes and those that say that nobody knows go two different ways. */
-const float STRIPES = 48.0;
-/** How much darker those of steep slopes are than the snow. */
-const float DARKER = 0.65;
+/** How much of the ground is hidden on steep slopes, then where nobody knows. */
+const vec2 HIDES = vec2(0.5, 0.55);
 
-/** Whether a place is on a stripe, when they cover some share of the ground. */
-float striped(float along, float share) {
-  float place = along * STRIPES;
-  return clamp((0.5 * share - abs(fract(place) - 0.5)) / fwidth(place) + 0.5, 0.0, 1.0);
+/** One of four colors in a row, or between two of them. */
+vec3 inkAt(vec3 inks[4], float part) {
+  float place = clamp(part, 0.0, 1.0) * 3.0;
+  int ink = min(int(place), 2);
+  return mix(inks[ink], inks[ink + 1], place - float(ink));
 }
 
-/** Tangent of the slope around a pixel of a piece, whose pixels are so many meters wide. */
+/** Slope in degrees around a pixel of a piece, whose pixels are so many meters wide. */
 float slopeIn(vec2 pixel, int layer, float meters) {
   float aside = max(ASIDE / meters, 1.0);
   // Nothing is read beyond the sides of the piece, so the slope is that of what is left.
@@ -53,7 +53,7 @@ float slopeIn(vec2 pixel, int layer, float meters) {
   vec2 rise = vec2(
     heightIn(vec2(most.x, pixel.y), layer) - heightIn(vec2(least.x, pixel.y), layer),
     heightIn(vec2(pixel.x, most.y), layer) - heightIn(vec2(pixel.x, least.y), layer));
-  return length(rise / (most - least)) / meters;
+  return degrees(atan(length(rise / (most - least)) / meters));
 }
 
 /** Color of a part of the tile, which is also given by its piece of ground and its place there. Nothing changes where there is water. */
@@ -62,22 +62,18 @@ vec3 snowed(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, floa
   vec2 samples = vec2(textureSize(u_snow, 0));
   vec4 snow = u_snowPlace.w < 0.0 ? vec4(0.0) : textureLod(u_snow, vec3(((u_snowPlace.xy + part * u_snowPlace.z) * (samples - 1.0) + 0.5) / samples, u_snowPlace.w), 0.0);
   float land = 1.0 - water;
-  vec2 ways = vec2(part.x + part.y, part.x - part.y);
-  float unknown = striped(ways.y, 0.5);
-  float steep = striped(ways.x, 0.24);
   float depth = max(snow.r + snow.g * height, snow.b) / max(snow.a, 0.5);
   // Twice as much snow is the same change, whether there is little or a lot.
   float deep = clamp(log(max(depth, 0.001) / u_snowDepths.x) / log(u_snowDepths.y / u_snowDepths.x), 0.0, 1.0);
-  if (snow.a < 0.5) return mix(painted, u_unknownColor, land * mix(0.2, 0.75, unknown));
+  if (snow.a < 0.5) return mix(painted, u_unknownColor, land * HIDES.y);
   land *= smoothstep(0.85, 1.15, depth / u_snowDepths.x);
   if (land == 0.0) return painted;
-  int ink = min(int(deep * 3.0), 2);
   // On a dark map, the snow is darker too.
-  vec3 color = u_snowColor * mix(u_snowInks[ink], u_snowInks[ink + 1], deep * 3.0 - float(ink));
-  color = mix(painted, color, land * mix(u_snowHides.x, u_snowHides.y, deep));
+  vec3 color = mix(painted, u_snowColor * inkAt(u_snowInks, deep), land * mix(u_snowHides.x, u_snowHides.y, deep));
   if (!u_steepShown || piece.w < 0.0) return color;
   float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
-  return color * (1.0 - DARKER * land * steep * smoothstep(STEEP.x, STEEP.y, slope));
+  vec3 steep = u_snowColor * inkAt(u_slopeInks, (slope - u_slopes.x) / (u_slopes.y - u_slopes.x));
+  return mix(color, mix(painted, steep, HIDES.x), land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
 }`;
 
 /** Snow of a tile, then its picture once it is on the graphics card. */
@@ -201,7 +197,7 @@ export class Snow {
     const { texture, source: { depths, hides, inks, steep, unknown } } = this.shown;
     return {
       u_snow: texture, u_snowDepths: depths, u_snowHides: hides, u_snowInks: inks.flatMap(toRgb),
-      u_steepShown: steep, u_unknownColor: toRgb(unknown),
+      u_steepShown: !!steep, u_unknownColor: toRgb(unknown), ...(steep && { u_slopes: steep.slopes, u_slopeInks: steep.inks.flatMap(toRgb) }),
     };
   }
 }

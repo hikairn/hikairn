@@ -20,3 +20,5 @@ export const receptionOf = (networks: Networks): CoverSource => ({
 });
 
 export const listOperators = (place: LonLat, least: number) => reception().listOperators(place, least);
+
+export const chanceOf = (place: LonLat, networks: Networks) => reception().chance(place, networks);

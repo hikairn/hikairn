@@ -10,6 +10,13 @@ const CHANCES = [[0.5, 0], [0.7, 0.52], [0.9, 1.28]] as const;
 export const [WORST, BEST] = [HOLDS, HOLDS + SPREAD * CHANCES[2][1]];
 /** The same chances, each with its place between these two signals, from 0 to 1. */
 export const SCALE = CHANCES.map(([chance, deviations]) => ({ chance, at: deviations / CHANCES[2][1] }));
+/** Chance at a place between these two signals, or `null` under the first one. */
+export function chanceAt(place: number) {
+  if (place <= 0) return null;
+  const next = Math.max(SCALE.findIndex(({ at }) => at >= place), 1);
+  const [before, after] = [SCALE[next - 1], SCALE[next]];
+  return before.chance + ((after.chance - before.chance) * (place - before.at)) / (after.at - before.at);
+}
 
 /** Wave of the network that carries furthest, 4G at 800 MHz, in meters. */
 export const WAVE = 0.375;

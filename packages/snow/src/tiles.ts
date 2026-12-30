@@ -107,3 +107,12 @@ export function snowOn(bytes: Uint8Array, date: number) {
 /** Depth at an altitude from four of these numbers, as the map works it out, or `null` where nobody knows. */
 export const depthAt = ([start, gain, least, known]: ArrayLike<number> & Iterable<number>, altitude: number) =>
   (known < 0.5 ? null : Math.max((start + gain * altitude) / known, least / known));
+
+/** The same at a part of the tile, from 0 to 1 across and down, between its samples. */
+export function depthIn(numbers: Float32Array, [across, down]: readonly [number, number], altitude: number) {
+  const [column, row] = [across, down].map((part) => Math.min(Math.floor(part * (SAMPLES - 1)), SAMPLES - 2));
+  const [right, below] = [across * (SAMPLES - 1) - column, down * (SAMPLES - 1) - row];
+  const corners = [(1 - right) * (1 - below), right * (1 - below), (1 - right) * below, right * below];
+  const read = [0, 1, 2, 3].map((number) => corners.reduce((sum, share, i) => sum + share * numbers[4 * ((row + (i >> 1)) * SAMPLES + column + (i % 2)) + number], 0));
+  return depthAt(read, altitude);
+}

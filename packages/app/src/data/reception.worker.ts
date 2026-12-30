@@ -1,4 +1,4 @@
-import { ANTENNAS, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, ZOOM } from "@hikairn/coverage";
+import { ANTENNAS, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SHOWN, SIZE, ZOOM } from "@hikairn/coverage";
 import { DISTANT_ZOOM, fromTile, type LonLat, modulo, TILE_SIZE, toTile, worldMeters } from "@hikairn/engine";
 import { expose } from "comlink";
 import type { Networks } from "../networks.ts";
@@ -105,6 +105,15 @@ const paint = once(async (x: number, y: number, least: number, ...operators: str
 const api = {
   /** Picture of where phones find one of these networks, or `null` when no antenna is near. It is copied, so that it is still there when it is asked for again. */
   paint: (x: number, y: number, { least, operators }: Networks) => paint(x, y, least, ...operators),
+
+  /** Chance to find one of these networks at a place, or `null` under the least one that is told. */
+  async chance(place: LonLat, { least, operators }: Networks) {
+    const [across, down] = toTile(place, ZOOM);
+    const [x, y] = [Math.floor(across), Math.floor(down)];
+    const picture = await paint(x, y, least, ...operators);
+    const pixel = Math.floor((down - y) * SIZE) * SIZE + Math.floor((across - x) * SIZE);
+    return picture && chanceAt(picture[4 * pixel + 3] / 255 / SHOWN);
+  },
 
   /** Operators with antennas of these generations close enough to reach a place, those that have the most first. */
   async listOperators(place: LonLat, least: number) {
