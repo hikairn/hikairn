@@ -1,10 +1,28 @@
-# Hikairn
+<p align="center">
+  <img src="https://hikairn.com/favicon.svg" alt="Hikairn logo" width="128">
+</p>
 
-![Visits](https://img.shields.io/badge/visits-0_in_30_days-dd7012)
+<h1 align="center">Hikairn</h1>
 
-A worldwide hiking map that answers one question first: is this hike right for me, today?
+<p align="center"><strong>Is this hike right for me, today?</strong><br>
+A worldwide hiking map, on the web and as an Android app.</p>
 
-**[hikairn.com](https://hikairn.com)**, on the web and as an Android app.
+<p align="center">
+  <a href="https://hikairn.com">Open the map</a> ·
+  <a href="https://hikairn.com/hikairn.apk">Android app</a> ·
+  <a href="PRODUCT.md">Principles</a>
+</p>
+
+<p align="center">
+  <a href="https://hikairn.com"><img src="https://img.shields.io/badge/visits-0_in_30_days-dd7012" alt="Visits in the last 30 days"></a>
+  <a href="https://github.com/hikairn/hikairn/actions/workflows/publish.yml"><img src="https://github.com/hikairn/hikairn/actions/workflows/publish.yml/badge.svg" alt="Publish status"></a>
+  <a href="https://github.com/hikairn/hikairn/actions/workflows/forecast.yml"><img src="https://github.com/hikairn/hikairn/actions/workflows/forecast.yml/badge.svg" alt="Forecast status"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm_Noncommercial-blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
+</p>
+
+---
+
+## ✨ Features
 
 - **Every trail is rated** for technique (T1 to T6) and for exposure to a drop (E0 to E4). An estimate is shown as one, and what is not known as unknown.
 - **The mountains in 3D**, with their real light and shadows at any date and time, or a flat map.
@@ -17,7 +35,9 @@ A worldwide hiking map that answers one question first: is this hike right for m
 
 The ratings are computed. They never say that a hike is safe.
 
-## Run it
+---
+
+## 🚀 Run it
 
 Node 24 or later.
 
@@ -30,9 +50,11 @@ npm run lint
 npm run build    # static site in apps/web/dist
 ```
 
-A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The workflows send the site to Cloudflare Pages with two secrets of the repository, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The workflows also send it with each new forecast. They need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can only edit Cloudflare Pages, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`.
 
-## Layout
+---
+
+## 🧭 Layout
 
 | Folder | Content |
 |---|---|
@@ -46,10 +68,14 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed. 
 
 [PRODUCT.md](PRODUCT.md) holds the principles of the project and what comes next. Read it before changing anything.
 
-## Sources
+---
+
+## 🗺️ Sources
 
 [OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the rain, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas.
 
-## License
+---
+
+## 📄 License
 
 Anyone may use, change and share this code, as long as it is not to make money: [PolyForm Noncommercial 1.0.0](LICENSE.md). The data of the map keeps the licenses of its sources.
