@@ -70,10 +70,11 @@ The relief shows neither the width of a trail, nor a handrail, nor an overhang, 
 
 1. **Ratings:** check them on real hikes, then adjust the thresholds.
 2. **Routes:** loops by duration and climb, sharing with a link, a walk through the route in 3D.
-3. **Safety:** official warnings and avalanche bulletins, a warning before an exposed passage.
-4. **Offline:** download a route with its map, relief and ratings.
-5. **Phone:** what is left to walk, battery life, the plan compared with the walk.
-6. **Winter:** snowshoeing and ski touring, on scales of their own.
+3. **Safety:** snow, official warnings and avalanche bulletins, a warning before an exposed passage.
+4. **Position:** send it to someone with a link, then let them follow the walk, without an account on either side.
+5. **Offline:** download a route with its map, relief and ratings.
+6. **Phone:** what is left to walk, battery life, the plan compared with the walk.
+7. **Winter:** snowshoeing and ski touring, on scales of their own, with the slopes where avalanches start.
 
 ## Open problems
 
