@@ -1,7 +1,7 @@
 import type { LonLat } from "@hikairn/engine";
 import contour from "maplibre-contour";
 import {
-  addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl,
+  addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -48,10 +48,12 @@ interface Settings {
   layers: () => (readonly [layer: CustomLayerInterface, next: string])[];
   /** Buttons that go above the one that finds the user. */
   buttons: HTMLElement;
+  /** Holds the scale, beside the credits. */
+  scale: HTMLElement;
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, style, layers, buttons }: Settings) {
+export function createMap({ container, style, layers, buttons, scale }: Settings) {
   const map = new MapLibre({
     container, style, ...START, minZoom: 1.5, maxZoom: 17, maxPitch: MAX_PITCH, hash: true,
     attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST), maxTileCacheZoomLevels: KEPT,
@@ -92,10 +94,9 @@ export function createMap({ container, style, layers, buttons }: Settings) {
   const { buttons: group, follow } = addLocate(map);
   group.prepend(buttons);
   map.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }), "bottom-right");
-  const scale = new ScaleControl({ maxWidth: 100 });
-  map.addControl(scale, "bottom-right");
+  map.addControl({ onAdd: () => scale, onRemove: () => scale.remove() }, "bottom-right");
   // The credits are read once, then fold behind their button.
   const folding = setTimeout(() => container.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
   map.once("remove", () => clearTimeout(folding));
-  return { map, follow, arrange, setUnits: (units: Units) => scale.setUnit(units) };
+  return { map, follow, arrange };
 }

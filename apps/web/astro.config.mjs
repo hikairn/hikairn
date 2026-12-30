@@ -8,8 +8,8 @@ import { SITE } from "@hikairn/app/site";
 import { SERVERS } from "@hikairn/app/sources";
 import { defineConfig, fontProviders } from "astro/config";
 
-/** Answers kept of each server, at most. */
-const KEPT = { map: 3000, trails: 3000, relief: 5000, hikes: 2000 };
+/** Answers kept of each server, at most. Those of the relief are the heaviest, about 260 MB. */
+const KEPT = 2000;
 /** Weight of the largest file of the app that is kept, in bytes. */
 const HEAVIEST = 5e6;
 /** Without the antennas on this computer, those of the published site stand in while developing. */
@@ -22,7 +22,7 @@ const proxy = {
 const seen = ([name, server]) => ({
   urlPattern: new RegExp(`^${server.replaceAll(".", "\\.")}/`), handler: "StaleWhileRevalidate",
   options: {
-    cacheName: name, expiration: { maxEntries: KEPT[name], purgeOnQuotaError: true },
+    cacheName: name, expiration: { maxEntries: KEPT, purgeOnQuotaError: true },
     // A tile that does not exist is an answer too.
     cacheableResponse: { statuses: [200, 404] },
     // Each edition of the map has its own address, but the same places.

@@ -136,9 +136,10 @@ const mappedLines = (ways: Way[]) =>
   });
 
 const sets = {
-  mapped: async (zoom: number, x: number, y: number) => [...mappedLines((await readTrails(zoom, x, y)).filter(isTrail)), ...await closedLines(zoom, x, y)],
+  mapped: async (zoom: number, x: number, y: number) => mappedLines((await readTrails(zoom, x, y)).filter(isTrail)),
   /** The same with their ratings, which take longer. */
-  rated: async (zoom: number, x: number, y: number) => [...ratedLines(await rateTrails(zoom, x, y)), ...await closedLines(zoom, x, y)],
+  rated: async (zoom: number, x: number, y: number) => ratedLines(await rateTrails(zoom, x, y)),
+  closed: closedLines,
   /** What marked hikes add to them. */
   hikes: async (zoom: number, x: number, y: number, listHikes: ListHikes) => ratedLines(await rate(await readHikes(zoom, x, y, listHikes), zoom)),
 };

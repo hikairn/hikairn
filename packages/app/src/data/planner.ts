@@ -1,4 +1,4 @@
-import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, type Trail, TrailIndex, worldMetres, YES } from "@hikairn/engine";
+import { clamp, exposureAt, findRoute, fromTile, type LonLat, ORIGIN, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, worldMetres, YES } from "@hikairn/engine";
 import { once } from "./fetch.ts";
 import { TRAIL_TILES_ZOOM } from "./sources.ts";
 import { rateTile } from "./trails.ts";
@@ -13,18 +13,11 @@ const WIDER = 2.5;
 /** Legs remembered, so that only those that change are worked out. */
 const KEPT = 200;
 
-/** Trails of the tiles that were needed so far. */
-let index = new TrailIndex([]);
-const known = new Set<string>();
+/** Places whose trails are remembered as an index, for the stop that is being moved. Those of long legs are heavy. */
+const INDEXES = 4;
 
-async function learn(line: LonLat[], within: number) {
-  const missing = tilesAlong(line, within).filter((tile) => !known.has(tile.join()));
-  if (!missing.length) return;
-  const rated = (await Promise.all(missing.map(([x, y]) => rateTile(x, y)))).flat();
-  for (const tile of missing) known.add(tile.join());
-  const trails = new Map<string, Trail>([...rated, ...index.trails].map((trail) => [trail.id, trail]));
-  if (trails.size > index.trails.length) index = new TrailIndex([...trails.values()]);
-}
+const indexOf = once(async (...tiles: [x: number, y: number][]) => new TrailIndex((await Promise.all(tiles.map(([x, y]) => rateTile(x, y)))).flat()), INDEXES);
+const trailsNear = (line: LonLat[], within: number) => indexOf(...tilesAlong(line, within));
 
 /** Tiles within some metres of a line with one or two points. */
 function tilesAlong(line: LonLat[], within: number) {
@@ -44,17 +37,22 @@ function tilesAlong(line: LonLat[], within: number) {
   return tiles;
 }
 
-/** The closest point of a trail, with what is known of it there. A route needs one that leads somewhere. */
-export async function snap(point: LonLat, within = SNAP, forRoute = false) {
-  await learn([point], within);
-  const stop = forRoute ? index.nearestWayOut(point, within) : index.nearest(point, within);
+/** The closest point from which a route can leave, if any. */
+export async function wayNear(point: LonLat): Promise<LonLat | null> {
+  const stop = (await trailsNear([point], SNAP)).nearestWayOut(point, SNAP);
+  if (!stop) return null;
+  const [lon, lat] = stop.trail.points[stop.index];
+  return [lon, lat];
+}
+
+/** What is known of the closest trail within some metres, if any. */
+export async function describeTrail(point: LonLat, within: number) {
+  const stop = (await trailsNear([point], within)).nearest(point, within);
   if (!stop) return null;
   const { trail } = stop;
   const segment = segmentAt(trail, stop.index);
-  const [lon, lat] = trail.points[stop.index];
   return {
-    at: [lon, lat] as LonLat, name: trail.name,
-    grade: +trail.grade[segment], estimated: trail.source[segment] === ORIGIN.estimated,
+    name: trail.name, grade: +trail.grade[segment], estimated: trail.source[segment] === ORIGIN.estimated,
     exposure: exposureAt(trail, segment), atLeast: trail.coarse[segment] === YES,
   };
 }
@@ -64,7 +62,7 @@ export const findLeg = once(async (fromLon: number, fromLat: number, toLon: numb
   const line: LonLat[] = [[fromLon, fromLat], [toLon, toLat]];
   const aside = clamp(rulerAt(line[0]).distance(line[0], line[1]) * ASIDE, LEAST_ASIDE, MOST_ASIDE);
   const search = async (within: number): Promise<RouteResult> => {
-    await learn(line, within);
+    const index = await trailsNear(line, within);
     const stops = line.map((point) => index.nearest(point, SNAP));
     return stops.every((stop) => stop !== undefined) ? findRoute(index, stops, { grade, exposure }) : { status: "unreachable" };
   };

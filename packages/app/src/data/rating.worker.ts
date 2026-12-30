@@ -2,7 +2,7 @@ import { analyse, climbs, degrees, type LonLat, type Mapped, summarise, TrailInd
 import { expose } from "comlink";
 import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
-import { findLeg, snap } from "./planner.ts";
+import { describeTrail, findLeg, wayNear } from "./planner.ts";
 import { rateAlong } from "./trails.ts";
 
 /** Distance between the points compared to get the slope, in metres. */
@@ -11,7 +11,8 @@ const SPAN = 10;
 /** Work on the relief, kept away from the page so that the map stays smooth. */
 const api = {
   listHikes,
-  snap,
+  describeTrail,
+  wayNear,
   findLeg,
 
   /** Rates a hike quickly, without its exposure. */

@@ -48,9 +48,9 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
     if (get().stops.some((stop) => isSame(stop, point))) return point;
     set({ notice: null });
     try {
-      const found = await during(rating.snap(point, undefined, true));
+      const found = await during(rating.wayNear(point));
       set({ notice: found ? null : "noTrailNear" });
-      return found?.at;
+      return found;
     } catch {
       set({ notice: "trailsFailed" });
     }

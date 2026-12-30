@@ -21,7 +21,7 @@ export function PointPopup({ map, target: { at: point, place, hikes }, onClose }
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
-  const near = useAnswer(() => rating.snap(point, BESIDE), [point]);
+  const near = useAnswer(() => rating.describeTrail(point, BESIDE), [point]);
   const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
   const title = place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? ground?.altitude;

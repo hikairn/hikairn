@@ -30,12 +30,12 @@ export class TrailTiles {
   /** The trails as they are mapped, and those that already have their ratings. */
   private mapped: Tiles<Trails>;
   private rated: Tiles<Trails>;
-  /** The parts of marked hikes that no trail covers. */
-  private hikes: Tiles<Trails>;
+  /** Closed ways, and the parts of marked hikes that no trail covers. */
+  private others: Tiles<Trails>[];
 
   constructor(map: MapLibre, shapes: TrailShapes) {
     this.map = map;
-    [this.mapped, this.rated, this.hikes] = (["mapped", "rated", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Trails>({
+    [this.mapped, this.rated, ...this.others] = (["mapped", "rated", "closed", "hikes"] satisfies TrailSet[]).map((set) => new Tiles<Trails>({
       atOnce: ASKED,
       load: async ({ zoom, x, y }) => {
         const points = await mapTrails.trailLines(set, zoom, x, y);
@@ -90,7 +90,7 @@ export class TrailTiles {
     const tiles = [...squares.values()].flatMap(split);
     this.rated.want(tiles);
     this.mapped.want(tiles.filter((tile) => !this.rated.get(tile)));
-    this.hikes.want(tiles);
+    for (const other of this.others) other.want(tiles);
     return tiles.flatMap(({ away, ...own }): DrawnTrails[] => {
       const { zoom, x, y } = own;
       const place = (from: Tiles<Trails>, tile: Place, clip = WHOLE): DrawnTrails[] => {
@@ -114,14 +114,14 @@ export class TrailTiles {
         const finer = children(from);
         return finer.every(({ length }) => length) ? finer.flat() : parent(from);
       };
-      const hikes = closest(this.hikes);
+      const others = this.others.flatMap(closest);
       // Ratings that are known stay until the next ones, rather than give way to trails without any.
       const known = closest(this.rated);
-      if (known.length) return [...known, ...hikes];
+      if (known.length) return [...known, ...others];
       const mapped = place(this.mapped, own);
-      if (mapped.length) return [...mapped, ...hikes];
+      if (mapped.length) return [...mapped, ...others];
       const coarser = parent(this.mapped);
-      return [...(coarser.length ? coarser : children(this.mapped).flat()), ...hikes];
+      return [...(coarser.length ? coarser : children(this.mapped).flat()), ...others];
     });
   }
 }
