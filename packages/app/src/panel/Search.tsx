@@ -1,8 +1,9 @@
 import { type Bounds, centreOf } from "@hikairn/engine";
-import { MapPin, Search as SearchIcon } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { findPlaces, type Place } from "../data/places.ts";
 import { useI18n } from "../i18n.ts";
+import { Logo } from "../Logo.tsx";
 import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
@@ -36,8 +37,8 @@ export function Search() {
       }}
       onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
     >
-      <SearchIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
-      <Input type="search" className="border-0 pl-9 text-ellipsis" value={query} placeholder={t.search} aria-label={t.search} onChange={(event) => setQuery(event.target.value)} />
+      <Logo className="pointer-events-none absolute top-2 left-2.5 size-6" />
+      <Input type="search" className="border-0 pl-11 text-ellipsis" value={query} placeholder={t.search} aria-label={t.search} onChange={(event) => setQuery(event.target.value)} />
       {(message || !!places?.length) && (
         <div className="floating absolute inset-x-0 top-11 z-2 border p-1">
           {message && <p className="p-2 text-muted-foreground">{message}</p>}

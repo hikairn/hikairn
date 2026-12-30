@@ -3,7 +3,8 @@
     "name": "Hikairn",
     "slug": "hikairn",
     "scheme": "hikairn",
-    "version": "0.6.1",
+    "version": "0.7.0",
+    "icon": "./assets/icon.png",
     "platforms": [
       "android",
       "ios"
@@ -11,7 +12,12 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.hikairn.app",
-      "versionCode": 8
+      "versionCode": 9,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "monochromeImage": "./assets/monochrome.png",
+        "backgroundColor": "#1c1e1d"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.hikairn.app"
@@ -24,7 +30,12 @@
           "isIosBackgroundLocationEnabled": true
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification.png"
+        }
+      ],
       "expo-sqlite",
       [
         "expo-build-properties",
@@ -33,6 +44,18 @@
             "buildArchs": [
               "arm64-v8a"
             ]
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 120,
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "image": "./assets/logo.png",
+            "backgroundColor": "#1b1b1b"
           }
         }
       ]

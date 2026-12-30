@@ -12,3 +12,6 @@ packages/pixels/src/pixels.wasm
 .expo/
 apps/mobile/android/
 apps/mobile/ios/
+
+# Drawn from the logo when the app is built.
+apps/mobile/assets/
