@@ -33,7 +33,7 @@ jobs:
             } } }" }' |
             curl --fail --silent --show-error --retry 3 --header "Authorization: Bearer $TOKEN" --json @- https://api.cloudflare.com/client/v4/graphql > "$RUNNER_TEMP/answer.json"
           visits=$(jq --exit-status '[.data.viewer.zones[0].httpRequests1dGroups[].uniq.uniques] | add // 0' "$RUNNER_TEMP/answer.json") || { jq .errors "$RUNNER_TEMP/answer.json"; exit 1; }
-          sed --in-place "s|badge/visits-[0-9]*_|badge/visits-${visits}_|" README.md
+          sed --in-place "s|badge/Visits-[0-9]*_|badge/Visits-${visits}_|" README.md
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
           ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
