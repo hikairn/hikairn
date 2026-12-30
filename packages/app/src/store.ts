@@ -48,6 +48,8 @@ export interface State {
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
+  /** Whether the site still offers the phone app over the map. */
+  offersApp: boolean;
   /** Corners of the ground that is looked at, then the box around it. */
   area: LonLat[];
   bounds: Bounds | null;
@@ -143,6 +145,7 @@ export const useStore = create<State>()(
         log: { span: "year", at: null, measure: "distance" },
         units: usualUnits(),
         weight: 70,
+        offersApp: true,
         area: [],
         bounds: null,
         zoom: 0,
@@ -216,8 +219,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight }) => ({
-        basemap, flat, reception, networks, color, range, units, weight,
+      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight, offersApp }) => ({
+        basemap, flat, reception, networks, color, range, units, weight, offersApp,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),

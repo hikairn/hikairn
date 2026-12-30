@@ -4,6 +4,9 @@ import { INK } from "@hikairn/app/colors";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /** Adds to `app.json` the colors of the site, which stay written in one place. */
+/** Goes up with each app that GitHub builds, as Android only accepts a later one. */
+const build = Number(process.env.GITHUB_RUN_NUMBER ?? 1);
+
 export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const css = readFileSync(join(projectRoot, "../../packages/app/src/theme.css"), "utf8");
   const color = (block: string, name: string) => {
@@ -18,7 +21,8 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
 
   return {
     ...(config as ExpoConfig),
-    android: { ...config.android, adaptiveIcon: { ...config.android!.adaptiveIcon, backgroundColor: INK } },
+    version: `${config.version}.${build}`,
+    android: { ...config.android, versionCode: build, adaptiveIcon: { ...config.android!.adaptiveIcon, backgroundColor: INK } },
     plugins: [...config.plugins!, ["expo-splash-screen", { ...splash("light"), dark: splash("dark") }]],
     extra: { themes },
   };

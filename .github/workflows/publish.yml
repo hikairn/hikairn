@@ -3,9 +3,9 @@ name: Publish
 on:
   push:
     branches: [main]
-  # New antennas only reach the site when it is published again.
+  # New antennas and a new phone app only reach the site when it is published again.
   workflow_run:
-    workflows: [Antennas]
+    workflows: [Antennas, App]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -30,8 +30,8 @@ jobs:
       - run: npm run check
       - run: npm test
 
-      # Cut by the other workflow.
-      - run: npm run antennas
+      # Made by the other workflows.
+      - run: npm run antennas && gh release download app --pattern hikairn.apk --dir apps/web/public
         env:
           GH_TOKEN: ${{ github.token }}
 

@@ -63,6 +63,10 @@ It is an estimate, and the app says so. The antennas are those of [OpenCelliD](h
 
 The site is at https://hikairn.com. At each change of `main`, `.github/workflows/publish.yml` tests and builds it, then puts it in the `site` branch, which Cloudflare Pages shows as it is. No key is needed: Cloudflare is linked to the repository.
 
+## The phone app
+
+`.github/workflows/app.yml` builds and signs the app when it changes itself, then keeps it in a release. The next publication puts it in the site as `/hikairn.apk`, which the site offers to those who come with an Android phone. The key is in two secrets of the repository, `APP_KEY` (the key file in base64) and `APP_KEY_PASSWORD`. Android only accepts an update signed with the same key, so a lost key means that everyone has to install the app again. An app built on a computer with `npm run apk` is signed for tests only.
+
 ## How a picture is made
 
 [MapLibre](https://maplibre.org) handles the camera, map tiles, labels and controls. The app supplies heights, water and buildings through `packages/app/src/data/workshop.ts`. The landscape renderer lives in `packages/engine/src/scene`.

@@ -10,6 +10,7 @@ import { later, useLoading } from "./loading.ts";
 import type { Cells } from "./map/cells.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
+import { AppOffer } from "./panel/GetApp.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
@@ -121,9 +122,12 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
               </div>
               <div ref={cells.tools} className="flex min-h-0 flex-col gap-2 [grid-area:tools]"><Settings /></div>
-              <div className="flex items-end justify-between gap-2 [grid-area:foot]">
-                {!walk && <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>}
-                <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-2" />
+              <div className="grid gap-2 [grid-area:foot]">
+                {!walk && !open && <AppOffer />}
+                <div className="flex items-end justify-between gap-2">
+                  {!walk && <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>}
+                  <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-2" />
+                </div>
               </div>
               {/* On phones, it goes over all that is under the search. */}
               <div ref={cells.panel} className="z-1 flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel]">

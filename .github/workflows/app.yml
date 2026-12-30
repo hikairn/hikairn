@@ -1,0 +1,60 @@
+name: App
+
+# Builds the phone app and keeps it in a release, from which the site gives it. It only runs again when the app itself changes, as it
+# shows the site for all the rest.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/app.yml
+      - apps/mobile/**
+      # What the app takes from the site.
+      - packages/app/src/colors.ts
+      - packages/app/src/i18n.ts
+      - packages/app/src/site.ts
+      - packages/app/src/stones.ts
+      - packages/app/src/theme.css
+      - packages/engine/src/outing.ts
+
+concurrency: app
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: npm ci
+      # Gradle signs with this key rather than with the one for tests, which everyone has.
+      - run: |
+          base64 --decode <<< "$KEY" > "$RUNNER_TEMP/hikairn.jks"
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<END
+          android.injected.signing.store.file=$RUNNER_TEMP/hikairn.jks
+          android.injected.signing.store.password=$PASSWORD
+          android.injected.signing.key.alias=hikairn
+          android.injected.signing.key.password=$PASSWORD
+          END
+        env:
+          KEY: ${{ secrets.APP_KEY }}
+          PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+      - run: npm run apk
+      - run: |
+          mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk hikairn.apk
+          gh release view app || gh release create app --title App --notes "The phone app, as the site gives it."
+          gh release upload app hikairn.apk --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
