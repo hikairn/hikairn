@@ -25,6 +25,8 @@ const { site, description } = await loadStrings(locale);
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
     {locales.map((other) => <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />)}
     <script is:inline define:vars={{ locales }}>
+      // The phone app plays the same opening itself, over the page.
+      if (window.ReactNativeWebView) document.documentElement.dataset.phone = "";
       const preferred = localStorage.getItem("language") ?? navigator.language.slice(0, 2);
       if (document.documentElement.lang === locales[0] && locales.indexOf(preferred) > 0) {
         location.replace(`/${preferred}` + location.pathname + location.search + location.hash);
@@ -34,7 +36,8 @@ const { site, description } = await loadStrings(locale);
   <h1 class="sr-only">{site}</h1>
   <main>
     <App client:only="react" locale={locale}>
-      <div slot="fallback" class="grid h-dvh place-content-center"><NamedLogo stacking /></div>
+      <div slot="fallback" class="grid h-dvh place-content-center"><NamedLogo /></div>
     </App>
   </main>
+  <div class="opening fixed inset-0 z-50 grid place-content-center bg-background in-data-phone:hidden"><NamedLogo stacking /></div>
 </Page>
