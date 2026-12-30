@@ -125,6 +125,8 @@ export default {
   pause: "Pausar",
   resume: "Retomar",
   finishOuting: "Terminar e guardar",
+  discard: "Descartar",
+  discardOuting: "Descartar esta saída? Nada dela será guardado.",
   locationRefused: "A Hikairn não pode usar a tua localização. Permite-a nas definições do telemóvel para gravar.",
   outingWaiting: "A tua saída está segura no telemóvel. Vai juntar-se às tuas caminhadas quando o relevo puder ser carregado.",
   noTrailNear: "Não há nenhum trilho perto deste ponto.",

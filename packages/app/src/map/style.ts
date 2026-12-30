@@ -52,6 +52,10 @@ export const thin = (width: number | ExpressionSpecification): ExpressionSpecifi
 const byZoom = (...stops: number[]): ExpressionSpecification =>
   ["interpolate", ["exponential", 1.4], ["zoom"], ...stops.map((stop, i) => (i % 2 ? thin(stop) : stop))] as unknown as ExpressionSpecification;
 
+/** Where buildings stand, on the drawn map as on the photos. */
+const buildings = (colour: string): LayerSpecification =>
+  ({ id: "building", type: "fill", source: "map", "source-layer": "building", paint: { "fill-color": colour } });
+
 /** All that the drawn map paints on the ground. */
 function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
   const base = { source: "map" } as const;
@@ -86,7 +90,7 @@ function drawnGround(colours: (typeof palettes)[Theme]): LayerSpecification[] {
       ...base, id: "waterway", type: "line", "source-layer": "waterway",
       paint: { "line-color": colours.water, "line-width": byZoom(9, 0.5, 15, 3) },
     },
-    { ...base, id: "building", type: "fill", "source-layer": "building", paint: { "fill-color": colours.building } },
+    buildings(colours.building),
     ...road("minor", ["minor", "service"], 11, 0.5, 16, 6),
     ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 0.6, 16, 11),
   ];
@@ -132,7 +136,9 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
     layers: [
       // It leaves no hole in the ground, through which the slope behind would show.
       { id: "bare", type: "background", paint: { "background-color": bare } },
-      ...(palette === "satellite" ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const] : drawnGround(palettes[palette])),
+      ...(palette === "satellite"
+        ? [{ id: "photos", type: "raster", source: "photos", paint: { "raster-fade-duration": 0 } } as const, buildings(palettes.satellite.building)]
+        : drawnGround(palettes[palette])),
       {
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },

@@ -125,6 +125,8 @@ export default {
   pause: "Pausieren",
   resume: "Fortsetzen",
   finishOuting: "Beenden und behalten",
+  discard: "Verwerfen",
+  discardOuting: "Diese Tour verwerfen? Nichts davon wird behalten.",
   locationRefused: "Hikairn darf deinen Standort nicht nutzen. Erlaube ihn in den Einstellungen des Telefons, um aufzuzeichnen.",
   outingWaiting: "Deine Tour ist auf dem Telefon gesichert. Sie kommt zu deinen Touren, sobald das Relief geladen werden kann.",
   noTrailNear: "In der Nähe dieses Punktes gibt es keinen Weg.",

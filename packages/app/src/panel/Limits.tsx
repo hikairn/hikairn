@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n.ts";
-import { Level } from "../Level.tsx";
+import { Level, Underlined } from "../Level.tsx";
 import { EVERYTHING, isEverything, type Range, type Scale, STEPS } from "../limits.ts";
 import { useParts } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -14,13 +14,21 @@ import { Notes } from "./Notes.tsx";
 const levels = [["grade", "T"], ["exposure", "E"]] as const;
 const measures = ["distance", "duration"] as const;
 
-/** Writes both ends of a range. The last one of its scale also stands for all that is beyond, which a plus tells. */
-function useEnds() {
+/** Writes a range in short. The last measure of a scale also stands for all that is beyond, which a plus tells. */
+function useWritten() {
   const { format } = useI18n();
-  return (scale: (typeof measures)[number], range: Range) => {
-    const write = (value: number) => (scale === "distance" ? format.measure("distance", value) : format.hours(value));
+  const { size, unit } = format.measures.distance;
+  return (scale: Scale, range: Range) => {
     const [least, most] = range[scale];
-    return [write(least), write(most) + (most === EVERYTHING[scale][1] ? " +" : "")];
+    const write = (before: string, by: number, after: string, digits = 0) =>
+      before + [...new Set([least, most].map((end) => format.number(end / by, digits)))].join("–") + after;
+    const beyond = most === EVERYTHING[scale][1] ? "+" : "";
+    switch (scale) {
+      case "grade": return write("T", 1, "");
+      case "exposure": return write("E", 1, "");
+      case "distance": return write("", size, `${beyond} ${unit}`);
+      case "duration": return write("", 1, `${beyond} h`, 1);
+    }
   };
 }
 
@@ -43,18 +51,16 @@ function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; ch
 export function Limits() {
   const { t, format } = useI18n();
   const { range } = useParts("range");
-  const ends = useEnds();
+  const written = useWritten();
   const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(format.height) };
   return (
     <Flyout
       label={t.limits} className="grid gap-3"
       button={(
-        <Button variant="floating" className="h-auto min-h-10 max-w-full shrink flex-wrap tabular-nums max-md:px-2!">
+        <Button variant="floating" className="tabular-nums max-md:gap-1.5 max-md:px-2! max-md:text-xs">
           <SlidersHorizontal />
-          {levels.map(([scale, letter]) => (
-            <span key={scale} className="flex items-center gap-0.5"><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></span>
-          ))}
-          {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale} className="text-xs">{ends(scale, range).join(" – ")}</span>)}
+          {levels.map(([scale, letter]) => <Underlined key={scale} scale={letter} levels={range[scale]}>{written(scale, range)}</Underlined>)}
+          {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale}>{written(scale, range)}</span>)}
         </Button>
       )}
     >
@@ -62,7 +68,7 @@ export function Limits() {
         <ScaleRange key={scale} scale={scale}><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></ScaleRange>
       ))}
       {measures.map((scale) => {
-        const text = ends(scale, range).join(" – ");
+        const text = written(scale, range);
         return <ScaleRange key={scale} scale={scale} text={text}>{text}</ScaleRange>;
       })}
       <Notes>{[...levels.map(([scale, letter]) => <><strong>{letter}{range[scale][1]}</strong> {meanings[scale][range[scale][1]]}</>), t.ratingLimits]}</Notes>

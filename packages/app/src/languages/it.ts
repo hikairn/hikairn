@@ -125,6 +125,8 @@ export default {
   pause: "Metti in pausa",
   resume: "Riprendi",
   finishOuting: "Termina e conserva",
+  discard: "Scarta",
+  discardOuting: "Scartare questa uscita? Non ne resterà nulla.",
   locationRefused: "Hikairn non può usare la tua posizione. Consentila nelle impostazioni del telefono per registrare.",
   outingWaiting: "La tua uscita è al sicuro sul telefono. Si aggiungerà alle tue escursioni quando il rilievo potrà essere caricato.",
   noTrailNear: "Nessun sentiero vicino a questo punto.",

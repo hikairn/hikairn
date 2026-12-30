@@ -125,6 +125,8 @@ export default {
   pause: "Pauzeren",
   resume: "Hervatten",
   finishOuting: "Stoppen en bewaren",
+  discard: "Weggooien",
+  discardOuting: "Deze tocht weggooien? Er wordt niets van bewaard.",
   locationRefused: "Hikairn mag je locatie niet gebruiken. Sta dit toe in de instellingen van de telefoon om op te nemen.",
   outingWaiting: "Je tocht staat veilig op de telefoon. Hij komt bij je tochten zodra het reliëf geladen kan worden.",
   noTrailNear: "Er is geen pad dicht bij dit punt.",

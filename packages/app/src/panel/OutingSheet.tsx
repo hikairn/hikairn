@@ -1,10 +1,11 @@
 import { countFar, type Outing, progressOf } from "@hikairn/engine";
-import { Pause, Play, Square } from "lucide-react";
+import { Pause, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { askPhone } from "../data/phone.ts";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Button } from "../ui/button.tsx";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { FigureGrid } from "./Figures.tsx";
 import { lineOf } from "../useOuting.ts";
 
@@ -36,6 +37,12 @@ export function OutingSheet({ outing }: { outing: Outing }) {
     if (line.length > 1) rating.climb(line).then(setClimb, () => {});
   }, [outing.id, turn]);
 
+  const recording = outing.state === "recording";
+  const discard = () => {
+    // The pause stops the positions, which forgetting alone does not.
+    askPhone({ type: "pause" });
+    askPhone({ type: "forget", id: outing.id });
+  };
   const last = outing.parts.at(-1)!.at(-1);
   const strayed = outing.line && last && countFar(outing.line, last, 0) > 0;
   const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.height(ascent)]] as const;
@@ -43,15 +50,20 @@ export function OutingSheet({ outing }: { outing: Outing }) {
     <section aria-label={outing.name} className="grid gap-5 p-edge">
       {strayed && <p role="alert" className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground">{t.strayed}</p>}
       <FigureGrid figures={figures} large />
-      {/* One cannot finish by mistake, as it takes a pause first. */}
-      {outing.state === "recording"
-        ? <Button className="h-12" onClick={() => askPhone({ type: "pause" })}><Pause />{t.pause}</Button>
-        : (
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" className="h-12" onClick={() => askPhone({ type: "finish" })}><Square />{t.finishOuting}</Button>
-            <Button className="h-12" onClick={() => askPhone({ type: "resume" })}><Play />{t.resume}</Button>
-          </div>
-        )}
+      <div className="grid grid-cols-2 gap-2">
+        {/* One cannot finish by mistake, as it takes a pause first. */}
+        {!recording && <Button variant="secondary" className="col-span-2 h-12" onClick={() => askPhone({ type: "finish" })}><Square />{t.finishOuting}</Button>}
+        <Popover>
+          <PopoverTrigger asChild><Button variant="secondary" className="h-12"><Trash2 />{t.discard}</Button></PopoverTrigger>
+          <PopoverContent className="grid gap-4">
+            <p>{t.discardOuting}</p>
+            <Button className="h-12" onClick={discard}><Trash2 />{t.discard}</Button>
+          </PopoverContent>
+        </Popover>
+        {recording
+          ? <Button className="h-12" onClick={() => askPhone({ type: "pause" })}><Pause />{t.pause}</Button>
+          : <Button className="h-12" onClick={() => askPhone({ type: "resume" })}><Play />{t.resume}</Button>}
+      </div>
     </section>
   );
 }

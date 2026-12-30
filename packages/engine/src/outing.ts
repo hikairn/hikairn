@@ -44,7 +44,7 @@ export type ToPhone =
   | { type: "hello" }
   | ({ type: "start" } & Pick<Outing, "name" | "line" | "texts">)
   | { type: "pause" | "resume" | "finish" }
-  /** The outing is safe elsewhere. */
+  /** The outing is safe elsewhere, or not wanted. */
   | { type: "forget"; id: string }
   | { type: "share"; name: string; format: FileFormat; content: string };
 

@@ -125,6 +125,8 @@ export default {
   pause: "Mettre en pause",
   resume: "Reprendre",
   finishOuting: "Terminer et garder",
+  discard: "Jeter",
+  discardOuting: "Jeter cette sortie ? Rien n'en sera gardé.",
   locationRefused: "Hikairn n'a pas accès à ta position. Autorise-la dans les réglages du téléphone pour enregistrer.",
   outingWaiting: "Ta sortie est gardée sur le téléphone. Elle rejoindra tes randos dès que le relief pourra être chargé.",
   noTrailNear: "Aucun sentier près de ce point.",

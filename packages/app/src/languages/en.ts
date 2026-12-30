@@ -123,6 +123,8 @@ const en = {
   pause: "Pause",
   resume: "Resume",
   finishOuting: "Finish and save",
+  discard: "Discard",
+  discardOuting: "Discard this walk? Nothing of it will be kept.",
   locationRefused: "Hikairn may not use your location. Allow it in the settings of the phone to record.",
   outingWaiting: "Your walk is safe on the phone. It will join your hikes when the relief can be loaded.",
   noTrailNear: "There is no trail close to this point.",
