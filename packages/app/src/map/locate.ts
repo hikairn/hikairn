@@ -1,3 +1,4 @@
+import type { LonLat } from "@hikairn/engine";
 import { GeolocateControl, type Map as MapLibre, Marker } from "maplibre-gl";
 import type { Sent } from "../data/link.ts";
 import { watchHeading } from "./heading.ts";
@@ -8,20 +9,24 @@ const TURN = 200;
 /** MapLibre stops following the user when the map moves for any other reason. */
 const OURS = { geolocateSource: true };
 
-/**
- * The button that finds the user, and shows where the phone points to. A first touch follows the user, a second one also turns the map with
- * the phone, and a third one stops.
- */
-export function addLocate(map: MapLibre, tools: HTMLElement, onFound: (position: Sent | null) => void) {
-  const locate = new GeolocateControl({ trackUserLocation: true, positionOptions: { enableHighAccuracy: true, timeout: Infinity } });
-  const buttons = hang(map, locate, tools);
+/** Zoom that shows the hikes around the user. */
+const AROUND = 11.5;
 
+/**
+ * Shows where the user is as long as the map is open, wherever it looks, and the button that goes there. A first touch follows the user, a second
+ * one also turns the map with the phone, and a third one stops both. When the map has no place of its own, it starts around the user.
+ */
+export function addLocate(map: MapLibre, tools: HTMLElement, placed: boolean, onFound: (position: Sent) => void) {
+  const locate = new GeolocateControl({ trackUserLocation: true, positionOptions: { enableHighAccuracy: true, timeout: Infinity } });
   const beam = document.createElement("div");
   beam.className = "heading";
+  beam.hidden = true;
   const marker = new Marker({ element: beam, rotationAlignment: "map", pitchAlignment: "map" });
   let heading: number | null = null;
   let turning = false;
   let stop: (() => void) | undefined;
+  let settled = placed;
+  map.once("movestart", () => { settled = true; });
 
   const setTurning = (value: boolean) => {
     turning = value;
@@ -38,8 +43,11 @@ export function addLocate(map: MapLibre, tools: HTMLElement, onFound: (position:
   };
 
   locate.on("geolocate", ({ coords, timestamp }) => {
-    onFound({ at: [coords.longitude, coords.latitude], time: timestamp });
-    marker.setLngLat([coords.longitude, coords.latitude]).addTo(map);
+    const at: LonLat = [coords.longitude, coords.latitude];
+    onFound({ at, time: timestamp });
+    marker.setLngLat(at).addTo(map);
+    if (!settled) map.jumpTo({ center: at, zoom: AROUND });
+    settled = true;
     // Only a touch brings the map closer. What follows keeps the zoom that the user chose.
     locate.options.zoomToUserAccuracy = false;
     turn();
@@ -48,27 +56,36 @@ export function addLocate(map: MapLibre, tools: HTMLElement, onFound: (position:
 
   const follows = () => locate._watchState === "ACTIVE_LOCK" || locate._watchState === "WAITING_ACTIVE";
   const usual = locate.trigger.bind(locate);
+  /** Goes on showing the user, without following them. MapLibre only does so once the map has moved away. */
+  const rest = () => {
+    if (locate._watchState === "OFF") usual();
+    locate._watchState = "BACKGROUND";
+    const { classList } = locate._geolocateButton;
+    classList.remove("maplibregl-ctrl-geolocate-active", "maplibregl-ctrl-geolocate-waiting");
+    classList.add("maplibregl-ctrl-geolocate-background");
+    setTurning(false);
+  };
   locate.trigger = () => {
-    if (follows() && heading !== null && !turning) {
+    if (!follows()) {
+      locate.options.zoomToUserAccuracy = true;
+      // After an error, MapLibre first turns off.
+      while (!follows()) usual();
+      stop ??= watchHeading(point);
+    } else if (heading !== null && !turning) {
       setTurning(true);
       turn();
-      return true;
+    } else {
+      if (turning) map.easeTo({ bearing: 0 }, OURS);
+      rest();
     }
-    if (turning) map.easeTo({ bearing: 0 }, OURS);
-    locate.options.zoomToUserAccuracy = true;
-    const done = usual();
-    if (follows()) stop ??= watchHeading(point);
-    else {
-      stop?.();
-      stop = undefined;
-      heading = null;
-      beam.hidden = true;
-      marker.remove();
-      onFound(null);
-    }
-    return done;
+    return true;
   };
-  beam.hidden = true;
+  const ready = locate._finishSetupUI;
+  locate._finishSetupUI = (supported) => {
+    ready(supported);
+    if (supported) rest();
+  };
+  const buttons = hang(map, locate, tools);
   map.once("remove", () => stop?.());
   return { buttons, follow: () => { if (!follows()) locate.trigger(); } };
 }

@@ -34,19 +34,6 @@ export const contourTiles = (units: Units) => contours.contourProtocolUrl({
 const WHOLE = 1.5;
 /** View until the user is found, when the address holds none: the Earth, on the side where it is the time of their clock, and in the north, where most land is. */
 const EARTH = { center: [-new Date().getTimezoneOffset() / 4, 30] as LonLat, zoom: WHOLE };
-/** Zoom that shows the hikes around the user. */
-const AROUND = 11.5;
-/** Age up to which a position that is already known will do, in milliseconds. */
-const RECENT = 600_000;
-
-/** Opens the map where the user is, unless it moved in the meantime. */
-function startAtUser(map: MapLibre) {
-  let moved = false;
-  map.once("movestart", () => { moved = true; });
-  navigator.geolocation?.getCurrentPosition(({ coords }) => {
-    if (!moved) map.jumpTo({ center: [coords.longitude, coords.latitude], zoom: AROUND });
-  }, () => {}, { maximumAge: RECENT });
-}
 
 /** Sources that are not layers of the map. */
 const CREDITS = [
@@ -78,8 +65,8 @@ interface Settings {
   legal: string;
   /** When the map can be seen, as something else hides it first. */
   shown: Promise<void>;
-  /** Told where the user is, then `null` once nobody asks. */
-  onFound: (position: Sent | null) => void;
+  /** Told where the user is, each time that this changes. */
+  onFound: (position: Sent) => void;
   /** Place to start from. Without any, nor one in the address, the map starts where the user is. */
   center?: LonLat;
   zoom?: number;
@@ -97,7 +84,6 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
-  if (!placed) startAtUser(map);
   // The colors of what is on the map, for the style sheets.
   for (const [name, color] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOR]]) document.documentElement.style.setProperty(name, color);
 
@@ -126,7 +112,7 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   map.on("pitchend", thinLines);
 
   hang(map, new NavigationControl({ visualizePitch: true }), tools);
-  const { buttons: group, follow } = addLocate(map, tools, onFound);
+  const { buttons: group, follow } = addLocate(map, tools, placed, onFound);
   group.prepend(buttons);
   credits.append(scale);
   map.once("remove", () => scale.remove());
