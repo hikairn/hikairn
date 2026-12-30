@@ -5,6 +5,8 @@ export type Span = "month" | "year" | "all";
 export const MEASURES = ["distance", "ascent", "hours"] as const;
 export type Measure = (typeof MEASURES)[number];
 
+export const amountOf = ({ summary }: Saved, measure: Measure | "descent") => summary[measure] ?? 0;
+
 /** A stretch of time, in milliseconds, its end left out. */
 export interface Period {
   from: number;
@@ -28,7 +30,7 @@ export function partsOf(span: Span, at: number, first: number): Period[] {
 
 /** Sums of what was walked. */
 export function totalsOf(hikes: Saved[]) {
-  const sum = (key: "distance" | "ascent" | "descent" | "hours") => hikes.reduce((total, { summary }) => total + summary[key], 0);
+  const sum = (measure: Measure | "descent") => hikes.reduce((total, hike) => total + amountOf(hike, measure), 0);
   return { distance: sum("distance"), ascent: sum("ascent"), descent: sum("descent"), hours: sum("hours") };
 }
 
@@ -42,4 +44,4 @@ export function statisticsOf(activities: Saved[], span: Span, at: number) {
 
 /** The activity with the most of a measure. */
 export const bestOf = (hikes: Saved[], measure: Measure) =>
-  hikes.reduce((best, hike) => (hike.summary[measure] > best.summary[measure] ? hike : best));
+  hikes.reduce((best, hike) => (amountOf(hike, measure) > amountOf(best, measure) ? hike : best));

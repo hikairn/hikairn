@@ -1,15 +1,23 @@
-import { energyOf, type Summary } from "@hikairn/engine";
+import { energyOf, hoursOf, type Way } from "@hikairn/engine";
 import { cn } from "cn";
 import { Clock, Flame, type LucideIcon, MoveHorizontal, TrendingDown, TrendingUp } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 
-export type Walk = Pick<Summary, "hours" | "distance" | "ascent" | "descent">;
+/** A way, with the hours that it took once it is walked. */
+export type Walk = Way & { hours?: number };
+
+/** Hours of a walk: the real ones, or those that the pace of the user gives. */
+export function useHours() {
+  const pace = useStore((state) => state.pace);
+  return (walk: Walk) => walk.hours ?? hoursOf(walk, pace);
+}
 
 /** The figures that tell most of a walk, on one line, for lists. */
 export function Figures({ summary }: { summary: Walk }) {
   const { t, format } = useI18n();
-  const figures = [[Clock, t.hours, format.hours(summary.hours)], [MoveHorizontal, t.distance, format.length(summary.distance)], [TrendingUp, t.climb, format.height(summary.ascent)]] as const;
+  const hours = useHours()(summary);
+  const figures = [[Clock, t.hours, format.hours(hours)], [MoveHorizontal, t.distance, format.length(summary.distance)], [TrendingUp, t.climb, format.height(summary.ascent)]] as const;
   return (
     <span className="flex flex-wrap gap-x-5 gap-y-1 caption tabular-nums">
       {figures.map(([Icon, label, value]) => (
@@ -37,13 +45,14 @@ export function FigureGrid({ figures, large }: { figures: readonly (readonly [la
 export function AllFigures({ summary, walked }: { summary: Walk; walked?: boolean }) {
   const { t, format } = useI18n();
   const weight = useStore((state) => state.weight);
+  const hours = useHours()(summary);
   return (
     <FigureGrid figures={[
-      [walked ? t.duration : t.hours, format.hours(summary.hours), Clock],
+      [walked ? t.duration : t.hours, format.hours(hours), Clock],
       [t.distance, format.length(summary.distance), MoveHorizontal],
       [t.climb, format.height(summary.ascent), TrendingUp],
       [t.descent, format.height(summary.descent), TrendingDown],
-      [t.energy, format.energy(energyOf(summary, weight)), Flame],
+      [t.energy, format.energy(energyOf({ ...summary, hours }, weight)), Flame],
     ]} />
   );
 }

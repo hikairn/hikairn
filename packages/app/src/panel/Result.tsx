@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { onPhone } from "../data/phone.ts";
 import { download } from "../data/files.ts";
 import { loadForecast } from "../data/weather.ts";
+import { daysOf, judge } from "../conditions.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { isBeyond, limitsOf } from "../limits.ts";
@@ -13,10 +14,9 @@ import { useRecord } from "../useOuting.ts";
 import { Button, IconButton } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
-import { daysOf, judge } from "./conditions.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
-import { AllFigures } from "./Figures.tsx";
+import { AllFigures, useHours } from "./Figures.tsx";
 import { Notes } from "./Notes.tsx";
 import { Profile } from "./Profile.tsx";
 import { Weather } from "./Weather.tsx";
@@ -78,6 +78,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
   const limits = limitsOf(range);
   const open = stops.length > 1 && !isSame(stops[0], stops.at(-1)!);
   const summary = useMemo(() => summarize(track), [track]);
+  const hours = useHours()(summary);
   const distances = useMemo(() => distancesOf(track), [track]);
   const forecast = useAnswer(!rough && (() => loadForecast(track.points.reduce((highest, point) => (point[2] > highest[2] ? point : highest)))), [track, rough]);
   const [day, setDay] = useState(0);
@@ -99,7 +100,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
     grade.level > limits.grade && t.tooHard(gradeName, `T${limits.grade}`),
     (exposure.level ?? 0) > limits.exposure && t.tooExposed(`E${exposure.level}`, `E${limits.exposure}`),
     isBeyond(summary.distance, "distance", range) && t.tooFar(format.length(summary.distance), format.length(range.distance[1])),
-    isBeyond(summary.hours, "duration", range) && t.tooLong(format.hours(summary.hours), format.hours(range.duration[1])),
+    isBeyond(hours, "duration", range) && t.tooLong(format.hours(hours), format.hours(range.duration[1])),
   ].filter((reason) => reason !== false);
   const uncertain = grade.estimated > 0 || exposure.unknown > 0 || exposure.atLeast;
 

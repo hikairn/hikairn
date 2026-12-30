@@ -1,4 +1,4 @@
-import { AWAY, type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx, type Track } from "@hikairn/engine";
+import { AWAY, type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
@@ -49,6 +49,8 @@ export interface State {
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
+  /** How fast the user walks on the flat, in km/h, which tells how long hikes last. */
+  pace: number;
   /** How far from a route the phone lets one go before it warns, in meters, or `null` for never. */
   away: number | null;
   /** Whether the site still offers the phone app over the map. */
@@ -150,6 +152,7 @@ export const useStore = create<State>()(
         log: { span: "year", at: null, measure: "distance" },
         units: usualUnits(),
         weight: 70,
+        pace: USUAL_PACE,
         away: AWAY,
         offersApp: true,
         area: [],
@@ -226,8 +229,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight, away, offersApp }) => ({
-        basemap, flat, reception, networks, color, range, units, weight, away, offersApp,
+      partialize: ({ basemap, flat, reception, networks, color, range, list, units, weight, pace, away, offersApp }) => ({
+        basemap, flat, reception, networks, color, range, units, weight, pace, away, offersApp,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),

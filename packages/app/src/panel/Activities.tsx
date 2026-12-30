@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
-import { bestOf, MEASURES, type Measure, type Period, type Span, statisticsOf } from "../data/activities.ts";
+import { amountOf, bestOf, MEASURES, type Measure, type Period, type Span, statisticsOf } from "../data/activities.ts";
 import { listSaved } from "../data/database.ts";
 import type { Saved } from "../data/saved.ts";
 import { useI18n } from "../i18n.ts";
@@ -62,7 +62,7 @@ function Statistics({ activities }: { activities: Saved[] }) {
                 return (
                   <Button key={name} variant="ghost" size="row" onClick={() => useStore.getState().openSaved(best)}>
                     <span className="mr-auto">{names[name]}<span className="caption block font-normal">{best.name}</span></span>
-                    <span className="tabular-nums">{write[name](best.summary[name])}</span>
+                    <span className="tabular-nums">{write[name](amountOf(best, name))}</span>
                   </Button>
                 );
               })}

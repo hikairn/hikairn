@@ -1,5 +1,5 @@
-import type { Hourly } from "../data/weather.ts";
-import type { formatter, Strings } from "../i18n.ts";
+import type { Hourly } from "./data/weather.ts";
+import type { formatter, Strings } from "./i18n.ts";
 
 const FIRST_HOUR = 6;
 const LAST_HOUR = 20;

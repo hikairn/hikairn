@@ -13,6 +13,7 @@ import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { measuresOf, type Units } from "../units.ts";
 import { AppField } from "./GetApp.tsx";
+import { Pace } from "./Pace.tsx";
 import { Warnings } from "./Warnings.tsx";
 
 const Backup = later(async () => (await import("./Backup.tsx")).Backup);
@@ -41,6 +42,7 @@ export function Settings() {
       <Field label={t.units}>
         <Choice<Units> label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />
       </Field>
+      <Pace />
       <Field label={t.weight} note={t.weightUse}>
         <span className="flex items-center gap-2">
           <Input

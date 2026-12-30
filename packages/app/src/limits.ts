@@ -1,4 +1,4 @@
-import type { Limits, Summary } from "@hikairn/engine";
+import { hoursOf, type Limits, type Summary } from "@hikairn/engine";
 
 /** What hikes are chosen by. The distance is in meters and the duration in hours. */
 export type Scale = keyof Limits | "distance" | "duration";
@@ -21,5 +21,5 @@ const isWithin = (value: number, scale: Scale, range: Range) =>
 export const isEverything = (scale: Scale, range: Range) => range[scale].every((end, i) => end === EVERYTHING[scale][i]);
 
 /** Whether a hike suits the user, as far as its sketch tells: its exposure is only known once it is opened. */
-export const suits = ({ grade, distance, hours }: Summary, range: Range) =>
-  isWithin(grade.level, "grade", range) && isWithin(distance, "distance", range) && isWithin(hours, "duration", range);
+export const suits = (summary: Summary, range: Range, pace: number) =>
+  isWithin(summary.grade.level, "grade", range) && isWithin(summary.distance, "distance", range) && isWithin(hoursOf(summary, pace), "duration", range);

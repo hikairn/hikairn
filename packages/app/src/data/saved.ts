@@ -13,11 +13,11 @@ export interface Saved {
   made: number;
   /** Its line, written by `packLine`. */
   line: string;
-  /** Whether it was walked and recorded. Its hours are then the real ones. */
+  /** Whether it was walked and recorded. Only its hours then count, as those of a plan depend on the pace. */
   outing?: boolean;
   /** Points of a route, which can then be changed again. */
   stops: LonLat[];
-  summary: { distance: number; ascent: number; descent: number; hours: number; grade: number; estimated: boolean };
+  summary: { distance: number; ascent: number; descent: number; hours?: number; grade: number; estimated: boolean };
 }
 
 /** Where they are kept, which is only loaded when it is used. */
@@ -33,6 +33,6 @@ export const unpackLine = (line: string) => decode(line).map(([lat, lon]): LonLa
 
 /** What is written of a hike. */
 export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "stops" | "summary"> {
-  const { distance, ascent, descent, hours, grade } = summarize(track);
-  return { line: packLine(track.points), stops, summary: { distance, ascent, descent, hours, grade: grade.level, estimated: grade.estimated > 0 } };
+  const { distance, ascent, descent, grade } = summarize(track);
+  return { line: packLine(track.points), stops, summary: { distance, ascent, descent, grade: grade.level, estimated: grade.estimated > 0 } };
 }

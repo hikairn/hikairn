@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import type { Hourly } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
-import { cloudAt, daysOf, daytime, type Hazard, hourOf, type judge, type Sky, skyOf, valuesOf } from "./conditions.ts";
+import { cloudAt, daysOf, daytime, type Hazard, hourOf, type judge, type Sky, skyOf, valuesOf } from "../conditions.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
 import { Notes } from "./Notes.tsx";

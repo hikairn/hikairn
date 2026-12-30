@@ -7,7 +7,7 @@ const Backup = object({
   version: literal(1),
   hikes: array(object({
     id: string(), name: string(), made: number(), line: string(), outing: optional(boolean()), stops: array(tuple([number(), number()])),
-    summary: object({ distance: number(), ascent: number(), descent: number(), hours: number(), grade: number(), estimated: boolean() }),
+    summary: object({ distance: number(), ascent: number(), descent: number(), hours: optional(number()), grade: number(), estimated: boolean() }),
   })),
 });
 

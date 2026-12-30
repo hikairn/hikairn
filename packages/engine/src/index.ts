@@ -1,4 +1,5 @@
 export * from "./analyze.ts";
+export * from "./effort.ts";
 export * from "./exposure.ts";
 export * from "./gpx.ts";
 export * from "./outing.ts";

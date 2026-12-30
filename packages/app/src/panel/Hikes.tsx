@@ -1,4 +1,4 @@
-import type { LonLat, Summary, Track } from "@hikairn/engine";
+import { hoursOf, type LonLat, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
 import pLimit from "p-limit";
 import { useEffect, useMemo, useState } from "react";
 import { once } from "../data/fetch.ts";
@@ -30,9 +30,12 @@ const sketch = once((id: number) => during(turns(() => rating.sketchHike(id))));
 
 type Rated = { track: Track; summary: Summary } | "failed";
 
+/** Which hike lasts longer. Any pace gives the same order. */
+const byDuration = (a: Summary, b: Summary) => hoursOf(a, USUAL_PACE) - hoursOf(b, USUAL_PACE);
+
 const orders = {
-  difficulty: (a: Summary, b: Summary) => a.grade.level - b.grade.level || a.hours - b.hours,
-  duration: (a: Summary, b: Summary) => a.hours - b.hours,
+  difficulty: (a: Summary, b: Summary) => a.grade.level - b.grade.level || byDuration(a, b),
+  duration: byDuration,
   distance: (a: Summary, b: Summary) => a.distance - b.distance,
 };
 type Order = keyof typeof orders;
@@ -78,7 +81,7 @@ function useRatedHikes(count: number) {
 /** Marked hikes in view that suit the user. */
 export function Hikes() {
   const { t, format } = useI18n();
-  const { range, zoom } = useParts("range", "zoom");
+  const { range, pace, zoom } = useParts("range", "pace", "zoom");
   const [order, setOrder] = useState<Order>("difficulty");
   const [count, setCount] = useState(PAGE);
   const { hikes, wanted, ratings } = useRatedHikes(count);
@@ -88,8 +91,8 @@ export function Hikes() {
     return found && found !== "failed" && found.summary.distance >= SHORTEST ? [{ hike, ...found }] : [];
   }), [wanted, ratings]);
   const matching = useMemo(
-    () => rated.filter(({ summary }) => suits(summary, range)).sort((a, b) => orders[order](a.summary, b.summary)),
-    [rated, range, order],
+    () => rated.filter(({ summary }) => suits(summary, range, pace)).sort((a, b) => orders[order](a.summary, b.summary)),
+    [rated, range, pace, order],
   );
   const waiting = wanted?.filter(({ id }) => !ratings.has(id)) ?? [];
   const pending = !wanted || waiting.length > 0;

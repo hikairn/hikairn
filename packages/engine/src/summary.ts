@@ -1,15 +1,9 @@
+import type { Way } from "./effort.ts";
 import { distancesAlong } from "./ruler.ts";
 import { exposureAt, ORIGIN, type Track, UNKNOWN, YES } from "./track.ts";
 
 /** Climbs smaller than this, in meters, are treated as noise. */
 const CLIMB_THRESHOLD = 5;
-/** Meters in an hour on the flat, up and down, by the German standard DIN 33466. */
-const PACE = { flat: 4000, up: 300, down: 500 };
-/** Milliliters of oxygen per kilogram for a meter walked, a meter climbed and a minute, by the American College of Sports Medicine. */
-const OXYGEN = { walked: 0.1, climbed: 1.8, minute: 3.5 };
-/** Kilocalories that a liter of oxygen gives. */
-const OXYGEN_ENERGY = 5;
-
 /** Stretch of consecutive segments, by point index. The length is in meters. */
 export interface Passage {
   from: number;
@@ -18,13 +12,8 @@ export interface Passage {
 }
 
 /** Heights and lengths are in meters. */
-export interface Summary {
-  distance: number;
-  ascent: number;
-  descent: number;
+export interface Summary extends Way {
   highest: number;
-  /** Walking time in hours, without breaks. */
-  hours: number;
   grade: {
     level: number;
     length: number;
@@ -54,17 +43,6 @@ export interface Summary {
 
 /** Distance from the start to every point, in meters. */
 export const distancesOf = ({ points }: Track) => distancesAlong(points);
-
-/** The longer of the two times counts whole, and the other one for half. */
-function walkingHours(distance: number, ascent: number, descent: number): number {
-  const flat = distance / PACE.flat;
-  const vertical = ascent / PACE.up + descent / PACE.down;
-  return Math.max(flat, vertical) + Math.min(flat, vertical) / 2;
-}
-
-/** Energy spent on a walk in kilocalories, for a weight in kilograms. */
-export const energyOf = ({ distance, ascent, hours }: Pick<Summary, "distance" | "ascent" | "hours">, weight: number) =>
-  ((OXYGEN.walked * distance + OXYGEN.climbed * ascent + OXYGEN.minute * hours * 60) * weight * OXYGEN_ENERGY) / 1000;
 
 export function climbs(elevations: number[]) {
   let [ascent, descent, reference] = [0, 0, elevations[0]];
@@ -111,7 +89,6 @@ export function summarize(track: Track): Summary {
     ascent,
     descent,
     highest: elevations.reduce((a, b) => Math.max(a, b)),
-    hours: walkingHours(distance, ascent, descent),
     grade: {
       level: grade,
       length: lengthOf((i) => +track.grade[i] === grade),
