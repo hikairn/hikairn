@@ -84,15 +84,13 @@ export function HikeMap({ cells }: { cells: Cells }) {
     // A touch in a pocket must not change what is followed.
     if (walking || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
-    const { addStop, openHike, legs, position } = useStore.getState();
+    const { addStop, legs, position } = useStore.getState();
     const hit = targetAt(target, point, trails, hikes ?? [], stops, position, locale) ?? { at: lngLat.toArray(), hikes: [] };
     if (stops.length) {
       const leg = hit.stop ? -1 : legAt(target, point, legs);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
     }
-    const others = hit.hikes.filter(({ id }) => id !== selection?.id);
-    if (!hit.place && others.length === 1) openHike(others[0]);
-    else setTouched({ ...hit, hikes: others });
+    setTouched({ ...hit, hikes: hit.hikes.filter(({ id }) => id !== selection?.id) });
   });
 
   useEffect(() => {
