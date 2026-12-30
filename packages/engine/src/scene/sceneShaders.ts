@@ -3,9 +3,9 @@ import { airShader, skyAndAirShader } from "./airShaders.ts";
 import { cloudShader } from "./clouds.ts";
 import { contourShader } from "./contourShader.ts";
 import { coverShader } from "./Cover.ts";
+import { forecastShader } from "./Forecast.ts";
 import { pieceShader, receivedInShader, sunShader } from "./groundShaders.ts";
 import { pixelNoiseShader } from "./random.ts";
-import { snowShader } from "./Snow.ts";
 import { BORDER, SQUARES } from "./Surface.ts";
 import { toneShader } from "./tone.ts";
 import { placeShader, projectShader } from "./view.ts";
@@ -137,7 +137,7 @@ ${receivedInShader}
 uniform mediump sampler2DArray u_waters;
 ${contourShader}
 ${coverShader}
-${snowShader}
+${forecastShader}
 ${toneShader}
 ${pixelNoiseShader}
 
@@ -152,8 +152,8 @@ void main() {
   // Beyond the map, there is sea in the north and ice in the south.
   if (!lit) water = u_origin + v_place.w < 0.0 ? 1.0 : 0.0;
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
-  float height = lit && (u_contours.x > 0.0 || u_snowPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
-  vec3 own = lightIn(covered(snowed(painted, v_place.xy, inside, v_piece, height, water), v_place.zw, distance));
+  float height = lit && (u_contours.x > 0.0 || u_forecastPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
+  vec3 own = lightIn(covered(forecastOn(painted, v_place.xy, inside, v_piece, height, water), v_place.zw, distance));
   if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - water));
   vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * water);
   color = vec4(colorsOf(seen * v_clear + v_added) + pixelNoise(), 1.0);

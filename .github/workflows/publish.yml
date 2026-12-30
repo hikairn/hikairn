@@ -5,7 +5,7 @@ on:
   push:
     tags: ["v*"]
 
-# The snow is put on the site too. The site has one writer at a time, and none of those that wait is dropped.
+# The forecast is put on the site too. The site has one writer at a time, and none of those that wait is dropped.
 concurrency:
   group: publish
   queue: max
@@ -67,8 +67,8 @@ jobs:
           gh release upload app hikairn.apk apps/web/public/android-licenses.txt --clobber
           gh release edit app --notes "$GITHUB_SHA"
 
-      # The antennas and the snow are cut by the other workflows.
-      - run: npm run antennas && npm run snow && gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
+      # The antennas and the forecast are cut by the other workflows.
+      - run: npm run antennas && npm run forecast && gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
       # Cloudflare Pages shows this branch as it is. It holds a single commit, so the repository does not grow.

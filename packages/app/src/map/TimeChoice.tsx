@@ -1,36 +1,68 @@
 import { centerOf } from "@hikairn/engine";
 import { clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
-import { useParts } from "../store.ts";
+import { Days } from "../panel/Days.tsx";
+import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
 import { Slider } from "../ui/slider.tsx";
 
-const LAST_MINUTE = 24 * 60 - 1;
+const [HOUR, DAY] = [60, 24 * 60];
 /** Minutes from a time that can be chosen to the next. */
 const STEP = 5;
-const written = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const written = (minutes: number) => `${String(Math.floor(minutes / HOUR)).padStart(2, "0")}:${String(minutes % HOUR).padStart(2, "0")}`;
 
-/** The date and time that light the map, on the clocks of the place in view. Those of every place in the world weigh a lot, so this comes apart. */
-export function TimeChoice({ choose, reset }: { choose: (moment: number) => void; reset: () => void }) {
+/** A date some days after another one. */
+function dateAfter(date: string, days: number) {
+  const after = new Date(date);
+  after.setUTCDate(after.getUTCDate() + days);
+  return after.toISOString().slice(0, 10);
+}
+
+interface Props {
+  /** Goes back to the usual light. */
+  reset?: () => void;
+  /** Days of the forecast to choose from, today being the first, then the hours that each of its steps lasts. Without them, any day can be chosen. */
+  days?: number;
+  hours?: number;
+}
+
+/**
+ * The time that the map shows, for its light as for the forecast, on the clocks of the place in view. Those of every place in the world weigh a
+ * lot, so this comes apart.
+ */
+export function TimeChoice({ reset, days, hours = 0 }: Props) {
   const { t } = useI18n();
   const { moment, bounds } = useParts("moment", "bounds");
-  if (moment === null || !bounds) return null;
-  const clock = clockAt(moment, centerOf(bounds));
+  if (!bounds) return null;
+  const place = centerOf(bounds);
+  const now = clockAt(Date.now(), place);
+  const clock = moment === null ? now : clockAt(moment, place);
+  const choose = (value: number | null) => useStore.setState({ moment: value });
+  const dates = Array.from({ length: days ?? 0 }, (_, i) => dateAfter(now.day, i));
+  const length = hours * HOUR * 60_000;
+  const step = length && Math.floor((moment ?? Date.now()) / length) * length;
   return (
     <>
-      <div className="flex items-baseline justify-between gap-2">
-        <strong className="text-xl font-semibold tabular-nums">{written(clock.minutes)}</strong>
-        <span className="caption tabular-nums">
-          {clock.sunrise !== null && clock.sunset !== null && t.sunHours(written(clock.sunrise), written(clock.sunset))}
-        </span>
-      </div>
-      <Slider
-        aria-label={t.time} aria-valuetext={written(clock.minutes)} min={0} max={LAST_MINUTE} step={STEP} value={[clock.minutes]}
-        onValueChange={([minutes]) => choose(clock.toTime(clock.day, minutes))}
-      />
-      <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) choose(clock.toTime(target.value, clock.minutes)); }} />
-      <Button variant="outline" onClick={reset}>{t.usualLight}</Button>
+      {/* Another day is first seen in the light of noon. */}
+      {days && <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => choose(day ? clock.toTime(dates[day], moment === null ? DAY / 2 : clock.minutes) : null)}>{(day) => <span className="font-semibold text-foreground">{Number(dates[day].slice(-2))}</span>}</Days>}
+      {hours * HOUR < DAY && (
+        <div className="grid">
+          <div className="flex items-baseline justify-between gap-2">
+            <strong className="text-xl font-semibold tabular-nums">{written(clock.minutes)}</strong>
+            <span className="caption tabular-nums">
+              {step ? t.fromTo(written(clockAt(step, place).minutes), written(clockAt(step + length, place).minutes))
+                : clock.sunrise !== null && clock.sunset !== null && t.sunHours(written(clock.sunrise), written(clock.sunset))}
+            </span>
+          </div>
+          <Slider
+            aria-label={t.time} aria-valuetext={written(clock.minutes)} min={0} max={DAY - 1} step={STEP} value={[clock.minutes]}
+            onValueChange={([minutes]) => choose(clock.toTime(clock.day, minutes))}
+          />
+        </div>
+      )}
+      {!days && <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) choose(clock.toTime(target.value, clock.minutes)); }} />}
+      {reset && <Button variant="outline" onClick={reset}>{t.usualLight}</Button>}
     </>
   );
 }

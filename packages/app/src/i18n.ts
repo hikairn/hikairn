@@ -32,7 +32,7 @@ export function nameOf(locale: Locale) {
 export function formatter(locale: Locale, units: Units) {
   const measures = measuresOf(units);
   const number = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits, signDisplay: "negative" });
-  type Kind = "height" | "distance" | "speed" | "snow";
+  type Kind = "height" | "distance" | "speed" | "rain" | "snow";
   const measure = (kind: Kind, value: number, digits?: number) => `${number(value / measures[kind].size, digits)} ${measures[kind].unit}`;
   const height = (meters: number) => measure("height", meters);
   return {

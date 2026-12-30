@@ -1,5 +1,6 @@
 import type { LonLat } from "@hikairn/engine";
 import type { GroundSource, ReliefUnder } from "@hikairn/engine/scene/source";
+import type { LayerName } from "@hikairn/forecast";
 import { createEndpoint, transfer, wrap } from "comlink";
 import { rating } from "./rating.ts";
 import type { TrailSet } from "./trails.ts";
@@ -20,11 +21,11 @@ export const groundSource: GroundSource = {
 /** The picture that holds the relief of a tile, as its service gives it. */
 export const reliefPicture = (z: number, x: number, y: number) => worker.reliefPicture(z, x, y);
 
-/** The snow of a tile on a day, for each of its samples. */
-export const snowTile = (day: number, z: number, x: number, y: number) => worker.snow(day, z, x, y);
+/** What a layer of the forecast says of a tile for a step, for each of its samples. */
+export const forecastTile = (layer: LayerName, step: number, z: number, x: number, y: number) => worker.forecast(layer, step, z, x, y);
 
-/** Depth of the snow at a place on a day, in meters, or `null` where nobody knows. */
-export const snowDepth = (day: number, place: LonLat, altitude: number) => worker.snowDepth(day, place, altitude);
+/** What it says of a place, or `null` where nobody knows. */
+export const forecastAt = (layer: LayerName, step: number, place: LonLat, altitude: number) => worker.forecastAt(layer, step, place, altitude);
 
 /** The trails of a tile, ready to be drawn, from the relief under them. */
 export const trailLines = (set: TrailSet, z: number, x: number, y: number, under?: ReliefUnder) => worker.trailLines(set, z, x, y, under);

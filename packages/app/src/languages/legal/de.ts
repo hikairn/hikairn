@@ -14,7 +14,7 @@ export default {
   recording: "Die Android-App zeichnet eine Tour nur auf, wenn du es verlangst. Dann liest sie deinen Standort auch bei ausgeschaltetem Bildschirm oder geschlossener App, bis du pausierst oder beendest, und eine Benachrichtigung zeigt es an. Die Tour bleibt auf dem Telefon.",
   asked: "Um die Karte zu zeigen, fragt dein Gerät diese Dienste direkt. Jeder sieht deine IP-Adresse, die Art deines Geräts oder Browsers und welchen Teil der Karte du ansiehst. Wenn die Karte bei dir beginnt oder dir folgt, liegt dieser Teil um dich herum.",
   services: {
-    cloudflare: "Liefert die Website, die App, den Schnee und die Antennen.",
+    cloudflare: "Liefert die Website, die App, das Wetter auf der Karte und die Antennen.",
     openfreemap: "Liefert die Grundkarte.",
     openstreetmapUs: "Liefert die Wege.",
     mapterhorn: "Liefert das Relief und die Fotos.",
@@ -44,7 +44,7 @@ export default {
     search: "Suche, in OpenStreetMap.",
     relief: "Relief und Fotos, aus vielen offenen Quellen, die seine Seite aufzählt.",
     weather: "Vorhersage, aus der wir unsere Hinweise zu den Bedingungen berechnen.",
-    snow: "Schnee. Wir rechnen seine Höhe auf die Höhenlage jedes Ortes um.",
+    forecast: "Regen, Böen und Schnee auf der Karte. Wir rechnen sie auf die Höhenlage jedes Ortes um.",
     antennas: "Antennen, Stand 2021. Wir teilen sie in kleine Dateien auf, die unter derselben Lizenz stehen.",
     operators: "Namen der Handynetze.",
   },

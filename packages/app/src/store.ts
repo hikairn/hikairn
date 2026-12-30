@@ -1,4 +1,5 @@
 import { AWAY, type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
+import type { LayerName } from "@hikairn/forecast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
@@ -38,14 +39,14 @@ export interface State {
   /** Whether the map shows where phones find a network. */
   reception: boolean;
   networks: Networks;
-  /** Whether the map shows the snow, then the date of it, or `null` for today. */
-  snow: boolean;
-  snowDate: string | null;
-  /** Whether it also shows the slopes under snow where avalanches can start. */
+  /** Whether the map shows the forecast, then which part of it. One at a time, as colors laid on others say nothing. */
+  forecast: boolean;
+  layer: LayerName;
+  /** Whether the snow comes with the slopes where avalanches can start. */
   steep: boolean;
   color: ColorMode;
   range: Range;
-  /** Time that lights the map, or `null` for the usual shading. */
+  /** Time that the map shows, or `null` for now, with the usual shading. */
   moment: number | null;
   /** The list that is open: marked hikes around, those of the user, or what was walked, which takes the whole page. */
   list: "nearby" | "saved" | "walked" | null;
@@ -152,8 +153,8 @@ export const useStore = create<State>()(
         flat: false,
         reception: false,
         networks: USUAL_NETWORKS,
-        snow: false,
-        snowDate: null,
+        forecast: false,
+        layer: "rain",
         steep: false,
         color: "grade",
         range: USUAL,
@@ -243,15 +244,15 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, snow, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
-        basemap, flat, reception, networks, snow, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
+      partialize: ({ basemap, flat, reception, networks, forecast, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
+        basemap, flat, reception, networks, forecast, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),
-      version: 1,
+      version: 2,
       migrate: (kept) => {
-        const { colour: color, ...others } = kept as { colour?: ColorMode };
-        return { ...others, ...(color && { color }) };
+        const { colour: color, snow, ...others } = kept as { colour?: ColorMode; snow?: boolean };
+        return { ...others, ...(color && { color }), ...(snow && { forecast: true, layer: "snow" }) };
       },
       // What was kept before a scale existed says nothing of it.
       merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),

@@ -7,7 +7,7 @@ A worldwide hiking map that answers one question first: is this hike right for m
 - **Every trail is rated** for technique (T1 to T6) and for exposure to a drop (E0 to E4). An estimate is shown as one, and what is not known as unknown.
 - **The mountains in 3D**, with their real light and shadows at any date and time, or a flat map.
 - **Routes and marked hikes** within the limits that you choose, with their profile, duration, weather and GPX files.
-- **How deep the snow lies**, for the week ahead, with the slopes where avalanches can start.
+- **Rain, gusts and snow** at the altitude of each place, with the slopes where avalanches can start.
 - **Where phones find a network**, worked out from the antennas and the relief.
 - **Walks recorded** with the screen off, in the app.
 - **Free, without an account, advertising or tracking.** What you save stays on your device.
@@ -35,7 +35,7 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed.
 |---|---|
 | `packages/engine` | Ratings, routes and GPX, and the landscape renderer |
 | `packages/coverage` | Phone reception |
-| `packages/snow` | Depth of the snow, from the forecast of ECMWF |
+| `packages/forecast` | Rain, gusts and snow, from the forecast of ECMWF |
 | `packages/pixels` | Work on whole pictures, in WebAssembly |
 | `packages/app` | The interface, in React and [MapLibre](https://maplibre.org) |
 | `apps/web` | The site, in Astro |
@@ -45,7 +45,7 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed.
 
 ## Sources
 
-[OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the snow, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas.
+[OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the rain, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas.
 
 ## License
 

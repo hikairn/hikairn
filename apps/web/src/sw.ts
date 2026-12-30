@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
+import { FORECAST } from "@hikairn/forecast";
 import { SERVERS } from "@hikairn/app/sources";
-import { SNOW } from "@hikairn/snow";
 import { clientsClaim, registerQuotaErrorCallback } from "@vite-pwa/workbox-swkit/core";
 import { CacheExpiration } from "@vite-pwa/workbox-swkit/expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "@vite-pwa/workbox-swkit/precaching";
@@ -28,13 +28,13 @@ class Kept extends Strategy {
   private used = new Set<string>();
   private added = 0;
 
-  constructor(name: string) {
+  /** A tile that does not exist is an answer too, unless it can come later. */
+  constructor(name: string, statuses = [200, 404]) {
     super({ cacheName: name, plugins: [{
       // Each edition of the map has its own address, but the same places.
       cacheKeyWillBeUsed: async ({ request }) => request.url.replace(/(openfreemap\.org\/planet\/)[^/]+\//, "$1"),
       cacheWillUpdate: async ({ response }) => {
-        // A tile that does not exist is an answer too.
-        if (response.status !== 200 && response.status !== 404) return null;
+        if (!statuses.includes(response.status)) return null;
         const headers = new Headers(response.headers);
         const seconds = /max-age=(\d+)/.exec(headers.get("cache-control") ?? "")?.[1] ?? USUAL;
         headers.set(FROM, response.url);
@@ -70,5 +70,5 @@ clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 for (const [name, server] of Object.entries(SERVERS)) registerRoute(({ url }) => url.origin === server, new Kept(name));
-const [SNOW_FOLDER] = SNOW.split("{");
-registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(SNOW_FOLDER), new Kept("snow"));
+const [FORECAST_FOLDER] = FORECAST.split("{");
+registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(FORECAST_FOLDER), new Kept("forecast", [200]));

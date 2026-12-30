@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "npm run dev -w @hikairn/web",
     "antennas": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download antennas --pattern antennas.tar.gz --output - | tar -xzf - -C apps/web/public",
-    "snow": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download snow --pattern snow.tar.gz --output - | tar -xzf - -C apps/web/public",
+    "forecast": "node -e \"fs.mkdirSync('apps/web/public', { recursive: true })\" && gh release download forecast --pattern forecast.tar.gz --output - | tar -xzf - -C apps/web/public",
     "build": "npm run build -w @hikairn/web",
     "check": "tsc --noEmit -p packages && npm run check -w @hikairn/web && npm run check -w @hikairn/mobile",
     "lint": "oxlint",

@@ -1,4 +1,6 @@
-import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
+import { centerOf } from "@hikairn/engine";
+import { FlatScene, Ground, Scene, sunAt } from "@hikairn/engine/scene";
+import { hourOf, stepOf } from "@hikairn/forecast";
 import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
@@ -12,10 +14,13 @@ import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { useHikes } from "../useHikes.ts";
 import { useWalk } from "../useOuting.ts";
+import { useTime } from "../useTime.ts";
 import { useTheme } from "../theme.ts";
 import { areaOf } from "./area.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { contourTiles, createMap } from "./createMap.ts";
+import { forecastOf } from "./forecast.ts";
+import { ForecastControl } from "./ForecastControl.tsx";
 import { lookOf } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
@@ -26,15 +31,12 @@ import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
 import { Pin, PIN, RouteMarkers } from "./RouteMarkers.tsx";
 import { Scale } from "./Scale.tsx";
-import { snowOf } from "./snow.ts";
-import { SnowControl } from "./SnowControl.tsx";
 import { createStyle } from "./style.ts";
 import { legAt, type Target, targetAt } from "./targets.ts";
 import { TiltControl } from "./TiltControl.tsx";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
-import { useSnowDate } from "./useSnowDate.ts";
 import { useTrails } from "./useTrails.ts";
 
 /** Space around a route, for the markers at its ends, in pixels. */
@@ -67,8 +69,8 @@ export function HikeMap({ cells }: { cells: Cells }) {
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { basemap, reception, networks, snow, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
-    "basemap", "reception", "networks", "snow", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { basemap, reception, networks, forecast, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
+    "basemap", "reception", "networks", "forecast", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
@@ -116,10 +118,13 @@ export function HikeMap({ cells }: { cells: Cells }) {
     // At once, as our layers for a mode cannot be drawn in the other one.
     tools?.arrange();
   }, [map, palette, locale, units, level]);
-  useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
+  // The colors of the forecast could not be read at night, so it comes in the usual light.
+  const dark = useStore((state) => state.forecast && state.moment !== null && state.bounds !== null && sunAt(state.moment, centerOf(state.bounds)).altitude < 0);
+  const light = dark ? null : moment;
+  useEffect(() => ground.set(light, lookOf(palette, units)), [ground, light, palette, units]);
   useEffect(() => ground.setCover(reception ? receptionOf(networks) : null), [ground, reception, networks]);
-  const date = useSnowDate();
-  useEffect(() => ground.setSnow(snow ? snowOf(date, steep) : null), [ground, snow, date, steep]);
+  const step = stepOf(layer, hourOf(useTime()));
+  useEffect(() => ground.setForecast(forecast ? forecastOf(layer, step, steep) : null), [ground, forecast, layer, step, steep]);
   useTrails(map, trails);
   useHikes();
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
@@ -131,7 +136,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
-      {createPortal(<><TiltControl /><TimeControl /><SnowControl /><ReceptionControl /></>, buttons)}
+      {createPortal(<><TiltControl /><TimeControl /><ForecastControl /><ReceptionControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <RouteMarkers map={map} />}
       {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}

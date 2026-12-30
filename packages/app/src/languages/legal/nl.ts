@@ -14,7 +14,7 @@ export default {
   recording: "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt, en een melding laat dat zien. De tocht blijft op de telefoon.",
   asked: "Om de kaart te tonen, vraagt je apparaat gegevens rechtstreeks aan deze diensten. Elke dienst ziet je IP-adres, wat voor apparaat of browser je hebt en welk deel van de kaart je bekijkt. Als de kaart begint waar je bent of je volgt, ligt dat deel om je heen.",
   services: {
-    cloudflare: "Levert de site, de app, de sneeuw en de antennes.",
+    cloudflare: "Levert de site, de app, het weer op de kaart en de antennes.",
     openfreemap: "Levert de basiskaart.",
     openstreetmapUs: "Levert de paden.",
     mapterhorn: "Levert het reliëf en de foto's.",
@@ -44,7 +44,7 @@ export default {
     search: "Zoeken, in OpenStreetMap.",
     relief: "Reliëf en foto's, uit veel open bronnen die op de pagina staan.",
     weather: "Verwachting, waaruit we ons advies over de omstandigheden berekenen.",
-    snow: "Sneeuw. We rekenen de dikte om naar de hoogte van elke plek.",
+    forecast: "Regen, windstoten en sneeuw op de kaart. We rekenen ze om naar de hoogte van elke plek.",
     antennas: "Antennes, zoals ze in 2021 waren. We verdelen ze in kleine bestanden, die onder dezelfde licentie vallen.",
     operators: "Namen van de telefoonnetwerken.",
   },

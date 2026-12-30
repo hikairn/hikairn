@@ -21,7 +21,7 @@ This is the most important rule. Before a flaw is corrected, one looks for every
 | Trails | trails, relief | lines and their levels |
 | Routes | trails, relief | the best way |
 | Satellite | photos | pictures with even tones |
-| Snow | forecast | how white the ground is |
+| Forecast | rain, gusts, snow | colors at the altitude of the ground |
 
 A new use is one more line in this table, not one more way to load tiles.
 
@@ -71,7 +71,7 @@ The relief shows neither the width of a trail, nor a handrail, nor an overhang, 
 
 1. **Ratings:** check them on real hikes, then adjust the thresholds.
 2. **Routes:** loops by duration and climb, sharing with a link, a walk through the route in 3D.
-3. **Snow:** the length of a hike that lies under it. The map already shows it for the whole world, with the slopes from 30° where avalanches start.
+3. **Forecast:** the length of a hike that lies under snow, and the gusts on its ridges. The map already shows both for the whole world, with the rain and the slopes from 30° where avalanches start.
 4. **Safety:** avalanche bulletins and official warnings, always apart from what we work out, and a warning before an exposed passage. No bulletin never reads as no danger.
 5. **Position:** it can be sent with a link. Next, let someone follow the walk, without an account on either side.
 6. **Offline:** download a route with its map, relief and ratings.
@@ -84,5 +84,6 @@ The relief shows neither the width of a trail, nor a handrail, nor an overhang, 
 - **Sharp photos.** Open ones are about 10 m per pixel in most countries.
 - **Coarse relief** in the Himalaya, the Atlas or the Caucasus, where exposure stays unknown.
 - **Cliffs.** The map is laid from above, so it stretches on steep faces.
+- **Wind.** Against 150 Swiss stations, the relief brings the error of the gusts on summits from 14 to 8 km/h. Up there, a fifth to a half of those over 60 km/h are still told under it, and nearly all of them in valleys.
 - **Snow.** The model sees squares of about 10 km. Against 82 stations of the Swiss Alps, the depth at the altitude of the place is wrong by 24 cm on average. Thin snow on plains is often missed, and nothing is known on large glaciers.
 - **Phone reception.** The antennas date from 2021, and some are misplaced by a few hundred meters.

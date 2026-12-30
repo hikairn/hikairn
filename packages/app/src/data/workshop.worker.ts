@@ -1,12 +1,12 @@
 import { type LonLat, toTile } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
-import { depthIn, FINEST } from "@hikairn/snow";
+import { FINEST, type LayerName, valueIn } from "@hikairn/forecast";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
 import { findBitmap, once } from "./fetch.ts";
+import { loadTile } from "./forecast.ts";
 import { loadGround } from "./groundTile.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
-import { loadSnow } from "./snow.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 
@@ -36,16 +36,16 @@ const api = {
     return shapes && transfer(shapes, [shapes.corners.buffer, shapes.triangles.buffer]);
   },
 
-  async snow(day: number, z: number, x: number, y: number) {
-    const numbers = await loadSnow(day, z, x, y);
+  async forecast(layer: LayerName, step: number, z: number, x: number, y: number) {
+    const numbers = await loadTile(layer, step, z, x, y);
     return numbers && transfer(numbers, [numbers.buffer]);
   },
 
-  async snowDepth(day: number, place: LonLat, altitude: number) {
+  async forecastAt(layer: LayerName, step: number, place: LonLat, altitude: number) {
     const [across, down] = toTile(place, FINEST);
     const [x, y] = [Math.floor(across), Math.floor(down)];
-    const numbers = await loadSnow(day, FINEST, x, y);
-    return numbers && depthIn(numbers, [across - x, down - y], altitude);
+    const numbers = await loadTile(layer, step, FINEST, x, y);
+    return numbers && valueIn(layer, numbers, [across - x, down - y], altitude);
   },
 
   async trailLines(set: TrailSet, zoom: number, x: number, y: number, under?: ReliefUnder) {

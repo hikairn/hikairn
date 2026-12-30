@@ -4,12 +4,12 @@ import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
 import { Cover } from "./Cover.ts";
 import { Lighting } from "./Lighting.ts";
+import { Forecast } from "./Forecast.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
 import { Pace } from "./Pace.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
-import { Snow } from "./Snow.ts";
-import type { CoverSource, GroundSource, ReliefUnder, SnowSource, Sun } from "./source.ts";
+import type { CoverSource, ForecastSource, GroundSource, ReliefUnder, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
@@ -28,8 +28,8 @@ interface Shows {
   heights: string | null;
   /** What lights each quarter, one after the other. */
   lights: number[];
-  /** Where it is in the snow, and its width in meters. */
-  snow: { u_snowPlace: number[]; u_tileMeters: number };
+  /** Where it is in the forecast, and its width in meters. */
+  forecast: { u_forecastPlace: number[]; u_tileMeters: number };
   /** Both, for those who keep what they read of it. */
   state: string;
 }
@@ -73,8 +73,8 @@ export class Ground {
   /** Color laid on it, if any. */
   cover!: Cover;
   private covering: CoverSource | null = null;
-  snow!: Snow;
-  private snowing: SnowSource | null = null;
+  forecast!: Forecast;
+  private forecasting: ForecastSource | null = null;
   /** The view in relief of this picture, and all that shaders need to draw the ground in it. */
   view!: View;
   uniforms: object = {};
@@ -108,10 +108,10 @@ export class Ground {
     this.cover?.lay(source);
   }
 
-  /** Lays the snow of a day on it, or takes it away. */
-  setSnow(source: SnowSource | null) {
-    this.snowing = source;
-    this.snow?.lay(source);
+  /** Lays a layer of the forecast on it, or takes it away. */
+  setForecast(source: ForecastSource | null) {
+    this.forecasting = source;
+    this.forecast?.lay(source);
   }
 
   start(map: MapLibre, gl: WebGL2RenderingContext) {
@@ -127,11 +127,11 @@ export class Ground {
     this.surface = new Surface(map, gl);
     this.cover = new Cover(gl, () => map.triggerRepaint());
     this.cover.lay(this.covering);
-    this.snow = new Snow(gl, () => {
+    this.forecast = new Forecast(gl, () => {
       this.told = false;
       map.triggerRepaint();
     });
-    this.snow.lay(this.snowing);
+    this.forecast.lay(this.forecasting);
   }
 
   /** To call by a layer that has just started to compile its programs. Nothing shows until they can be used. */
@@ -205,13 +205,13 @@ export class Ground {
     this.told = true;
     this.range = pieces.range;
     this.version++;
-    this.snow.follow(this.surface.tiles);
+    this.forecast.follow(this.surface.tiles);
     this.shows = new Map(this.surface.tiles.map((tile) => {
       const heights = this.stateOf(tile);
       const lit = quartersOf(tile).map((quarter) => this.litOver(quarter));
       const meters = worldMeters(fromTile([tile.x, tile.y + 0.5], tile.zoom)[1]) / 2 ** tile.zoom;
-      const snow = { u_snowPlace: lightOf(tile, this.snow.at(tile)), u_tileMeters: meters };
-      return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), snow, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
+      const forecast = { u_forecastPlace: lightOf(tile, this.forecast.at(tile)), u_tileMeters: meters };
+      return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), forecast, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
     }));
     this.surface.draw({ finest: this.windows.finest, stateOf: (tile) => this.on(tile).heights, uniforms: (origin) => this.uniformsAt(origin) });
   }

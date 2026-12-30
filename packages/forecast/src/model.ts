@@ -1,5 +1,5 @@
-import { EARTH_CIRCUMFERENCE, modulo, radians } from "@hikairn/engine";
-import { type Sample, SOME } from "./tiles.ts";
+import { EARTH_CIRCUMFERENCE, mix, modulo, radians } from "@hikairn/engine";
+import { LAYERS, type Sample } from "./tiles.ts";
 
 /** Cells of the model across the world and from a pole to the other, both included. */
 export const [COLUMNS, ROWS] = [3600, 1801];
@@ -8,16 +8,33 @@ export const PER_DEGREE = 10;
 
 /** Water in the snow from which nothing is known, in meters: the model gives 10 m to every glacier, and its grid spreads some of it beside them. */
 const GLACIER = 3;
+/** Depth from which a cell counts as under snow, in meters. */
+const SOME = 0.05;
 /** Water weighs this much for each cubic meter, in kilograms. */
 const WATER = 1000;
 /** How far around a cell the snow tells how it changes with the altitude: the standard deviation of its weight, in meters, then how many of them count. */
 const [AROUND, COUNTED] = [20_000, 2];
+/** Share of land from which the model works out the snow of a cell. */
+const LAND = 0.5;
 /** Meters across a cell, from north to south. */
 const CELL = EARTH_CIRCUMFERENCE / 360 / PER_DEGREE;
 /** Altitudes that differ by less than this, as a standard deviation in meters, tell nothing. */
 const FLAT = 100;
 /** Closest to a pole that cells get narrower, in degrees. */
 const NARROWEST = 80;
+
+/** How far over its ground the wind of the free air is read, in meters. */
+const REACH = LAYERS.gusts.reach!;
+/** Strongest gust for a mean wind over land. Published values go from 1.52 on a coast to 1.66 inland, for ten minutes: Harper, Kepert and Ginger, for the World Meteorological Organization. */
+const GUSTY = 1.6;
+/** Km/h in a meter for each second. */
+const KMH = 3.6;
+/** Less water than this in a step is none, in mm: the model lets a little fall over wide places that stay dry. */
+const DRY = 0.25;
+/** Temperature under which snow falls rather than rain, in degrees: Jennings and others, 2018, https://doi.org/10.1038/s41467-018-03629-7. */
+const SNOWS = 1;
+/** How much colder it gets with each meter of altitude, in degrees, in the standard atmosphere. */
+const COOLING = 0.0065;
 
 type Field = Float32Array<ArrayBuffer>;
 
@@ -62,23 +79,51 @@ function each(length: number, value: (i: number) => number): Field {
 /** Depth of the snow from the water in it and its density, or `NaN` where the model does not know. */
 export const depthOf = (water: Field, density: Field) => each(water.length, (i) => (water[i] < GLACIER ? (water[i] * WATER) / density[i] : NaN));
 
-/** The deepest of two times, or `NaN` when one of them is not known. */
-export const deepest = (one: Field, other: Field) => each(one.length, (i) => Math.max(one[i], other[i]));
+/** The most of two times, or `NaN` when one of them is not known. In doubt, the most severe. */
+export const mostOf = (one: Field, other: Field) => each(one.length, (i) => Math.max(one[i], other[i]));
 
-/** The snow of a day in each cell. */
-export interface Day {
-  depths: Field;
-  gains: Field;
+/** How fast the wind blows, from its parts to the east and to the north, in m/s. */
+export const speedOf = (east: Field, north: Field) => each(east.length, (i) => Math.hypot(east[i], north[i]));
+
+/** What the free air holds at some altitudes, between its levels, which come from the lowest to the highest. */
+export function aloft(altitudes: Field, levels: Iterable<{ heights: Field; values: Field }>): Field {
+  let found: Field | undefined;
+  let under: { heights: Field; values: Field } | undefined;
+  for (const level of levels) {
+    const [last, before] = [found, under];
+    found = !last || !before ? level.values : each(altitudes.length, (i) => {
+      const part = (altitudes[i] - before.heights[i]) / (level.heights[i] - before.heights[i]);
+      return part <= 0 ? last[i] : mix(before.values[i], level.values[i], Math.min(part, 1));
+    });
+    under = level;
+  }
+  return found!;
 }
 
-/** Works out how the snow changes with the altitude around each cell. */
+/** What a layer says of each cell for a step: a value, what it gains with each meter, and the altitude where this holds. */
+export interface Step {
+  values: Field;
+  gains: Field;
+  altitudes: Field;
+}
+
+/** Works out how the forecast changes with the altitude around each cell. */
 export class Model {
   /** In meters, going on from the land over the water beside it. */
   readonly altitudes: Field;
+  /** Where the free air starts, `REACH` meters over the ground of the model. */
+  readonly free: Field;
+  private heights: Field;
+  private share: Field;
   private land: Field;
 
-  constructor(altitudes: Field, land: Field) {
+  /** From the height of each cell, in meters, and the share of it that is land. */
+  constructor(altitudes: Field, share: Field) {
+    const land = each(share.length, (i) => Number(share[i] >= LAND));
+    this.heights = altitudes;
+    this.share = share;
     this.land = land;
+    this.free = each(altitudes.length, (i) => altitudes[i] + REACH);
     const [count, sum] = [sumAround(land), sumAround(each(land.length, (i) => land[i] * altitudes[i]))];
     this.altitudes = each(land.length, (i) => (land[i] || !count[i] ? altitudes[i] : sum[i] / count[i]));
   }
@@ -87,51 +132,73 @@ export class Model {
    * The snow of a day, from its depth in each cell. It goes on over the water beside the land, up to the shore as the map draws it. Its gain with each meter of altitude is that of the straight line closest to the cells around.
    * Snow never gets thinner higher up: where it does, it is for another reason.
    */
-  snowOf(depths: Field): Day {
+  snowOf(depths: Field): Step {
     const { land, altitudes } = this;
     const around = (value: (i: number) => number) => sumAround(each(land.length, (i) => (land[i] && !Number.isNaN(depths[i]) ? value(i) : 0)));
     const [count, height, square] = [around(() => 1), around((i) => altitudes[i]), around((i) => altitudes[i] ** 2)];
     const [depth, both] = [around((i) => depths[i]), around((i) => depths[i] * altitudes[i])];
     return {
-      depths: each(land.length, (i) => (land[i] || Number.isNaN(depths[i]) ? depths[i] : depth[i] / count[i])),
+      values: each(land.length, (i) => (land[i] || Number.isNaN(depths[i]) ? depths[i] : depth[i] / count[i])),
       gains: each(land.length, (i) => {
         if (!count[i]) return 0;
         const spread = square[i] / count[i] - (height[i] / count[i]) ** 2;
         return spread < FLAT ** 2 ? 0 : Math.max((both[i] / count[i] - (height[i] / count[i]) * (depth[i] / count[i])) / spread, 0);
       }),
+      altitudes,
+    };
+  }
+
+  /**
+   * The strongest gusts of a step, in km/h, from those of the model on its own ground and from the wind where the free air starts, both in m/s.
+   * Summits stand in that air, which the ground of the model never reaches, as it is smooth. Lower down, nothing says that it is calmer.
+   */
+  gustsOf(gusts: Field, wind: Field): Step {
+    return {
+      values: each(gusts.length, (i) => gusts[i] * KMH),
+      gains: each(gusts.length, (i) => (this.share[i] ? (Math.max(wind[i] * GUSTY - gusts[i], 0) * KMH) / REACH : 0)),
+      altitudes: this.heights,
+    };
+  }
+
+  /** The water that falls in a step, in mm, and the altitude from which it is snow, from the temperature of the cells in degrees. */
+  rainOf(water: Field, temperatures: Field): Step {
+    return {
+      values: each(water.length, (i) => (water[i] < DRY ? 0 : water[i])),
+      gains: new Float32Array(water.length),
+      altitudes: each(water.length, (i) => this.heights[i] + (temperatures[i] - SNOWS) / COOLING),
     };
   }
 
   /** Share of the land that has snow, each cell counting for its width. */
-  shareUnder({ depths }: Day) {
+  shareUnder({ values }: Step) {
     let [all, white] = [0, 0];
     this.land.forEach((land, i) => {
       const width = land * Math.cos(radians(90 - Math.floor(i / COLUMNS) / PER_DEGREE));
       all += width;
-      if (!(depths[i] < SOME)) white += width;
+      if (!(values[i] < SOME)) white += width;
     });
     return white / all;
   }
 
-  /** The snow of a place between four cells, or `null` when most of them are not known. */
-  at({ depths, gains }: Day, longitude: number, latitude: number): Sample | null {
+  /** What a step says of a place between four cells, or `null` when most of them are not known. */
+  at({ values, gains, altitudes }: Step, longitude: number, latitude: number): Sample | null {
     const [x, y] = [(longitude + 180) * PER_DEGREE, (90 - latitude) * PER_DEGREE];
     const [column, row] = [Math.floor(x), Math.floor(y)];
-    let [known, depth, gain, altitude, lost] = [0, 0, 0, 0, 0];
+    let [known, value, gain, altitude, lost] = [0, 0, 0, 0, 0];
     for (let i = 0; i < 4; i++) {
       const [right, below] = [i % 2, i >> 1];
       const cell = Math.min(row + below, ROWS - 1) * COLUMNS + modulo(column + right, COLUMNS);
       const share = Math.abs(1 - right - x + column) * Math.abs(1 - below - y + row);
-      if (Number.isNaN(depths[cell])) continue;
+      if (Number.isNaN(values[cell])) continue;
       known += share;
-      depth += share * depths[cell];
+      value += share * values[cell];
       gain += share * gains[cell];
-      altitude += share * this.altitudes[cell];
-      lost += share * gains[cell] * this.altitudes[cell];
+      altitude += share * altitudes[cell];
+      lost += share * gains[cell] * altitudes[cell];
     }
     if (known < 0.5) return null;
     // The mean of the lines of the four cells, at the mean altitude.
     altitude /= known;
-    return { depth: Math.max((depth - lost + gain * altitude) / known, 0), gain: gain / known, altitude };
+    return { value: Math.max((value - lost + gain * altitude) / known, 0), gain: gain / known, altitude };
   }
 }

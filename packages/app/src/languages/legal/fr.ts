@@ -14,7 +14,7 @@ export default {
   recording: "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines, et une notification le signale. La sortie reste sur le téléphone.",
   asked: "Pour afficher la carte, ton appareil interroge directement ces services. Chacun voit ton adresse IP, le type de ton appareil ou de ton navigateur, et la partie de la carte que tu regardes. Quand la carte part de là où tu es ou te suit, cette partie est autour de toi.",
   services: {
-    cloudflare: "Fournit le site, l'app, la neige et les antennes.",
+    cloudflare: "Fournit le site, l'app, la météo de la carte et les antennes.",
     openfreemap: "Fournit le fond de carte.",
     openstreetmapUs: "Fournit les sentiers.",
     mapterhorn: "Fournit le relief et les photos.",
@@ -44,7 +44,7 @@ export default {
     search: "Recherche, dans OpenStreetMap.",
     relief: "Relief et photos, tirés de nombreuses sources ouvertes dont sa page donne la liste.",
     weather: "Prévision, dont nous tirons nos conseils sur les conditions.",
-    snow: "Neige. Nous ramenons son épaisseur à l'altitude de chaque endroit.",
+    forecast: "Pluie, rafales et neige sur la carte. Nous les ramenons à l'altitude de chaque endroit.",
     antennas: "Antennes, telles qu'elles étaient en 2021. Nous les découpons en petits fichiers, qui sont sous la même licence.",
     operators: "Noms des réseaux de téléphone.",
   },
