@@ -58,6 +58,7 @@ export class Tiles<T> {
 
   /** Says which tiles are in view, the first ones to load first. */
   want(places: Place[]) {
+    if (places.length === this.wanted.size && places.every((place) => this.wanted.has(keyOf(place)))) return;
     this.wanted = new Map(places.map((place) => [keyOf(place), place]));
     for (const [key, place] of this.wanted) {
       const value = this.held.get(key);

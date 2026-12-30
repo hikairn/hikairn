@@ -82,7 +82,7 @@ interface Heights {
 export interface Relief {
   finest: number;
   /** What the heights of a tile come from, or `null` as long as nothing is known there. */
-  stateOf: (tile: Place) => string | null;
+  stateOf: (tile: Place & { key: string }) => string | null;
   uniforms: (origin: readonly [number, number]) => object;
 }
 
@@ -122,25 +122,25 @@ export class Surface {
 
   /** Finds the tiles of the view, to call at each picture. The flat map has none of its own. */
   look() {
-    const { map } = this;
-    const ids = map.terrain ? map.terrain.tileManager.getRenderableTiles().map(({ tileID }) => tileID) : map.coveringTiles({ tileSize: TILE_SIZE, minzoom: 0, maxzoom: map.getMaxZoom() });
+    const { map, map: { terrain } } = this;
+    const ids = terrain ? terrain.tileManager.getRenderableTiles().map(({ tileID }) => tileID) : map.coveringTiles({ tileSize: TILE_SIZE, minzoom: 0, maxzoom: map.getMaxZoom() });
+    // The list stays the same one as long as nothing changes, for those who work something out of it.
+    if (terrain === this.terrain && ids.length === this.tiles.length && ids.every(({ key }, i) => key === this.tiles[i].key)) return;
+    if (terrain && terrain !== this.terrain) this.lead(terrain);
+    this.terrain = terrain;
     this.tiles = ids.map(({ canonical: { z, x, y }, wrap, key }) => ({ key, zoom: z, x: x + wrap * 2 ** z, y }));
   }
 
   /** The same with what draws them in relief: the one of the map, which holds what is painted on it, and their heights. */
   drawnTiles() {
-    const painted = new Map(this.map.terrain.tileManager.getRenderableTiles().map((tile) => [tile.tileID.key, tile]));
-    return this.tiles.flatMap((place) => {
-      const mapTile = painted.get(place.key);
-      return mapTile ? [{ ...place, mapTile, heights: (this.drawn.get(place.key)?.table ?? this.flat).texture }] : [];
-    });
+    const { tileManager } = this.map.terrain;
+    return this.tiles.map((place) => ({ ...place, mapTile: tileManager.getTileByID(place.key), heights: (this.drawn.get(place.key)?.table ?? this.flat).texture }));
   }
 
-  /** To call before the map is drawn. */
+  /** To call before the map is drawn, each time that the tiles or the relief change. */
   draw(relief: Relief) {
-    const { gl, drawn, map: { terrain } } = this;
-    if (!terrain) return;
-    this.lead(terrain);
+    const { gl, drawn } = this;
+    if (!this.terrain) return;
     this.tell(relief.finest);
     const left = new Set(drawn.keys());
     let changed = false;
@@ -183,18 +183,23 @@ export class Surface {
 
   /** Makes MapLibre read these heights, and leave the ground to the scene. A new style may come with a new relief. */
   private lead(terrain: Terrain) {
-    if (this.terrain === terrain) return;
-    this.terrain = terrain;
     terrain.meshSize = COARSE;
     // It keeps the meshes that it made for its first picture.
     for (const mesh of Object.values(terrain._meshCache)) mesh.destroy();
     terrain._meshCache = {};
     // MapLibre draws the tiles of this list on the relief, once it has painted them. The list stays empty.
     Object.defineProperty(this.map.painter.renderToTexture, "_rttTiles", { get: () => [], set: () => {} });
-    const usual = terrain.getTerrainData.bind(terrain);
+    const usual = terrain.getTerrainData;
+    const { tileManager } = terrain;
+    // Without tiles of its own, MapLibre does not send to the graphics card a relief that these heights replace.
+    const bare: Terrain = Object.create(terrain, { tileManager: { value: { getSourceTile: () => undefined } } });
     terrain.getTerrainData = (id) => {
-      const heights = this.drawn.get(id.key);
-      return { ...usual(id), ...(heights && { ...HEIGHTS, texture: heights.table.texture }) } as ReturnType<typeof usual>;
+      const heights = this.drawn.get(id.key)?.table ?? (tileManager.getTileByID(id.key) && this.flat);
+      if (heights) return Object.assign(usual.call(bare, id), HEIGHTS, { texture: heights.texture });
+      // Names also lie on tiles that are not drawn. Their relief would be sent again for each tile that comes beside, only for its sides.
+      const tile = tileManager.getSourceTile(id, true);
+      if (tile?.demTexture) tile.needsTerrainPrepare = false;
+      return usual.call(terrain, id);
     };
   }
 }

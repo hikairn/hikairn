@@ -27,5 +27,8 @@ export const groundSource: GroundSource = {
   buildings: (x, y) => makerOf(MAP_TILES_ZOOM, x, y).buildings(x, y),
 };
 
+/** The picture that holds the relief of a tile, as its service gives it. */
+export const reliefPicture = (z: number, x: number, y: number) => makerOf(z, x, y).reliefPicture(z, x, y);
+
 /** The trails of a tile, ready to be drawn. */
 export const trailLines = (set: TrailSet, z: number, x: number, y: number) => makerOf(z, x, y).trailLines(set, z, x, y);

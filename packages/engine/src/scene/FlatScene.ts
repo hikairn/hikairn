@@ -1,10 +1,10 @@
-import { cornerFrom, quartersOf } from "@hikairn/engine";
+import { cornerFrom } from "@hikairn/engine";
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { SceneLayer } from "./GroundLayer.ts";
 import { createTexture } from "./pictures.ts";
 import { createProgram } from "./programs.ts";
-import { flatVertexShader, groundFragmentShader } from "./sceneShaders.ts";
+import { flatVertexShader, groundFragmentShader, QUARTERS } from "./sceneShaders.ts";
 import { withoutCorners } from "./square.ts";
 import { flatViewOf } from "./view.ts";
 
@@ -30,13 +30,10 @@ export class FlatScene extends SceneLayer {
     gl.useProgram(program.program);
     gl.bindVertexArray(withoutCorners(gl));
     for (const test of [gl.DEPTH_TEST, gl.CULL_FACE]) gl.disable(test);
-    twgl.setUniforms(program, { ...ground.uniforms(origin), ...view.uniforms, ...ground.cover.look(view, map.getZoom()), u_painted: this.painted });
+    twgl.setUniforms(program, { ...ground.uniformsAt(origin), ...view.uniforms, ...ground.cover.look(view, map.getZoom()), u_painted: this.painted });
     for (const tile of ground.surface.tiles) {
-      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile) });
-      quartersOf(tile).forEach((quarter, i) => {
-        twgl.setUniforms(program, { u_quarter: [i % 2, i >> 1], u_piece: ground.lightOf(tile, quarter) });
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      });
+      twgl.setUniforms(program, { u_tile: cornerFrom(origin, tile), u_pieces: ground.on(tile).lights });
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, QUARTERS);
     }
   }
 

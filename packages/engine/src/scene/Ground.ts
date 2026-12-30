@@ -11,7 +11,7 @@ import { allCompiled } from "./programs.ts";
 import type { CoverSource, GroundSource, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { Surface } from "./Surface.ts";
-import { viewOf } from "./view.ts";
+import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
 
 /** Where it was measured, relief is known down to rocks. Elsewhere, the finest level that exists shows. */
@@ -20,8 +20,24 @@ const FINEST = 17;
 const USED = [3, 10] as const;
 /** Zooms between which the ground is kept around the center of the view, then under the camera. */
 const CLOSE = [9, 10] as const;
-/** What `lightOf` says where no light is worked out. */
+/** Where a tile is in the piece that lights it: its corner, its width, then the picture of the piece, or -1 where no light is worked out. */
 export const UNLIT = [0, 0, 1, -1];
+
+/** What a tile shows of the ground. */
+interface Shows {
+  /** What its heights come from, or `null` as long as nothing is known there. */
+  heights: string | null;
+  /** What lights each quarter, one after the other. */
+  lights: number[];
+  /** Both, for those who keep what they read of it. */
+  state: string;
+}
+
+const lightOf = ({ zoom, x, y }: Place, piece?: Placed) => {
+  if (!piece) return UNLIT;
+  const size = 2 ** (piece.zoom - zoom);
+  return [x * size - piece.x, y * size - piece.y, size, piece.layer];
+};
 
 /**
  * The relief around the camera and the light it gets. Every piece belongs to a fixed place of the world,
@@ -35,20 +51,28 @@ export class Ground {
   private pace?: Pace;
   /** Whether some light may have to be worked out. */
   private stale = true;
-  /** How many times the ground changed, for those who keep what they read of it. */
+  /** How many times what the tiles show of the ground was told. */
   version = 0;
   private windows!: Windows;
   /** Picture of each piece of the windows, or -1. */
   private layers: number[] = [];
   /** Tiles and windows for which the ground was asked last. */
+  private followed?: Surface["tiles"];
   private held = "";
+  /** Whether what follows still suits the ground and the tiles. */
+  private told = false;
+  /** What each tile shows of the ground. */
+  private shows = new Map<string, Shows>();
+  /** Lowest and highest ground in view, in meters. */
+  range: readonly [low: number, high: number] = [0, 0];
   surface!: Surface;
   private air!: Air;
   /** Color laid on it, if any. */
   cover!: Cover;
   private covering: CoverSource | null = null;
-  /** What shaders need to read the sky of the view. */
-  sky: object = {};
+  /** The view in relief of this picture, and all that shaders need to draw the ground in it. */
+  view!: View;
+  uniforms: object = {};
   /** Whether the programs are. */
   private prepared = false;
   /** Whether there is something to draw: each part of the view has some lit relief, or none that can be had now. Finer relief comes later. */
@@ -67,7 +91,6 @@ export class Ground {
     this.moment = moment;
     this.look = look;
     this.stale = true;
-    this.version++;
     this.map?.triggerRepaint();
   }
 
@@ -110,15 +133,12 @@ export class Ground {
     const camera = cameraGround(map, input.fov).map((from, i) => center[i] + (from - center[i]) * close);
     this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), center, camera);
     this.surface.look();
-    this.follow(pieces);
-    if (pieces.receive(this.take)) {
+    const moved = this.follow(pieces);
+    if (pieces.receive(this.take) || moved) {
       this.stale = true;
-      this.version++;
+      this.told = false;
+      this.layers = this.windows.places().map((place) => (place && pieces.at(place)?.layer) ?? -1);
     }
-    const layers = this.windows.places().map((place) => (place && pieces.at(place)?.layer) ?? -1);
-    // What a place reads also changes when the windows move over pieces that were already there.
-    if (layers.some((layer, i) => layer !== this.layers[i])) this.version++;
-    this.layers = layers;
     // Shaders are compiled in the background while the relief is on its way, so the page never stops.
     if (!this.prepared) {
       if (!allCompiled(gl)) return map.triggerRepaint();
@@ -132,27 +152,43 @@ export class Ground {
       if (!this.ready) return map.triggerRepaint();
       map.getCanvas().style.opacity = "";
     }
-    this.surface.draw({ finest: this.windows.finest, stateOf: this.stateOf, uniforms: (origin) => this.uniforms(origin) });
+    if (!this.told) this.tell(pieces);
     // The flat map shows no sky.
     if (!map.terrain) return;
-    const view = viewOf(map, input);
-    this.sky = this.air.look(view, this.uniforms(view.origin));
+    this.view = viewOf(map, input);
+    const uniforms = { ...this.uniformsAt(this.view.origin), ...this.view.uniforms };
+    this.uniforms = { ...uniforms, ...this.air.look(uniforms) };
   }
 
   /** How many of some pieces of work to do in this picture, for the graphics card to keep up. */
   take = (asked: number) => this.pace!.take(asked);
 
-  /** Asks for what the view shows and for what its light looks at. */
+  /** Asks for what the view shows and for what its light looks at. Says whether that changed. */
   private follow(pieces: Pieces) {
-    const held = `${this.windows.finest}/${this.windows.origins}/${this.surface.tiles.map(({ key }) => key)}`;
-    if (held === this.held) return;
+    const { tiles } = this.surface;
+    const held = `${this.windows.finest}/${this.windows.origins}`;
+    if (held === this.held && tiles === this.followed) return false;
     this.held = held;
-    this.stale = true;
+    this.followed = tiles;
     const wanted = this.quarters().flatMap((quarter) => {
       const [finest] = this.windows.around(quarter);
       return finest ? [finest, ...this.windows.lookedAtFrom(finest)] : [];
     });
     pieces.want(wanted.sort((a, b) => a.zoom - b.zoom));
+    return true;
+  }
+
+  /** Works out what is read at each picture, once for all those where nothing changes. */
+  private tell(pieces: Pieces) {
+    this.told = true;
+    this.range = pieces.range;
+    this.version++;
+    this.shows = new Map(this.surface.tiles.map((tile) => {
+      const heights = this.stateOf(tile);
+      const lit = quartersOf(tile).map((quarter) => this.litOver(quarter));
+      return [tile.key, { heights, lights: lit.flatMap((piece) => lightOf(tile, piece)), state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
+    }));
+    this.surface.draw({ finest: this.windows.finest, stateOf: (tile) => this.on(tile).heights, uniforms: (origin) => this.uniformsAt(origin) });
   }
 
   /** Lights some of what the view shows: what has no light first, then the oldest. A piece waits for all that its light looks at and that can be had. */
@@ -168,20 +204,20 @@ export class Ground {
       this.lighting.light(piece, moment, { ...this.uniformsOf(this.windows.copyOf(piece)), u_ownLevel: finest - piece.zoom });
       piece.lit!.partly = lacks(piece);
     }
-    if (now.length) this.version++;
+    if (now.length) this.told = false;
     this.stale = queue.length > now.length;
     if (this.stale) this.map.triggerRepaint();
   }
 
   /** What the heights of a tile come from: the finest piece that holds it, and which ones are there beside it. */
-  private stateOf = (tile: Place) => {
+  private stateOf(tile: Place) {
     for (const place of this.windows.around(tile)) {
       if (!this.pieces!.at(place)) continue;
       const beside = squareOf(place.x - 1, place.y - 1, 3).map(([x, y]) => Number(!!this.pieces!.at({ zoom: place.zoom, x, y })));
       return `${place.zoom}:${beside}`;
     }
     return null;
-  };
+  }
 
   /** From 0 at a zoom, and before it, to 1 at another. */
   private between = (from: number, to: number) => clamp((this.map.getZoom() - from) / (to - from));
@@ -204,20 +240,15 @@ export class Ground {
     return { found: [...found], awaited };
   }
 
-  /** Where a tile is in the piece that lights one of its quarters: its corner, its width, then the picture of the piece, or -1 without any. */
-  lightOf({ zoom, x, y }: Place, quarter: Place) {
+  /** What a tile of the view shows. */
+  on = ({ key }: { key: string }) => this.shows.get(key)!;
+
+  /** The finest piece with a light that holds a place, and where it is, as each copy of the world has its own. */
+  private litOver(quarter: Place) {
     for (const place of this.windows.around(quarter)) {
       const piece = this.pieces!.at(place);
-      if (!piece?.lit) continue;
-      const size = 2 ** (place.zoom - zoom);
-      return [x * size - place.x, y * size - place.y, size, piece.layer];
+      if (piece?.lit) return { ...piece, ...place };
     }
-    return UNLIT;
-  }
-
-  /** Lowest and highest ground in view, in meters. */
-  get range() {
-    return this.pieces!.range;
   }
 
   private sunAt(place: readonly [number, number]): Sun {
@@ -228,11 +259,11 @@ export class Ground {
   /** What the shaders need to light a piece. */
   private uniformsOf = (place: Place) => {
     const [x, y, size] = cornerFrom([0, 0], place);
-    return { ...this.uniforms([x, y]), u_southernSun: directionOf(this.sunAt([x, y + size])) };
+    return { ...this.uniformsAt([x, y]), u_southernSun: directionOf(this.sunAt([x, y + size])) };
   };
 
   /** What the shaders need to read the ground around a place of the world. */
-  uniforms([x, y]: readonly [number, number]) {
+  uniformsAt([x, y]: readonly [number, number]) {
     const { pieces, look } = this;
     const sun = this.sunAt([x, y]);
     const [east, south, up] = directionOf(sun);

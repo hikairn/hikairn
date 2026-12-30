@@ -5,7 +5,7 @@ import { type ColorMode, COLORS, OWN_COLOR, PAPER } from "../../colors.ts";
 import { layOut, type Levels, type Line, ratedLine, SHIFTS, UNRATED, waysOf } from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../../data/sources.ts";
-import { createSquareProgram, drawSquare, flatViewOf, GroundLayer, reachOf, sightOf, toRgb, viewOf } from "@hikairn/engine/scene";
+import { createSquareProgram, drawSquare, flatViewOf, GroundLayer, reachOf, sightOf, toRgb } from "@hikairn/engine/scene";
 import { shownUpTo } from "../distance.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
@@ -138,17 +138,15 @@ export class TrailLayer extends GroundLayer {
     return { origin, places: this.tiles!.places(this.ground.surface.tiles, () => 1, gone), uniforms };
   }
 
-  private lookOnRelief(input: CustomRenderMethodInput, gone: number) {
-    const { ground } = this;
-    const view = viewOf(this.map, input);
-    const { origin, uniforms } = view;
+  private lookOnRelief(gone: number) {
+    const { ground, ground: { view, view: { origin, uniforms } } } = this;
     const sight = sightOf(view, ground.range);
     const places = this.tiles!.places(ground.surface.tiles, (tile) => {
       const [x, y, size] = cornerFrom([0, 0], tile);
       const away = sight([x, y], size);
       return away === null ? null : away / uniforms.u_meters / uniforms.u_reach;
     }, gone);
-    return { origin, places, uniforms: { ...ground.uniforms(origin), ...uniforms, ...ground.sky } };
+    return { origin, places, uniforms: ground.uniforms };
   }
 
   /** The parts of a way overlap, and would shine twice there. So the opacity of the screen, which nothing uses, first keeps the strongest of them. */
@@ -178,7 +176,7 @@ export class TrailLayer extends GroundLayer {
     if ((!shown && !own.length) || !this.ground.ready) return;
     const { program } = shapes;
     const { fov, nearZ, farZ } = input;
-    const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(input, fades[1]);
+    const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(fades[1]);
     const pixelRatio = this.map.getPixelRatio();
     const context = gl as unknown as WebGLRenderingContext;
 

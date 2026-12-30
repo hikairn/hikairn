@@ -4,7 +4,6 @@ import { CLEAR, clearShader, GLOW, glowShader, HIGHEST, LOWEST, SKY, SKY_LIGHT, 
 import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 import { brightness } from "./tone.ts";
-import type { View } from "./view.ts";
 
 /** Height at which the usual light is measured, in meters. */
 const USUAL_HEIGHT = 1000;
@@ -79,11 +78,11 @@ export class Air {
   uniforms = () => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside });
 
   /** Works out the sky of a view, and gives what shaders need to read it. */
-  look({ uniforms }: View, ground: { u_sunSide: number[] }) {
+  look(uniforms: { u_eyeHeight: number; u_groundHeight: number; u_sunSide: number[] }) {
     // The sky is the same in all directions of the screen.
     const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) => Math.round(STEPS * Math.log(Math.max(height, 0) + LOW)));
-    const state = [...heights, ...ground.u_sunSide.map((value) => value.toFixed(3))].join();
-    if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, { ...ground, ...uniforms });
+    const state = [...heights, ...uniforms.u_sunSide.map((value) => value.toFixed(3))].join();
+    if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, uniforms);
     this.skyState = state;
     return { u_sky: this.sky.texture };
   }

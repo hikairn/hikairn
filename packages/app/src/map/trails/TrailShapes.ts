@@ -20,8 +20,8 @@ export interface Shape {
   bounds?: [number, number, number, number];
   /** Number of segments. */
   count: number;
-  /** Which ground was read for them, and in which picture. */
-  read?: { ground: string; at: number };
+  /** Which ground was read for them, in which picture, and up to which version of the ground it is still the same. */
+  read?: { ground: string; at: number; version: number };
 }
 
 export const shapeOf = (data: Float32Array): Shape => ({ data, buffers: [], count: 0 });
@@ -61,7 +61,7 @@ function drawnUnder(tiles: (Place & { key: string })[], { zoom, x, y, shape: { b
     const size = 2 ** (zoom - tile.zoom);
     const [left, top] = [tile.x * size - x, tile.y * size - y];
     return left <= east && left + size >= west && top <= south && top + size >= north;
-  }).map(({ key }) => key);
+  });
 }
 
 /** The trails on the graphics card, with the ground at each of their points, or without it on the flat map. */
@@ -95,8 +95,12 @@ export class TrailShapes {
     const { version, surface } = ground;
     const { tiles } = surface;
     this.pictures++;
-    const stale = places.map((place) => ({ ...place, now: `${version}/${drawnUnder(tiles, place)}` }))
-      .filter(({ shape, now }) => shape.points && shape.read?.ground !== now)
+    const stale = places.filter(({ shape }) => shape.points && shape.read?.version !== version)
+      .map((place) => ({ ...place, now: drawnUnder(tiles, place).map((tile) => `${tile.key}:${ground.on(tile).state}`).join() }))
+      .filter(({ shape: { read }, now }) => {
+        if (read?.ground !== now) return true;
+        read.version = version;
+      })
       .sort((a, b) => (a.shape.read?.at ?? 0) - (b.shape.read?.at ?? 0));
     const fresh = stale.filter(({ shape }) => !shape.read).length;
     const due = stale.slice(0, fresh + ground.take(stale.length - fresh));
@@ -107,13 +111,13 @@ export class TrailShapes {
     for (const { zoom, x, y, shape, now } of due) {
       const size = 1 / 2 ** zoom;
       // Relative to the tile itself, so that it holds wherever the camera goes.
-      twgl.setUniforms(program, { ...ground.uniforms([x * size, y * size]), ...surface.uniforms, u_tile: [0, 0, size], u_place: [x, y, zoom] });
+      twgl.setUniforms(program, { ...ground.uniformsAt([x * size, y * size]), ...surface.uniforms, u_tile: [0, 0, size], u_place: [x, y, zoom] });
       twgl.setBuffersAndAttributes(gl as unknown as WebGLRenderingContext, program, shape.points!);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, shape.buffers[1]);
       gl.beginTransformFeedback(gl.POINTS);
       gl.drawArrays(gl.POINTS, 0, shape.points!.numElements);
       gl.endTransformFeedback();
-      shape.read = { ground: now, at: this.pictures };
+      shape.read = { ground: now, at: this.pictures, version };
     }
     gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
     gl.disable(gl.RASTERIZER_DISCARD);

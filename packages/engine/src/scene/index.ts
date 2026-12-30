@@ -10,7 +10,7 @@ export { RETRY, Tiles } from "./Tiles.ts";
 export { groundUnder, reachOf, worldSize } from "./camera.ts";
 export { createProgram } from "./programs.ts";
 export { createSquareProgram, drawSquare } from "./square.ts";
-export { flatViewOf, sightOf, viewOf } from "./view.ts";
+export { flatViewOf, sightOf } from "./view.ts";
 export { skyAndAirShader } from "./airShaders.ts";
 export { groundShader } from "./groundShaders.ts";
 export { surfaceShader } from "./Surface.ts";

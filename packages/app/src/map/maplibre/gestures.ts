@@ -17,11 +17,13 @@ function missingAt(map: MapLibre, { center, zoom, bearing, pitch, elevation }: P
   return under + meters * CLEARANCE - (elevation + meters * Math.cos(radians(pitch)));
 }
 
-/** Leaves out the moves of a finger that nobody listens to. For each one, MapLibre looks for the relief under it. */
+/** Leaves out what a finger does when nobody listens to it. For each event, MapLibre looks for the relief under it. */
 export function hearLess(map: MapLibre) {
   const { mapEvent } = map["_handlerManager"]._handlersById;
-  const usual = mapEvent.touchmove.bind(mapEvent);
-  mapEvent.touchmove = (event: TouchEvent) => { if (mapEvent.listens("touchmove")) usual(event); };
+  for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) {
+    const usual = mapEvent[type].bind(mapEvent) as (event: TouchEvent) => ReturnType<typeof mapEvent.touchstart>;
+    mapEvent[type] = (event: TouchEvent) => (mapEvent.listens(type) ? usual(event) : undefined);
+  }
 }
 
 /**

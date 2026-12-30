@@ -7,7 +7,6 @@ import { SceneLayer } from "./GroundLayer.ts";
 import { createProgram } from "./programs.ts";
 import { skyFragmentShader, skyVertexShader } from "./sceneShaders.ts";
 import { withoutCorners } from "./square.ts";
-import { viewOf } from "./view.ts";
 
 /** Draws the ground, what stands on it, then the sky where nothing hides it. Each pixel gets its final color at once. */
 export class Scene extends SceneLayer {
@@ -34,10 +33,8 @@ export class Scene extends SceneLayer {
     if (this.ground.ready) this.clouds ??= drawClouds(gl, this.cloudProgram);
   }
 
-  protected draw(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
-    const { map, ground } = this;
-    const view = viewOf(map, input);
-    const uniforms = { ...ground.uniforms(view.origin), ...view.uniforms, ...ground.sky };
+  protected draw(gl: WebGL2RenderingContext) {
+    const { map, ground, ground: { view, uniforms } } = this;
     this.drape.draw(view, { ...uniforms, ...ground.cover.look(view, map.getZoom()) });
     this.buildings.draw(view, uniforms, ground.range);
     gl.useProgram(this.sky.program);

@@ -14,7 +14,7 @@ import { measuresOf, type Units } from "../units.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
-import { drawPhoto } from "./photos.ts";
+import { drawPhoto, drawRelief } from "./pictures.ts";
 import { MAX_PITCH, thicknessAt } from "./style.ts";
 
 setWorkerUrl(workerUrl);
@@ -24,6 +24,7 @@ const HEIGHTS = 4 * TILE_SIZE ** 2;
 const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", ...CONTOUR_RELIEF, sparse: true, worker: true, cacheSize: ROOM / HEIGHTS });
 contours.setupMaplibre({ addProtocol });
 addProtocol("photo", drawPhoto);
+addProtocol("relief", drawRelief);
 /** Address of the heights written on the stronger contour lines, worked out from the relief. The scene draws the lines themselves. */
 export const contourTiles = (units: Units) => contours.contourProtocolUrl({
   multiplier: 1 / measuresOf(units).height.size, thresholds: Object.fromEntries(Object.entries(CONTOURS[units]).map(([zoom, [, strong]]) => [zoom, strong])),

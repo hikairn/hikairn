@@ -3,12 +3,12 @@ import type {
 } from "maplibre-gl";
 import { FINE, TILE_SIZE } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
-import { MAP_FONTS, MAP_ICONS, MAP_TILES, PHOTO_TILES_ZOOM, RELIEF_TILES } from "../data/sources.ts";
+import { MAP_FONTS, MAP_ICONS, MAP_TILES, PHOTO_TILES_ZOOM } from "../data/sources.ts";
 import type { Locale } from "../i18n.ts";
 import { CONTOUR_HEIGHTS } from "./contours.ts";
 import type { Theme } from "../theme.ts";
 import { measuresOf, type Units } from "../units.ts";
-import { PHOTOS } from "./photos.ts";
+import { PHOTOS, RELIEF } from "./pictures.ts";
 
 /** Few colors, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
@@ -35,7 +35,7 @@ const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
 
 const relief: SourceSpecification = {
-  type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: TILE_SIZE, maxzoom: FINE,
+  type: "raster-dem", tiles: [RELIEF], encoding: "terrarium", tileSize: TILE_SIZE, maxzoom: FINE,
   attribution: '<a href="https://mapterhorn.com/attribution">Mapterhorn</a>',
 };
 

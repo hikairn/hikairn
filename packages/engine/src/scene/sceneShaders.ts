@@ -11,6 +11,9 @@ import { placeShader, projectShader } from "./view.ts";
 
 /** Corners across the mesh of a tile: those of its squares, and one more on each side for what hangs from it. */
 export const CORNERS = SQUARES + 3;
+/** Each tile is drawn as many times, for a quarter of it, then squares of the mesh across a quarter. */
+export const QUARTERS = 4;
+export const HALF = (CORNERS - 1) / 2;
 
 const start = `#version 300 es
 precision highp float;
@@ -33,7 +36,9 @@ ${way} vec3 v_sky;
 ${way} vec3 v_added;
 ${way} vec3 v_clear;
 /** The sky that water mirrors, and how much of it. */
-${way} vec4 v_mirrored;`;
+${way} vec4 v_mirrored;
+/** The tile in the piece of ground that lights it: its corner, its width, then the picture of the piece, or -1 when there is none. */
+flat ${way} vec4 v_piece;`;
 
 /** Places the ground, and works out all that changes slowly from a place to the next: the light of the hour, the air, what water mirrors. */
 export const groundVertexShader = `${start}
@@ -45,6 +50,7 @@ uniform sampler2D u_ground;
 uniform float u_hanging;
 /** Whether to draw, instead of the tile, what goes on from it to a pole: 1 for the south, -1 for the north, 0 for neither. */
 uniform float u_pole;
+uniform vec4 u_pieces[${QUARTERS}];
 
 ${passed("out")}
 
@@ -54,7 +60,8 @@ const vec2 POLE = vec2(3.0, 9.0);
 const float MIRROR = 0.02;
 
 void main() {
-  ivec2 corner = ivec2(gl_VertexID % ${CORNERS}, gl_VertexID / ${CORNERS}) - 1;
+  ivec2 corner = ivec2(gl_VertexID % ${CORNERS}, gl_VertexID / ${CORNERS}) + ivec2(gl_InstanceID % 2, gl_InstanceID / 2) * ${HALF} - 1;
+  v_piece = u_pieces[gl_InstanceID];
   ivec2 inside = clamp(corner, 0, ${SQUARES});
   vec2 part = vec2(inside) / ${float(SQUARES)};
   vec2 place = u_tile.xy + part * u_tile.z;
@@ -92,16 +99,16 @@ ${airShader}
 ${pieceShader}
 uniform mat4 u_toScreen;
 uniform vec3 u_tile;
-uniform vec2 u_quarter;
-uniform vec4 u_piece;
+uniform vec4 u_pieces[${QUARTERS}];
 uniform float u_meters;
 uniform float u_reach;
 ${passed("out")}
 
 void main() {
-  vec2 part = 0.5 * (u_quarter + vec2(gl_VertexID % 2, gl_VertexID / 2));
+  v_piece = u_pieces[gl_InstanceID];
+  vec2 part = 0.5 * vec2(gl_InstanceID % 2 + gl_VertexID % 2, gl_InstanceID / 2 + gl_VertexID / 2);
   vec2 place = u_tile.xy + part * u_tile.z;
-  float height = u_piece.w < 0.0 ? 0.0 : heightIn((u_piece.xy + part * u_piece.z) * float(ACROSS), int(u_piece.w));
+  float height = v_piece.w < 0.0 ? 0.0 : heightIn((v_piece.xy + part * v_piece.z) * float(ACROSS), int(v_piece.w));
   vec3 sun = sunAt(place);
   gl_Position = u_toScreen * vec4(place, 0.0, 1.0);
   v_place = vec4(part, place);
@@ -120,8 +127,6 @@ precision highp int;
 ${passed("in")}
 /** What the map paints. */
 uniform sampler2D u_painted;
-/** The tile in the piece of ground that lights it: its corner, its width, then the picture of the piece, or -1 when there is none. */
-uniform vec4 u_piece;
 uniform float u_origin;
 uniform float u_meters;
 uniform float u_reach;
@@ -135,15 +140,15 @@ ${pixelNoiseShader}
 
 void main() {
   float distance = length(v_way.xyz);
-  vec2 inside = u_piece.xy + v_place.xy * u_piece.z;
-  bool lit = u_piece.w >= 0.0;
+  vec2 inside = v_piece.xy + v_place.xy * v_piece.z;
+  bool lit = v_piece.w >= 0.0;
   // The first and the last pixels of a light are on the sides of its piece.
-  vec4 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(u_piece.w, 0.0)));
+  vec4 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0)));
   // Beyond the map, there is sea in the north and ice in the south.
   vec3 received = lit ? receivedIn(light) : vec3(v_sun.a, 1.0, u_origin + v_place.w < 0.0 ? 1.0 : 0.0);
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
   vec3 own = lightIn(covered(painted, v_place.zw, distance));
-  if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(heightIn(inside * float(ACROSS), int(u_piece.w)), v_way.xyz, distance) * (1.0 - received.z));
+  if (lit && u_contours.x > 0.0) own = mix(own, lightIn(u_contour), contourAt(heightIn(inside * float(ACROSS), int(v_piece.w)), v_way.xyz, distance) * (1.0 - received.z));
   vec3 seen = mix(own * (v_sun.rgb * received.x + v_sky * received.y), v_mirrored.rgb, v_mirrored.a * received.z);
   color = vec4(colorsOf(seen * v_clear + v_added) + pixelNoise(), 1.0);
 }`;
