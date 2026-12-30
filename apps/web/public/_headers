@@ -1,3 +1,7 @@
 # The names of these files change with what they hold.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The host only compresses some types, and that of any file is not one of them.
+/antennas/*.bin
+  Content-Type: application/x-protobuf
