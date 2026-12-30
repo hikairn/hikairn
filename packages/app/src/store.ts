@@ -39,6 +39,8 @@ export interface State {
   /** Whether the map shows where phones find a network. */
   reception: boolean;
   networks: Networks;
+  /** Whether the map shows where there is a webcam. */
+  webcams: boolean;
   /** Whether the map shows the forecast, then which part of it. One at a time, as colors laid on others say nothing. */
   forecast: boolean;
   layer: LayerName;
@@ -153,6 +155,7 @@ export const useStore = create<State>()(
         flat: false,
         reception: false,
         networks: USUAL_NETWORKS,
+        webcams: false,
         forecast: false,
         layer: "rain",
         steep: false,
@@ -244,8 +247,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, reception, networks, forecast, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
-        basemap, flat, reception, networks, forecast, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
+      partialize: ({ basemap, flat, reception, networks, webcams, forecast, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
+        basemap, flat, reception, networks, webcams, forecast, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
         // The app always opens on the map.
         list: list === "walked" ? null : list,
       }),

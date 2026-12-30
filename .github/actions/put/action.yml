@@ -1,0 +1,23 @@
+name: Put on the site
+description: Puts what was just cut on the published site, where nothing else changes. Its commit is made again, so it stays a single one.
+
+inputs:
+  path:
+    description: Folder or file of the site
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        CUT: ${{ inputs.path }}
+      run: |
+        git clone --quiet --depth=1 --branch=site "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
+        rm -rf "site/$CUT"
+        cp -r "apps/web/public/$CUT" "site/$CUT"
+        cd site
+        git add --all
+        git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --amend --no-edit
+        git push --quiet --force origin site

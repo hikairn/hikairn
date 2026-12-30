@@ -2,6 +2,7 @@ import { isSame, type LonLat, radians, rulerAt, type Track } from "@hikairn/engi
 import type { Map as MapLibre } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
 import type { Sent } from "../data/link.ts";
+import type { Webcam } from "../data/webcams.ts";
 import type { Strings } from "../i18n.ts";
 import { PLACE_LAYERS } from "./style.ts";
 import type { TrailLayer } from "./trails/TrailLayer.ts";
@@ -23,6 +24,8 @@ export interface Target {
   place?: { name?: string; kind: string; altitude?: number };
   /** Those that pass there. */
   hikes: Hike[];
+  /** Those that the pointer touches, as several often share a mast. */
+  webcams?: Webcam[];
   /** When someone was there, if it is their position. */
   time?: number;
   /** Whether it is a stop of the route, to come back to. */
@@ -79,7 +82,8 @@ export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, h
   if (found.length) {
     const { at, properties } = found.reduce((best, other) => (away(other.at) < away(best.at) ? other : best));
     const place = { name: properties[`name:${locale}`] ?? properties.name, kind: properties.subclass ?? properties.class, altitude: properties.ele };
-    return { at, place, hikes: passing(at, Math.max(PASSING, reach)).map(({ hike }) => hike) };
+    const webcams = [...new Map(found.flatMap(({ properties: { name, url } }) => (url ? [[url, { name, url }] as const] : []))).values()];
+    return { at, place, webcams, hikes: passing(at, Math.max(PASSING, reach)).map(({ hike }) => hike) };
   }
 
   // On a tilted view, the same length on the screen is longer on the ground ahead than on the sides.

@@ -14,7 +14,7 @@ export default {
   recording: "Die Android-App zeichnet eine Tour nur auf, wenn du es verlangst. Dann liest sie deinen Standort auch bei ausgeschaltetem Bildschirm oder geschlossener App, bis du pausierst oder beendest, und eine Benachrichtigung zeigt es an. Die Tour bleibt auf dem Telefon.",
   asked: "Um die Karte zu zeigen, fragt dein Gerät diese Dienste direkt. Jeder sieht deine IP-Adresse, die Art deines Geräts oder Browsers und welchen Teil der Karte du ansiehst. Wenn die Karte bei dir beginnt oder dir folgt, liegt dieser Teil um dich herum.",
   services: {
-    cloudflare: "Liefert die Website, die App, das Wetter auf der Karte und die Antennen.",
+    cloudflare: "Liefert die Website, die App, das Wetter auf der Karte, die Antennen und die Liste der Webcams.",
     openfreemap: "Liefert die Grundkarte.",
     openstreetmapUs: "Liefert die Wege.",
     mapterhorn: "Liefert das Relief und die Fotos.",
@@ -37,7 +37,7 @@ export default {
 
   sources: "Quellen und Lizenzen",
   credits: {
-    openstreetmap: "Karte, Wege, markierte Touren und Orte.",
+    openstreetmap: "Karte, Wege, markierte Touren, Orte und Webcams.",
     base: "Grundkarte, bereitgestellt von OpenFreeMap.",
     trails: "Wege, aus OpenStreetMap.",
     hikes: "Markierte Touren, aus OpenStreetMap.",

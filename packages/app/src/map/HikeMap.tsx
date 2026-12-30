@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { addressIn, useI18n } from "../i18n.ts";
 import { readLink } from "../data/link.ts";
 import { askPhone } from "../data/phone.ts";
+import { WEBCAMS } from "../data/webcams.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { LEGAL } from "../site.ts";
@@ -25,7 +26,7 @@ import { lookOf } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
 import { reducedMotion } from "./motion.ts";
-import { drawArrow, withOverlay } from "./overlay.ts";
+import { collection, drawArrow, showOverlay, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
@@ -38,6 +39,7 @@ import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
 import { useTrails } from "./useTrails.ts";
+import { WebcamControl } from "./WebcamControl.tsx";
 
 /** Space around a route, for the markers at its ends, in pixels. */
 const AROUND = 24;
@@ -69,8 +71,8 @@ export function HikeMap({ cells }: { cells: Cells }) {
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { basemap, reception, networks, forecast, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
-    "basemap", "reception", "networks", "forecast", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { basemap, reception, networks, webcams, forecast, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
+    "basemap", "reception", "networks", "webcams", "forecast", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
@@ -123,6 +125,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   const light = dark ? null : moment;
   useEffect(() => ground.set(light, lookOf(palette, units)), [ground, light, palette, units]);
   useEffect(() => ground.setCover(reception ? receptionOf(networks) : null), [ground, reception, networks]);
+  useEffect(() => showOverlay(map, "webcams", webcams ? WEBCAMS : collection()), [map, webcams]);
   const step = stepOf(layer, hourOf(useTime()));
   useEffect(() => ground.setForecast(forecast ? forecastOf(layer, step, steep) : null), [ground, forecast, layer, step, steep]);
   useTrails(map, trails);
@@ -136,7 +139,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} />
-      {createPortal(<><TiltControl /><TimeControl /><ForecastControl /><ReceptionControl /></>, buttons)}
+      {createPortal(<><TiltControl /><TimeControl /><ForecastControl /><ReceptionControl /><WebcamControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <RouteMarkers map={map} />}
       {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}

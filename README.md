@@ -9,6 +9,7 @@ A worldwide hiking map that answers one question first: is this hike right for m
 - **Routes and marked hikes** within the limits that you choose, with their profile, duration, weather and GPX files.
 - **Rain, gusts and snow** at the altitude of each place, with the slopes where avalanches can start.
 - **Where phones find a network**, worked out from the antennas and the relief.
+- **Webcams** of the whole world, each with a link to the site that shows it.
 - **Walks recorded** with the screen off, in the app.
 - **Free, without an account, advertising or tracking.** What you save stays on your device.
 

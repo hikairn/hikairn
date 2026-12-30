@@ -13,7 +13,7 @@ const en = {
   recording: "The Android app only records a walk when you ask for it. It then reads your position even with the screen off or the app closed, until you pause or finish, and a notification says so. The walk stays on the phone.",
   asked: "To show the map, your device asks these services directly. Each one sees your IP address, what kind of device or browser you have, and which part of the map you are looking at. When the map starts where you are or follows you, that part is around you.",
   services: {
-    cloudflare: "Gives the site, the app, the forecast on the map and the antennas.",
+    cloudflare: "Gives the site, the app, the forecast on the map, the antennas and the list of webcams.",
     openfreemap: "Gives the base map.",
     openstreetmapUs: "Gives the trails.",
     mapterhorn: "Gives the relief and the photos.",
@@ -36,7 +36,7 @@ const en = {
 
   sources: "Sources and licenses",
   credits: {
-    openstreetmap: "Map, trails, marked hikes and places.",
+    openstreetmap: "Map, trails, marked hikes, places and webcams.",
     base: "Base map, served by OpenFreeMap.",
     trails: "Trails, from OpenStreetMap.",
     hikes: "Marked hikes, from OpenStreetMap.",

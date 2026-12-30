@@ -1,0 +1,48 @@
+name: Webcams
+
+# Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the file that the site reads, then puts it on
+# the published site. A month that fails is no harm, as the last file stays.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 3 * *"
+  push:
+    branches: [main]
+    paths: [.github/workflows/webcams.yml, packages/app/webcams.ts, packages/app/src/data/webcams.ts]
+
+# The site has one writer at a time, and none of those that wait is dropped.
+concurrency:
+  group: publish
+  queue: max
+
+permissions:
+  contents: write
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        # A failure anywhere in a chain of commands stops the job.
+        shell: bash
+    env:
+      # The public server of Overpass, which answers this in about 20 seconds.
+      SOURCE: https://overpass-api.de/api/interpreter
+      QUERY: '[out:json][timeout:180];(nwr["contact:webcam"];nwr[surveillance=webcam];);out tags center;'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The server asks to know who calls.
+      - run: curl --fail --silent --show-error --compressed --retry 5 --retry-delay 60 --user-agent hikairn.com --data-urlencode "data=$QUERY" "$SOURCE" | node packages/app/webcams.ts
+      - run: |
+          gh release view webcams || gh release create webcams --title Webcams --latest=false --notes "Webcams of OpenStreetMap, cut for the site. © OpenStreetMap contributors, ODbL."
+          gh release upload webcams apps/web/public/webcams.json --clobber
+      - uses: ./.github/actions/put
+        with:
+          path: webcams.json

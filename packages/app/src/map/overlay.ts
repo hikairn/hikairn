@@ -2,8 +2,9 @@ import type { Track } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
+import { FIRST_ZOOM } from "../zooms.ts";
 
-const collection = (features: Feature[] = []): FeatureCollection => ({ type: "FeatureCollection", features });
+export const collection = (features: Feature[] = []): FeatureCollection => ({ type: "FeatureCollection", features });
 const position = ([lon, lat]: readonly number[]) => [lon, lat];
 
 const pointFeature = (point: readonly number[]): Feature =>
@@ -14,9 +15,11 @@ export const wayFeature = (track: Track | undefined) =>
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
-const overlaySources = ["way", "cursor"] as const;
+const overlaySources = ["way", "cursor", "webcams"] as const;
+/** Points, or the address of a file of them. */
+type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
-const visibilityOf = (data: unknown) => ((data as FeatureCollection).features.length ? "visible" : "none");
+const visibilityOf = (data: Data) => (typeof data === "string" || data.features.length ? "visible" : "none");
 
 const ARROW = "arrow";
 /** Size of the picture of an arrow, in pixels, for screens with two of them per point. */
@@ -49,10 +52,15 @@ const overlayLayers: LayerSpecification[] = [
       "circle-pitch-alignment": "map",
     },
   },
+  {
+    id: "webcams", type: "symbol", source: "webcams",
+    // From further away, they leave room for names and for each other.
+    layout: { "icon-image": "attraction_11", "icon-overlap": ["step", ["zoom"], "never", FIRST_ZOOM, "always"] },
+  },
 ];
 
-/** Shows points of the route, once the style is there. */
-export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[number], data: FeatureCollection) {
+/** Shows points of the route, or the webcams, once the style is there. */
+export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[number], data: Data) {
   if (!map) return;
   map.getSource<GeoJSONSource>(id)?.setData(data);
   for (const layer of overlayLayers) if ("source" in layer && layer.source === id && map.getLayer(layer.id)) map.setLayoutProperty(layer.id, "visibility", visibilityOf(data));
@@ -62,7 +70,7 @@ export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[nu
 export function withOverlay(style: StyleSpecification, previous?: StyleSpecification): StyleSpecification {
   const labels = style.layers.findIndex(({ id }) => id === "lake-name");
   const sources = Object.fromEntries(overlaySources.map((id) => [id, (previous?.sources[id] ?? { type: "geojson", data: collection() }) as GeoJSONSourceSpecification]));
-  const layers = overlayLayers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: visibilityOf("source" in layer && sources[layer.source as string].data) } }) as LayerSpecification);
+  const layers = overlayLayers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: visibilityOf(sources[(layer as { source: string }).source].data as Data) } }) as LayerSpecification);
   return {
     ...style,
     sources: { ...style.sources, ...sources },

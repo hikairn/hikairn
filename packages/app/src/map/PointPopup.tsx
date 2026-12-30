@@ -1,14 +1,16 @@
-import { Route } from "lucide-react";
+import { cn } from "cn";
+import { ExternalLink, Route } from "lucide-react";
 import { type Map as MapLibre, Popup } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useBack } from "../back.ts";
 import { rating } from "../data/rating.ts";
+import { siteOf } from "../data/webcams.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { SendPlace } from "../panel/SendPlace.tsx";
 import { useParts } from "../store.ts";
-import { Button } from "../ui/button.tsx";
+import { Button, buttonVariants } from "../ui/button.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { Figure } from "./Figure.tsx";
@@ -19,7 +21,7 @@ import { type Target, titleOf } from "./targets.ts";
 const BESIDE = 60;
 
 /** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
-export function PointPopup({ map, cells, target: { at: point, place, hikes, time }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
+export function PointPopup({ map, cells, target: { at: point, place, hikes, webcams = [], time }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
@@ -71,6 +73,21 @@ export function PointPopup({ map, cells, target: { at: point, place, hikes, time
           </>
         )}
       </dl>
+      {webcams.length > 0 && (
+        <ul className="grid max-h-48 gap-2 overflow-y-auto [scrollbar-width:thin]">
+          {webcams.map(({ name, url }) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-10 w-full")}>
+                <ExternalLink />
+                <span className="grid min-w-0">
+                  {name && name !== title && <span className="truncate">{name}</span>}
+                  <span className="wrap-anywhere whitespace-normal">{t.webcamOn(siteOf(url))}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {hikes.length > 0 && (
         <div className="grid gap-2 border-t pt-4">
           <h3 className="text-muted-foreground">{t.hikesHere}</h3>

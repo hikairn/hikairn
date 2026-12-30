@@ -98,7 +98,7 @@ function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
 }
 
 /** Layers of the places that one can point at. */
-export const PLACE_LAYERS = ["peak", "hut", "lake-name", "place"];
+export const PLACE_LAYERS = ["peak", "hut", "lake-name", "place", "webcams"];
 
 interface StyleOptions {
   palette: Palette;

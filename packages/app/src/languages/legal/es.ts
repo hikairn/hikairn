@@ -14,7 +14,7 @@ export default {
   recording: "La app de Android solo graba una salida cuando se lo pides. Entonces lee tu ubicación incluso con la pantalla apagada o la app cerrada, hasta que pauses o termines, y una notificación lo indica. La salida se queda en el teléfono.",
   asked: "Para mostrar el mapa, tu dispositivo pregunta directamente a estos servicios. Cada uno ve tu dirección IP, el tipo de dispositivo o navegador y la parte del mapa que miras. Cuando el mapa empieza donde estás o te sigue, esa parte está a tu alrededor.",
   services: {
-    cloudflare: "Da el sitio, la app, el tiempo del mapa y las antenas.",
+    cloudflare: "Da el sitio, la app, el tiempo del mapa, las antenas y la lista de webcams.",
     openfreemap: "Da el mapa de base.",
     openstreetmapUs: "Da los senderos.",
     mapterhorn: "Da el relieve y las fotos.",
@@ -37,7 +37,7 @@ export default {
 
   sources: "Fuentes y licencias",
   credits: {
-    openstreetmap: "Mapa, senderos, rutas señalizadas y lugares.",
+    openstreetmap: "Mapa, senderos, rutas señalizadas, lugares y webcams.",
     base: "Mapa de base, servido por OpenFreeMap.",
     trails: "Senderos, de OpenStreetMap.",
     hikes: "Rutas señalizadas, de OpenStreetMap.",

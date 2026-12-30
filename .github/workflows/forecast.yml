@@ -39,12 +39,6 @@ jobs:
       - run: |
           gh release view forecast || gh release create forecast --title Forecast --latest=false --notes "Rain, gusts and snow of the forecast of ECMWF, cut for the site. CC BY 4.0."
           gh release upload forecast forecast.tar.gz --clobber
-      # The commit of the site is made again with the new forecast, so it stays a single one.
-      - run: |
-          git clone --quiet --depth=1 --branch=site "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
-          rm -rf site/forecast
-          cp -r apps/web/public/forecast site/forecast
-          cd site
-          git add --all
-          git -c user.name=github-actions -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --amend --no-edit
-          git push --quiet --force origin site
+      - uses: ./.github/actions/put
+        with:
+          path: forecast

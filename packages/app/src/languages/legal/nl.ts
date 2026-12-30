@@ -14,7 +14,7 @@ export default {
   recording: "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt, en een melding laat dat zien. De tocht blijft op de telefoon.",
   asked: "Om de kaart te tonen, vraagt je apparaat gegevens rechtstreeks aan deze diensten. Elke dienst ziet je IP-adres, wat voor apparaat of browser je hebt en welk deel van de kaart je bekijkt. Als de kaart begint waar je bent of je volgt, ligt dat deel om je heen.",
   services: {
-    cloudflare: "Levert de site, de app, het weer op de kaart en de antennes.",
+    cloudflare: "Levert de site, de app, het weer op de kaart, de antennes en de lijst met webcams.",
     openfreemap: "Levert de basiskaart.",
     openstreetmapUs: "Levert de paden.",
     mapterhorn: "Levert het reliëf en de foto's.",
@@ -37,7 +37,7 @@ export default {
 
   sources: "Bronnen en licenties",
   credits: {
-    openstreetmap: "Kaart, paden, gemarkeerde tochten en plaatsen.",
+    openstreetmap: "Kaart, paden, gemarkeerde tochten, plaatsen en webcams.",
     base: "Basiskaart, geleverd door OpenFreeMap.",
     trails: "Paden, uit OpenStreetMap.",
     hikes: "Gemarkeerde tochten, uit OpenStreetMap.",
