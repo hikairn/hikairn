@@ -18,7 +18,12 @@ let straying: Straying | undefined;
 let tell: (message: FromPhone) => void = () => {};
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 });
 
 /** Who hears about what happens, which is told what is going on first. */
@@ -31,7 +36,11 @@ function receive(locations: Location.LocationObject[]) {
   for (const { coords, timestamp } of locations) {
     if (outing?.state !== "recording") return;
     const part = outing.parts.at(-1)!;
-    const fix = { at: [coords.longitude, coords.latitude] as [number, number], accuracy: coords.accuracy ?? Infinity, time: timestamp };
+    const fix = {
+      at: [coords.longitude, coords.latitude] as [number, number],
+      accuracy: coords.accuracy ?? Infinity,
+      time: timestamp,
+    };
     if (!isStep(part.at(-1), fix)) continue;
     storage.add(outing.parts.length - 1, fix);
     part.push(fix);
@@ -39,7 +48,10 @@ function receive(locations: Location.LocationObject[]) {
     if (!outing.line || !outing.away) continue;
     straying = stray(outing.line, fix, outing.away, straying);
     if (straying.warns) {
-      Notifications.scheduleNotificationAsync({ content: { title: outing.name, body: outing.texts.strayed }, trigger: { channelId: WARNINGS } });
+      Notifications.scheduleNotificationAsync({
+        content: { title: outing.name, body: outing.texts.strayed },
+        trigger: { channelId: WARNINGS },
+      });
     }
   }
 }
@@ -52,14 +64,23 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
 async function follow({ name, texts }: Outing) {
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) return;
   await Location.startLocationUpdatesAsync(TASK, {
-    accuracy: Location.Accuracy.BestForNavigation, distanceInterval: STEP, timeInterval: OFTEN,
-    activityType: Location.ActivityType.Fitness, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
-    foregroundService: { notificationTitle: name, notificationBody: texts.recording, killServiceOnDestroy: false },
+    accuracy: Location.Accuracy.BestForNavigation,
+    distanceInterval: STEP,
+    timeInterval: OFTEN,
+    activityType: Location.ActivityType.Fitness,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: {
+      notificationTitle: name,
+      notificationBody: texts.recording,
+      killServiceOnDestroy: false,
+    },
   });
 }
 
 async function rest() {
-  if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK);
+  if (await Location.hasStartedLocationUpdatesAsync(TASK))
+    await Location.stopLocationUpdatesAsync(TASK);
 }
 
 /** Goes on with what was being recorded when the app was closed. */
@@ -67,12 +88,19 @@ export async function carryOn() {
   if (outing?.state === "recording") await follow(outing);
 }
 
-export async function start({ name, line, away, texts }: Pick<Outing, "name" | "line" | "away" | "texts">) {
+export async function start({
+  name,
+  line,
+  away,
+  texts,
+}: Pick<Outing, "name" | "line" | "away" | "texts">) {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return tell({ type: "refused" });
   // Without this one, the walk is still recorded.
   await Notifications.setNotificationChannelAsync(WARNINGS, {
-    name: "Hikairn", importance: Notifications.AndroidImportance.MAX, vibrationPattern: SHAKES,
+    name: "Hikairn",
+    importance: Notifications.AndroidImportance.MAX,
+    vibrationPattern: SHAKES,
   });
   await Notifications.requestPermissionsAsync();
   // Two touches ask for two walks.
@@ -86,7 +114,11 @@ export async function start({ name, line, away, texts }: Pick<Outing, "name" | "
 
 export async function change(state: Outing["state"]) {
   if (!outing || outing.state === state || outing.state === "finished") return;
-  outing = { ...outing, state, parts: state === "recording" ? [...outing.parts, []] : outing.parts };
+  outing = {
+    ...outing,
+    state,
+    parts: state === "recording" ? [...outing.parts, []] : outing.parts,
+  };
   storage.setState(outing);
   tell({ type: "outing", outing });
   await (state === "recording" ? follow(outing) : rest());

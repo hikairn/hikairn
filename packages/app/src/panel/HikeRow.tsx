@@ -16,10 +16,17 @@ interface Props extends ComponentProps<"button"> {
 export function HikeRow({ heading, walk, action, children, ...props }: Props) {
   return (
     <div className="relative border-b">
-      <button className="grid w-full gap-3 px-edge py-4 text-left outline-none hover:bg-muted focus-visible:bg-muted data-pointed:bg-muted" {...props}>
+      <button
+        className="grid w-full gap-3 px-edge py-4 text-left outline-none hover:bg-muted focus-visible:bg-muted data-pointed:bg-muted"
+        {...props}
+      >
         <span className={cn("flex items-start justify-between gap-3", action && "pr-9")}>
           <span className="font-semibold wrap-anywhere">{heading}</span>
-          {walk ? <Level scale="T" level={walk.level} atLeast={walk.estimated} /> : <Skeleton className="h-6 w-12" />}
+          {walk ? (
+            <Level scale="T" level={walk.level} atLeast={walk.estimated} />
+          ) : (
+            <Skeleton className="h-6 w-12" />
+          )}
         </span>
         {children}
         {walk ? <Figures summary={walk} /> : <Skeleton className="caption h-lh w-1/2" />}

@@ -8,25 +8,51 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline: "border bg-background hover:bg-muted hover:text-foreground dark:bg-border/30 dark:hover:bg-border/50",
+        outline:
+          "border bg-background hover:bg-muted hover:text-foreground dark:bg-border/30 dark:hover:bg-border/50",
         secondary: "bg-muted text-foreground hover:bg-muted/80",
         ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
         link: "link text-primary",
         floating: "floating hover:bg-muted aria-pressed:bg-selected data-[state=open]:bg-selected",
       },
-      size: { default: "min-h-10 px-4 py-2 leading-snug has-[>svg]:px-3", icon: "size-10", small: "h-(--small) px-2 whitespace-nowrap", large: "min-h-12 px-4 leading-snug", row: "w-full justify-start px-2 py-2 text-left focus-visible:ring-inset" },
+      size: {
+        default: "min-h-10 px-4 py-2 leading-snug has-[>svg]:px-3",
+        icon: "size-10",
+        small: "h-(--small) px-2 whitespace-nowrap",
+        large: "min-h-12 px-4 leading-snug",
+        row: "w-full justify-start px-2 py-2 text-left focus-visible:ring-inset",
+      },
     },
     defaultVariants: { variant: "default", size: "default" },
   },
 );
 
-export function Button({ className, variant, size, ...props }: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
+export function Button({
+  className,
+  variant,
+  size,
+  ...props
+}: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
   return <button className={cn(buttonVariants({ variant, size, className }))} {...props} />;
 }
 
 /** A small button that stays pressed while what it names is chosen, for any number of them. */
-export const Chip = (props: ComponentProps<typeof Button>) => <Button variant="outline" size="small" className="text-foreground aria-pressed:bg-selected" {...props} />;
+export const Chip = (props: ComponentProps<typeof Button>) => (
+  <Button
+    variant="outline"
+    size="small"
+    className="text-foreground aria-pressed:bg-selected"
+    {...props}
+  />
+);
 
-/** A button that only shows an icon, and says what it does to those who point at it or cannot see it. */
-export const IconButton = ({ label, ...props }: ComponentProps<typeof Button> & { label: string }) =>
-  <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />;
+/**
+ * A button that only shows an icon, and says what it does to those who point at it or cannot see
+ * it.
+ */
+export const IconButton = ({
+  label,
+  ...props
+}: ComponentProps<typeof Button> & { label: string }) => (
+  <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />
+);

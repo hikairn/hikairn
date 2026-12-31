@@ -5,7 +5,10 @@ import { Relay } from "./Relay.ts";
 import type { ForecastSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
-/** Tiles kept on the graphics card, 0.5 MB each. A view that would need more of them reads coarser ones. */
+/**
+ * Tiles kept on the graphics card, 0.5 MB each. A view that would need more of them reads coarser
+ * ones.
+ */
 const ROOM = 16;
 /** What can have other colors, as the shader counts it. */
 const OTHERS = { none: 0, steep: 1, frozen: 2 };
@@ -13,11 +16,15 @@ const OTHERS = { none: 0, steep: 1, frozen: 2 };
 const [NOTHING, UNKNOWN] = [-1, -2];
 
 /**
- * Lays a layer of the forecast on what the map paints. What it says goes along a line with the altitude, so each pixel gets that of its own ground.
- * Some of it can have other colors: snow on the slopes that are steep enough for avalanches, or what falls as snow.
+ * Lays a layer of the forecast on what the map paints. What it says goes along a line with the
+ * altitude, so each pixel gets that of its own ground. Some of it can have other colors: snow on
+ * the slopes that are steep enough for avalanches, or what falls as snow.
  */
 export const forecastShader = `
-/** For each sample: the value at the level of the sea, what each meter of altitude adds, the least value, then 1 where all this is known. */
+/**
+ * For each sample: the value at the level of the sea, what each meter of altitude adds, the least
+ * value, then 1 where all this is known.
+ */
 uniform highp sampler2DArray u_forecast;
 /** The tile in the forecast that holds it: its corner, its width, then the picture of this forecast. */
 uniform vec4 u_forecastPlace;
@@ -32,7 +39,10 @@ uniform vec3 u_unknownColor;
 uniform vec2 u_forecastEnds;
 /** Colors from the first value to the last. */
 uniform vec3 u_forecastInks[4];
-/** Which ones have other colors, and these. For steep slopes, they go from an angle to another, in degrees. */
+/**
+ * Which ones have other colors, and these. For steep slopes, they go from an angle to another, in
+ * degrees.
+ */
 uniform int u_others;
 uniform vec3 u_otherInks[4];
 uniform vec2 u_slopes;
@@ -45,7 +55,10 @@ const float ASIDE = 10.0;
 const vec2 HIDDEN = vec2(0.5, 0.75);
 /** The same on steep slopes, then where nobody knows. */
 const vec2 HIDES = vec2(0.65, 0.55);
-/** Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as much. */
+/**
+ * Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as
+ * much.
+ */
 const float MIXED = 200.0;
 
 /** One of four colors in a row, or between two of them. */
@@ -68,8 +81,9 @@ float slopeIn(vec2 pixel, int layer, float meters) {
 }
 
 /**
- * Color of a part of the tile, which is also given by its piece of ground and its place there. Nothing changes where there is water. It also tells
- * how much of the ground is hidden, as these colors must be read at night too.
+ * Color of a part of the tile, which is also given by its piece of ground and its place there.
+ * Nothing changes where there is water. It also tells how much of the ground is hidden, as these
+ * colors must be read at night too.
  */
 vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water, out float hidden) {
   hidden = 0.0;
@@ -106,7 +120,8 @@ interface Sheet {
   layer?: number;
 }
 
-const createStack = (gl: WebGL2RenderingContext, size: number, layers: number) => createTexture(gl, [size, size], { format: gl.RGBA16F, layers });
+const createStack = (gl: WebGL2RenderingContext, size: number, layers: number) =>
+  createTexture(gl, [size, size], { format: gl.RGBA16F, layers });
 
 /** The forecast of a source on the graphics card. */
 class Sheets {
@@ -123,12 +138,17 @@ class Sheets {
     this.source = source;
     this.texture = createStack(gl, source.samples, ROOM);
     this.tiles = new Tiles<Sheet>({
-      turn: "forecast", room: ROOM, widest: 0, ready,
+      turn: "forecast",
+      room: ROOM,
+      widest: 0,
+      ready,
       load: async ({ zoom, x, y }) => {
         const numbers = await source.tile(zoom, x, y);
         return numbers && { numbers };
       },
-      free: ({ layer }) => { if (layer !== undefined) this.layers.push(layer); },
+      free: ({ layer }) => {
+        if (layer !== undefined) this.layers.push(layer);
+      },
     });
   }
 
@@ -155,7 +175,10 @@ class Sheets {
 
   /** Gives a tile its picture. */
   private put(sheet: Sheet) {
-    const { gl, source: { samples } } = this;
+    const {
+      gl,
+      source: { samples },
+    } = this;
     const layer = this.layers.pop()!;
     sendLayer(gl, this.texture, layer, samples, gl.RGBA, sheet.numbers!);
     Object.assign(sheet, { layer, numbers: undefined });
@@ -200,11 +223,20 @@ export class Forecast {
   get uniforms() {
     const { shown } = this.sheets;
     if (!shown) return { u_forecast: this.empty };
-    const { texture, source: { ends, reach = -1, inks, steep, frozen, unknown } } = shown;
+    const {
+      texture,
+      source: { ends, reach = -1, inks, steep, frozen, unknown },
+    } = shown;
     const others = steep?.inks ?? frozen;
     return {
-      u_forecast: texture, u_forecastEnds: ends, u_forecastReach: reach, u_forecastInks: inks.flatMap(toRgb), u_unknownColor: toRgb(unknown),
-      u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none, ...(others && { u_otherInks: others.flatMap(toRgb) }), ...(steep && { u_slopes: steep.slopes }),
+      u_forecast: texture,
+      u_forecastEnds: ends,
+      u_forecastReach: reach,
+      u_forecastInks: inks.flatMap(toRgb),
+      u_unknownColor: toRgb(unknown),
+      u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none,
+      ...(others && { u_otherInks: others.flatMap(toRgb) }),
+      ...(steep && { u_slopes: steep.slopes }),
     };
   }
 }

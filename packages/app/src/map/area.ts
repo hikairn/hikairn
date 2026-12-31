@@ -14,7 +14,12 @@ export function areaOf(map: MapLibre): LonLat[] {
   // How high over the center of the screen the ground is that far.
   const over = Math.min(Math.acos(Math.cos(pitch) / LOOKED_AT) - pitch, HIGHEST);
   const top = Math.max(height / 2 - reachOf(map) * Math.tan(over), 0);
-  return [[0, top], [width, top], [width, height], [0, height]].map((corner) => map.unproject(corner as PointLike).toArray() as LonLat);
+  return [
+    [0, top],
+    [width, top],
+    [width, height],
+    [0, height],
+  ].map((corner) => map.unproject(corner as PointLike).toArray() as LonLat);
 }
 
 /** Whether a place is in an area without hollows. */
@@ -26,7 +31,8 @@ function isIn([x, y]: LonLat, area: LonLat[]) {
   return sides.every((side) => side === sides[0]);
 }
 
-export const isSeen = ({ lines }: Hike, area: LonLat[]) => lines.some(({ points }) => points.some((point) => isIn(point, area)));
+export const isSeen = ({ lines }: Hike, area: LonLat[]) =>
+  lines.some(({ points }) => points.some((point) => isIn(point, area)));
 
 /** Distance from a place to a hike, in meters. */
 export function distanceTo({ lines }: Hike, place: LonLat) {

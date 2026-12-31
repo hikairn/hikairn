@@ -8,4 +8,8 @@ const { text, href } = Astro.props;
 const [before, link, after] = text.split(/[[\]]/);
 ---
 
-<p>{before}<a href={href}>{link}</a>{after}</p>
+<p>
+  {before}
+  <a href={href}>{link}</a>
+  {after}
+</p>

@@ -1,11 +1,17 @@
-/** What can be laid on the ground: pictures that come little by little, and that take room on the graphics card. */
+/**
+ * What can be laid on the ground: pictures that come little by little, and that take room on the
+ * graphics card.
+ */
 interface Held {
   /** Whether some of what is asked for is on its way. */
   readonly waits: boolean;
   free(): void;
 }
 
-/** What is laid on the ground. The next one only takes its place once it is there, so nothing blinks. */
+/**
+ * What is laid on the ground. The next one only takes its place once it is there, so nothing
+ * blinks.
+ */
 export class Relay<T extends Held> {
   shown?: T;
   private next?: T;

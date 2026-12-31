@@ -25,12 +25,21 @@ function mix(values: number[]) {
   return values;
 }
 
-/** Names of the networks by their country and their number. A number can have been used twice: the network that still runs comes last. */
-const brands = new Map(names.all()
-  .sort((a, b) => Number(a.status === "Operational") - Number(b.status === "Operational"))
-  .map(({ mcc, mnc, brand, operator }) => [`${mcc}-${Number(mnc)}`, brand || operator]));
+/**
+ * Names of the networks by their country and their number. A number can have been used twice: the
+ * network that still runs comes last.
+ */
+const brands = new Map(
+  names
+    .all()
+    .sort((a, b) => Number(a.status === "Operational") - Number(b.status === "Operational"))
+    .map(({ mcc, mnc, brand, operator }) => [`${mcc}-${Number(mnc)}`, brand || operator]),
+);
 
-/** Place of each operator in the list. One that has several networks, or several countries, is there once. A network without a name keeps its number. */
+/**
+ * Place of each operator in the list. One that has several networks, or several countries, is there
+ * once. A network without a name keeps its number.
+ */
 const operators = new Map<string, number>();
 const operatorOf = (network: string) => {
   const name = brands.get(network) || network;
@@ -42,7 +51,8 @@ const operatorOf = (network: string) => {
 const PIXELS = ANTENNAS_SIZE * ANTENNAS_SIZE;
 const files = new Map<number, Set<number>>();
 let count = 0;
-// The technology, the country, the network, the longitude and the latitude of an antenna on each line.
+// The technology, the country, the network, the longitude and the latitude of an antenna on each
+// line.
 for await (const line of createInterface({ input: process.stdin })) {
   const [technology, country, network, lon, lat] = line.replaceAll('"', "").split(",");
   const generation = GENERATIONS[technology];
@@ -53,7 +63,11 @@ for await (const line of createInterface({ input: process.stdin })) {
   const key = row * FILES + column;
   let file = files.get(key);
   if (!file) files.set(key, (file = new Set()));
-  file.add(kindOf(operatorOf(`${country}-${network}`), generation) * PIXELS + Math.floor((y - row) * ANTENNAS_SIZE) * ANTENNAS_SIZE + Math.floor((x - column) * ANTENNAS_SIZE));
+  file.add(
+    kindOf(operatorOf(`${country}-${network}`), generation) * PIXELS +
+      Math.floor((y - row) * ANTENNAS_SIZE) * ANTENNAS_SIZE +
+      Math.floor((x - column) * ANTENNAS_SIZE),
+  );
 }
 if (count < FEWEST) throw new Error(`Only ${count} antennas.`);
 if (operators.size > MOST_OPERATORS) throw new Error(`${operators.size} operators do not fit.`);
@@ -64,10 +78,19 @@ for (const [key, file] of files) {
   const name = PUBLIC + fillIn(ANTENNAS, { x: key % FILES, y: Math.floor(key / FILES) });
   mkdirSync(dirname(name), { recursive: true });
   // Mixed, the first ones cover most of a town, and the browser skips the others.
-  writeFileSync(name, new Uint16Array(mix([...file]).flatMap((antenna) => {
-    const pixel = antenna % PIXELS;
-    return [pixel % ANTENNAS_SIZE, Math.floor(pixel / ANTENNAS_SIZE), Math.floor(antenna / PIXELS)];
-  })));
+  writeFileSync(
+    name,
+    new Uint16Array(
+      mix([...file]).flatMap((antenna) => {
+        const pixel = antenna % PIXELS;
+        return [
+          pixel % ANTENNAS_SIZE,
+          Math.floor(pixel / ANTENNAS_SIZE),
+          Math.floor(antenna / PIXELS),
+        ];
+      }),
+    ),
+  );
   kept += file.size;
 }
 writeFileSync(PUBLIC + OPERATORS, JSON.stringify([...operators.keys()]));

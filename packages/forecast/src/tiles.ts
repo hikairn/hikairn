@@ -1,19 +1,29 @@
 import { clamp } from "@hikairn/engine";
 
 /**
- * Files of the forecast, one for each layer, step of time and tile of the map. They are sent with the site of the last tag, so the address must change
- * with this format, as that of the antennas does. An older site then finds no file and shows no forecast.
+ * Files of the forecast, one for each layer, step of time and tile of the map. They are sent with
+ * the site of the last tag, so the address must change with this format, as that of the antennas
+ * does. An older site then finds no file and shows no forecast.
  */
 export const FORECAST = "/forecast/{layer}/{step}/{z}/{x}/{y}.bin";
-/** Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the model about 10 km. Finer ones err as much. */
+/**
+ * Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the
+ * model about 10 km. Finer ones err as much.
+ */
 export const FORECAST_ZOOM = 3;
-/** Samples across a tile. Those of its sides are also in the next tiles, so that nothing shows between two of them. */
+/**
+ * Samples across a tile. Those of its sides are also in the next tiles, so that nothing shows
+ * between two of them.
+ */
 export const SAMPLES = 257;
 
 /** Depth from which the ground counts as under snow, in meters. */
 export const SNOW_COVER = 0.05;
 
-/** What a byte can say: the most, in how many steps, which are the finest close to nothing when the power is over 1. */
+/**
+ * What a byte can say: the most, in how many steps, which are the finest close to nothing when the
+ * power is over 1.
+ */
 interface Scale {
   most: number;
   steps: number;
@@ -25,29 +35,70 @@ interface Layer {
   hours: number;
   steps: number;
   value: Scale;
-  /** Without one, the value is the same at any altitude, and the line tells instead how far a place is over the altitude of the sample. */
+  /**
+   * Without one, the value is the same at any altitude, and the line tells instead how far a place
+   * is over the altitude of the sample.
+   */
   gain?: Scale;
-  /** Lowest altitude that a byte can say, then meters to the next one. Values are given at these altitudes, so nothing is lost. */
+  /**
+   * Lowest altitude that a byte can say, then meters to the next one. Values are given at these
+   * altitudes, so nothing is lost.
+   */
   altitude: readonly [lowest: number, step: number];
   /** However low the ground, this much of the value is left, or all of it if there is less. */
   left: number;
-  /** How far over the ground of the model the value goes on along its line, in meters. Without it, there is no end. */
+  /**
+   * How far over the ground of the model the value goes on along its line, in meters. Without it,
+   * there is no end.
+   */
   reach?: number;
 }
 
 const layers = {
   /** Depth in meters. */
-  snow: { hours: 24, steps: 8, value: { most: 5, steps: 127, power: 2 }, gain: { most: 0.01, steps: 127, power: 2 }, altitude: [0, 32], left: 0.1 },
+  snow: {
+    hours: 24,
+    steps: 8,
+    value: { most: 5, steps: 127, power: 2 },
+    gain: { most: 0.01, steps: 127, power: 2 },
+    altitude: [0, 32],
+    left: 0.1,
+  },
   /** Water that falls, in mm, with the altitude from which it falls as snow. */
-  rain: { hours: 3, steps: 32, value: { most: 100, steps: 40, power: 2 }, altitude: [-400, 200], left: Infinity, reach: 0 },
+  rain: {
+    hours: 3,
+    steps: 32,
+    value: { most: 100, steps: 40, power: 2 },
+    altitude: [-400, 200],
+    left: Infinity,
+    reach: 0,
+  },
   /** Strongest gusts, in km/h. */
-  gusts: { hours: 3, steps: 32, value: { most: 400, steps: 80, power: 1 }, gain: { most: 0.4, steps: 40, power: 1 }, altitude: [0, 128], left: Infinity, reach: 1000 },
+  gusts: {
+    hours: 3,
+    steps: 32,
+    value: { most: 400, steps: 80, power: 1 },
+    gain: { most: 0.4, steps: 40, power: 1 },
+    altitude: [0, 128],
+    left: Infinity,
+    reach: 1000,
+  },
   /** Share of the sky that clouds cover, in percent, at any altitude. */
-  clouds: { hours: 3, steps: 32, value: { most: 100, steps: 100, power: 1 }, altitude: [0, 1], left: Infinity, reach: 0 },
+  clouds: {
+    hours: 3,
+    steps: 32,
+    value: { most: 100, steps: 100, power: 1 },
+    altitude: [0, 1],
+    left: Infinity,
+    reach: 0,
+  },
 } satisfies Record<string, Layer>;
 export type LayerName = keyof typeof layers;
 export const LAYERS: Record<LayerName, Layer> = layers;
-/** Whole days that a layer tells, today being the first. Its forecast can already be a day old by the end of the last one. */
+/**
+ * Whole days that a layer tells, today being the first. Its forecast can already be a day old by
+ * the end of the last one.
+ */
 export const daysOf = (layer: LayerName) => (LAYERS[layer].hours * LAYERS[layer].steps) / 24 - 1;
 /** Hours after which a forecast is too old to say anything. */
 const LASTS = 72;
@@ -68,25 +119,41 @@ export interface Sample {
 
 /** What a byte stands for where nobody knows. */
 const UNKNOWN = 255;
-const write = (value: number, { most, steps, power }: Scale) => Math.round(clamp(value / most) ** (1 / power) * steps);
+const write = (value: number, { most, steps, power }: Scale) =>
+  Math.round(clamp(value / most) ** (1 / power) * steps);
 const read = (byte: number, { most, steps, power }: Scale) => (byte / steps) ** power * most;
 
 const PLANE = SAMPLES * SAMPLES;
-/** The hour when the forecast starts takes four bytes. The values come next, then the gains and the altitudes. */
+/**
+ * The hour when the forecast starts takes four bytes. The values come next, then the gains and the
+ * altitudes.
+ */
 const HEAD = 4;
 const SIZE = HEAD + 3 * PLANE;
 
-/** Keeps how each byte differs from what those before it and above it tell, or goes back. Files are then lighter once compressed. */
+/**
+ * Keeps how each byte differs from what those before it and above it tell, or goes back. Files are
+ * then lighter once compressed.
+ */
 const toChanges = (bytes: Uint8Array) => {
-  for (let i = SIZE - 1; i > HEAD + SAMPLES; i--) bytes[i] -= bytes[i - 1] + bytes[i - SAMPLES] - bytes[i - SAMPLES - 1];
+  for (let i = SIZE - 1; i > HEAD + SAMPLES; i--)
+    bytes[i] -= bytes[i - 1] + bytes[i - SAMPLES] - bytes[i - SAMPLES - 1];
 };
 const fromChanges = (bytes: Uint8Array) => {
-  for (let i = HEAD + SAMPLES + 1; i < SIZE; i++) bytes[i] += bytes[i - 1] + bytes[i - SAMPLES] - bytes[i - SAMPLES - 1];
+  for (let i = HEAD + SAMPLES + 1; i < SIZE; i++)
+    bytes[i] += bytes[i - 1] + bytes[i - SAMPLES] - bytes[i - SAMPLES - 1];
 };
 
-/** Writes a file, from the hour when the forecast starts and what each sample says, or `null` where nobody knows. */
+/**
+ * Writes a file, from the hour when the forecast starts and what each sample says, or `null` where
+ * nobody knows.
+ */
 export function pack(layer: LayerName, start: number, at: (sample: number) => Sample | null) {
-  const { value, gain, altitude: [lowest, step] } = LAYERS[layer];
+  const {
+    value,
+    gain,
+    altitude: [lowest, step],
+  } = LAYERS[layer];
   const bytes = new Uint8Array(SIZE);
   new DataView(bytes.buffer).setUint32(0, start);
   for (let i = 0; i < PLANE; i++) {
@@ -97,7 +164,10 @@ export function pack(layer: LayerName, start: number, at: (sample: number) => Sa
       continue;
     }
     const altitude = Math.round(Math.max(sample.altitude - lowest, 0) / step);
-    bytes[place] = write(sample.value + (lowest + altitude * step - sample.altitude) * sample.gain, value);
+    bytes[place] = write(
+      sample.value + (lowest + altitude * step - sample.altitude) * sample.gain,
+      value,
+    );
     if (gain) bytes[place + PLANE] = write(sample.gain, gain);
     // Where the altitude changes nothing, there is none to write.
     if (bytes[gain ? place + PLANE : place]) bytes[place + 2 * PLANE] = altitude;
@@ -108,7 +178,9 @@ export function pack(layer: LayerName, start: number, at: (sample: number) => Sa
 
 /** Opens a file that was compressed. */
 export async function open(file: ReadableStream<Uint8Array<ArrayBuffer>>) {
-  const bytes = new Uint8Array(await new Response(file.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  const bytes = new Uint8Array(
+    await new Response(file.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+  );
   fromChanges(bytes);
   return bytes;
 }
@@ -120,30 +192,69 @@ export const startOf = (bytes: Uint8Array) => new DataView(bytes.buffer).getUint
 export const isFresh = (bytes: Uint8Array, hour: number) => hour - startOf(bytes) < LASTS;
 
 /**
- * Four numbers for each sample: the value that its line would give at the level of the sea, what it gains with each meter, the least that is left, then
- * 1 where all this is known and 0 elsewhere. All of them can be read between two samples.
+ * Four numbers for each sample: the value that its line would give at the level of the sea, what it
+ * gains with each meter, the least that is left, then 1 where all this is known and 0 elsewhere.
+ * All of them can be read between two samples.
  */
 export function numbersOf(layer: LayerName, bytes: Uint8Array) {
-  const { value, gain, altitude: [lowest, step], left } = LAYERS[layer];
+  const {
+    value,
+    gain,
+    altitude: [lowest, step],
+    left,
+  } = LAYERS[layer];
   const numbers = new Float32Array(4 * PLANE);
   for (let i = 0; i < PLANE; i++) {
     const place = HEAD + i;
     if (bytes[place] === UNKNOWN) continue;
     const here = read(bytes[place], value);
     const more = gain ? read(bytes[place + PLANE], gain) : Number(here > 0);
-    numbers.set([(gain ? here : 0) - more * (lowest + bytes[place + 2 * PLANE] * step), more, Math.min(here, left), 1], 4 * i);
+    numbers.set(
+      [
+        (gain ? here : 0) - more * (lowest + bytes[place + 2 * PLANE] * step),
+        more,
+        Math.min(here, left),
+        1,
+      ],
+      4 * i,
+    );
   }
   return numbers;
 }
 
-/** What a layer says at a part of a tile, from 0 to 1 across and down, between its samples, as the map works it out, or `null` where nobody knows. `over` tells how far the line is over nothing there. */
-export function valueIn(layer: LayerName, numbers: Float32Array, [across, down]: readonly [number, number], height: number) {
-  const [column, row] = [across, down].map((part) => Math.min(Math.floor(part * (SAMPLES - 1)), SAMPLES - 2));
+/**
+ * What a layer says at a part of a tile, from 0 to 1 across and down, between its samples, as the
+ * map works it out, or `null` where nobody knows. `over` tells how far the line is over nothing
+ * there.
+ */
+export function valueIn(
+  layer: LayerName,
+  numbers: Float32Array,
+  [across, down]: readonly [number, number],
+  height: number,
+) {
+  const [column, row] = [across, down].map((part) =>
+    Math.min(Math.floor(part * (SAMPLES - 1)), SAMPLES - 2),
+  );
   const [right, below] = [across * (SAMPLES - 1) - column, down * (SAMPLES - 1) - row];
-  const corners = [(1 - right) * (1 - below), right * (1 - below), (1 - right) * below, right * below];
-  const [start, gain, least, known] = [0, 1, 2, 3].map((number) => corners.reduce((sum, share, i) => sum + share * numbers[4 * ((row + (i >> 1)) * SAMPLES + column + (i % 2)) + number], 0));
+  const corners = [
+    (1 - right) * (1 - below),
+    right * (1 - below),
+    (1 - right) * below,
+    right * below,
+  ];
+  const [start, gain, least, known] = [0, 1, 2, 3].map((number) =>
+    corners.reduce(
+      (sum, share, i) =>
+        sum + share * numbers[4 * ((row + (i >> 1)) * SAMPLES + column + (i % 2)) + number],
+      0,
+    ),
+  );
   if (known < 0.5) return null;
   const { reach } = LAYERS[layer];
   const line = start + gain * height;
-  return { value: clamp(line, least, reach === undefined ? Infinity : least + gain * reach) / known, over: line };
+  return {
+    value: clamp(line, least, reach === undefined ? Infinity : least + gain * reach) / known,
+    over: line,
+  };
 }

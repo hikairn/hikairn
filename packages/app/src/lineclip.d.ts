@@ -1,3 +1,6 @@
 declare module "lineclip" {
-  export function clipPolyline(points: number[][], bbox: [number, number, number, number]): number[][][];
+  export function clipPolyline(
+    points: number[][],
+    bbox: [number, number, number, number],
+  ): number[][][];
 }

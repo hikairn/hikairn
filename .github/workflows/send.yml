@@ -1,7 +1,8 @@
 name: Send
 
-# Puts the site together and sends it to Cloudflare Pages. The code is that of the last tag, whichever workflow asks. A run that fails leaves the
-# site as it was. Only this workflow gets the token, and it runs no code of the repository.
+# Puts the site together and sends it to Cloudflare Pages. The code is that of the last tag,
+# whichever workflow asks. A run that fails leaves the site as it was. Only this workflow gets the
+# token, and it runs no code of the repository.
 on:
   workflow_call:
     secrets:
@@ -34,7 +35,8 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-      # The date fixes the packages that wrangler brings, as its number fixes wrangler. Without scripts, none of them runs while it is installed.
+      # The date fixes the packages that wrangler brings, as its number fixes wrangler. Without
+      # scripts, none of them runs while it is installed.
       - run: npm install --global --ignore-scripts --before=2026-12-30 wrangler@4.177.0
       # For Cloudflare, the branch `site` is the published site. Any other name makes a preview.
       - run: wrangler pages deploy site --project-name=hikairn --branch=site

@@ -11,9 +11,17 @@ export function Saved() {
   const hikes = useLiveQuery(() => listSaved(false));
   return (
     <>
-      <PanelHead title={t.saved}><GpxImport /></PanelHead>
+      <PanelHead title={t.saved}>
+        <GpxImport />
+      </PanelHead>
       {hikes?.length === 0 && <p className="px-edge py-4 text-muted-foreground">{t.noneSaved}</p>}
-      <ul>{hikes?.map((hike) => <li key={hike.id}><SavedRow hike={hike} /></li>)}</ul>
+      <ul>
+        {hikes?.map((hike) => (
+          <li key={hike.id}>
+            <SavedRow hike={hike} />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

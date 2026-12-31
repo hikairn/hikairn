@@ -1,7 +1,8 @@
 name: Forecast
 
-# Cuts the forecast of the whole world into the small files that the site reads, keeps them in a release, then sends the site with them.
-# Its code does not change. If a run fails, the last forecast stays, and covers at least two days.
+# Cuts the forecast of the whole world into the small files that the site reads, keeps them in a
+# release, then sends the site with them. Its code does not change. If a run fails, the last
+# forecast stays, and covers at least two days.
 on:
   workflow_dispatch:
   schedule:

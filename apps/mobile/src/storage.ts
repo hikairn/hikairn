@@ -21,22 +21,44 @@ export function read(): Outing | null {
   const row = database.getFirstSync<Row>("SELECT * FROM outing");
   if (!row) return null;
   const parts: Fix[][] = Array.from({ length: row.part + 1 }, () => []);
-  for (const { part, lon, lat, accuracy, time } of database.getAllSync<{ part: number; lon: number; lat: number; accuracy: number; time: number }>("SELECT * FROM fix ORDER BY rowid")) {
+  for (const { part, lon, lat, accuracy, time } of database.getAllSync<{
+    part: number;
+    lon: number;
+    lat: number;
+    accuracy: number;
+    time: number;
+  }>("SELECT * FROM fix ORDER BY rowid")) {
     parts[part].push({ at: [lon, lat], accuracy, time });
   }
   return { id: row.id, state: row.state, parts, ...JSON.parse(row.about) };
 }
 
-const aboutOf = ({ name, line, away, texts }: Outing) => JSON.stringify({ name, line, away, texts });
+const aboutOf = ({ name, line, away, texts }: Outing) =>
+  JSON.stringify({ name, line, away, texts });
 
-export const create = (outing: Outing) => database.runSync("INSERT INTO outing VALUES (?, ?, ?, 0)", outing.id, aboutOf(outing), outing.state);
+export const create = (outing: Outing) =>
+  database.runSync(
+    "INSERT INTO outing VALUES (?, ?, ?, 0)",
+    outing.id,
+    aboutOf(outing),
+    outing.state,
+  );
 
-export const setAbout = (outing: Outing) => database.runSync("UPDATE outing SET about = ?", aboutOf(outing));
+export const setAbout = (outing: Outing) =>
+  database.runSync("UPDATE outing SET about = ?", aboutOf(outing));
 
 /** Each time that the recording goes on, a new part starts. */
-export const setState = ({ state, parts }: Outing) => database.runSync("UPDATE outing SET state = ?, part = ?", state, parts.length - 1);
+export const setState = ({ state, parts }: Outing) =>
+  database.runSync("UPDATE outing SET state = ?, part = ?", state, parts.length - 1);
 
 export const add = (part: number, { at: [lon, lat], accuracy, time }: Fix) =>
-  database.runSync("INSERT INTO fix VALUES (?, ?, ?, ?, ?)", part, lon, lat, accuracy, Math.round(time));
+  database.runSync(
+    "INSERT INTO fix VALUES (?, ?, ?, ?, ?)",
+    part,
+    lon,
+    lat,
+    accuracy,
+    Math.round(time),
+  );
 
 export const clear = () => database.execSync("DELETE FROM outing; DELETE FROM fix;");

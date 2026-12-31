@@ -28,38 +28,87 @@ function useClock({ state, parts }: Outing, walked: number) {
   return running && last ? walked + Math.max(0, now - last.time) / 1000 : walked;
 }
 
-/** The walk being recorded, in place of everything else at the bottom of the screen: how it goes, and what one can do. */
+/**
+ * The walk being recorded, in place of everything else at the bottom of the screen: how it goes,
+ * and what one can do.
+ */
 export function OutingSheet({ outing }: { outing: Outing }) {
   const { t, format } = useI18n();
   const away = useStore((state) => state.away);
   const progress = useMemo(() => progressOf(outing.parts), [outing]);
   const line = useMemo(() => lineOf(outing), [outing]);
   const seconds = useClock(outing, progress.seconds);
-  const ascent = useAnswer(line.length > 1 && (() => rating.climb(line)), [outing.id, Math.floor(line.length / OFTEN)], { keep: true }) ?? 0;
+  const ascent =
+    useAnswer(
+      line.length > 1 && (() => rating.climb(line)),
+      [outing.id, Math.floor(line.length / OFTEN)],
+      { keep: true },
+    ) ?? 0;
 
   const recording = outing.state === "recording";
   const discard = () => askPhone({ type: "forget", id: outing.id });
   const last = outing.parts.at(-1)!.at(-1);
   const strayed = outing.line && away && last && isAway(outing.line, last, away);
-  const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.height(ascent)]] as const;
+  const figures = [
+    [t.hours, format.clock(seconds)],
+    [t.distance, format.length(progress.distance)],
+    [t.climb, format.height(ascent)],
+  ] as const;
   return (
     <section aria-label={outing.name} className="grid gap-4 p-edge">
-      {strayed && <p role="alert" className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground">{t.strayed}</p>}
+      {strayed && (
+        <p
+          role="alert"
+          className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground"
+        >
+          {t.strayed}
+        </p>
+      )}
       <FigureGrid figures={figures} large />
       <div className="grid grid-cols-2 gap-2">
-        {last && <SendPlace place={last} size="large" className="col-span-2">{t.sendPosition}</SendPlace>}
+        {last && (
+          <SendPlace place={last} size="large" className="col-span-2">
+            {t.sendPosition}
+          </SendPlace>
+        )}
         {/* One cannot finish by mistake, as it takes a pause first. */}
-        {!recording && <Button variant="secondary" size="large" className="col-span-2" onClick={() => askPhone({ type: "finish" })}><Square />{t.finishOuting}</Button>}
+        {!recording && (
+          <Button
+            variant="secondary"
+            size="large"
+            className="col-span-2"
+            onClick={() => askPhone({ type: "finish" })}
+          >
+            <Square />
+            {t.finishOuting}
+          </Button>
+        )}
         <Popover>
-          <PopoverTrigger asChild><Button variant="secondary" size="large"><Trash2 />{t.discard}</Button></PopoverTrigger>
+          <PopoverTrigger asChild>
+            <Button variant="secondary" size="large">
+              <Trash2 />
+              {t.discard}
+            </Button>
+          </PopoverTrigger>
           <PopoverContent className="grid gap-4">
             <p>{t.discardOuting}</p>
-            <Button size="large" onClick={discard}><Trash2 />{t.discard}</Button>
+            <Button size="large" onClick={discard}>
+              <Trash2 />
+              {t.discard}
+            </Button>
           </PopoverContent>
         </Popover>
-        {recording
-          ? <Button size="large" onClick={() => askPhone({ type: "pause" })}><Pause />{t.pause}</Button>
-          : <Button size="large" onClick={() => askPhone({ type: "resume" })}><Play />{t.resume}</Button>}
+        {recording ? (
+          <Button size="large" onClick={() => askPhone({ type: "pause" })}>
+            <Pause />
+            {t.pause}
+          </Button>
+        ) : (
+          <Button size="large" onClick={() => askPhone({ type: "resume" })}>
+            <Play />
+            {t.resume}
+          </Button>
+        )}
       </div>
     </section>
   );

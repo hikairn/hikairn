@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Positions = { data: { locations: unknown[] } };
 
-/** What stands in for the phone: its positions, its notifications and its database, which outlive the app. */
+/**
+ * What stands in for the phone: its positions, its notifications and its database, which outlive
+ * the app.
+ */
 const phone = vi.hoisted(() => ({
   send: undefined as ((positions: Positions) => Promise<void>) | undefined,
   following: false,
@@ -15,9 +18,12 @@ const phone = vi.hoisted(() => ({
   database: undefined as unknown as DatabaseSync,
 }));
 
-vi.mock("expo-task-manager", () => ({ defineTask: (_: string, task: typeof phone.send) => void (phone.send = task) }));
+vi.mock("expo-task-manager", () => ({
+  defineTask: (_: string, task: typeof phone.send) => void (phone.send = task),
+}));
 vi.mock("expo-location", () => ({
-  Accuracy: {}, ActivityType: {},
+  Accuracy: {},
+  ActivityType: {},
   requestForegroundPermissionsAsync: async () => ({ granted: phone.allowed }),
   hasStartedLocationUpdatesAsync: async () => phone.following,
   startLocationUpdatesAsync: async () => void (phone.following = true),
@@ -33,7 +39,8 @@ vi.mock("expo-notifications", () => ({
 vi.mock("expo-sqlite", () => ({
   openDatabaseSync: () => ({
     execSync: (sql: string) => phone.database.exec(sql),
-    runSync: (sql: string, ...values: SQLInputValue[]) => phone.database.prepare(sql).run(...values),
+    runSync: (sql: string, ...values: SQLInputValue[]) =>
+      phone.database.prepare(sql).run(...values),
     getFirstSync: (sql: string) => phone.database.prepare(sql).get() ?? null,
     getAllSync: (sql: string) => phone.database.prepare(sql).all(),
   }),
@@ -41,12 +48,15 @@ vi.mock("expo-sqlite", () => ({
 
 const ruler = new CheapRuler(45, "meters");
 const at = (east: number, north: number) => ruler.offset([6, 45], east, north) as LonLat;
-const walk = (...places: [east: number, north: number][]) => phone.send!({
-  data: { locations: places.map(([east, north], i) => {
-    const [longitude, latitude] = at(east, north);
-    return { coords: { longitude, latitude, accuracy: 8 }, timestamp: i * 1000 };
-  }) },
-});
+const walk = (...places: [east: number, north: number][]) =>
+  phone.send!({
+    data: {
+      locations: places.map(([east, north], i) => {
+        const [longitude, latitude] = at(east, north);
+        return { coords: { longitude, latitude, accuracy: 8 }, timestamp: i * 1000 };
+      }),
+    },
+  });
 
 let heard: FromPhone[];
 /** Opens the app, as after the phone or the system closed it. */
@@ -59,10 +69,20 @@ async function open() {
 }
 const told = () => heard.findLast((message) => message.type === "outing")!.outing as Outing | null;
 
-const route = { name: "Tour", line: [at(0, 0), at(0, 1000)], away: 40, texts: { recording: "Recording", strayed: "Off the route" } };
+const route = {
+  name: "Tour",
+  line: [at(0, 0), at(0, 1000)],
+  away: 40,
+  texts: { recording: "Recording", strayed: "Off the route" },
+};
 
 beforeEach(() => {
-  Object.assign(phone, { following: false, allowed: true, warnings: 0, database: new DatabaseSync(":memory:") });
+  Object.assign(phone, {
+    following: false,
+    allowed: true,
+    warnings: 0,
+    database: new DatabaseSync(":memory:"),
+  });
 });
 
 describe("recording on the phone", () => {

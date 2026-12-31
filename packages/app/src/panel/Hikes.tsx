@@ -23,7 +23,10 @@ const PAGE = 30;
 /** Shortest route listed, in meters. Shorter ones only link signposts. */
 const SHORTEST = 1000;
 
-/** The list changes with each part of the map that comes, and must not work out the same hikes again. */
+/**
+ * The list changes with each part of the map that comes, and must not work out the same hikes
+ * again.
+ */
 const sketch = once((id: number) => during(rating.sketchHike(id)));
 
 type Rated = { track: Track; summary: Summary } | "failed";
@@ -33,7 +36,8 @@ const byDuration = (a: Summary, b: Summary) => hoursOf(a, USUAL_PACE) - hoursOf(
 
 const orders = {
   // Those that nobody graded come last.
-  difficulty: (a: Summary, b: Summary) => (a.grade.level ?? Infinity) - (b.grade.level ?? Infinity) || byDuration(a, b),
+  difficulty: (a: Summary, b: Summary) =>
+    (a.grade.level ?? Infinity) - (b.grade.level ?? Infinity) || byDuration(a, b),
   duration: byDuration,
   distance: (a: Summary, b: Summary) => a.distance - b.distance,
 };
@@ -47,31 +51,70 @@ function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary
   const hide = () => useStore.setState({ preview: null });
   return (
     <HikeRow
-      action={<Suspense><Like hike={hike} track={track} /></Suspense>} heading={hike.name} walk={summary && { ...summary, level: summary.grade.level, estimated: summary.grade.unknown > 0 }} data-pointed={pointed || undefined}
-      onClick={() => openHike(hike, track)} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
+      action={
+        <Suspense>
+          <Like hike={hike} track={track} />
+        </Suspense>
+      }
+      heading={hike.name}
+      walk={
+        summary && { ...summary, level: summary.grade.level, estimated: summary.grade.unknown > 0 }
+      }
+      data-pointed={pointed || undefined}
+      onClick={() => openHike(hike, track)}
+      onPointerEnter={show}
+      onPointerLeave={hide}
+      onFocus={show}
+      onBlur={hide}
     >
-      {track ? <span className="h-8"><Elevation track={track} color={color === "exposure" ? "grade" : color} /></span> : <Skeleton className="h-8" />}
+      {track ? (
+        <span className="h-8">
+          <Elevation track={track} color={color === "exposure" ? "grade" : color} />
+        </span>
+      ) : (
+        <Skeleton className="h-8" />
+      )}
     </HikeRow>
   );
 }
 
-/** Marked hikes with a part in view, from the center outward, the first ones being rated one after the other. */
+/**
+ * Marked hikes with a part in view, from the center outward, the first ones being rated one after
+ * the other.
+ */
 function useRatedHikes(count: number) {
   const { hikes: known, area, center, zoom } = useParts("hikes", "area", "center", "zoom");
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());
   const hikes = useMemo(() => {
     if (!isShown(zoom) || !center) return [];
-    return known?.filter((hike) => isSeen(hike, area)).map((hike) => ({ hike, away: distanceTo(hike, center) })).sort((a, b) => a.away - b.away).map(({ hike }) => hike) ?? null;
+    return (
+      known
+        ?.filter((hike) => isSeen(hike, area))
+        .map((hike) => ({ hike, away: distanceTo(hike, center) }))
+        .sort((a, b) => a.away - b.away)
+        .map(({ hike }) => hike) ?? null
+    );
   }, [known, area, center, zoom]);
   const wanted = useMemo(() => hikes?.slice(0, count), [hikes, count]);
   useEffect(() => {
     let current = true;
     for (const [i, { id }] of (wanted ?? []).entries()) {
       if (typeof ratings.get(id) === "object") continue;
-      const keep = (rated: Rated) => { if (current) setRatings((known) => new Map(known).set(id, rated)); };
-      insist(() => hikeQueue.add(async () => (current ? sketch(id) : undefined), { priority: LISTED - i }), () => current, () => keep("failed")).then((rated) => { if (rated !== undefined) keep(rated ?? "failed"); });
+      const keep = (rated: Rated) => {
+        if (current) setRatings((known) => new Map(known).set(id, rated));
+      };
+      insist(
+        () =>
+          hikeQueue.add(async () => (current ? sketch(id) : undefined), { priority: LISTED - i }),
+        () => current,
+        () => keep("failed"),
+      ).then((rated) => {
+        if (rated !== undefined) keep(rated ?? "failed");
+      });
     }
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [wanted]);
   return { hikes, wanted, ratings };
 }
@@ -84,38 +127,68 @@ export function Hikes() {
   const [count, setCount] = useState(PAGE);
   const { hikes, wanted, ratings } = useRatedHikes(count);
 
-  const rated = useMemo(() => (wanted ?? []).flatMap((hike) => {
-    const found = ratings.get(hike.id);
-    return found && found !== "failed" && found.summary.distance >= SHORTEST ? [{ hike, ...found }] : [];
-  }), [wanted, ratings]);
+  const rated = useMemo(
+    () =>
+      (wanted ?? []).flatMap((hike) => {
+        const found = ratings.get(hike.id);
+        return found && found !== "failed" && found.summary.distance >= SHORTEST
+          ? [{ hike, ...found }]
+          : [];
+      }),
+    [wanted, ratings],
+  );
   const matching = useMemo(
-    () => rated.filter(({ summary }) => suits(summary, range, pace)).sort((a, b) => orders[order](a.summary, b.summary)),
+    () =>
+      rated
+        .filter(({ summary }) => suits(summary, range, pace))
+        .sort((a, b) => orders[order](a.summary, b.summary)),
     [rated, range, pace, order],
   );
   const waiting = wanted?.filter(({ id }) => !ratings.has(id)) ?? [];
   const pending = !wanted || waiting.length > 0;
 
   const far = !isShown(zoom);
-  const title = far ? t.zoomForHikes : pending && !matching.length ? t.loadingHikes : t.hikesWithin(matching.length);
+  const title = far
+    ? t.zoomForHikes
+    : pending && !matching.length
+      ? t.loadingHikes
+      : t.hikesWithin(matching.length);
   return (
     <>
       <PanelHead title={title}>
         {!far && (
           <Picker
-            label={t.sortBy} value={order} onChange={setOrder}
+            label={t.sortBy}
+            value={order}
+            onChange={setOrder}
             options={(Object.keys(orders) as Order[]).map((value) => ({ value, label: t[value] }))}
           />
         )}
       </PanelHead>
-      <ul>{[...matching, ...waiting.map((hike) => ({ hike }))].map((row) => <li key={row.hike.id}><RatedRow {...row} /></li>)}</ul>
-      {!wanted && [0, 1, 2].map((i) => (
-        <HikeRow key={i} disabled heading={<Skeleton className="h-6 w-48" />}><Skeleton className="h-8" /></HikeRow>
-      ))}
+      <ul>
+        {[...matching, ...waiting.map((hike) => ({ hike }))].map((row) => (
+          <li key={row.hike.id}>
+            <RatedRow {...row} />
+          </li>
+        ))}
+      </ul>
+      {!wanted &&
+        [0, 1, 2].map((i) => (
+          <HikeRow key={i} disabled heading={<Skeleton className="h-6 w-48" />}>
+            <Skeleton className="h-8" />
+          </HikeRow>
+        ))}
       <div className="grid gap-3 px-edge py-4 text-muted-foreground empty:hidden">
         {!far && hikes?.length === 0 && <p>{t.noHikes}</p>}
-        {rated.length > matching.length && <p>{t.hikesBeyond(format.number(rated.length - matching.length))}</p>}
+        {rated.length > matching.length && (
+          <p>{t.hikesBeyond(format.number(rated.length - matching.length))}</p>
+        )}
         {matching.length > 0 && <p className="text-xs">{t.exposureLater}</p>}
-        {hikes && hikes.length > count && !pending && <Button variant="secondary" onClick={() => setCount(count + PAGE)}>{t.showMore}</Button>}
+        {hikes && hikes.length > count && !pending && (
+          <Button variant="secondary" onClick={() => setCount(count + PAGE)}>
+            {t.showMore}
+          </Button>
+        )}
       </div>
     </>
   );

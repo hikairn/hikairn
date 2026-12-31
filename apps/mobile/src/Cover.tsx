@@ -11,20 +11,35 @@ const FADE = 200;
 SplashScreen.setOptions({ duration: 0 });
 SplashScreen.preventAutoHideAsync();
 
-/** Hides the page until it is ready, with the logo where the page shows its own. The logo stacks only once, and always finishes. */
+/**
+ * Hides the page until it is ready, with the logo where the page shows its own. The logo stacks
+ * only once, and always finishes.
+ */
 export function Cover({ theme, ready }: { theme: Theme; ready: boolean }) {
   const [opacity] = useState(() => new Animated.Value(1));
   const [stacked, setStacked] = useState(false);
   const [gone, setGone] = useState(false);
   const leaving = ready && stacked;
   useEffect(() => {
-    if (leaving) Animated.timing(opacity, { toValue: 0, duration: FADE, useNativeDriver: true }).start(() => setGone(true));
+    if (leaving)
+      Animated.timing(opacity, { toValue: 0, duration: FADE, useNativeDriver: true }).start(() =>
+        setGone(true),
+      );
   }, [leaving, opacity]);
   if (gone) return null;
   return (
     <Animated.View
-      onLayout={SplashScreen.hide} pointerEvents={leaving ? "none" : "auto"}
-      style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", backgroundColor: theme.background, opacity }]}
+      onLayout={SplashScreen.hide}
+      pointerEvents={leaving ? "none" : "auto"}
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: theme.background,
+          opacity,
+        },
+      ]}
     >
       <Logo color={theme.foreground} onStacked={() => setStacked(true)} />
     </Animated.View>

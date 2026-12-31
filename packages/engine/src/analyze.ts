@@ -2,11 +2,26 @@ import { EXPOSURE_MARGIN, exposureAlong } from "./exposure.ts";
 import { mix } from "./numbers.ts";
 import type { Heights, Relief } from "./relief.ts";
 import { distancesAlong, rulerAt } from "./ruler.ts";
-import { join, type LonLat, middleOf, type Point, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
+import {
+  join,
+  type LonLat,
+  middleOf,
+  type Point,
+  type Track,
+  type Trail,
+  UNKNOWN,
+  YES,
+} from "./track.ts";
 
-/** Furthest between two points of a rated way, in meters. Its levels change no more often, and other trails join it there. Exposure reads every pixel in between. */
+/**
+ * Furthest between two points of a rated way, in meters. Its levels change no more often, and other
+ * trails join it there. Exposure reads every pixel in between.
+ */
 export const SPACING = 12;
-/** Elevations are averaged this far on both sides, in meters, to hide the noise of the relief. It changes nothing for points that are further apart. */
+/**
+ * Elevations are averaged this far on both sides, in meters, to hide the noise of the relief. It
+ * changes nothing for points that are further apart.
+ */
 const SMOOTHING = 20;
 
 /** What a map says about a stretch of trail. */
@@ -58,9 +73,18 @@ function smooth(values: number[], distances: number[]) {
 /** Tells what the map says about a segment, from its number or from its middle. */
 type Describe = (segment: number, middle: LonLat) => Mapped | undefined;
 
-/** Rates every stretch of a line from the relief and from what the map says about each segment. Without relief, only the map is used. */
-export function judge({ points, origin }: Dense, heights: Heights | null, describe: Describe = () => undefined): Track {
-  const elevations = heights ? smooth(points.map(heights.elevation), distancesAlong(points)) : points.map(() => 0);
+/**
+ * Rates every stretch of a line from the relief and from what the map says about each segment.
+ * Without relief, only the map is used.
+ */
+export function judge(
+  { points, origin }: Dense,
+  heights: Heights | null,
+  describe: Describe = () => undefined,
+): Track {
+  const elevations = heights
+    ? smooth(points.map(heights.elevation), distancesAlong(points))
+    : points.map(() => 0);
   const track: Track = {
     points: points.map(([lon, lat], i): Point => [lon, lat, elevations[i]]),
     grade: "",
@@ -74,8 +98,12 @@ export function judge({ points, origin }: Dense, heights: Heights | null, descri
   origin.forEach((segment, i) => {
     const [from, to] = [points[i], points[i + 1]];
     const middle = middleOf(from, to);
-    const { kind, grade, visibility, equipped }: Mapped = describe(segment, middle) ?? { kind: "path" };
-    const exposure = heights ? exposureAlong(heights, from, to) : { left: 0, right: 0, mapped: 0, whole: false };
+    const { kind, grade, visibility, equipped }: Mapped = describe(segment, middle) ?? {
+      kind: "path",
+    };
+    const exposure = heights
+      ? exposureAlong(heights, from, to)
+      : { left: 0, right: 0, mapped: 0, whole: false };
     const fine = exposure.whole && !!heights?.isFine(middle);
     // A coarse relief, or a part of a fall, can prove a drop, but never that there is none.
     const known = (level: number) => (fine || level ? level : UNKNOWN);
@@ -93,16 +121,31 @@ export function judge({ points, origin }: Dense, heights: Heights | null, descri
 }
 
 /** The same with the relief around the line, which it loads. */
-export async function analyze(line: LonLat[], relief: Relief, describe?: Describe, spacing?: number): Promise<Track> {
+export async function analyze(
+  line: LonLat[],
+  relief: Relief,
+  describe?: Describe,
+  spacing?: number,
+): Promise<Track> {
   const dense = densify(line, spacing);
   return judge(dense, await relief.near(dense.points, EXPOSURE_MARGIN), describe);
 }
 
-/** Longest part of a line that is rated at once, in meters, so that the fine relief of a long walk is never in memory as a whole. */
+/**
+ * Longest part of a line that is rated at once, in meters, so that the fine relief of a long walk
+ * is never in memory as a whole.
+ */
 const PART = 10_000;
 
-/** The same for a line of any length, part by part. What the map says is asked for each part, with the number of its first segment. */
-export async function analyzeLong(line: LonLat[], relief: Relief, describe: (part: LonLat[], first: number) => Describe | Promise<Describe>): Promise<Track> {
+/**
+ * The same for a line of any length, part by part. What the map says is asked for each part, with
+ * the number of its first segment.
+ */
+export async function analyzeLong(
+  line: LonLat[],
+  relief: Relief,
+  describe: (part: LonLat[], first: number) => Describe | Promise<Describe>,
+): Promise<Track> {
   const distances = distancesAlong(line);
   const parts: Track[] = [];
   for (let from = 0; from < line.length - 1;) {

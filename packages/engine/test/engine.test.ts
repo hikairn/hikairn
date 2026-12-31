@@ -2,7 +2,25 @@ import CheapRuler from "cheap-ruler";
 import { DOMParser } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
-  analyze, analyzeLong, densify, findRoute, FINE, fromTile, judge, lengthOf, type LonLat, parseGpx, Relief, type RouteResult, slice, summarize, TILE_SIZE, toGpx, toTile, type Trail, TrailIndex,
+  analyze,
+  analyzeLong,
+  densify,
+  findRoute,
+  FINE,
+  fromTile,
+  judge,
+  lengthOf,
+  type LonLat,
+  parseGpx,
+  Relief,
+  type RouteResult,
+  slice,
+  summarize,
+  TILE_SIZE,
+  toGpx,
+  toTile,
+  type Trail,
+  TrailIndex,
 } from "../src/index.ts";
 
 const origin: LonLat = [6.4, 44.9];
@@ -45,9 +63,14 @@ describe("exposure", () => {
 
   it("keeps to its side where two ways meet, whose common point comes twice", async () => {
     const twice = [at(0, 0), at(0, 100), at(0, 100), at(0, 200)];
-    expect((await summaryOf(cliff(80, 4, 20), twice)).exposure).toMatchObject({ level: 4, side: "right" });
+    expect((await summaryOf(cliff(80, 4, 20), twice)).exposure).toMatchObject({
+      level: 4,
+      side: "right",
+    });
     const across = [at(0, 0), at(100, 0), at(100, 0), at(200, 0)];
-    expect((await summaryOf((_, north) => cliff(80, 4, 20)(-north), across)).exposure).toMatchObject({ level: 4, side: "right" });
+    expect(
+      (await summaryOf((_, north) => cliff(80, 4, 20)(-north), across)).exposure,
+    ).toMatchObject({ level: 4, side: "right" });
   });
 
   it("grows with the height of the drop", async () => {
@@ -61,7 +84,8 @@ describe("exposure", () => {
   });
 
   it("goes on past a ledge that is too short to stop the fall", async () => {
-    const steps = (ledge: number) => (east: number) => cliff(18, 3, 8)(east) + cliff(18, 11 + ledge, 8)(east) - 1000;
+    const steps = (ledge: number) => (east: number) =>
+      cliff(18, 3, 8)(east) + cliff(18, 11 + ledge, 8)(east) - 1000;
     expect((await summaryOf(cliff(18, 3, 8))).exposure.level).toBe(2);
     expect((await summaryOf(steps(6))).exposure.level).toBe(3);
     expect((await summaryOf(steps(60))).exposure.level).toBe(2);
@@ -71,20 +95,29 @@ describe("exposure", () => {
     const [x, y] = toTile(origin, FINE).map(Math.floor);
     const slope = terrain((east, up) => 1000 - 0.8 * Math.hypot(east, up));
     const heights = await slope.near([origin], 0);
-    const line = [0.5, 0.5].map((_, i): LonLat => fromTile([x + 1 - 2 / TILE_SIZE, y + 0.5 + i / 50], FINE));
+    const line = [0.5, 0.5].map((_, i): LonLat =>
+      fromTile([x + 1 - 2 / TILE_SIZE, y + 0.5 + i / 50], FINE),
+    );
     expect(judge(densify(line), heights).coarse).toMatch(/^1+$/);
     // The same tile, once those around it are there too.
     expect(judge(densify(line), await slope.near([origin], 3000)).coarse).toMatch(/^0+$/);
   });
 
   it("counts a steep slope without a cliff, but not a gentle one", async () => {
-    const slope = (degrees: number) => (east: number) => 1000 - east * Math.tan((degrees * Math.PI) / 180);
+    const slope = (degrees: number) => (east: number) =>
+      1000 - east * Math.tan((degrees * Math.PI) / 180);
     expect((await summaryOf(slope(40))).exposure.level).toBe(4);
     expect((await summaryOf(slope(25))).exposure.level).toBe(0);
   });
 
   it("proves a drop on coarse relief, but never that there is none", async () => {
-    const coarse = async (drop: number) => summarize(await analyze(north, terrain((east) => 1000 - drop * east, 12))).exposure;
+    const coarse = async (drop: number) =>
+      summarize(
+        await analyze(
+          north,
+          terrain((east) => 1000 - drop * east, 12),
+        ),
+      ).exposure;
     expect(await coarse(2)).toMatchObject({ level: 4, side: "right", unknown: 0, atLeast: true });
     expect(await coarse(0.1)).toMatchObject({ level: null, mapped: null, longest: null });
   });
@@ -97,24 +130,46 @@ describe("long lines", () => {
     // The sea is enough, as the grades come from the map.
     const relief = new Relief(async () => null);
     const told: number[] = [];
-    const [whole, parts] = [await analyze(winding, relief, (segment) => ({ kind: "path", grade: 1 + (segment % 5) })), await analyzeLong(winding, relief, (_, first) => {
-      told.push(first);
-      return (segment) => ({ kind: "path", grade: 1 + ((first + segment) % 5) });
-    })];
+    const [whole, parts] = [
+      await analyze(winding, relief, (segment) => ({ kind: "path", grade: 1 + (segment % 5) })),
+      await analyzeLong(winding, relief, (_, first) => {
+        told.push(first);
+        return (segment) => ({ kind: "path", grade: 1 + ((first + segment) % 5) });
+      }),
+    ];
     expect(told.length).toBeGreaterThan(1);
-    expect(parts.points.map(([lon, lat]) => [lon, lat])).toEqual(whole.points.map(([lon, lat]) => [lon, lat]));
+    expect(parts.points.map(([lon, lat]) => [lon, lat])).toEqual(
+      whole.points.map(([lon, lat]) => [lon, lat]),
+    );
     expect(parts.grade).toBe(whole.grade);
   });
 
   it("are measured where each part is, as a degree gets narrower to the north", () => {
-    const degree = (lat: number) => lengthOf([[6, lat], [7, lat]]);
-    expect(lengthOf([[6, 40], [6, 50], [7, 50]]) - lengthOf([[6, 40], [6, 50]])).toBeCloseTo(degree(50), 0);
+    const degree = (lat: number) =>
+      lengthOf([
+        [6, lat],
+        [7, lat],
+      ]);
+    expect(
+      lengthOf([
+        [6, 40],
+        [6, 50],
+        [7, 50],
+      ]) -
+        lengthOf([
+          [6, 40],
+          [6, 50],
+        ]),
+    ).toBeCloseTo(degree(50), 0);
   });
 });
 
 describe("summary", () => {
   it("measures distance and climb", async () => {
-    const { distance, ascent, descent } = await summaryOf((_, y) => 1000 + y / 10, [at(0, 0), at(0, 1000)]);
+    const { distance, ascent, descent } = await summaryOf(
+      (_, y) => 1000 + y / 10,
+      [at(0, 0), at(0, 1000)],
+    );
     expect(distance).toBeCloseTo(1000, 0);
     expect(ascent).toBeGreaterThan(90);
     expect(ascent).toBeLessThan(101);
@@ -123,8 +178,11 @@ describe("summary", () => {
 
   it("follows the hardest mapped passage and tells what nobody graded", async () => {
     const line = [at(0, 0), at(0, 500), at(0, 600), at(0, 1000)];
-    const track = await analyze(line, terrain(() => 1000), (segment) =>
-      segment === 2 ? undefined : { kind: "path", grade: segment ? 3 : 1 });
+    const track = await analyze(
+      line,
+      terrain(() => 1000),
+      (segment) => (segment === 2 ? undefined : { kind: "path", grade: segment ? 3 : 1 }),
+    );
     const { grade } = summarize(track);
     expect(grade.level).toBe(3);
     expect(grade.length).toBeCloseTo(100, 0);
@@ -133,7 +191,10 @@ describe("summary", () => {
   });
 
   it("gives no grade to a way that nobody graded, however steep", async () => {
-    expect((await summaryOf((_, y) => 1000 + y)).grade).toMatchObject({ level: null, unknown: expect.closeTo(1) });
+    expect((await summaryOf((_, y) => 1000 + y)).grade).toMatchObject({
+      level: null,
+      unknown: expect.closeTo(1),
+    });
   });
 });
 
@@ -146,7 +207,8 @@ function trail(id: string, line: LonLat[], grade: number | "?"): Trail {
     grade: fill(String(grade)),
     left: fill("1"),
     right: fill("0"),
-    mapped: fill("0"), coarse: fill("0"),
+    mapped: fill("0"),
+    coarse: fill("0"),
     visibility: fill("1"),
     equipped: fill("0"),
   };
@@ -161,7 +223,10 @@ describe("routing", () => {
   const direct = trail("direct", [at(0, 0), at(0, 50), at(0, 100)], 4);
   const detour = trail("detour", [at(0, 100), at(100, 50), at(0, 0)], 2);
   const trails = new TrailIndex([direct, detour]);
-  const [start, end] = [{ trail: direct, index: 0 }, { trail: direct, index: 2 }];
+  const [start, end] = [
+    { trail: direct, index: 0 },
+    { trail: direct, index: 2 },
+  ];
   const anything = { grade: 6, exposure: 4 };
 
   it("takes the short way when allowed and the detour otherwise", () => {
@@ -171,18 +236,31 @@ describe("routing", () => {
 
   it("prefers a graded way to one that nobody graded, unless it is far longer", () => {
     const unknown = trail("unknown", [at(0, 0), at(0, 100)], "?");
-    const between = (graded: Trail) => found(findRoute(new TrailIndex([unknown, graded]), { trail: unknown, index: 0 }, { trail: unknown, index: 1 }, anything)).grade;
+    const between = (graded: Trail) =>
+      found(
+        findRoute(
+          new TrailIndex([unknown, graded]),
+          { trail: unknown, index: 0 },
+          { trail: unknown, index: 1 },
+          anything,
+        ),
+      ).grade;
     expect(between(detour)).toBe("22");
     expect(between(trail("far", [at(0, 100), at(250, 50), at(0, 0)], 2))).toBe("?");
   });
 
   it("swaps sides when a trail is walked backwards", () => {
-    expect(found(findRoute(trails, start, end, { grade: 2, exposure: 4 }))).toMatchObject({ left: "00", right: "11" });
+    expect(found(findRoute(trails, start, end, { grade: 2, exposure: 4 }))).toMatchObject({
+      left: "00",
+      right: "11",
+    });
     expect(slice(slice(direct, 2, 0), 2, 0)).toEqual(slice(direct, 0, 2));
   });
 
   it("starts and ends in the middle of trails", () => {
-    const { points } = found(findRoute(trails, { trail: direct, index: 1 }, { trail: detour, index: 1 }, anything));
+    const { points } = found(
+      findRoute(trails, { trail: direct, index: 1 }, { trail: detour, index: 1 }, anything),
+    );
     expect(points[0]).toEqual(direct.points[1]);
     expect(points.at(-1)).toEqual(detour.points[1]);
   });
@@ -194,7 +272,9 @@ describe("routing", () => {
 
   it("joins a trail that ends beside another one, as at the edge of a map tile", () => {
     const side = trail("side", [at(80, 52), at(3, 52)], 1);
-    const { points } = found(findRoute(new TrailIndex([direct, side]), { trail: side, index: 0 }, start, anything));
+    const { points } = found(
+      findRoute(new TrailIndex([direct, side]), { trail: side, index: 0 }, start, anything),
+    );
     expect(points[0]).toEqual(side.points[0]);
     expect(points.at(-1)).toEqual(direct.points[0]);
   });
@@ -203,7 +283,8 @@ describe("routing", () => {
     const yard = trail("yard", [at(0, 5), at(60, 5)], 1);
     const road = trail("road", [at(0, 40), at(400, 40), at(900, 40)], 1);
     const alley = trail("alley", [at(0, 40), at(0, 20)], 1);
-    const nearest = (...trails: Trail[]) => new TrailIndex(trails).nearestWayOut(at(0, 0), 300)?.trail.id;
+    const nearest = (...trails: Trail[]) =>
+      new TrailIndex(trails).nearestWayOut(at(0, 0), 300)?.trail.id;
     expect(nearest(yard, road)).toBe("road");
     expect(nearest(yard, road, alley)).toBe("alley");
     expect(nearest(yard)).toBe("yard");
@@ -211,14 +292,27 @@ describe("routing", () => {
 
   it("reports trails that are not connected", () => {
     const island = trail("island", [at(900, 0), at(900, 50)], 1);
-    const result = findRoute(new TrailIndex([direct, detour, island]), start, { trail: island, index: 0 }, anything);
+    const result = findRoute(
+      new TrailIndex([direct, detour, island]),
+      start,
+      { trail: island, index: 0 },
+      anything,
+    );
     expect(result.status).toBe("unreachable");
   });
 });
 
 it("reads back the GPX it writes", () => {
-  const text = toGpx("Lac & refuge", [[6.4, 44.9, 1800], [6.41, 44.91, 1900]]);
-  const { name, line } = parseGpx(new DOMParser().parseFromString(text, "text/xml") as unknown as Document);
+  const text = toGpx("Lac & refuge", [
+    [6.4, 44.9, 1800],
+    [6.41, 44.91, 1900],
+  ]);
+  const { name, line } = parseGpx(
+    new DOMParser().parseFromString(text, "text/xml") as unknown as Document,
+  );
   expect(name).toBe("Lac & refuge");
-  expect(line).toEqual([[6.4, 44.9], [6.41, 44.91]]);
+  expect(line).toEqual([
+    [6.4, 44.9],
+    [6.41, 44.91],
+  ]);
 });

@@ -1,7 +1,12 @@
 import { FINEST, type LonLat, TILE_SIZE } from "@hikairn/engine";
 import contour from "maplibre-contour";
 import {
-  addProtocol, AttributionControl, type CustomLayerInterface, Map as MapLibre, NavigationControl, setWorkerUrl,
+  addProtocol,
+  AttributionControl,
+  type CustomLayerInterface,
+  Map as MapLibre,
+  NavigationControl,
+  setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -23,29 +28,51 @@ setWorkerUrl(workerUrl);
 
 /** Heights of a tile of relief, in bytes. */
 const HEIGHTS = 4 * TILE_SIZE ** 2;
-const contours = new contour.DemSource({ url: RELIEF_TILES, encoding: "terrarium", ...CONTOUR_RELIEF, sparse: true, worker: true, cacheSize: ROOM / HEIGHTS });
+const contours = new contour.DemSource({
+  url: RELIEF_TILES,
+  encoding: "terrarium",
+  ...CONTOUR_RELIEF,
+  sparse: true,
+  worker: true,
+  cacheSize: ROOM / HEIGHTS,
+});
 contours.setupMaplibre({ addProtocol });
 addProtocol("photo", drawPhoto);
-/** Address of the heights written on the stronger contour lines, worked out from the relief. The scene draws the lines themselves. */
-export const contourTiles = (units: Units) => contours.contourProtocolUrl({
-  multiplier: 1 / measuresOf(units).height.size, thresholds: Object.fromEntries(Object.entries(CONTOURS[units]).map(([zoom, [, strong]]) => [zoom, strong])),
-});
+/**
+ * Address of the heights written on the stronger contour lines, worked out from the relief. The
+ * scene draws the lines themselves.
+ */
+export const contourTiles = (units: Units) =>
+  contours.contourProtocolUrl({
+    multiplier: 1 / measuresOf(units).height.size,
+    thresholds: Object.fromEntries(
+      Object.entries(CONTOURS[units]).map(([zoom, [, strong]]) => [zoom, strong]),
+    ),
+  });
 
 /** Least zoom, which shows the whole Earth. */
 const WHOLE = 1.5;
-/** View until the user is found, when the address holds none: the Earth, on the side where it is the time of their clock, and in the north, where most land is. */
+/**
+ * View until the user is found, when the address holds none: the Earth, on the side where it is the
+ * time of their clock, and in the north, where most land is.
+ */
 const EARTH = { center: [-new Date().getTimezoneOffset() / 4, 30] as LonLat, zoom: WHOLE };
 
 const linkTo = (name: string, address: string) => `<a href="${address}">${name}</a>`;
 /** Sources to name here. The tiles of the base map name the two others by themselves. */
-const CREDITS = SOURCES.filter(({ id }) => !["openstreetmap", "base"].includes(id)).map(({ name, address, license }) =>
-  linkTo(name, address) + (license ? ` (${linkTo(license.name, license.address)})` : ""));
+const CREDITS = SOURCES.filter(({ id }) => !["openstreetmap", "base"].includes(id)).map(
+  ({ name, address, license }) =>
+    linkTo(name, address) + (license ? ` (${linkTo(license.name, license.address)})` : ""),
+);
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;
 /** How long the credits stay open, in milliseconds. */
 const CREDITS_TIME = 5000;
 
-/** Tiles kept out of view, for each one that would cover the screen from above. A view up to the horizon has several times as many. */
+/**
+ * Tiles kept out of view, for each one that would cover the screen from above. A view up to the
+ * horizon has several times as many.
+ */
 const KEPT = 10;
 
 interface Settings {
@@ -67,27 +94,69 @@ interface Settings {
   shown: Promise<void>;
   /** Told where the user is, each time that this changes. */
   onFound: (position: Sent) => void;
-  /** View to start from, if someone sent one. Without any, nor one in the address, the map starts where the user is. */
+  /**
+   * View to start from, if someone sent one. Without any, nor one in the address, the map starts
+   * where the user is.
+   */
   start: { center: LonLat; zoom: number } | null;
 }
 
-/** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, tools, credits, style, layers, buttons, scale, help, legal, shown, onFound, start }: Settings) {
+/**
+ * The map with its controls and gestures, and what makes it follow the user. It knows nothing of
+ * the rest of the interface.
+ */
+export function createMap({
+  container,
+  tools,
+  credits,
+  style,
+  layers,
+  buttons,
+  scale,
+  help,
+  legal,
+  shown,
+  onFound,
+  start,
+}: Settings) {
   const placed = !!location.hash;
   const map = new MapLibre({
-    container, style, ...EARTH, ...start, minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
-    attributionControl: false, locale: help, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
+    container,
+    style,
+    ...EARTH,
+    ...start,
+    minZoom: WHOLE,
+    maxZoom: FINEST,
+    maxPitch: MAX_PITCH,
+    hash: true,
+    maxTileCacheZoomLevels: KEPT,
+    attributionControl: false,
+    locale: help,
+    pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     doubleClickZoom: false,
     // The ground gets its details all along a zoom.
     cancelPendingTileRequestsWhileZooming: false,
-    // Smoothing the edges takes a fifth of the time of the ground, and dense screens hardly show it.
+    // Smoothing the edges takes a fifth of the time of the ground, and dense screens hardly show
+    // it.
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
-  // A click acts at once, so the second one of a double click would touch what the first one has just brought.
-  map.getContainer().addEventListener("click", (event) => { if (event.detail > 1) event.stopPropagation(); }, true);
+  // A click acts at once, so the second one of a double click would touch what the first one has
+  // just brought.
+  map.getContainer().addEventListener(
+    "click",
+    (event) => {
+      if (event.detail > 1) event.stopPropagation();
+    },
+    true,
+  );
   // The colors of what is on the map, for the style sheets.
-  for (const [name, color] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOR]]) document.documentElement.style.setProperty(name, color);
+  for (const [name, color] of [
+    ["--ink", INK],
+    ["--paper", PAPER],
+    ["--own", OWN_COLOR],
+  ])
+    document.documentElement.style.setProperty(name, color);
 
   const added = new Set<string>();
   /** Puts our layers in the style. */
@@ -119,10 +188,16 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   map.once("remove", () => buttons.remove());
   credits.append(scale);
   map.once("remove", () => scale.remove());
-  const sources = hang(map, new AttributionControl({ compact: true, customAttribution: [...CREDITS, legal] }), credits);
+  const sources = hang(
+    map,
+    new AttributionControl({ compact: true, customAttribution: [...CREDITS, legal] }),
+    credits,
+  );
   // The credits are read once, then fold behind their button.
   let folding: ReturnType<typeof setTimeout>;
-  shown.then(() => { folding = setTimeout(() => sources.classList.remove("maplibregl-compact-show"), CREDITS_TIME); });
+  shown.then(() => {
+    folding = setTimeout(() => sources.classList.remove("maplibregl-compact-show"), CREDITS_TIME);
+  });
   map.once("remove", () => clearTimeout(folding));
   return { map, follow, arrange };
 }

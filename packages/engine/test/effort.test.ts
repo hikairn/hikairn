@@ -16,12 +16,16 @@ describe("the effort of a walk", () => {
 
   it("finds the pace back from real walks", () => {
     const other = { distance: 6000, ascent: 200, descent: 150 };
-    expect(paceOf([way, other].map((one) => ({ ...one, hours: hoursOf(one, 5.2) })))).toBeCloseTo(5.2);
+    expect(paceOf([way, other].map((one) => ({ ...one, hours: hoursOf(one, 5.2) })))).toBeCloseTo(
+      5.2,
+    );
     expect(paceOf([])).toBeNull();
   });
 
   it("takes energy even for the time that a slow walk adds", () => {
     expect(energyOf({ ...way, hours: 8 }, 70)).toBeGreaterThan(energyOf({ ...way, hours: 5 }, 70));
-    expect(energyOf({ ...way, hours: 5 }, 90) / energyOf({ ...way, hours: 5 }, 60)).toBeCloseTo(1.5);
+    expect(energyOf({ ...way, hours: 5 }, 90) / energyOf({ ...way, hours: 5 }, 60)).toBeCloseTo(
+      1.5,
+    );
   });
 });

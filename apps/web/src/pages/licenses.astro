@@ -10,8 +10,15 @@ import TextPage from "../components/TextPage.astro";
 /** What the build of the phone app writes, with the parts of Android that it holds. */
 const ANDROID = "public/android-licenses.txt";
 const parts = [
-  // The tiles of the antennas hold names from the second list, and the work on pictures some code of its compiler.
-  ["Site", noticesOf(["@hikairn/app", "@vite-pwa/workbox-swkit"], ["astro", "@astrojs/react", "mcc-mnc-list", "assemblyscript"])],
+  // The tiles of the antennas hold names from the second list, and the work on pictures some code
+  // of its compiler.
+  [
+    "Site",
+    noticesOf(
+      ["@hikairn/app", "@vite-pwa/workbox-swkit"],
+      ["astro", "@astrojs/react", "mcc-mnc-list", "assemblyscript"],
+    ),
+  ],
   ["Pinhead, the signs of the map", "https://pinhead.ink\nThese icons are in the public domain."],
   ["libwebp, which reads the relief", webp],
   ["Figtree, the font of the site and of the logo", figtree],

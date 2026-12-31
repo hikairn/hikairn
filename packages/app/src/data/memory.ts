@@ -17,8 +17,11 @@ function weigh(answer: unknown) {
       seen.add(value);
       bytes += OBJECT;
       if (ArrayBuffer.isView(value)) bytes += value.byteLength;
-      else if (typeof ImageBitmap !== "undefined" && value instanceof ImageBitmap) bytes += 4 * value.width * value.height;
-      else for (const held of value instanceof Map ? value.values() : Object.values(value)) left.push(held);
+      else if (typeof ImageBitmap !== "undefined" && value instanceof ImageBitmap)
+        bytes += 4 * value.width * value.height;
+      else
+        for (const held of value instanceof Map ? value.values() : Object.values(value))
+          left.push(held);
     }
   }
   return bytes;
@@ -28,8 +31,14 @@ function weigh(answer: unknown) {
 const memory = new LRUCache<string, Promise<unknown>>({ maxSize: ROOM });
 let kinds = 0;
 
-/** Remembers successful answers as long as there is room. A failed request can be tried again. What holds thousands of points tells its own weight, as going through them takes long. */
-export function once<Args extends unknown[], T>(load: (...args: Args) => Promise<T>, weightOf: (answer: T) => number = weigh) {
+/**
+ * Remembers successful answers as long as there is room. A failed request can be tried again. What
+ * holds thousands of points tells its own weight, as going through them takes long.
+ */
+export function once<Args extends unknown[], T>(
+  load: (...args: Args) => Promise<T>,
+  weightOf: (answer: T) => number = weigh,
+) {
   const kind = kinds++;
   return (...args: Args) => {
     const key = `${kind}:${args.join()}`;
@@ -39,7 +48,14 @@ export function once<Args extends unknown[], T>(load: (...args: Args) => Promise
     const isLast = () => memory.peek(key) === answer;
     // Its weight is only known once it is there.
     memory.set(key, answer, { size: 1 });
-    answer.then((value) => { if (isLast()) memory.set(key, answer, { size: weightOf(value) }); }, () => { if (isLast()) memory.delete(key); });
+    answer.then(
+      (value) => {
+        if (isLast()) memory.set(key, answer, { size: weightOf(value) });
+      },
+      () => {
+        if (isLast()) memory.delete(key);
+      },
+    );
     return answer;
   };
 }

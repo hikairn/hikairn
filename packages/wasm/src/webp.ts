@@ -15,7 +15,8 @@ interface Exports extends WebAssembly.Exports {
 export const HOST = { env: { emscripten_notify_memory_growth() {} } };
 
 /** Loads the decoder. */
-export const openHeights = async (count: number) => readerOf((await WebAssembly.instantiateStreaming(fetch(url), HOST)).instance, count);
+export const openHeights = async (count: number) =>
+  readerOf((await WebAssembly.instantiateStreaming(fetch(url), HOST)).instance, count);
 
 /** Reads Terrarium pictures of so many pixels as heights in meters, with the lowest and the highest. */
 export function readerOf(instance: WebAssembly.Instance, count: number) {
@@ -28,6 +29,10 @@ export function readerOf(instance: WebAssembly.Instance, count: number) {
     const done = code.heights(from, file.byteLength, to, count);
     code.free(from);
     if (!done) throw new Error("This picture has no heights.");
-    return { heights: new Float32Array(code.memory.buffer, to, count).slice(), low: code.lowest(), high: code.highest() };
+    return {
+      heights: new Float32Array(code.memory.buffer, to, count).slice(),
+      low: code.lowest(),
+      high: code.highest(),
+    };
   };
 }

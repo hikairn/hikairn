@@ -22,12 +22,16 @@ const api = {
 
   rateHike: (id: number) => loadHike(id, false),
 
-  rateLine: (line: LonLat[]) => analyzeLong(line, relief, async (part) => {
-    const trails = await trailsNear(part, BESIDE);
-    return (_, middle) => trails.describe(middle);
-  }),
+  rateLine: (line: LonLat[]) =>
+    analyzeLong(line, relief, async (part) => {
+      const trails = await trailsNear(part, BESIDE);
+      return (_, middle) => trails.describe(middle);
+    }),
 
-  /** What a walk climbs, from the relief. The altitude of the phone is often wrong by tens of meters. */
+  /**
+   * What a walk climbs, from the relief. The altitude of the phone is often wrong by tens of
+   * meters.
+   */
   async climb(line: LonLat[]) {
     return climbs(line.map((await relief.near(line)).elevation)).ascent;
   },

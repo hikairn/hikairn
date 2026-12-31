@@ -15,9 +15,20 @@ interface Props {
 export function Days({ dates, day, onDay, children }: Props) {
   const { t, format } = useI18n();
   return (
-    <ToggleGroup type="single" className="-mx-2 grid w-auto auto-cols-fr grid-flow-col gap-0.5" aria-label={t.day} value={String(day)} onValueChange={(value) => value && onDay(+value)}>
+    <ToggleGroup
+      type="single"
+      className="-mx-2 grid w-auto auto-cols-fr grid-flow-col gap-0.5"
+      aria-label={t.day}
+      value={String(day)}
+      onValueChange={(value) => value && onDay(+value)}
+    >
       {dates.map((date, i) => (
-        <ToggleGroupItem key={date} value={String(i)} aria-label={format.day(date)} className="h-auto min-h-(--small) flex-col gap-0 rounded-md! px-0 py-2 tabular-nums">
+        <ToggleGroupItem
+          key={date}
+          value={String(i)}
+          aria-label={format.day(date)}
+          className="h-auto min-h-(--small) flex-col gap-0 rounded-md! px-0 py-2 tabular-nums"
+        >
           <span className="text-xs font-normal first-letter:uppercase">{format.weekday(date)}</span>
           {children?.(i)}
         </ToggleGroupItem>

@@ -19,8 +19,9 @@ export async function during<Result>(work: PromiseLike<Result>): Promise<Result>
 let waiting: (() => Promise<unknown>)[] | null = [];
 
 /**
- * A part of the app that the first view does without. The map comes first, then all of these behind it. One that is opened before comes at once.
- * Only for parts that bring a library or a lot of data.
+ * A part of the app that the first view does without. The map comes first, then all of these behind
+ * it. One that is opened before comes at once. Only for parts that bring a library or a lot of
+ * data.
  */
 export function later<Props extends object>(load: () => Promise<ComponentType<Props>>) {
   if (waiting) waiting.push(load);

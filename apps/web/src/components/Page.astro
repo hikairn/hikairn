@@ -19,18 +19,30 @@ const { locale, title } = Astro.props;
     <Font cssVariable="--font-body" preload />
     <script is:inline>
       const dark = matchMedia("(prefers-color-scheme: dark)");
-      const paint = () => { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? (dark.matches ? "dark" : "light"); };
+      const paint = () => {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") ?? (dark.matches ? "dark" : "light");
+      };
       paint();
       dark.addEventListener("change", paint);
       addEventListener("storage", paint);
     </script>
     <script>
       import { registerSW } from "virtual:pwa-register";
-      // A new version only takes over once nobody looks at the page, as what is being done there would be lost.
+      // A new version only takes over once nobody looks at the page, as what is being done there
+      // would be lost.
       const reload = () => location.reload();
-      registerSW({ immediate: true, onNeedReload: () => (document.hidden ? reload() : document.addEventListener("visibilitychange", reload, { once: true })) });
+      registerSW({
+        immediate: true,
+        onNeedReload: () =>
+          document.hidden
+            ? reload()
+            : document.addEventListener("visibilitychange", reload, { once: true }),
+      });
     </script>
     <slot name="head" />
   </head>
-  <body><slot /></body>
+  <body>
+    <slot />
+  </body>
 </html>

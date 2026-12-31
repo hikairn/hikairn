@@ -8,11 +8,14 @@
     // Files that read each other start in an order that nobody chose.
     "import/no-cycle": "error",
     // For the React compiler, which is not used.
-    "react/refs": "off", "react/purity": "off", "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/set-state-in-effect": "off",
     // The corner of a table is empty.
     "jsx-a11y/control-has-associated-label": "off",
     // A role says as much as a tag to those who cannot see the page.
-    "jsx-a11y/prefer-tag-over-role": "off", "jsx-a11y/no-noninteractive-element-interactions": "off"
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off"
   },
   // AssemblyScript is not quite TypeScript.
   "ignorePatterns": ["**/dist", "packages/wasm/assembly", "apps/mobile/android", "apps/mobile/ios"]

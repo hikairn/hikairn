@@ -11,5 +11,6 @@ test("the usual sun lights mountains from the east and from the equator", () => 
 
 test("the usual sun is as high in both hemispheres, and never sets", () => {
   expect(usualSun(-45).altitude).toBeCloseTo(usualSun(45).altitude);
-  for (let latitude = -70; latitude <= 70; latitude += 10) expect(usualSun(latitude).altitude).toBeGreaterThan(20);
+  for (let latitude = -70; latitude <= 70; latitude += 10)
+    expect(usualSun(latitude).altitude).toBeGreaterThan(20);
 });

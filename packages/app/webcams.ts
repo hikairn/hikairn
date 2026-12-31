@@ -19,21 +19,37 @@ type Place = { lon: number; lat: number };
 /** What Overpass knows of a place. A building or an area has a center instead of a position. */
 type Element = (Place | { center: Place }) & { tags: Record<string, string> };
 
-const { elements } = await json(process.stdin) as { elements: Element[] };
+const { elements } = (await json(process.stdin)) as { elements: Element[] };
 const found = elements.flatMap((element) => {
   const { lon, lat } = "center" in element ? element.center : element;
-  return webcamsOf(element.tags).map((url) => ({ url, name: element.tags.name, at: [lon, lat].map((degrees) => +degrees.toFixed(DIGITS)) }));
+  return webcamsOf(element.tags).map((url) => ({
+    url,
+    name: element.tags.name,
+    at: [lon, lat].map((degrees) => +degrees.toFixed(DIGITS)),
+  }));
 });
 if (found.length < FEWEST) throw new Error(`Only ${found.length} webcams.`);
 
 /** Sites whose name is no longer used. Nothing is asked of the others. */
 const gone = new Set<string>();
 const [resolver, queue] = [new Resolver(), new PQueue({ concurrency: AT_ONCE })];
-await queue.addAll([...new Set(found.map(({ url }) => new URL(url).hostname))].map((site) => () => resolver.resolve4(site).catch(({ code }) => {
-  if (code === NOTFOUND) gone.add(site);
-})));
+await queue.addAll(
+  [...new Set(found.map(({ url }) => new URL(url).hostname))].map(
+    (site) => () =>
+      resolver.resolve4(site).catch(({ code }) => {
+        if (code === NOTFOUND) gone.add(site);
+      }),
+  ),
+);
 
-const features = found.filter(({ url }) => !gone.has(new URL(url).hostname))
-  .map(({ at, name, url }): Feature => ({ type: "Feature", properties: { class: "webcam", name, url }, geometry: { type: "Point", coordinates: at } }));
+const features = found
+  .filter(({ url }) => !gone.has(new URL(url).hostname))
+  .map(({ at, name, url }): Feature => ({
+    type: "Feature",
+    properties: { class: "webcam", name, url },
+    geometry: { type: "Point", coordinates: at },
+  }));
 writeFileSync(PUBLIC + WEBCAMS, JSON.stringify({ type: "FeatureCollection", features }));
-console.log(`${features.length} webcams, ${found.length - features.length} on ${gone.size} sites that are gone`);
+console.log(
+  `${features.length} webcams, ${found.length - features.length} on ${gone.size} sites that are gone`,
+);

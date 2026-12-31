@@ -14,7 +14,11 @@ interface Settings {
   layers?: number;
 }
 
-export function createTexture(gl: WebGL2RenderingContext, [width, height]: readonly [number, number], { format, filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE, levels = 1, layers }: Settings) {
+export function createTexture(
+  gl: WebGL2RenderingContext,
+  [width, height]: readonly [number, number],
+  { format, filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE, levels = 1, layers }: Settings,
+) {
   const target = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
   const texture = gl.createTexture();
   gl.bindTexture(target, texture);
@@ -29,17 +33,40 @@ export function createTexture(gl: WebGL2RenderingContext, [width, height]: reado
   return texture;
 }
 
-/** Sends the next pixels as they are, neither turned over nor multiplied by their opacity. MapLibre leaves its own choice. */
+/**
+ * Sends the next pixels as they are, neither turned over nor multiplied by their opacity. MapLibre
+ * leaves its own choice.
+ */
 export function sendAsIs(gl: WebGL2RenderingContext) {
-  for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(setting, false);
+  for (const setting of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL])
+    gl.pixelStorei(setting, false);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 }
 
 /** Puts the pixels of a square picture in its place among those of a stack. */
-export function sendLayer(gl: WebGL2RenderingContext, stack: WebGLTexture, layer: number, size: number, format: number, content: Float32Array | Uint8Array) {
+export function sendLayer(
+  gl: WebGL2RenderingContext,
+  stack: WebGLTexture,
+  layer: number,
+  size: number,
+  format: number,
+  content: Float32Array | Uint8Array,
+) {
   sendAsIs(gl);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, stack);
-  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, size, size, 1, format, content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE, content);
+  gl.texSubImage3D(
+    gl.TEXTURE_2D_ARRAY,
+    0,
+    0,
+    0,
+    layer,
+    size,
+    size,
+    1,
+    format,
+    content instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE,
+    content,
+  );
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
 }
 
@@ -52,14 +79,26 @@ export interface Table {
   levels: number;
 }
 
-export function createTable(gl: WebGL2RenderingContext, size: Table["size"], settings: Partial<Settings> = {}): Table {
-  const [framebuffer, texture] = [gl.createFramebuffer(), createTexture(gl, size, { format: gl.RGBA16F, ...settings })];
+export function createTable(
+  gl: WebGL2RenderingContext,
+  size: Table["size"],
+  settings: Partial<Settings> = {},
+): Table {
+  const [framebuffer, texture] = [
+    gl.createFramebuffer(),
+    createTexture(gl, size, { format: gl.RGBA16F, ...settings }),
+  ];
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
   return { framebuffer, texture, size, levels: settings.levels ?? 1 };
 }
 
-export function fillTable(gl: WebGL2RenderingContext, table: Table, program: twgl.ProgramInfo, uniforms: object) {
+export function fillTable(
+  gl: WebGL2RenderingContext,
+  table: Table,
+  program: twgl.ProgramInfo,
+  uniforms: object,
+) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, table.framebuffer);
   gl.viewport(0, 0, ...table.size);
   drawSquare(gl, program, uniforms);
@@ -73,7 +112,8 @@ export function fillTable(gl: WebGL2RenderingContext, table: Table, program: twg
 export function createList(gl: WebGL2RenderingContext) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
+  for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+    gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
   fillList(gl, texture, new Int32Array(4));
   return texture;
 }
@@ -81,6 +121,16 @@ export function createList(gl: WebGL2RenderingContext) {
 export function fillList(gl: WebGL2RenderingContext, texture: WebGLTexture, numbers: Int32Array) {
   sendAsIs(gl);
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32I, numbers.length / 4, 1, 0, gl.RGBA_INTEGER, gl.INT, numbers);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA32I,
+    numbers.length / 4,
+    1,
+    0,
+    gl.RGBA_INTEGER,
+    gl.INT,
+    numbers,
+  );
   gl.bindTexture(gl.TEXTURE_2D, null);
 }

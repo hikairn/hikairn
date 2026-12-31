@@ -17,13 +17,31 @@ import { Figure } from "./Figure.tsx";
 import { LayerFigures } from "./LayerFigures.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
-/** What is known about a touched point, with the hikes that pass there and the option to start a route from it. */
-export function PointPopup({ map, cells, target: { at: point, place, way = false, hikes, webcams = [], time }, onClose }: { map: MapLibre; cells: Cells; target: Target; onClose: () => void }) {
+/**
+ * What is known about a touched point, with the hikes that pass there and the option to start a
+ * route from it.
+ */
+export function PointPopup({
+  map,
+  cells,
+  target: { at: point, place, way = false, hikes, webcams = [], time },
+  onClose,
+}: {
+  map: MapLibre;
+  cells: Cells;
+  target: Target;
+  onClose: () => void;
+}) {
   const { t, format } = useI18n();
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
   const near = useAnswer(way && (() => rating.describeTrail(point)), [point, way]);
-  const { route, addStop, openHike, point: show } = useParts("route", "addStop", "openHike", "point");
+  const {
+    route,
+    addStop,
+    openHike,
+    point: show,
+  } = useParts("route", "addStop", "openHike", "point");
   const title = time ? t.positionAt(format.when(time)) : place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? (ground && ground.altitude);
 
@@ -31,16 +49,34 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
   useEffect(() => {
     const { top, bottom } = clearance(map, cells);
     const middle = (top + map.getContainer().clientHeight - bottom) / 2;
-    // On the side with more room, for good. MapLibre would change it while the map makes room for the rest.
+    // On the side with more room, for good. MapLibre would change it while the map makes room for
+    // the rest.
     const anchor = map.project(point).y < middle ? "top" : "bottom";
-    // MapLibre would put the keyboard on its first button, which then shows a frame that nobody asked for.
-    const popup = new Popup({ focusAfterOpen: false, closeOnClick: false, closeButton: false, maxWidth: "18rem", anchor }).setLngLat(point).setDOMContent(content).addTo(map);
+    // MapLibre would put the keyboard on its first button, which then shows a frame that nobody
+    // asked for.
+    const popup = new Popup({
+      focusAfterOpen: false,
+      closeOnClick: false,
+      closeButton: false,
+      maxWidth: "18rem",
+      anchor,
+    })
+      .setLngLat(point)
+      .setDOMContent(content)
+      .addTo(map);
     // The bars would cover its end where the screen is short.
     const resized = new ResizeObserver(() => {
       const clear = clearance(map, cells);
-      const [box, { width, height }] = [content.getBoundingClientRect(), map.getContainer().getBoundingClientRect()];
-      const missing = (start: number, end: number, least: number, most: number) => Math.min(start - least, 0) || Math.max(end - most, 0);
-      const move = [missing(box.left, box.right, clear.left, width - clear.right), missing(box.top, box.bottom, clear.top, height - clear.bottom)] as [number, number];
+      const [box, { width, height }] = [
+        content.getBoundingClientRect(),
+        map.getContainer().getBoundingClientRect(),
+      ];
+      const missing = (start: number, end: number, least: number, most: number) =>
+        Math.min(start - least, 0) || Math.max(end - most, 0);
+      const move = [
+        missing(box.left, box.right, clear.left, width - clear.right),
+        missing(box.top, box.bottom, clear.top, height - clear.bottom),
+      ] as [number, number];
       if (move.some(Boolean)) map.panBy(move);
     });
     resized.observe(content);
@@ -61,13 +97,17 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
     <div className="grid gap-4">
       {title && <strong className="text-base font-semibold">{title}</strong>}
       <dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-muted-foreground">
-        <Figure label={t.altitude}>{typeof altitude === "number" ? format.height(altitude) : altitude}</Figure>
+        <Figure label={t.altitude}>
+          {typeof altitude === "number" ? format.height(altitude) : altitude}
+        </Figure>
         <Figure label={t.slope}>{ground && `${format.number(ground.slope)}°`}</Figure>
         <LayerFigures point={point} altitude={altitude} />
         {way && (
           <>
             <Figure label={t.grade}>{near && <Level scale="T" level={near.grade} />}</Figure>
-            <Figure label={t.exposure}>{near && <Level scale="E" level={near.exposure} atLeast={near.atLeast} />}</Figure>
+            <Figure label={t.exposure}>
+              {near && <Level scale="E" level={near.exposure} atLeast={near.atLeast} />}
+            </Figure>
           </>
         )}
       </dl>
@@ -75,7 +115,15 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
         <ul className="grid max-h-48 gap-2 overflow-y-auto">
           {webcams.map(({ name, url }) => (
             <li key={url}>
-              <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "w-full focus-visible:ring-inset")}>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "w-full focus-visible:ring-inset",
+                )}
+              >
                 <ExternalLink />
                 <span className="grid min-w-0">
                   {name && name !== title && <span className="truncate">{name}</span>}
@@ -93,8 +141,14 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
             {hikes.map((hike) => (
               <li key={hike.id}>
                 <Button
-                  variant="ghost" size="row"
-                  onClick={() => { openHike(hike); onClose(); }} onPointerEnter={() => show([hike])} onPointerLeave={() => show(hikes)}
+                  variant="ghost"
+                  size="row"
+                  onClick={() => {
+                    openHike(hike);
+                    onClose();
+                  }}
+                  onPointerEnter={() => show([hike])}
+                  onPointerLeave={() => show(hikes)}
                 >
                   {hike.name}
                 </Button>
@@ -103,8 +157,18 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
           </ul>
         </div>
       )}
-      <Button onClick={() => { addStop(point); onClose(); }}><Route />{route ? t.addHere : t.startHere}</Button>
-      <SendPlace place={{ at: point, time }} name={title} altitude={altitude ?? undefined}>{t.send}</SendPlace>
+      <Button
+        onClick={() => {
+          addStop(point);
+          onClose();
+        }}
+      >
+        <Route />
+        {route ? t.addHere : t.startHere}
+      </Button>
+      <SendPlace place={{ at: point, time }} name={title} altitude={altitude ?? undefined}>
+        {t.send}
+      </SendPlace>
     </div>,
     content,
   );

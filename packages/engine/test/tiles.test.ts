@@ -7,7 +7,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const seconds = (count: number) => vi.advanceTimersByTimeAsync(count * 1000);
 
@@ -33,7 +36,14 @@ test("a tile that fails holds none of the others back, and comes once its server
 
 test("tiles that already wait change places when the view does", async () => {
   const asked: number[] = [];
-  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), load: async ({ x }) => { asked.push(x); return x; }, ready: () => {} });
+  const tiles = new Tiles<number>({
+    turn: new PQueue({ concurrency: 1 }),
+    load: async ({ x }) => {
+      asked.push(x);
+      return x;
+    },
+    ready: () => {},
+  });
   const look = (...columns: number[]) => tiles.want(columns.map((x) => ({ zoom: 3, x, y: 2 })));
   look(1, 2, 3, 4, 5);
   look(5, 4, 2, 1);
@@ -46,7 +56,13 @@ test("a tile is made again once it can be finer, and stays until then", async ()
   const place = { zoom: 3, x: 1, y: 2 };
   const freed: number[] = [];
   let detail = 10;
-  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), detail: () => detail, load: async () => detail, ready: () => {}, free: (value) => freed.push(value) });
+  const tiles = new Tiles<number>({
+    turn: new PQueue({ concurrency: 1 }),
+    detail: () => detail,
+    load: async () => detail,
+    ready: () => {},
+    free: (value) => freed.push(value),
+  });
   const look = async () => {
     tiles.want([place]);
     const shown = tiles.get(place);
@@ -65,7 +81,16 @@ test("a tile that waits for its turn is left alone when nothing finer is there a
   const places = [1, 2].map((x) => ({ zoom: 3, x, y: 2 }));
   let detail = 1;
   const made: number[] = [];
-  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), detail: () => detail, load: async ({ x }) => { made.push(x); detail = 0; return x; }, ready: () => {} });
+  const tiles = new Tiles<number>({
+    turn: new PQueue({ concurrency: 1 }),
+    detail: () => detail,
+    load: async ({ x }) => {
+      made.push(x);
+      detail = 0;
+      return x;
+    },
+    ready: () => {},
+  });
   tiles.want(places);
   await seconds(0);
   detail = 2;
@@ -76,7 +101,9 @@ test("a tile that waits for its turn is left alone when nothing finer is there a
 });
 
 test("what comes for the map is let in little by little, the ground first", async () => {
-  const [trails, ground] = (["rated", "ground"] as const).map((turn) => new Tiles<number>({ turn, load: async ({ x }) => x, ready: () => {} }));
+  const [trails, ground] = (["rated", "ground"] as const).map(
+    (turn) => new Tiles<number>({ turn, load: async ({ x }) => x, ready: () => {} }),
+  );
   const places = [1, 2].map((x) => ({ zoom: 4, x, y: 2 }));
   trails.want(places);
   ground.want(places);
@@ -94,7 +121,15 @@ test("what comes for the map is let in little by little, the ground first", asyn
 
 test("the ground goes before the trails, even when it is asked for later", async () => {
   const made: string[] = [];
-  const create = (turn: "ground" | "rated") => new Tiles<string>({ turn, load: async ({ x }) => { made.push(turn + x); return turn; }, ready: () => {} });
+  const create = (turn: "ground" | "rated") =>
+    new Tiles<string>({
+      turn,
+      load: async ({ x }) => {
+        made.push(turn + x);
+        return turn;
+      },
+      ready: () => {},
+    });
   const places = Array.from({ length: 8 }, (_, x) => ({ zoom: 5, x, y: 2 }));
   create("rated").want(places);
   create("ground").want(places.slice(0, 2));
@@ -105,14 +140,22 @@ test("the ground goes before the trails, even when it is asked for later", async
 test("while a hand moves the map, only what nothing stands in for is loaded, and the rest comes after", async () => {
   const asked: string[] = [];
   const tiles = new Tiles<string>({
-    turn: new PQueue({ concurrency: 6 }), widest: 1, ready: () => {},
-    load: async ({ zoom, x }) => { asked.push(`${zoom}/${x}`); return `${zoom}/${x}`; },
+    turn: new PQueue({ concurrency: 6 }),
+    widest: 1,
+    ready: () => {},
+    load: async ({ zoom, x }) => {
+      asked.push(`${zoom}/${x}`);
+      return `${zoom}/${x}`;
+    },
   });
   tiles.want([{ zoom: 3, x: 0, y: 0 }]);
   await seconds(0);
   expect(asked).toEqual(["3/0", "1/0"]);
   hold(true);
-  tiles.want([{ zoom: 3, x: 1, y: 0 }, { zoom: 3, x: 4, y: 0 }]);
+  tiles.want([
+    { zoom: 3, x: 1, y: 0 },
+    { zoom: 3, x: 4, y: 0 },
+  ]);
   await seconds(0);
   expect(asked.slice(2)).toEqual(["3/4", "1/1"]);
   expect(tiles.holding({ zoom: 3, x: 1, y: 0 })?.value).toBe("1/0");
@@ -123,8 +166,19 @@ test("while a hand moves the map, only what nothing stands in for is loaded, and
 
 test("the widest tiles are kept around the whole view, whatever else is needed", () => {
   const asked: string[] = [];
-  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 6 }), widest: 2, load: async ({ zoom, x }) => { asked.push(`${zoom}/${x}`); return 1; }, ready: () => {} });
-  const view = [{ zoom: 2, x: 0, y: 0 }, { zoom: 3, x: 6, y: 0 }];
+  const tiles = new Tiles<number>({
+    turn: new PQueue({ concurrency: 6 }),
+    widest: 2,
+    load: async ({ zoom, x }) => {
+      asked.push(`${zoom}/${x}`);
+      return 1;
+    },
+    ready: () => {},
+  });
+  const view = [
+    { zoom: 2, x: 0, y: 0 },
+    { zoom: 3, x: 6, y: 0 },
+  ];
   tiles.want([], view);
   expect(asked).toEqual(["2/0", "2/3"]);
 });

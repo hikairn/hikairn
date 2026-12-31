@@ -1,10 +1,22 @@
 import CheapRuler from "cheap-ruler";
 import { describe, expect, it } from "vitest";
-import { FAR, type Fix, isStep, type LonLat, progressOf, stray, type Straying } from "../src/index.ts";
+import {
+  FAR,
+  type Fix,
+  isStep,
+  type LonLat,
+  progressOf,
+  stray,
+  type Straying,
+} from "../src/index.ts";
 
 const ruler = new CheapRuler(45, "meters");
 const at = (east: number, north: number): LonLat => ruler.offset([6, 45], east, north) as LonLat;
-const fix = (east: number, north: number, accuracy = 8, time = 0): Fix => ({ at: at(east, north), accuracy, time });
+const fix = (east: number, north: number, accuracy = 8, time = 0): Fix => ({
+  at: at(east, north),
+  accuracy,
+  time,
+});
 
 describe("recording", () => {
   it("keeps real moves, and neither vague positions nor those of someone who stands still", () => {
@@ -16,7 +28,10 @@ describe("recording", () => {
   });
 
   it("does not count the way or the time of pauses", () => {
-    const { distance, seconds } = progressOf([[fix(0, 0, 8, 0), fix(0, 100, 8, 60_000)], [fix(500, 100, 8, 600_000), fix(500, 150, 8, 630_000)]]);
+    const { distance, seconds } = progressOf([
+      [fix(0, 0, 8, 0), fix(0, 100, 8, 60_000)],
+      [fix(500, 100, 8, 600_000), fix(500, 150, 8, 630_000)],
+    ]);
     expect(distance).toBeCloseTo(150, 0);
     expect(seconds).toBe(90);
   });
@@ -29,7 +44,8 @@ describe("following a route", () => {
     let straying: Straying | undefined;
     return fixes.filter((one) => (straying = stray(line, one, away, straying)).warns).length;
   };
-  const beside = (east: number, times = FAR) => Array.from({ length: times }, (_, i) => fix(east, 100 + 10 * i));
+  const beside = (east: number, times = FAR) =>
+    Array.from({ length: times }, (_, i) => fix(east, 100 + 10 * i));
 
   it("warns once, then each time that the distance doubles", () => {
     expect(count(beside(70, 3 * FAR))).toBe(1);

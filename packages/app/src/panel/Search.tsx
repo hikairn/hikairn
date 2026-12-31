@@ -17,7 +17,12 @@ export function Search() {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const wanted = query.trim();
-  const places = useAnswer(wanted.length >= LEAST && (() => findPlaces(wanted, useStore.getState().center ?? [0, 0], locale)), [wanted, locale], { pause: PAUSE, once: true });
+  const places = useAnswer(
+    wanted.length >= LEAST &&
+      (() => findPlaces(wanted, useStore.getState().center ?? [0, 0], locale)),
+    [wanted, locale],
+    { pause: PAUSE, once: true },
+  );
 
   const open = ({ position: [lon, lat] }: Town) => {
     useStore.setState({ focus: { bounds: [lon - VIEW, lat - VIEW, lon + VIEW, lat + VIEW] } });
@@ -27,22 +32,41 @@ export function Search() {
 
   return (
     <form
-      className="floating relative [grid-area:search]" role="search"
+      className="floating relative [grid-area:search]"
+      role="search"
       onSubmit={(event) => {
         event.preventDefault();
         if (places?.length) open(places[0]);
       }}
-      onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setQuery("");
+      }}
     >
       <Logo className="pointer-events-none absolute top-2 left-2.5 size-6" />
-      <Input type="search" className="border-0 pl-11 text-ellipsis" value={query} placeholder={t.search} aria-label={t.search} onChange={(event) => setQuery(event.target.value)} />
+      <Input
+        type="search"
+        className="border-0 pl-11 text-ellipsis"
+        value={query}
+        placeholder={t.search}
+        aria-label={t.search}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       {(message || !!places?.length) && (
         <div className="floating absolute inset-x-0 top-12 z-2 border p-1">
           {message && <p className="p-2 text-muted-foreground">{message}</p>}
           {places?.map((place) => (
-            <Button key={place.id} type="button" variant="ghost" size="row" onClick={() => open(place)}>
+            <Button
+              key={place.id}
+              type="button"
+              variant="ghost"
+              size="row"
+              onClick={() => open(place)}
+            >
               <MapPin className="text-muted-foreground" />
-              <span>{place.name}<span className="caption block font-normal">{place.detail}</span></span>
+              <span>
+                {place.name}
+                <span className="caption block font-normal">{place.detail}</span>
+              </span>
             </Button>
           ))}
         </div>

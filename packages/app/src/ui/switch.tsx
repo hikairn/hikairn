@@ -1,22 +1,28 @@
-import { cn } from "cn"
-import { Switch as SwitchPrimitive } from "radix-ui"
-import * as React from "react"
+import { cn } from "cn";
+import { Switch as SwitchPrimitive } from "radix-ui";
+import * as React from "react";
 
 export function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
     <SwitchPrimitive.Root
       className={cn(
         "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-border transition-colors focus-ring disabled:opacity-50 data-[state=checked]:bg-primary",
-        className
+        className,
       )}
       {...props}
     >
       <SwitchPrimitive.Thumb className="block size-4 rounded-full bg-background transition-transform data-[state=checked]:translate-x-4" />
     </SwitchPrimitive.Root>
-  )
+  );
 }
 
 /** A switch with its label in front, which can be touched too. */
-export const LabeledSwitch = ({ label, ...props }: { label: string } & React.ComponentProps<typeof Switch>) => (
-  <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">{label}<Switch {...props} /></label>
-)
+export const LabeledSwitch = ({
+  label,
+  ...props
+}: { label: string } & React.ComponentProps<typeof Switch>) => (
+  <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
+    {label}
+    <Switch {...props} />
+  </label>
+);

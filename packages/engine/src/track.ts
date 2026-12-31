@@ -8,8 +8,8 @@ export const UNKNOWN = "?";
 export const YES = "1";
 
 /**
- * A line with one character per segment in every column, so tracks stay small
- * as JSON and can be cut, joined and reversed like strings.
+ * A line with one character per segment in every column, so tracks stay small as JSON and can be
+ * cut, joined and reversed like strings.
  */
 export interface Track {
   points: Point[];
@@ -49,9 +49,15 @@ export function boundsOf(points: readonly (readonly number[])[]): Bounds {
 }
 
 /** Middle of a box, wherever the copy of the world that it is in. */
-export const centerOf = ([west, south, east, north]: Bounds): LonLat => [modulo((west + east) / 2 + 180, 360) - 180, (south + north) / 2];
+export const centerOf = ([west, south, east, north]: Bounds): LonLat => [
+  modulo((west + east) / 2 + 180, 360) - 180,
+  (south + north) / 2,
+];
 
-export const middleOf = ([lonA, latA]: LonLat, [lonB, latB]: LonLat): LonLat => [(lonA + lonB) / 2, (latA + latB) / 2];
+export const middleOf = ([lonA, latA]: LonLat, [lonB, latB]: LonLat): LonLat => [
+  (lonA + lonB) / 2,
+  (latA + latB) / 2,
+];
 
 /** Whether two places have the same numbers, as stops that come from the points of trails do. */
 export const isSame = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
@@ -59,16 +65,27 @@ export const isSame = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
 const columns = ["grade", "left", "right", "mapped", "coarse", "visibility", "equipped"] as const;
 
 const mapColumns = (value: (column: (typeof columns)[number]) => string) =>
-  Object.fromEntries(columns.map((column) => [column, value(column)])) as unknown as Omit<Track, "points">;
+  Object.fromEntries(columns.map((column) => [column, value(column)])) as unknown as Omit<
+    Track,
+    "points"
+  >;
 
 /** Cuts the track between two point indices. Swapped indices reverse it. */
 export function slice(track: Track, from: number, to: number): Track {
   if (from <= to) {
-    return { points: track.points.slice(from, to + 1), ...mapColumns((column) => track[column].slice(from, to)) };
+    return {
+      points: track.points.slice(from, to + 1),
+      ...mapColumns((column) => track[column].slice(from, to)),
+    };
   }
   const forward = slice(track, to, from);
   const reversed = mapColumns((column) => [...forward[column]].reverse().join(""));
-  return { ...reversed, points: forward.points.reverse(), left: reversed.right, right: reversed.left };
+  return {
+    ...reversed,
+    points: forward.points.reverse(),
+    left: reversed.right,
+    right: reversed.left,
+  };
 }
 
 /** Joins tracks that each start where the previous one ends. */
@@ -83,16 +100,20 @@ export function join(tracks: Track[]): Track {
 export const segmentAt = (track: Track, point: number) => Math.min(point, track.grade.length - 1);
 
 /** Level written in a column for a segment, or `null` when it is not known. */
-export const levelIn = (column: string, segment: number) => (column[segment] === UNKNOWN ? null : +column[segment]);
+export const levelIn = (column: string, segment: number) =>
+  column[segment] === UNKNOWN ? null : +column[segment];
 
 /** Exposure of a segment on its worse side, or `null` when the relief is too coarse to tell. */
 export function exposureAt(track: Track, segment: number): number | null {
   const [left, right] = [levelIn(track.left, segment), levelIn(track.right, segment)];
-  return left === null || right === null ? left ?? right : Math.max(left, right);
+  return left === null || right === null ? (left ?? right) : Math.max(left, right);
 }
 
 /** Groups consecutive segments that share the same key. */
-export function runs<Key>(count: number, keyAt: (segment: number) => Key): { from: number; to: number; key: Key }[] {
+export function runs<Key>(
+  count: number,
+  keyAt: (segment: number) => Key,
+): { from: number; to: number; key: Key }[] {
   const result: { from: number; to: number; key: Key }[] = [];
   for (let i = 0; i < count; i++) {
     const key = keyAt(i);

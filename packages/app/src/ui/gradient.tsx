@@ -17,7 +17,15 @@ export const Gradients = ({ scales }: { scales: Scale[] }) => (
         <span className={cn("row-span-2", label && "pr-3")}>{label}</span>
         <span className="h-3 rounded-sm border" style={look} />
         <span className="relative h-4 text-xs/4 text-muted-foreground tabular-nums">
-          {marks.map(({ at, label }) => <span key={at} className="absolute whitespace-nowrap" style={{ left: `${100 * at}%`, translate: `${-100 * at}%` }}>{label}</span>)}
+          {marks.map(({ at, label }) => (
+            <span
+              key={at}
+              className="absolute whitespace-nowrap"
+              style={{ left: `${100 * at}%`, translate: `${-100 * at}%` }}
+            >
+              {label}
+            </span>
+          ))}
         </span>
       </Fragment>
     ))}

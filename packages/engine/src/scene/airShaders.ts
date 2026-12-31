@@ -9,24 +9,35 @@ export const GLOW = [32, 32] as const;
 export const SKY_LIGHT = [64, 32] as const;
 export const SKY = [96, 128] as const;
 
-/** Altitudes of the sun in the table of the light of the sky, in degrees. It is night below the lowest one. */
+/**
+ * Altitudes of the sun in the table of the light of the sky, in degrees. It is night below the
+ * lowest one.
+ */
 export const LOWEST = -18;
 export const HIGHEST = 90;
 /** Height of Everest, the highest ground, in meters. */
 export const SUMMIT = 8849;
 
 /**
- * What the air does to light. This is the model of Unreal Engine, by Sébastien Hillaire: "A Scalable and Production Ready
- * Sky and Atmosphere Rendering Technique", 2020. Its tables hold for any place, any hour and any height, so they are computed once.
+ * What the air does to light. This is the model of Unreal Engine, by Sébastien Hillaire: "A
+ * Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020. Its tables hold for
+ * any place, any hour and any height, so they are computed once.
  */
 export const airShader = `
-/** Light scattered per meter at sea level, for red, green and blue. Molecules scatter blue the most. Dust and water scatter every color, mostly forward, and absorb a little: over the whole height of the air, they stop 8 % of the light, as on a fine day over the valleys. */
+/**
+ * Light scattered per meter at sea level, for red, green and blue. Molecules scatter blue the most.
+ * Dust and water scatter every color, mostly forward, and absorb a little: over the whole height of
+ * the air, they stop 8 % of the light, as on a fine day over the valleys.
+ */
 const vec3 MOLECULES = vec3(5.8e-6, 13.6e-6, 33.1e-6);
 const float HAZE = 7e-5;
 const float HAZE_LOST = 7.5e-5;
 /** Ozone absorbs orange the most, hence the blue hour. */
 const vec3 OZONE = vec3(3.06e-6, 1.69e-6, 0.0);
-/** Heights over which molecules, then haze, get rarer. Summits stand above most of the haze, hence their deep blue sky. */
+/**
+ * Heights over which molecules, then haze, get rarer. Summits stand above most of the haze, hence
+ * their deep blue sky.
+ */
 const vec2 THINNING = vec2(8000.0, 1200.0);
 const float TOP = 80000.0;
 /** Height where there is the most ozone, and how far from it there is some. */
@@ -185,7 +196,10 @@ void main() {
   color = vec4(airAlong(height, rise, 0.0, distance, STEPS, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
 }`;
 
-/** Light scattered twice or more, as if it came from everywhere. Each time gives the same share of the one before, so the sum is known. */
+/**
+ * Light scattered twice or more, as if it came from everywhere. Each time gives the same share of
+ * the one before, so the sum is known.
+ */
 export const glowShader = `${target}
 ${placeShader}
 ${airShader}
@@ -340,7 +354,10 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
   return (light + MOONLIGHT * exp(-u_eyeHeight / THINNING.x)) * inside * u_airShown;
 }
 
-/** The air between the eye and a place: the light that it adds, and the share of that of the place that gets through. */
+/**
+ * The air between the eye and a place: the light that it adds, and the share of that of the place
+ * that gets through.
+ */
 Air airBefore(vec3 point) {
   const int STEPS = 3;
   vec3 way = wayTo(point, u_eyePlace);

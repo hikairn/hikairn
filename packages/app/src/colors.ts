@@ -22,7 +22,10 @@ export const GUST_INKS = ["#d5f2dc", "#69c6a4", "#1b8584", "#123f5c"] as const;
 export const CLOUD_INKS = ["#eef0f3", "#c5cbd3", "#8f99a6", "#5a6573"] as const;
 /** Color of the phone reception, whose strength alone changes. */
 export const RECEPTION_COLOR = "#4678eb";
-/** Colors of steep slopes, each from an angle of the French and Swiss maps. Each is much darker than the one before, for all eyes. */
+/**
+ * Colors of steep slopes, each from an angle of the French and Swiss maps. Each is much darker than
+ * the one before, for all eyes.
+ */
 export const SLOPE_INKS = ["#ffe894", "#e6ab58", "#b8452c", "#641a18"] as const;
 /** Steps of the ramp that are too light for a white text. */
 const LIGHT_STEPS = 2;
@@ -31,17 +34,23 @@ const LIGHT_STEPS = 2;
 export const SLOPE_LIMITS = [0.15, 0.3, 0.45];
 
 /** Step of the ramp for a segment, or -1 when unknown. */
-export function levelAt(track: Track, segment: number, mode: ColorMode, distances: number[]): number {
+export function levelAt(
+  track: Track,
+  segment: number,
+  mode: ColorMode,
+  distances: number[],
+): number {
   if (mode === "grade") return (levelIn(track.grade, segment) ?? 0) - 1;
   if (mode === "exposure") return exposureAt(track, segment) ?? -1;
   const rise = Math.abs(track.points[segment + 1][2] - track.points[segment][2]);
   return stepOf(rise / (distances[segment + 1] - distances[segment] || 1), SLOPE_LIMITS);
 }
 
-export const colorOf = (level: number) => (level === CLOSED ? INK : ramp[level] ?? unknownColor);
+export const colorOf = (level: number) => (level === CLOSED ? INK : (ramp[level] ?? unknownColor));
 const TRAILS = "trail/";
 /** Name of a step among what the map leaves out. Closed ways are the same whatever colors tell. */
-export const nameOfStep = (mode: ColorMode, step: number) => TRAILS + (step === CLOSED ? "closed" : `${mode}/${step}`);
+export const nameOfStep = (mode: ColorMode, step: number) =>
+  TRAILS + (step === CLOSED ? "closed" : `${mode}/${step}`);
 /** Whether such a name is that of a sign, which MapLibre draws. */
 export const isSign = (name: string) => !name.startsWith(TRAILS);
 /** Colors by step, from the unknown one to that of closed ways. */

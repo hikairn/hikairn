@@ -13,7 +13,10 @@ export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
   return element;
 }
 
-/** All that the app changes inside MapLibre, which has no setting for it. To check at each new version, with `Surface` in the engine. */
+/**
+ * All that the app changes inside MapLibre, which has no setting for it. To check at each new
+ * version, with `Surface` in the engine.
+ */
 export function adapt(map: MapLibre) {
   stayAbove(map);
   hearLess(map);

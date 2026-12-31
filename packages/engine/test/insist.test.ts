@@ -47,7 +47,9 @@ test("nothing is asked again once it is of no use", async () => {
 test("the network coming back ends the wait", async () => {
   const listeners = new Set<() => void>();
   vi.stubGlobal("addEventListener", (_: string, listener: () => void) => listeners.add(listener));
-  vi.stubGlobal("removeEventListener", (_: string, listener: () => void) => listeners.delete(listener));
+  vi.stubGlobal("removeEventListener", (_: string, listener: () => void) =>
+    listeners.delete(listener),
+  );
   const { asked, ask } = service(1);
   const answer = insist(ask, () => true);
   await vi.advanceTimersByTimeAsync(400);

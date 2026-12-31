@@ -2,17 +2,37 @@ import { clamp, cornerFrom, type LonLat, mix, type Track, toTile } from "@hikair
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
 import { type ColorMode, COLORS, nameOfStep, OWN_COLOR, PAPER } from "../../colors.ts";
-import { LEVEL_BITS, layOut, type Levels, type Line, linesOf, ratedLine, SHIFTS, UNRATED } from "../../data/lines.ts";
+import {
+  LEVEL_BITS,
+  layOut,
+  type Levels,
+  type Line,
+  linesOf,
+  ratedLine,
+  SHIFTS,
+  UNRATED,
+} from "../../data/lines.ts";
 import type { Hike } from "../../data/hikes.ts";
 import { OWN_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
-import { createSquareProgram, drawSquare, flatViewOf, GroundLayer, reachOf, sightOf, toRgb } from "@hikairn/engine/scene";
+import {
+  createSquareProgram,
+  drawSquare,
+  flatViewOf,
+  GroundLayer,
+  reachOf,
+  sightOf,
+  toRgb,
+} from "@hikairn/engine/scene";
 import { shownAt } from "../fading.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
 import { TrailTiles } from "./TrailTiles.ts";
 import { GROWING, WAY_WIDTHS } from "../style/lines.ts";
 
-/** Hikes stand out by a white glow under the ways that they follow. A dark one would look like a shadow. */
+/**
+ * Hikes stand out by a white glow under the ways that they follow. A dark one would look like a
+ * shadow.
+ */
 const BAND: Levels = { ...UNRATED, band: true };
 /** Strength of the glow of the hikes, then of those under the pointer. */
 const GLOW = 0.8;
@@ -24,7 +44,8 @@ const [OWN_EDGE, OWN_LINE] = [9, 5.5];
 const EVERYWHERE = [1e6, 1e7] as const;
 const NOWHERE = [0, 0] as const;
 /** Colors of the levels, none for those that are hidden. */
-const rampOf = (color: ColorMode, hidden: string[]) => COLORS.flatMap((ink, i) => [...toRgb(ink), hidden.includes(nameOfStep(color, i - 1)) ? 0 : 1]);
+const rampOf = (color: ColorMode, hidden: string[]) =>
+  COLORS.flatMap((ink, i) => [...toRgb(ink), hidden.includes(nameOfStep(color, i - 1)) ? 0 : 1]);
 const RAMP = rampOf("grade", []);
 
 /** Lines that belong to no tile, with their shape for the zoom where they were last seen. */
@@ -39,11 +60,13 @@ function placeOf(lines: Line[], zoom: number): Drawn {
   return { zoom, x, y, clip: WHOLE, away: 0, shape: shapeOf(layOut(lines, zoom, x, y)) };
 }
 
-const bandOf = (hikes: Hike[]) => linesOf(hikes).map(({ points }): Line => ({ points, levels: () => BAND }));
+const bandOf = (hikes: Hike[]) =>
+  linesOf(hikes).map(({ points }): Line => ({ points, levels: () => BAND }));
 
 /**
- * Trails drawn over the relief. MapLibre paints lines on the ground, which stretches them on cliffs and close to the camera.
- * These keep the same width everywhere, on the flat map too, where they have no height.
+ * Trails drawn over the relief. MapLibre paints lines on the ground, which stretches them on cliffs
+ * and close to the camera. These keep the same width everywhere, on the flat map too, where they
+ * have no height.
  */
 export class TrailLayer extends GroundLayer {
   readonly id = "trails";
@@ -88,19 +111,30 @@ export class TrailLayer extends GroundLayer {
 
   /** Shows a route above the other trails, or its bare lines until it is rated. */
   setTrack(track: Track | undefined, lines: LonLat[][]) {
-    this.replace("track", track ? [ratedLine(track)] : lines.map((points) => ({ points, levels: () => UNRATED })));
+    this.replace(
+      "track",
+      track ? [ratedLine(track)] : lines.map((points) => ({ points, levels: () => UNRATED })),
+    );
   }
 
   /** Shows what was walked, between pauses. */
   setWalked(parts: LonLat[][]) {
-    this.replace("walked", parts.filter(({ length }) => length > 1).map((points): Line => ({ points, levels: () => BAND })));
+    this.replace(
+      "walked",
+      parts
+        .filter(({ length }) => length > 1)
+        .map((points): Line => ({ points, levels: () => BAND })),
+    );
   }
 
   /** Outlines the ways that belong to hikes. */
   setHikes(tiles: Hike[][]) {
     const before = this.hikes;
-    this.hikes = new Map(tiles.map((hikes) => [hikes, before.get(hikes) ?? { lines: bandOf(hikes) }]));
-    for (const [hikes, { drawn }] of before) if (drawn && !this.hikes.has(hikes)) this.old.push(drawn.shape);
+    this.hikes = new Map(
+      tiles.map((hikes) => [hikes, before.get(hikes) ?? { lines: bandOf(hikes) }]),
+    );
+    for (const [hikes, { drawn }] of before)
+      if (drawn && !this.hikes.has(hikes)) this.old.push(drawn.shape);
     this.map?.triggerRepaint();
   }
 
@@ -116,7 +150,10 @@ export class TrailLayer extends GroundLayer {
     this.map?.triggerRepaint();
   }
 
-  /** Lays lines out for the zoom, like the tiles of trails. From afar, all their points would be smaller than a pixel. It waits for the zoom to settle. */
+  /**
+   * Lays lines out for the zoom, like the tiles of trails. From afar, all their points would be
+   * smaller than a pixel. It waits for the zoom to settle.
+   */
   private seen(own: Own): Drawn[] {
     if (!own.lines.length) return [];
     const zoom = clamp(Math.floor(this.map.getZoom()), OWN_ZOOM, TRAIL_TILES_ZOOM);
@@ -128,9 +165,21 @@ export class TrailLayer extends GroundLayer {
     return [own.drawn];
   }
 
-  /** The point of the trails in view that is the closest to the pointer, within some meters of a place and some pixels. */
+  /**
+   * The point of the trails in view that is the closest to the pointer, within some meters of a
+   * place and some pixels.
+   */
   nearest(place: LonLat, within: number, pointer: { x: number; y: number }, radius: number) {
-    return this.tiles?.nearest(this.drawn, (levels) => !!this.ramp[4 * ((levels >> SHIFTS[this.color]) & LEVEL_BITS) + 3], place, within, pointer, radius) ?? null;
+    return (
+      this.tiles?.nearest(
+        this.drawn,
+        (levels) => !!this.ramp[4 * ((levels >> SHIFTS[this.color]) & LEVEL_BITS) + 3],
+        place,
+        within,
+        pointer,
+        radius,
+      ) ?? null
+    );
   }
 
   /** On the flat map, everything is as far as the center. */
@@ -140,17 +189,30 @@ export class TrailLayer extends GroundLayer {
   }
 
   private lookOnRelief(gone: number) {
-    const { ground, ground: { view, view: { origin, uniforms } } } = this;
+    const {
+      ground,
+      ground: {
+        view,
+        view: { origin, uniforms },
+      },
+    } = this;
     const sight = sightOf(view, ground.range);
-    const places = this.tiles!.places(this.color, (tile) => {
-      const [x, y, size] = cornerFrom([0, 0], tile);
-      const away = sight([x, y], size);
-      return away === null ? null : away / uniforms.u_meters / uniforms.u_reach;
-    }, gone);
+    const places = this.tiles!.places(
+      this.color,
+      (tile) => {
+        const [x, y, size] = cornerFrom([0, 0], tile);
+        const away = sight([x, y], size);
+        return away === null ? null : away / uniforms.u_meters / uniforms.u_reach;
+      },
+      gone,
+    );
     return { origin, places, uniforms: ground.uniforms };
   }
 
-  /** The parts of a way overlap, and would shine twice there. So the opacity of the screen, which nothing uses, first keeps the strongest of them. */
+  /**
+   * The parts of a way overlap, and would shine twice there. So the opacity of the screen, which
+   * nothing uses, first keeps the strongest of them.
+   */
   private startGlow(gl: WebGL2RenderingContext) {
     gl.colorMask(false, false, false, true);
     gl.clearColor(0, 0, 0, 0);
@@ -178,7 +240,9 @@ export class TrailLayer extends GroundLayer {
     const { program } = shapes;
     const { nearZ, farZ } = input;
     // Trails take long to come, so they are asked for before the ground shows.
-    const { origin, places, uniforms } = flat ? this.lookFlat(input, fades[1]) : this.lookOnRelief(fades[1]);
+    const { origin, places, uniforms } = flat
+      ? this.lookFlat(input, fades[1])
+      : this.lookOnRelief(fades[1]);
     if (!this.ground.ready) return;
     const pixelRatio = this.map.getPixelRatio();
     const context = gl as unknown as WebGLRenderingContext;
@@ -191,10 +255,12 @@ export class TrailLayer extends GroundLayer {
     gl.depthMask(false);
     if (flat) gl.disable(gl.DEPTH_TEST);
     twgl.setUniforms(program, {
-      ...uniforms, u_eyeReach: reachOf(this.map),
+      ...uniforms,
+      u_eyeReach: reachOf(this.map),
       u_viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       u_depth: (-2 * farZ * nearZ) / (farZ - nearZ),
-      u_ink: toRgb(OWN_COLOR), u_shift: SHIFTS[this.color],
+      u_ink: toRgb(OWN_COLOR),
+      u_shift: SHIFTS[this.color],
       u_fades: fades,
     });
 
@@ -205,13 +271,17 @@ export class TrailLayer extends GroundLayer {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
     };
     const drawAll = (shown: Drawn[], edge: number, line: number) => {
-      for (const [width, isEdge] of [[edge, true], [line, false]] as const) {
+      for (const [width, isEdge] of [
+        [edge, true],
+        [line, false],
+      ] as const) {
         if (!width) continue;
         twgl.setUniforms(program, { u_width: width * pixelRatio, u_edge: isEdge });
         for (const place of shown) draw(place);
       }
     };
-    const grow = ([far, near]: readonly [number, number]) => mix(far, near, clamp((zoom - GROWING[0]) / (GROWING[1] - GROWING[0])));
+    const grow = ([far, near]: readonly [number, number]) =>
+      mix(far, near, clamp((zoom - GROWING[0]) / (GROWING[1] - GROWING[0])));
     if (hikes.length || pointed.length) {
       twgl.setUniforms(program, { u_glow: true, u_opacity: GLOW * strength });
       this.startGlow(gl);

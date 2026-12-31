@@ -8,8 +8,12 @@ import type { Route, State } from "./store.ts";
 /** Whether a touch on the map adds a stop: the route is open, and nothing is over it. */
 export const isPlanning = ({ list, selection }: State) => list === "route" && !selection;
 
-/** The places that a route goes through, once each, in the order of their numbers. A loop holds its start twice. */
-export const placesOf = (stops: LonLat[]) => stops.filter((stop, i) => stops.findIndex((other) => isSame(other, stop)) === i);
+/**
+ * The places that a route goes through, once each, in the order of their numbers. A loop holds its
+ * start twice.
+ */
+export const placesOf = (stops: LonLat[]) =>
+  stops.filter((stop, i) => stops.findIndex((other) => isSame(other, stop)) === i);
 
 /** Makes a route from stop to stop, as a part of the store. */
 export function createPlanning(set: (change: Partial<State>) => void, get: () => State) {
@@ -18,20 +22,43 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
     // A stop on top of the next one leads nowhere.
     const stops = wanted?.stops.filter((stop, i, all) => !i || !isSame(stop, all[i - 1])) ?? [];
     const whole = stops.length > 1;
-    set({ notice: null, cursor: null, route: wanted && stops.length ? { ...wanted, stops, legs: [], ...(!whole && { track: undefined, needs: undefined }) } : null });
+    set({
+      notice: null,
+      cursor: null,
+      route:
+        wanted && stops.length
+          ? { ...wanted, stops, legs: [], ...(!whole && { track: undefined, needs: undefined }) }
+          : null,
+    });
     if (!whole) return;
     const { grade, exposure } = limitsOf(get().range);
     // The stops may change again meanwhile.
     const results = await get().ask(
-      () => during(Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure)))),
+      () =>
+        during(
+          Promise.all(
+            stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure)),
+          ),
+        ),
       () => get().route?.stops === stops,
     );
     if (!results) return;
     const legs = results.map((result) => (result.status === "unreachable" ? null : result.track));
     const linked = legs.filter((leg) => leg !== null);
-    if (linked.length < legs.length) return set({ notice: "unreachable", route: { ...get().route!, legs, track: undefined, needs: undefined } });
-    const blocked = results.filter((result) => result.status === "blocked").map(({ needs }) => needs);
-    const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
+    if (linked.length < legs.length)
+      return set({
+        notice: "unreachable",
+        route: { ...get().route!, legs, track: undefined, needs: undefined },
+      });
+    const blocked = results
+      .filter((result) => result.status === "blocked")
+      .map(({ needs }) => needs);
+    const needs = blocked.length
+      ? {
+          grade: Math.max(...blocked.map((needs) => needs.grade)),
+          exposure: Math.max(...blocked.map((needs) => needs.exposure)),
+        }
+      : undefined;
     const track = join(linked);
     const route = { ...get().route!, legs, track, needs };
     set({ route });
@@ -51,7 +78,10 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
     if (route?.stops.some((stop) => isSame(stop, point))) return point;
     set({ notice: null });
     // Of no use for a route that was cleared.
-    const found = await get().ask(() => during(rating.wayNear(point)), () => !route || !!get().route);
+    const found = await get().ask(
+      () => during(rating.wayNear(point)),
+      () => !route || !!get().route,
+    );
     if (found === null) set({ notice: "noTrailNear" });
     return found;
   };

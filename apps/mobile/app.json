@@ -5,10 +5,7 @@
     "scheme": "hikairn",
     "version": "0.11.0",
     "icon": "./assets/icon.png",
-    "platforms": [
-      "android",
-      "ios"
-    ],
+    "platforms": ["android", "ios"],
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.hikairn.app",
@@ -45,9 +42,7 @@
         "expo-build-properties",
         {
           "android": {
-            "buildArchs": [
-              "arm64-v8a"
-            ]
+            "buildArchs": ["arm64-v8a"]
           }
         }
       ]

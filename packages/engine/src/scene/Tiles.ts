@@ -8,7 +8,9 @@ let instances = 0;
 /** All that is drawn on the map. */
 const drawn = new Set<Tiles<never>>();
 /** To call when the map is removed. Another one may follow, and share the queues. */
-export const clearAll = () => { for (const tiles of drawn) tiles.clear(); };
+export const clearAll = () => {
+  for (const tiles of drawn) tiles.clear();
+};
 
 interface Settings<T> {
   /** Loads a tile, or `null` where there is nothing. */
@@ -19,15 +21,27 @@ interface Settings<T> {
   ready: (value?: T | null) => void;
   free?: (value: T) => void;
   turn: Turn;
-  /** Zoom of the wide tiles that are always kept around the view, for something to be there wherever it goes. */
+  /**
+   * Zoom of the wide tiles that are always kept around the view, for something to be there wherever
+   * it goes.
+   */
   widest?: number;
-  /** Whether something shows at a place meanwhile. Without it, that is one of these tiles that holds the place. */
+  /**
+   * Whether something shows at a place meanwhile. Without it, that is one of these tiles that holds
+   * the place.
+   */
   standsIn?: (place: Place) => boolean;
-  /** Most tiles kept. Those of a view that has more are left out, the last ones first. Without it, as many stay out of view as there are in view. */
+  /**
+   * Most tiles kept. Those of a view that has more are left out, the last ones first. Without it,
+   * as many stay out of view as there are in view.
+   */
   room?: number;
 }
 
-/** Loads tiles as long as they are in view, asks again for those that failed, and forgets those left the longest ago. */
+/**
+ * Loads tiles as long as they are in view, asks again for those that failed, and forgets those left
+ * the longest ago.
+ */
 export class Tiles<T> {
   private held = new Map<number, T | null>();
   private wanted = new Map<number, Place>();
@@ -73,10 +87,15 @@ export class Tiles<T> {
   }
 
   get inView() {
-    return [...this.wanted.keys()].map((key) => this.held.get(key)).filter((value) => value !== undefined && value !== null);
+    return [...this.wanted.keys()]
+      .map((key) => this.held.get(key))
+      .filter((value) => value !== undefined && value !== null);
   }
 
-  /** The closest tile that is there for a place, its own or a coarser one that holds it, up to the `widest` ones. */
+  /**
+   * The closest tile that is there for a place, its own or a coarser one that holds it, up to the
+   * `widest` ones.
+   */
   holding(place: Place): (Place & { value: T }) | undefined {
     for (let { zoom } = place; zoom >= (this.settings.widest ?? 0); zoom--) {
       const holder = heldBy(place, zoom);
@@ -85,15 +104,24 @@ export class Tiles<T> {
     }
   }
 
-  /** Says which tiles are in view, the first ones to load first. Some of a view may not be needed, but the widest ones are kept `around` all of it. */
+  /**
+   * Says which tiles are in view, the first ones to load first. Some of a view may not be needed,
+   * but the widest ones are kept `around` all of it.
+   */
   want(places: Place[], around = places) {
     const { room = Infinity, widest } = this.settings;
     const wanted = new Map<number, Place>();
-    for (const place of widest === undefined ? places : [...places, ...allHeldBy(around, widest)]) if (wanted.size < room) wanted.set(numberOf(place), place);
+    for (const place of widest === undefined ? places : [...places, ...allHeldBy(around, widest)])
+      if (wanted.size < room) wanted.set(numberOf(place), place);
     const last = [...this.wanted.keys()];
-    if (wanted.size === last.length && [...wanted].every(([key, place], i) => key === last[i] && !this.outdated(key, place))) return;
+    if (
+      wanted.size === last.length &&
+      [...wanted].every(([key, place], i) => key === last[i] && !this.outdated(key, place))
+    )
+      return;
     this.wanted = wanted;
-    for (const key of this.inLine) if (wanted.has(key)) this.queue.setPriority(this.nameOf(key), this.priorityOf(key));
+    for (const key of this.inLine)
+      if (wanted.has(key)) this.queue.setPriority(this.nameOf(key), this.priorityOf(key));
     for (const [key, place] of this.wanted) {
       const value = this.held.get(key);
       if (value === undefined || this.outdated(key, place)) this.load(key, place);
@@ -108,13 +136,19 @@ export class Tiles<T> {
   /** The first ones that are wanted go first, after all that matters more. */
   private priorityOf = (key: number) => -this.turn * MANY - [...this.wanted.keys()].indexOf(key);
   private detailOf = (place: Place) => this.settings.detail?.(place) ?? 0;
-  private outdated = (key: number, place: Place) => this.held.has(key) && this.made.get(key)! < this.detailOf(place);
-  private lacks = (key: number, place: Place) => this.wanted.has(key) && (!this.held.has(key) || this.outdated(key, place)) && !this.canWait(place);
+  private outdated = (key: number, place: Place) =>
+    this.held.has(key) && this.made.get(key)! < this.detailOf(place);
+  private lacks = (key: number, place: Place) =>
+    this.wanted.has(key) &&
+    (!this.held.has(key) || this.outdated(key, place)) &&
+    !this.canWait(place);
   /** Whether a tile is left for when the hand lets go. */
   private canWait(place: Place) {
     return !!(this.settings.standsIn?.(place) ?? this.holding(place)) && leave(this.resume);
   }
-  private resume = () => { for (const [key, place] of this.wanted) if (this.lacks(key, place)) this.load(key, place); };
+  private resume = () => {
+    for (const [key, place] of this.wanted) if (this.lacks(key, place)) this.load(key, place);
+  };
 
   clear() {
     drawn.delete(this as unknown as Tiles<never>);
@@ -138,10 +172,13 @@ export class Tiles<T> {
   /** Does something once its turn comes. */
   private line<R>(key: number, work: () => Promise<R>) {
     this.inLine.add(key);
-    return this.queue.add(() => {
-      this.inLine.delete(key);
-      return work();
-    }, { id: this.nameOf(key), priority: this.priorityOf(key) });
+    return this.queue.add(
+      () => {
+        this.inLine.delete(key);
+        return work();
+      },
+      { id: this.nameOf(key), priority: this.priorityOf(key) },
+    );
   }
 
   private async load(key: number, place: Place) {
@@ -150,13 +187,20 @@ export class Tiles<T> {
     const { zoom, x, y } = place;
     while (this.lacks(key, place)) {
       let detail = 0;
-      const value = await insist(() => this.line(key, async () => {
-        detail = this.detailOf(place);
-        return this.lacks(key, place) ? this.settings.load({ zoom, x: modulo(x, 2 ** zoom), y }) : undefined;
-      }), () => this.lacks(key, place), () => {
-        this.failed.add(key);
-        this.settings.ready();
-      });
+      const value = await insist(
+        () =>
+          this.line(key, async () => {
+            detail = this.detailOf(place);
+            return this.lacks(key, place)
+              ? this.settings.load({ zoom, x: modulo(x, 2 ** zoom), y })
+              : undefined;
+          }),
+        () => this.lacks(key, place),
+        () => {
+          this.failed.add(key);
+          this.settings.ready();
+        },
+      );
       if (value === undefined) continue;
       if (value && this.paced) {
         const entered = enter(this.turn);

@@ -13,22 +13,34 @@ import { Steady } from "../ui/steady.tsx";
 import { Notes } from "../ui/notes.tsx";
 
 /** Those told by their levels, then those told by a measure. */
-const levels = [["grade", "T"], ["exposure", "E"]] as const;
+const levels = [
+  ["grade", "T"],
+  ["exposure", "E"],
+] as const;
 const measures = ["distance", "duration"] as const;
 
-/** Writes a range in short. The last measure of a scale also stands for all that is beyond, which a plus tells. */
+/**
+ * Writes a range in short. The last measure of a scale also stands for all that is beyond, which a
+ * plus tells.
+ */
 function useWritten() {
   const { format } = useI18n();
   const { size, unit } = format.measures.distance;
   return (scale: Scale, [least, most]: Range[Scale]) => {
     const write = (before: string, by: number, after: string, digits = 0) =>
-      before + [...new Set([least, most].map((end) => format.number(end / by, digits, digits)))].join("–") + after;
+      before +
+      [...new Set([least, most].map((end) => format.number(end / by, digits, digits)))].join("–") +
+      after;
     const beyond = most === EVERYTHING[scale][1] ? "+" : "";
     switch (scale) {
-      case "grade": return write("T", 1, "");
-      case "exposure": return write("E", 1, "");
-      case "distance": return write("", size, `${beyond} ${unit}`);
-      case "duration": return write("", 1, `${beyond} h`, 1);
+      case "grade":
+        return write("T", 1, "");
+      case "exposure":
+        return write("E", 1, "");
+      case "distance":
+        return write("", size, `${beyond} ${unit}`);
+      case "duration":
+        return write("", 1, `${beyond} h`, 1);
     }
   };
 }
@@ -40,7 +52,15 @@ function useNotch() {
 }
 
 /** Chooses a range on a scale, which `children` write. */
-function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; children: ReactNode }) {
+function ScaleRange({
+  scale,
+  text,
+  children,
+}: {
+  scale: Scale;
+  text?: string;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   const step = useNotch()(scale);
   const { range, setRange } = useParts("range", "setRange");
@@ -48,42 +68,97 @@ function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; ch
   return (
     <Field label={t[scale]} chosen={children}>
       <Slider
-        aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={step} value={range[scale]}
+        aria-label={t[scale]}
+        aria-valuetext={text}
+        min={first}
+        max={last}
+        step={step}
+        value={range[scale]}
         onValueChange={([least, most]) => setRange({ [scale]: [least, most] })}
       />
     </Field>
   );
 }
 
-/** What the user wants of a hike: how hard and how exposed, then how long. What the hardest levels mean is folded under it. */
+/**
+ * What the user wants of a hike: how hard and how exposed, then how long. What the hardest levels
+ * mean is folded under it.
+ */
 export function Limits() {
   const { t, format } = useI18n();
   const { range, setRange } = useParts("range", "setRange");
   const written = useWritten();
   const notchOf = useNotch();
-  const everything = [...levels.map(([scale]) => scale), ...measures].every((scale) => isEverything(scale, range));
-  const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(FALLS.map(format.height)) };
+  const everything = [...levels.map(([scale]) => scale), ...measures].every((scale) =>
+    isEverything(scale, range),
+  );
+  const meanings = {
+    grade: t.gradeMeanings,
+    exposure: t.exposureMeanings(FALLS.map(format.height)),
+  };
   return (
     <Flyout
       label={t.limits}
-      button={(
+      button={
         <Button variant="floating" className="tabular-nums">
           <SlidersHorizontal />
-          {levels.map(([scale, letter]) => <Underlined key={scale} scale={letter} levels={range[scale]}>{written(scale, range[scale])}</Underlined>)}
-          {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale}>{written(scale, range[scale])}</span>)}
+          {levels.map(([scale, letter]) => (
+            <Underlined key={scale} scale={letter} levels={range[scale]}>
+              {written(scale, range[scale])}
+            </Underlined>
+          ))}
+          {measures
+            .filter((scale) => !isEverything(scale, range))
+            .map((scale) => (
+              <span key={scale}>{written(scale, range[scale])}</span>
+            ))}
         </Button>
-      )}
+      }
     >
-      <Field label={t.limits} chosen={<Chip aria-pressed={everything} onClick={() => setRange(EVERYTHING)}>{t.everything}</Chip>} />
+      <Field
+        label={t.limits}
+        chosen={
+          <Chip aria-pressed={everything} onClick={() => setRange(EVERYTHING)}>
+            {t.everything}
+          </Chip>
+        }
+      />
       {levels.map(([scale, letter]) => (
-        <ScaleRange key={scale} scale={scale}><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></ScaleRange>
+        <ScaleRange key={scale} scale={scale}>
+          <Level scale={letter} level={range[scale][0]} />–
+          <Level scale={letter} level={range[scale][1]} />
+        </ScaleRange>
       ))}
       {measures.map((scale) => {
-        const [text, last, step] = [written(scale, range[scale]), EVERYTHING[scale][1], notchOf(scale)];
-        const widest = [written(scale, [last - 3 * step, last - step]), written(scale, [last - step, last])];
-        return <ScaleRange key={scale} scale={scale} text={text}><Steady widest={widest}>{text}</Steady></ScaleRange>;
+        const [text, last, step] = [
+          written(scale, range[scale]),
+          EVERYTHING[scale][1],
+          notchOf(scale),
+        ];
+        const widest = [
+          written(scale, [last - 3 * step, last - step]),
+          written(scale, [last - step, last]),
+        ];
+        return (
+          <ScaleRange key={scale} scale={scale} text={text}>
+            <Steady widest={widest}>{text}</Steady>
+          </ScaleRange>
+        );
       })}
-      <Notes>{[...levels.map(([scale, letter]) => <><strong>{letter}{range[scale][1]}</strong> {meanings[scale][range[scale][1]]}</>), t.ratingLimits]}</Notes>
+      <Notes>
+        {[
+          ...levels.map(([scale, letter]) => (
+            <>
+              <strong>
+                {letter}
+                {range[scale][1]}
+              </strong>{" "}
+              {meanings[scale][range[scale][1]]}
+            </>
+          )),
+          t.ratingLimits,
+        ]}
+      </Notes>
     </Flyout>
   );
 }

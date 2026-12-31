@@ -12,10 +12,15 @@ interface Manner {
 }
 
 /**
- * What some work gives: `undefined` until it is known, `null` when it failed, until it comes at last. It starts again each time that what it
- * is `about` changes, and the answers to what was asked before no longer count. The bar at the top of the app shows meanwhile.
+ * What some work gives: `undefined` until it is known, `null` when it failed, until it comes at
+ * last. It starts again each time that what it is `about` changes, and the answers to what was
+ * asked before no longer count. The bar at the top of the app shows meanwhile.
  */
-export function useAnswer<Answer>(ask: (() => Promise<Answer>) | false, about: unknown[], { pause = 0, once = false, keep = false }: Manner = {}) {
+export function useAnswer<Answer>(
+  ask: (() => Promise<Answer>) | false,
+  about: unknown[],
+  { pause = 0, once = false, keep = false }: Manner = {},
+) {
   const [answer, setAnswer] = useState<Answer | null>();
   useEffect(() => {
     if (!keep) setAnswer(undefined);
@@ -26,7 +31,14 @@ export function useAnswer<Answer>(ask: (() => Promise<Answer>) | false, about: u
       setAnswer((last) => (keep && last) || null);
       if (once) current = false;
     };
-    const start = () => insist(() => during(ask()), () => current, fail).then((found) => { if (current && found !== undefined) setAnswer(() => found); });
+    const start = () =>
+      insist(
+        () => during(ask()),
+        () => current,
+        fail,
+      ).then((found) => {
+        if (current && found !== undefined) setAnswer(() => found);
+      });
     const timer = pause ? setTimeout(start, pause) : void start();
     return () => {
       current = false;

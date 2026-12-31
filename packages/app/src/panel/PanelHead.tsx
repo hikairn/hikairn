@@ -21,7 +21,12 @@ export function PanelHead({ title, below, children, onClose = closeList }: Props
     <div data-head className="sticky top-0 z-1 border-b bg-background py-2 pr-2 pl-edge">
       <div className="flex min-h-10 items-center gap-2">
         <h2 className="mr-auto min-w-0 flex-1 font-semibold wrap-anywhere">{title}</h2>
-        <div className="flex shrink-0 items-center gap-1">{children}<IconButton label={t.close} onClick={onClose}><X /></IconButton></div>
+        <div className="flex shrink-0 items-center gap-1">
+          {children}
+          <IconButton label={t.close} onClick={onClose}>
+            <X />
+          </IconButton>
+        </div>
       </div>
       {below && <div className="pt-1 pr-3 pb-1">{below}</div>}
     </div>

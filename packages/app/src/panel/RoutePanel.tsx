@@ -11,10 +11,21 @@ import { PanelHead } from "./PanelHead.tsx";
 import { Name } from "./Name.tsx";
 import { Stops } from "./Stops.tsx";
 
-/** The route being made. As long as it is open, each touch on the map adds a stop. Its head tells enough for phones, where the map needs the room. */
+/**
+ * The route being made. As long as it is open, each touch on the map adds a stop. Its head tells
+ * enough for phones, where the map needs the room.
+ */
 export function RoutePanel() {
   const { t } = useI18n();
-  const { route, past, position, undo, clearRoute, addStop, setStops } = useParts("route", "past", "position", "undo", "clearRoute", "addStop", "setStops");
+  const { route, past, position, undo, clearRoute, addStop, setStops } = useParts(
+    "route",
+    "past",
+    "position",
+    "undo",
+    "clearRoute",
+    "addStop",
+    "setStops",
+  );
   const { stops = [], track, needs, saved } = route ?? {};
   const name = route?.name ?? t.route;
   const summary = useMemo(() => track && summarize(track), [track]);
@@ -23,18 +34,57 @@ export function RoutePanel() {
     <>
       <PanelHead
         title={saved ? <Name saved={saved}>{name}</Name> : t.itinerary}
-        below={summary ? <Figures summary={summary} /> : <p className="text-muted-foreground">{stops.length ? t.nextStop : t.firstStop}</p>}
+        below={
+          summary ? (
+            <Figures summary={summary} />
+          ) : (
+            <p className="text-muted-foreground">{stops.length ? t.nextStop : t.firstStop}</p>
+          )
+        }
       >
-        <IconButton label={t.undo} disabled={!past.length} onClick={undo}><Undo2 /></IconButton>
-        {route && <><IconButton label={t.clear} onClick={clearRoute}><Trash2 /></IconButton><KeepButtons {...route} name={name} /></>}
+        <IconButton label={t.undo} disabled={!past.length} onClick={undo}>
+          <Undo2 />
+        </IconButton>
+        {route && (
+          <>
+            <IconButton label={t.clear} onClick={clearRoute}>
+              <Trash2 />
+            </IconButton>
+            <KeepButtons {...route} name={name} />
+          </>
+        )}
       </PanelHead>
       <div className="grid gap-4 p-edge empty:hidden">
-        {!route && position && <Button onClick={() => addStop(position.at)}><LocateFixed />{t.fromPosition}</Button>}
-        {route && <div className="grid gap-1"><Stops {...route} /><p className="caption">{t.moveStop}</p></div>}
+        {!route && position && (
+          <Button onClick={() => addStop(position.at)}>
+            <LocateFixed />
+            {t.fromPosition}
+          </Button>
+        )}
+        {route && (
+          <div className="grid gap-1">
+            <Stops {...route} />
+            <p className="caption">{t.moveStop}</p>
+          </div>
+        )}
         {open && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" className="flex-1" onClick={() => setStops([...stops, stops[0]])}><Repeat />{t.closeLoop}</Button>
-            <Button variant="secondary" className="flex-1" onClick={() => setStops([...stops, ...stops.slice(0, -1).reverse()])}><ArrowLeftRight />{t.sameWayBack}</Button>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => setStops([...stops, stops[0]])}
+            >
+              <Repeat />
+              {t.closeLoop}
+            </Button>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => setStops([...stops, ...stops.slice(0, -1).reverse()])}
+            >
+              <ArrowLeftRight />
+              {t.sameWayBack}
+            </Button>
           </div>
         )}
         {track && <Details name={name} track={track} rough={false} needs={needs} />}

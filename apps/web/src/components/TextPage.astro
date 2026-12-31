@@ -20,8 +20,14 @@ const { map } = await loadStrings(locale);
   <main class="mx-auto grid max-w-2xl gap-8 p-edge">
     <header class="grid gap-4">
       <div class="flex items-center justify-between">
-        <span role="img" aria-label="Hikairn" class="flex items-center gap-2"><Logo width={40} height={40} /><Name className="h-6 w-auto" /></span>
-        <a href={addressIn(locale)} class={buttonVariants({ variant: "outline" })}><Map />{map}</a>
+        <span role="img" aria-label="Hikairn" class="flex items-center gap-2">
+          <Logo width={40} height={40} />
+          <Name className="h-6 w-auto" />
+        </span>
+        <a href={addressIn(locale)} class={buttonVariants({ variant: "outline" })}>
+          <Map />
+          {map}
+        </a>
       </div>
       <h1 class="text-xl font-semibold">{title}</h1>
     </header>
@@ -32,7 +38,9 @@ const { map } = await loadStrings(locale);
     // The back button of the phone would close the app.
     if (onPhone) {
       askPhone({ type: "open", any: true });
-      window.addEventListener("phone", ({ detail }) => { if (detail.type === "back") history.back(); });
+      window.addEventListener("phone", ({ detail }) => {
+        if (detail.type === "back") history.back();
+      });
     }
   </script>
 </Page>

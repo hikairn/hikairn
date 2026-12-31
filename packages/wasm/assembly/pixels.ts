@@ -23,9 +23,10 @@ export function red(pixels: usize, to: usize, count: i32): void {
 }
 
 /**
- * Makes each color of a square picture lighter or darker, by multiplying its distance to black over its distance to white. The gains, four
- * for each cell of a grid, belong to the middle of their cell, and are even in between. `faint` is what haze adds to any color. `row` has
- * room for the gains of a row of pixels.
+ * Makes each color of a square picture lighter or darker, by multiplying its distance to black over
+ * its distance to white. The gains, four for each cell of a grid, belong to the middle of their
+ * cell, and are even in between. `faint` is what haze adds to any color. `row` has room for the
+ * gains of a row of pixels.
  */
 export function tones(pixels: usize, gains: usize, row: usize, size: i32, across: i32, faint: f32): void {
   const cells = <f32>across / <f32>size;

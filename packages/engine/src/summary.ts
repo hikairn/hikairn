@@ -81,8 +81,11 @@ export function summarize(track: Track): Summary {
   const elevations = track.points.map((point) => point[2]);
   const { ascent, descent } = climbs(elevations);
   const grade = highestOf(track.grade);
-  const exposure = [track.left, track.right].map(highestOf).reduce((a, b) => (a === null || b === null ? a ?? b : Math.max(a, b)));
-  const exposed = (side: "left" | "right") => exposure !== null && exposure > 0 && track[side].includes(String(exposure));
+  const exposure = [track.left, track.right]
+    .map(highestOf)
+    .reduce((a, b) => (a === null || b === null ? (a ?? b) : Math.max(a, b)));
+  const exposed = (side: "left" | "right") =>
+    exposure !== null && exposure > 0 && track[side].includes(String(exposure));
 
   return {
     distance,
@@ -99,7 +102,14 @@ export function summarize(track: Track): Summary {
       level: exposure,
       mapped: highestOf(track.mapped),
       longest: exposure === null ? null : longest((i) => exposureAt(track, i) === exposure),
-      side: exposed("left") && exposed("right") ? "both" : exposed("left") ? "left" : exposed("right") ? "right" : null,
+      side:
+        exposed("left") && exposed("right")
+          ? "both"
+          : exposed("left")
+            ? "left"
+            : exposed("right")
+              ? "right"
+              : null,
       length: lengthOf((i) => exposureAt(track, i) === exposure),
       unknown: lengthOf((i) => exposureAt(track, i) === null),
       atLeast: track.coarse.includes(YES),

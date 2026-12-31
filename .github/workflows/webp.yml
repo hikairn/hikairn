@@ -1,7 +1,8 @@
 name: WebP
 
-# Compiles the decoder of the relief and keeps it in a release, as its tools are too heavy to be installed with the packages. Its name
-# changes with its source, so an install never takes another one. Any branch can do it: push the change there first, then on main.
+# Compiles the decoder of the relief and keeps it in a release, as its tools are too heavy to be
+# installed with the packages. Its name changes with its source, so an install never takes another
+# one. Any branch can do it: push the change there first, then on main.
 on:
   workflow_dispatch:
   push:

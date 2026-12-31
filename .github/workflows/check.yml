@@ -1,6 +1,7 @@
 name: Check
 
-# Lint, types and tests, on what goes to main and on what is proposed. A newer push stops the run of the one before.
+# Lint, types and tests, on what goes to main and on what is proposed. A newer push stops the run of
+# the one before.
 on:
   push:
     branches: [main]

@@ -1,16 +1,23 @@
 import { DISTANT_ZOOM, TILE_SIZE } from "@hikairn/engine";
 
-/** Pixels of relief across one of a picture. What antennas give is spread much wider than that, as nobody knows exactly where they are. */
+/**
+ * Pixels of relief across one of a picture. What antennas give is spread much wider than that, as
+ * nobody knows exactly where they are.
+ */
 export const COARSE = 2;
-/** Zoom of the pictures, and pixels across each. Small ones show early what is looked at, and work out little that is not. */
+/**
+ * Zoom of the pictures, and pixels across each. Small ones show early what is looked at, and work
+ * out little that is not.
+ */
 export const ZOOM = DISTANT_ZOOM + 1;
 export const SIZE = TILE_SIZE / 2 / COARSE;
 /** Pixels worked out around it on each side, so that neighbors agree at their edge. */
 export const PAD = 8;
 
 /**
- * A file of antennas serves four tiles of relief, two across, and counts in their pixels: a column, a row and a kind for each antenna, on two bytes each. The address changes
- * with this format, as browsers keep what they had.
+ * A file of antennas serves four tiles of relief, two across, and counts in their pixels: a column,
+ * a row and a kind for each antenna, on two bytes each. The address changes with this format, as
+ * browsers keep what they had.
  */
 export const ANTENNAS = "/antennas/v2/{x}/{y}.bin";
 /** Zoom of these files, and pixels of relief across each. */

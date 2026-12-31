@@ -12,8 +12,18 @@ export function KeepButtons({ name, saved, track, rough }: Selection & { name: s
   const ready = track && !rough;
   return (
     <>
-      <HeartButton liked={!!saved} disabled={!ready} onClick={() => useStore.getState().toggleSaved(name)} />
-      <IconButton label={t.exportGpx} disabled={!ready} onClick={() => download(name, "gpx", toGpx(name, track!.points))}><Download /></IconButton>
+      <HeartButton
+        liked={!!saved}
+        disabled={!ready}
+        onClick={() => useStore.getState().toggleSaved(name)}
+      />
+      <IconButton
+        label={t.exportGpx}
+        disabled={!ready}
+        onClick={() => download(name, "gpx", toGpx(name, track!.points))}
+      >
+        <Download />
+      </IconButton>
     </>
   );
 }

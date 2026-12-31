@@ -1,6 +1,7 @@
 import { fillIn } from "@hikairn/engine";
 
-export const tileUrl = (tiles: string, z: number, x: number, y: number) => fillIn(tiles, { z, x, y });
+export const tileUrl = (tiles: string, z: number, x: number, y: number) =>
+  fillIn(tiles, { z, x, y });
 
 /** Tiles that cover the whole world. Each need has a single source. */
 export const MAP_TILES = "https://tiles.openfreemap.org/planet";
@@ -19,7 +20,12 @@ export const PLACES = "https://photon.komoot.io/api";
 export const FORECASTS = "https://api.open-meteo.com/v1/forecast";
 
 /** The servers of the map, each with a single kind of data. */
-export const SERVERS = { map: new URL(MAP_TILES).origin, trails: new URL(TRAIL_TILES).origin, relief: new URL(RELIEF_TILES).origin, hikes: new URL(HIKES).origin };
+export const SERVERS = {
+  map: new URL(MAP_TILES).origin,
+  trails: new URL(TRAIL_TILES).origin,
+  relief: new URL(RELIEF_TILES).origin,
+  hikes: new URL(HIKES).origin,
+};
 
 /** All the servers that the app asks. The site allows no other. */
 export const ASKED = [...Object.values(SERVERS), new URL(PLACES).origin, new URL(FORECASTS).origin];

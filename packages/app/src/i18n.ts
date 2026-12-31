@@ -4,7 +4,10 @@ import { measuresOf, type Units } from "./units.ts";
 
 export type { Strings };
 
-/** Languages of the app, the usual one first. Each has its own file, which is only loaded when it is used. */
+/**
+ * Languages of the app, the usual one first. Each has its own file, which is only loaded when it is
+ * used.
+ */
 const languages = {
   en: () => import("./languages/en.ts"),
   fr: () => import("./languages/fr.ts"),
@@ -18,10 +21,12 @@ const languages = {
 export type Locale = keyof typeof languages;
 export const locales = Object.keys(languages) as Locale[];
 
-export const loadStrings = async (locale: Locale): Promise<Strings> => (await languages[locale]()).default;
+export const loadStrings = async (locale: Locale): Promise<Strings> =>
+  (await languages[locale]()).default;
 
 /** Address of a page of the site in a language, or of its map. The usual language has no folder. */
-export const addressIn = (locale: Locale, page = "") => (locale === locales[0] ? "/" : `/${locale}/`) + page;
+export const addressIn = (locale: Locale, page = "") =>
+  (locale === locales[0] ? "/" : `/${locale}/`) + page;
 
 /** Name of a language, as its speakers write it. */
 export function nameOf(locale: Locale) {
@@ -31,10 +36,16 @@ export function nameOf(locale: Locale) {
 
 export function formatter(locale: Locale, units: Units) {
   const measures = measuresOf(units);
-  const number = (value: number, digits = 0, least = 0) => value.toLocaleString(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, signDisplay: "negative" });
+  const number = (value: number, digits = 0, least = 0) =>
+    value.toLocaleString(locale, {
+      minimumFractionDigits: least,
+      maximumFractionDigits: digits,
+      signDisplay: "negative",
+    });
   type Kind = "height" | "distance" | "speed" | "rain" | "snow";
   /** With as many decimals whatever the value, so that nothing moves when it changes. */
-  const measure = (kind: Kind, value: number, digits = 0) => `${number(value / measures[kind].size, digits, digits)} ${measures[kind].unit}`;
+  const measure = (kind: Kind, value: number, digits = 0) =>
+    `${number(value / measures[kind].size, digits, digits)} ${measures[kind].unit}`;
   const height = (meters: number) => measure("height", meters);
   return {
     number,
@@ -44,10 +55,13 @@ export function formatter(locale: Locale, units: Units) {
     /** Rounds what is short to a step, and the rest to a tenth. */
     length: (meters: number) => {
       const step = measures.step * measures.height.size;
-      return meters < measures.short ? height(Math.max(1, Math.round(meters / step)) * step) : measure("distance", meters, 1);
+      return meters < measures.short
+        ? height(Math.max(1, Math.round(meters / step)) * step)
+        : measure("distance", meters, 1);
     },
     /** A place along a way. */
-    mark: (meters: number) => `${measures.distance.unit} ${number(meters / measures.distance.size, 1, 1)}`,
+    mark: (meters: number) =>
+      `${measures.distance.unit} ${number(meters / measures.distance.size, 1, 1)}`,
     /** Rounded to 10 kcal, as it is an estimate. */
     energy: (kilocalories: number) => `≈ ${number(Math.round(kilocalories / 10) * 10)} kcal`,
     hours: (hours: number) => {
@@ -55,22 +69,45 @@ export function formatter(locale: Locale, units: Units) {
       return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
     },
     /** Hours, minutes and seconds, for what is under way. */
-    clock: (seconds: number) => [seconds / 3600, (seconds / 60) % 60, seconds % 60].map((part, i) => String(Math.floor(part)).padStart(i && 2, "0")).join(":"),
+    clock: (seconds: number) =>
+      [seconds / 3600, (seconds / 60) % 60, seconds % 60]
+        .map((part, i) => String(Math.floor(part)).padStart(i && 2, "0"))
+        .join(":"),
     percent: (share: number) => share.toLocaleString(locale, { style: "percent" }),
     /** A moment to the minute, by the clock of the device. */
-    when: (time: number) => new Date(time).toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+    when: (time: number) =>
+      new Date(time).toLocaleString(locale, {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
     /** The day, month or year of a moment, by the clock of the device. */
-    moment: (time: number, part: "day" | "month" | "year" | "all") => new Date(time).toLocaleDateString(locale, {
-      year: "numeric", ...(part === "month" && { month: "long" }), ...(part === "day" && { month: "short", day: "numeric" }),
-    }),
+    moment: (time: number, part: "day" | "month" | "year" | "all") =>
+      new Date(time).toLocaleDateString(locale, {
+        year: "numeric",
+        ...(part === "month" && { month: "long" }),
+        ...(part === "day" && { month: "short", day: "numeric" }),
+      }),
     /** First letter of a month. */
     initial: (time: number) => new Date(time).toLocaleDateString(locale, { month: "narrow" }),
-    weekday: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "short" }).replace(".", ""),
-    whole: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }),
-    day: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric" }),
+    weekday: (date: string) =>
+      new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "short" }).replace(".", ""),
+    whole: (date: string) =>
+      new Date(`${date}T12:00`).toLocaleDateString(locale, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+    day: (date: string) =>
+      new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric" }),
   };
 }
 
-export const I18n = createContext<{ locale: Locale; t: Strings; format: ReturnType<typeof formatter> } | null>(null);
+export const I18n = createContext<{
+  locale: Locale;
+  t: Strings;
+  format: ReturnType<typeof formatter>;
+} | null>(null);
 
 export const useI18n = () => useContext(I18n)!;

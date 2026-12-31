@@ -3,10 +3,16 @@ import { askPhone, onPhone } from "./data/phone.ts";
 
 /** How to close each thing that is open, in the order in which they were opened. */
 const open: (() => void)[] = [];
-/** The phone must know at once, when its back button is pressed, whether there is something to close. */
+/**
+ * The phone must know at once, when its back button is pressed, whether there is something to
+ * close.
+ */
 const tell = () => askPhone({ type: "open", any: open.length > 0 });
 
-if (onPhone) window.addEventListener("phone", ({ detail }) => { if (detail.type === "back") open.at(-1)?.(); });
+if (onPhone)
+  window.addEventListener("phone", ({ detail }) => {
+    if (detail.type === "back") open.at(-1)?.();
+  });
 
 /** Lets the back button of the phone close something while it is open. */
 export function useBack(isOpen: boolean, close: () => void) {
@@ -39,7 +45,9 @@ export function useOpen(given?: boolean, onChange?: (open: boolean) => void) {
   useEffect(() => {
     if (!isOpen) return;
     panels++;
-    return () => { panels--; };
+    return () => {
+      panels--;
+    };
   }, [isOpen]);
   return [isOpen, change] as const;
 }

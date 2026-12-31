@@ -12,8 +12,15 @@ interface Props {
 export const Field = ({ label, note, chosen, children }: Props) => (
   <div className="grid gap-1">
     <div className="flex items-center gap-2">
-      <div className="mr-auto"><span className="font-semibold">{label}</span>{note && <p className="caption">{note}</p>}</div>
-      {chosen && <span className="flex items-center gap-1 whitespace-nowrap text-muted-foreground tabular-nums">{chosen}</span>}
+      <div className="mr-auto">
+        <span className="font-semibold">{label}</span>
+        {note && <p className="caption">{note}</p>}
+      </div>
+      {chosen && (
+        <span className="flex items-center gap-1 whitespace-nowrap text-muted-foreground tabular-nums">
+          {chosen}
+        </span>
+      )}
     </div>
     {children}
   </div>

@@ -12,8 +12,19 @@ export function ZoomHint() {
   if (painted !== "reception") return null;
   const far = !isShown(zoom);
   return (
-    <div role="status" className={cn("justify-self-center transition-opacity duration-300", !far && "opacity-0")} inert={!far}>
-      <Button variant="floating" size="small" onClick={() => useStore.setState({ focus: { zoom: ALL_SHOWN } })}><ZoomIn />{t.zoomForReception}</Button>
+    <div
+      role="status"
+      className={cn("justify-self-center transition-opacity duration-300", !far && "opacity-0")}
+      inert={!far}
+    >
+      <Button
+        variant="floating"
+        size="small"
+        onClick={() => useStore.setState({ focus: { zoom: ALL_SHOWN } })}
+      >
+        <ZoomIn />
+        {t.zoomForReception}
+      </Button>
     </div>
   );
 }

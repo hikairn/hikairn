@@ -14,7 +14,9 @@ const [SLOWEST, FASTEST] = [2, 8];
 async function walkedPace() {
   const { listSaved } = await import("../data/database.ts");
   const walks = await listSaved(true);
-  return paceOf(walks.flatMap(({ summary: { hours, ...way } }) => (hours ? [{ ...way, hours }] : [])));
+  return paceOf(
+    walks.flatMap(({ summary: { hours, ...way } }) => (hours ? [{ ...way, hours }] : [])),
+  );
 }
 
 /** How fast the user walks, by hand or from what they walked. */
@@ -28,9 +30,25 @@ export function Pace() {
   const real = walked && clamp(Math.round(walked / step) * step, min, max);
   const set = (pace: number) => useStore.setState({ pace });
   return (
-    <Field label={t.pace} note={t.paceUse(write(USUAL_PACE))} chosen={<Steady widest={[write(max - step), write(max)]}>{write(pace)}</Steady>}>
-      <Slider aria-label={t.pace} aria-valuetext={write(pace)} min={min} max={max} step={step} value={[pace]} onValueChange={([value]) => set(value)} />
-      {real && write(real) !== write(pace) && <Button variant="secondary" size="small" onClick={() => set(real)}>{t.paceFromWalks(write(real))}</Button>}
+    <Field
+      label={t.pace}
+      note={t.paceUse(write(USUAL_PACE))}
+      chosen={<Steady widest={[write(max - step), write(max)]}>{write(pace)}</Steady>}
+    >
+      <Slider
+        aria-label={t.pace}
+        aria-valuetext={write(pace)}
+        min={min}
+        max={max}
+        step={step}
+        value={[pace]}
+        onValueChange={([value]) => set(value)}
+      />
+      {real && write(real) !== write(pace) && (
+        <Button variant="secondary" size="small" onClick={() => set(real)}>
+          {t.paceFromWalks(write(real))}
+        </Button>
+      )}
     </Field>
   );
 }

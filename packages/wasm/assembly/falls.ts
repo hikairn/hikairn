@@ -1,4 +1,5 @@
-// Someone who falls from a trail, followed on the relief. Columns go right and rows go down, as on the map.
+// Someone who falls from a trail, followed on the relief. Columns go right and rows go down, as on
+// the map.
 
 const TILE_BITS: i32 = 9;
 const TILE: i32 = 1 << TILE_BITS;
@@ -13,7 +14,10 @@ const NONE: i32 = -1;
 @external("env", "tileAt")
 declare function tileAt(column: i32, row: i32): usize;
 
-/** Free falls that start the levels, in meters, and what friction takes from the height of a fall for each meter that it crosses. */
+/**
+ * Free falls that start the levels, in meters, and what friction takes from the height of a fall
+ * for each meter that it crosses.
+ */
 let first: f32, second: f32, third: f32, last: f32, friction: f32;
 export function setRules(from1: f32, from2: f32, from3: f32, from4: f32, lost: f32): void {
   first = from1;
@@ -23,7 +27,10 @@ export function setRules(from1: f32, from2: f32, from3: f32, from4: f32, lost: f
   friction = lost;
 }
 
-/** Room for a tile: its heights, then the level and the first step of the falls that were followed from its pixels. */
+/**
+ * Room for a tile: its heights, then the level and the first step of the falls that were followed
+ * from its pixels.
+ */
 let end: usize = 0;
 export function addTile(): usize {
   const at = end || (__heap_base + 15) & ~15;
@@ -89,7 +96,10 @@ const AHEAD = 5;
 let start: i32 = NONE;
 let whole: bool = true;
 
-/** Follows a fall down the steepest way, and gives its level. Its energy is a height: it gains what it goes down, loses what friction takes, and ends when nothing is left. */
+/**
+ * Follows a fall down the steepest way, and gives its level. Its energy is a height: it gains what
+ * it goes down, loses what friction takes, and ends when nothing is left.
+ */
 function follow(column: i32, row: i32, pixel: f32): i32 {
   const lost = friction * pixel;
   let height = heightAt(column, row);
@@ -129,13 +139,19 @@ function follow(column: i32, row: i32, pixel: f32): i32 {
 
 function levelOf(energy: f32): i32 { return i32(energy >= first) + i32(energy >= second) + i32(energy >= third) + i32(energy >= last); }
 
-/** The worst levels of the last segment: on its left, on its right and on the very line, then whether all of what could be fallen is known. */
+/**
+ * The worst levels of the last segment: on its left, on its right and on the very line, then
+ * whether all of what could be fallen is known.
+ */
 export let left: i32 = 0;
 export let right: i32 = 0;
 export let mapped: i32 = 0;
 export let known: bool = true;
 
-/** Looks at the falls from every pixel where a trail can be, along a short segment. Places and `reach`, how far it can be from its line, are in pixels, which are so many meters wide. */
+/**
+ * Looks at the falls from every pixel where a trail can be, along a short segment. Places and
+ * `reach`, how far it can be from its line, are in pixels, which are so many meters wide.
+ */
 export function look(fromX: f64, fromY: f64, toX: f64, toY: f64, reach: f64, pixel: f32): void {
   left = right = mapped = 0;
   known = true;
@@ -175,7 +191,8 @@ function fallFrom(column: i32, row: i32, pixel: f32, isLine: bool, alongX: f64, 
   }
   if (step == NONE) return;
   if (isLine) mapped = max(mapped, level);
-  // Above 0 on the right of the trail and below on the left. A fall straight ahead counts on both sides.
+  // Above 0 on the right of the trail and below on the left. A fall straight ahead counts on both
+  // sides.
   const side = alongX * <f64>downOf(step) - alongY * <f64>acrossOf(step);
   if (side >= 0) right = max(right, level);
   if (side <= 0) left = max(left, level);

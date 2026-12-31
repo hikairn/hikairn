@@ -1,4 +1,7 @@
-/** Longest that a request can take, in milliseconds. A slow network in the mountains needs some time for a heavy tile. */
+/**
+ * Longest that a request can take, in milliseconds. A slow network in the mountains needs some time
+ * for a heavy tile.
+ */
 const LONGEST = 60_000;
 
 /** Answer of a server, or `null` when it has nothing there. */

@@ -7,7 +7,15 @@ import { HikeRow } from "./HikeRow.tsx";
 export function SavedRow({ hike }: { hike: Saved }) {
   const { format } = useI18n();
   return (
-    <HikeRow heading={hike.name} walk={{ ...hike.summary, hours: hike.outing ? hike.summary.hours : undefined, level: hike.summary.grade }} onClick={() => useStore.getState().openSaved(hike)}>
+    <HikeRow
+      heading={hike.name}
+      walk={{
+        ...hike.summary,
+        hours: hike.outing ? hike.summary.hours : undefined,
+        level: hike.summary.grade,
+      }}
+      onClick={() => useStore.getState().openSaved(hike)}
+    >
       {hike.outing && <span className="caption">{format.moment(hike.made, "day")}</span>}
     </HikeRow>
   );

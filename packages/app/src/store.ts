@@ -1,4 +1,16 @@
-import { AWAY, type Bounds, boundsOf, centerOf, insist, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
+import {
+  AWAY,
+  type Bounds,
+  boundsOf,
+  centerOf,
+  insist,
+  type Limits,
+  type LonLat,
+  type Outing,
+  parseGpx,
+  type Track,
+  USUAL_PACE,
+} from "@hikairn/engine";
 import type { LayerName } from "@hikairn/forecast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -15,7 +27,13 @@ import { type Networks, USUAL_NETWORKS } from "./networks.ts";
 import { createPlanning } from "./planning.ts";
 import { type Units, usualUnits } from "./units.ts";
 
-type Notice = "noTrailNear" | "noLine" | "unreachable" | "gpxFailed" | "locationRefused" | "outingWaiting";
+type Notice =
+  | "noTrailNear"
+  | "noLine"
+  | "unreachable"
+  | "gpxFailed"
+  | "locationRefused"
+  | "outingWaiting";
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {
@@ -45,7 +63,10 @@ export interface State {
   basemap: "map" | "satellite";
   /** Whether the map is only seen straight from above. */
   flat: boolean;
-  /** What is painted on the ground: the forecast, or where phones find a network. Only one shows at a time. */
+  /**
+   * What is painted on the ground: the forecast, or where phones find a network. Only one shows at
+   * a time.
+   */
   painted: "forecast" | "reception" | null;
   networks: Networks;
   /** What the map leaves out, of all that its legend explains. */
@@ -60,7 +81,10 @@ export interface State {
   moment: number | null;
   /** Time of the forecast that shows, or `null` for now. It does not change the light. */
   forecastTime: number | null;
-  /** What is open beside the map: marked hikes around, the route being made, the hikes of the user, or what was walked, which takes the whole page. */
+  /**
+   * What is open beside the map: marked hikes around, the route being made, the hikes of the user,
+   * or what was walked, which takes the whole page.
+   */
   list: "nearby" | "route" | "saved" | "walked" | null;
   /** Which statistics of the walks show. Without a moment, they are those of now. */
   log: { span: Span; at: number | null; measure: Measure };
@@ -123,10 +147,21 @@ export interface State {
   editRoute: () => void;
   clearRoute: () => void;
   undo: () => void;
-  /** Asks for something until it comes, as long as it is of use, by the same rule as all that the app loads. A message says meanwhile that it is late. */
+  /**
+   * Asks for something until it comes, as long as it is of use, by the same rule as all that the
+   * app loads. A message says meanwhile that it is late.
+   */
   ask: <T>(work: () => Promise<T>, useful: () => boolean) => Promise<T | undefined>;
-  /** Opens a hike as soon as its lines are known. Its ratings come as they are ready, from the `sketch` if it has one, then in full. */
-  show: (about: Pick<Selection, "name" | "id" | "saved" | "stops">, lines: LonLat[][], full: () => Promise<Track | null>, sketch?: Promise<{ track: Track } | null>) => Promise<void>;
+  /**
+   * Opens a hike as soon as its lines are known. Its ratings come as they are ready, from the
+   * `sketch` if it has one, then in full.
+   */
+  show: (
+    about: Pick<Selection, "name" | "id" | "saved" | "stops">,
+    lines: LonLat[][],
+    full: () => Promise<Track | null>,
+    sketch?: Promise<{ track: Track } | null>,
+  ) => Promise<void>;
   /** Opens a marked hike, with its sketch if the list has it. */
   openHike: (hike: Hike, sketch?: Track) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
@@ -141,12 +176,19 @@ export interface State {
 export const shownOf = ({ selection, route }: State): Selection | null => selection ?? route;
 
 /** What is left when nothing is looked at. */
-const CLOSED = { selection: null, preview: null, pointed: [], cursor: null, notice: null } satisfies Partial<State>;
+const CLOSED = {
+  selection: null,
+  preview: null,
+  pointed: [],
+  cursor: null,
+  notice: null,
+} satisfies Partial<State>;
 
 /** Tells whether something that was asked for does not come. */
 export function tellLate(useful: () => boolean, is: boolean) {
   const { late } = useStore.getState();
-  if (late.includes(useful) !== is) useStore.setState({ late: is ? [...late, useful] : late.filter((other) => other !== useful) });
+  if (late.includes(useful) !== is)
+    useStore.setState({ late: is ? [...late, useful] : late.filter((other) => other !== useful) });
 }
 
 export const useStore = create<State>()(
@@ -174,11 +216,25 @@ export const useStore = create<State>()(
           if (!selection || !current() || (rough && selection.track)) return;
           const bounds = boundsOf(track.points);
           // The tiles around only hold a part of a long hike.
-          const wider = !selection.track && (bounds[0] < shown[0] || bounds[1] < shown[1] || bounds[2] > shown[2] || bounds[3] > shown[3]);
-          set({ selection: { ...selection, track, rough }, cursor: null, ...(wider && { focus: { bounds, above: true } }) });
+          const wider =
+            !selection.track &&
+            (bounds[0] < shown[0] ||
+              bounds[1] < shown[1] ||
+              bounds[2] > shown[2] ||
+              bounds[3] > shown[3]);
+          set({
+            selection: { ...selection, track, rough },
+            cursor: null,
+            ...(wider && { focus: { bounds, above: true } }),
+          });
         };
         // When only the sketch fails, the rest still comes.
-        sketch?.then((found) => { if (found) rate(found.track, true); }, () => {});
+        sketch?.then(
+          (found) => {
+            if (found) rate(found.track, true);
+          },
+          () => {},
+        );
         const track = await ask(() => during(full()), current);
         if (track) rate(track, false);
         else if (track === null) set({ selection: null, notice: "noLine" });
@@ -227,7 +283,13 @@ export const useStore = create<State>()(
 
         point: (pointed) => {
           // The pointer moves all the time over the same ones.
-          if (pointed.map(({ id }) => id).join() !== get().pointed.map(({ id }) => id).join()) set({ pointed });
+          if (
+            pointed.map(({ id }) => id).join() !==
+            get()
+              .pointed.map(({ id }) => id)
+              .join()
+          )
+            set({ pointed });
         },
 
         toggleShown: (names) => {
@@ -250,27 +312,42 @@ export const useStore = create<State>()(
         show,
 
         openHike: async ({ id, name, lines }, sketch) => {
-          const opened = show({ id, name }, lines.map(({ points }) => points), () => askFirst(() => rating.rateHike(id)), sketch ? Promise.resolve({ track: sketch }) : askFirst(() => rating.sketchHike(id)));
+          const opened = show(
+            { id, name },
+            lines.map(({ points }) => points),
+            () => askFirst(() => rating.rateHike(id)),
+            sketch ? Promise.resolve({ track: sketch }) : askFirst(() => rating.sketchHike(id)),
+          );
           const known = await (await openSaved()).get(String(id));
           const { selection } = get();
-          if (known && selection?.id === id) set({ selection: { ...selection, name: known.name, saved: known.id } });
+          if (known && selection?.id === id)
+            set({ selection: { ...selection, name: known.name, saved: known.id } });
           await opened;
         },
 
         openGpx: async (file) => {
-          const { name, line } = parseGpx(new DOMParser().parseFromString(await file.text(), "application/xml"));
-          if (line.length > 1) await show({ name: name ?? file.name.replace(/\.gpx$/i, "") }, [line], () => rating.rateLine(line));
+          const { name, line } = parseGpx(
+            new DOMParser().parseFromString(await file.text(), "application/xml"),
+          );
+          if (line.length > 1)
+            await show({ name: name ?? file.name.replace(/\.gpx$/i, "") }, [line], () =>
+              rating.rateLine(line),
+            );
           else set({ notice: "gpxFailed" });
         },
 
         openSaved: async ({ id, name, line, stops }) => {
           const points = unpackLine(line);
-          await show({ name, saved: id, ...(stops.length && { stops }) }, [points], () => rating.rateLine(points));
+          await show({ name, saved: id, ...(stops.length && { stops }) }, [points], () =>
+            rating.rateLine(points),
+          );
           const { selection } = get();
           if (selection?.saved !== id || !selection.track || selection.rough) return;
           // The trails may have been graded since.
           const { grade, estimated } = describe(selection.track, stops).summary;
-          await (await openSaved()).update(id, { "summary.grade": grade, "summary.estimated": estimated });
+          await (
+            await openSaved()
+          ).update(id, { "summary.grade": grade, "summary.estimated": estimated });
         },
 
         toggleSaved: async (name) => {
@@ -296,8 +373,39 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, painted, networks, hidden, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
-        basemap, flat, painted, networks, hidden, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
+      partialize: ({
+        basemap,
+        flat,
+        painted,
+        networks,
+        hidden,
+        layer,
+        steep,
+        color,
+        range,
+        list,
+        units,
+        weight,
+        pace,
+        away,
+        offersApp,
+        knowsRecording,
+      }) => ({
+        basemap,
+        flat,
+        painted,
+        networks,
+        hidden,
+        layer,
+        steep,
+        color,
+        range,
+        units,
+        weight,
+        pace,
+        away,
+        offersApp,
+        knowsRecording,
         // The app always opens on the map.
         list: list === "nearby" || list === "saved" ? list : null,
       }),
@@ -308,4 +416,8 @@ export const useStore = create<State>()(
 
 /** Parts of the state. A component is only drawn again when one of those it names changes. */
 export const useParts = <Name extends keyof State>(...names: Name[]) =>
-  useStore(useShallow((state) => Object.fromEntries(names.map((name) => [name, state[name]])) as Pick<State, Name>));
+  useStore(
+    useShallow(
+      (state) => Object.fromEntries(names.map((name) => [name, state[name]])) as Pick<State, Name>,
+    ),
+  );

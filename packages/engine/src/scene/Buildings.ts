@@ -51,8 +51,11 @@ export class Buildings {
     const size = 1 / 2 ** this.zoom;
     const sight = sightOf(view, range);
     const reach = Math.ceil(BUILDINGS_FAR / uniforms.u_meters / size);
-    const [column, row] = origin.map((from, axis) => Math.floor((from + uniforms.u_eyePlace[axis]) / size));
-    const wanted = squareOf(column - reach, row - reach, 2 * reach + 1).map(([x, y]) => ({ zoom: this.zoom, x, y }))
+    const [column, row] = origin.map((from, axis) =>
+      Math.floor((from + uniforms.u_eyePlace[axis]) / size),
+    );
+    const wanted = squareOf(column - reach, row - reach, 2 * reach + 1)
+      .map(([x, y]) => ({ zoom: this.zoom, x, y }))
       .filter(({ x, y }) => y >= 0 && y < 1 / size && sight([x * size, y * size], size) !== null);
     tiles.want(wanted);
     gl.useProgram(this.program.program);
@@ -73,16 +76,31 @@ export class Buildings {
     const { corners, triangles } = shape.shapes!;
     const vertices = gl.createVertexArray();
     gl.bindVertexArray(vertices);
-    const buffers = ([[gl.ARRAY_BUFFER, corners], [gl.ELEMENT_ARRAY_BUFFER, triangles]] as const).map(([target, content]) => {
+    const buffers = (
+      [
+        [gl.ARRAY_BUFFER, corners],
+        [gl.ELEMENT_ARRAY_BUFFER, triangles],
+      ] as const
+    ).map(([target, content]) => {
       const buffer = gl.createBuffer();
       gl.bindBuffer(target, buffer);
       gl.bufferData(target, content, gl.STATIC_DRAW);
       return buffer;
     });
     const stride = CORNER_SIZE * corners.BYTES_PER_ELEMENT;
-    for (const [place, count, from] of [[0, 4, 0], [1, 3, 4]]) {
+    for (const [place, count, from] of [
+      [0, 4, 0],
+      [1, 3, 4],
+    ]) {
       gl.enableVertexAttribArray(place);
-      gl.vertexAttribPointer(place, count, gl.SHORT, false, stride, from * corners.BYTES_PER_ELEMENT);
+      gl.vertexAttribPointer(
+        place,
+        count,
+        gl.SHORT,
+        false,
+        stride,
+        from * corners.BYTES_PER_ELEMENT,
+      );
     }
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);

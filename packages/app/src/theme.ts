@@ -17,10 +17,15 @@ function subscribeChoice(onChange: () => void) {
 
 /** Theme that the page sets on its root element, from what is chosen or from the system. */
 export const useTheme = () =>
-  useSyncExternalStore(subscribe, (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
+  useSyncExternalStore(subscribe, (): Theme =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+  );
 
 export const useThemeChoice = () =>
-  useSyncExternalStore(subscribeChoice, () => (localStorage.getItem("theme") ?? "system") as ThemeChoice);
+  useSyncExternalStore(
+    subscribeChoice,
+    () => (localStorage.getItem("theme") ?? "system") as ThemeChoice,
+  );
 
 export function chooseTheme(choice: ThemeChoice) {
   if (choice === "system") localStorage.removeItem("theme");

@@ -5,7 +5,10 @@ import { useStore } from "./store.ts";
 const MINUTE = 60_000;
 const thisHour = () => timeOf(hourOf(Date.now()));
 
-/** Time of the forecast: the one that is chosen, or the present hour, which changes while the app stays open. */
+/**
+ * Time of the forecast: the one that is chosen, or the present hour, which changes while the app
+ * stays open.
+ */
 function useTime() {
   const chosen = useStore((state) => state.forecastTime);
   const [now, setNow] = useState(thisHour);

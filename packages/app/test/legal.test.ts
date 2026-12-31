@@ -10,7 +10,9 @@ const OTHERS: Record<string, string> = { "komoot.com": "komoot.io" };
 
 describe("the legal page", () => {
   it("names every server that the app asks", () => {
-    const named = SERVICES.map(({ address }) => siteOf(address)).map((site) => OTHERS[site] ?? site);
+    const named = SERVICES.map(({ address }) => siteOf(address)).map(
+      (site) => OTHERS[site] ?? site,
+    );
     expect(named).toEqual(expect.arrayContaining(ASKED.map(siteOf)));
   });
 

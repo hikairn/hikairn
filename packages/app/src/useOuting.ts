@@ -9,7 +9,10 @@ import { useStore } from "./store.ts";
 
 export const lineOf = ({ parts }: Outing) => parts.flat().map(({ at }): LonLat => at);
 
-/** Keeps a finished outing here, then lets the phone forget it. Until then, the phone holds it and gives it again at each start. */
+/**
+ * Keeps a finished outing here, then lets the phone forget it. Until then, the phone holds it and
+ * gives it again at each start.
+ */
 async function keep(outing: Outing) {
   const line = lineOf(outing);
   if (line.length > 1) {
@@ -17,11 +20,24 @@ async function keep(outing: Outing) {
     const save = async () => {
       const track = await rating.rateLine(line);
       const about = describe(track, []);
-      await (await openSaved()).put({ id, name, made: parts.flat()[0].time, outing: true, ...about, summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 } });
+      await (
+        await openSaved()
+      ).put({
+        id,
+        name,
+        made: parts.flat()[0].time,
+        outing: true,
+        ...about,
+        summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 },
+      });
       protect();
       return track;
     };
-    const track = insist(save, () => true, () => useStore.setState({ notice: "outingWaiting" })) as Promise<Track>;
+    const track = insist(
+      save,
+      () => true,
+      () => useStore.setState({ notice: "outingWaiting" }),
+    ) as Promise<Track>;
     useStore.getState().show({ name, saved: id }, [line], () => track);
     await track;
     if (useStore.getState().notice === "outingWaiting") useStore.setState({ notice: null });
@@ -33,7 +49,10 @@ function receive({ detail }: CustomEvent<FromPhone>) {
   if (detail.type === "refused") return useStore.setState({ notice: "locationRefused" });
   if (detail.type === "fix") {
     const { outing } = useStore.getState();
-    if (outing) useStore.setState({ outing: { ...outing, parts: outing.parts.with(-1, [...outing.parts.at(-1)!, detail.fix]) } });
+    if (outing)
+      useStore.setState({
+        outing: { ...outing, parts: outing.parts.with(-1, [...outing.parts.at(-1)!, detail.fix]) },
+      });
     return;
   }
   if (detail.type !== "outing") return;
@@ -44,7 +63,8 @@ function receive({ detail }: CustomEvent<FromPhone>) {
 }
 
 /** The walk under way, if there is one. */
-export const useWalk = () => useStore(({ outing }) => (outing?.state === "finished" ? null : outing));
+export const useWalk = () =>
+  useStore(({ outing }) => (outing?.state === "finished" ? null : outing));
 
 /** Follows what the phone records. */
 export function useOuting() {
@@ -67,8 +87,11 @@ export function useRecord() {
       useStore.setState({ knowsRecording: true });
     }
     askPhone({
-      type: "start", name: route?.name ?? t.outingOn(format.moment(Date.now(), "day")),
-      line: route ? thin(route.track.points) : null, away, texts: { recording: t.recording, strayed: t.strayed },
+      type: "start",
+      name: route?.name ?? t.outingOn(format.moment(Date.now(), "day")),
+      line: route ? thin(route.track.points) : null,
+      away,
+      texts: { recording: t.recording, strayed: t.strayed },
     });
   };
 }

@@ -5,7 +5,8 @@ import { buttonVariants } from "@hikairn/app/ui/button";
 import { Map } from "lucide-react";
 import Page from "../components/Page.astro";
 
-// The same page answers in every language, so it has no sentence. Without it, the host would answer missing files with the map.
+// The same page answers in every language, so it has no sentence. Without it, the host would answer
+// missing files with the map.
 const { site } = await loadStrings(locales[0]);
 ---
 
@@ -13,6 +14,9 @@ const { site } = await loadStrings(locales[0]);
   <main class="grid h-dvh place-content-center justify-items-center gap-4">
     <NamedLogo />
     <h1 class="text-xl font-semibold">404</h1>
-    <a href="/" class={buttonVariants()}><Map />{site}</a>
+    <a href="/" class={buttonVariants()}>
+      <Map />
+      {site}
+    </a>
   </main>
 </Page>

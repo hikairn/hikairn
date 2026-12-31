@@ -1,12 +1,18 @@
 import type { Turn } from "./pacing.ts";
 
-/** The relief that the scene has under a tile: its zoom, and which of the nine tiles around are there, row by row. */
+/**
+ * The relief that the scene has under a tile: its zoom, and which of the nine tiles around are
+ * there, row by row.
+ */
 export interface ReliefUnder {
   zoom: number;
   beside: boolean[];
 }
 
-/** What the scene asks about the world, and how it wants the answers. Places are tiles of the usual web maps. */
+/**
+ * What the scene asks about the world, and how it wants the answers. Places are tiles of the usual
+ * web maps.
+ */
 export interface GroundSource {
   /** The relief of a tile and its water, or `null` where the relief is not that fine. */
   ground(zoom: number, x: number, y: number): Promise<GroundTile | null>;
@@ -36,9 +42,15 @@ export interface CoverSource {
   /** Zoom of the pictures, and pixels across each of them. */
   zoom: number;
   size: number;
-  /** How much shows at a zoom of the map, up to 1, then where it starts to fade and where it is gone, the center of the view being at 1, or `null` when nothing shows. */
+  /**
+   * How much shows at a zoom of the map, up to 1, then where it starts to fade and where it is
+   * gone, the center of the view being at 1, or `null` when nothing shows.
+   */
   shownAt: (zoom: number) => { strength: number; reach: Ends } | null;
-  /** How much of the color shows where the pictures say the most, then on their limit. Without them, all of it, and no limit. */
+  /**
+   * How much of the color shows where the pictures say the most, then on their limit. Without them,
+   * all of it, and no limit.
+   */
   inside?: number;
   limit?: number;
   /** Row by row, up to 255 where only the color is seen, or `null` where there is nothing. */
@@ -51,18 +63,25 @@ type Inks = readonly [string, string, string, string];
 
 /** A layer of the forecast for some time, all over the world. Colors are written as in style sheets. */
 export interface ForecastSource {
-  /** Finest zoom of its tiles, and samples across each, those of its sides being also in the next tiles. */
+  /**
+   * Finest zoom of its tiles, and samples across each, those of its sides being also in the next
+   * tiles.
+   */
   finest: number;
   samples: number;
   /**
-   * Four numbers for each sample, row by row, or `null` where nobody knows: the value at the level of the sea, along a line that goes on under it,
-   * what each meter of altitude adds, the least value, then 1, or four times 0 where nobody knows. Where `frozen` counts, the line is the height over
-   * the altitude from which it snows.
+   * Four numbers for each sample, row by row, or `null` where nobody knows: the value at the level
+   * of the sea, along a line that goes on under it, what each meter of altitude adds, the least
+   * value, then 1, or four times 0 where nobody knows. Where `frozen` counts, the line is the
+   * height over the altitude from which it snows.
    */
   tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
   /** How far over the least value the line goes on, in meters. Without it, there is no end. */
   reach?: number;
-  /** Values from which it shows, then from which it looks the same. In between, it changes as much each time that it is so many times higher. */
+  /**
+   * Values from which it shows, then from which it looks the same. In between, it changes as much
+   * each time that it is so many times higher.
+   */
   ends: Ends;
   /** Colors from one to the other. */
   inks: Inks;
@@ -84,8 +103,9 @@ export const CORNER_SIZE = 8;
 /** Walls and roofs, as triangles. */
 export interface BuildingShapes {
   /**
-   * For each corner: x and y in the tile, x and y of the middle of its building, height over the ground there in `HEIGHT_UNIT` (0 for
-   * the foot of a wall), side that the wall faces, east and south, in `SIDE_UNIT` (0 for a roof), then 0.
+   * For each corner: x and y in the tile, x and y of the middle of its building, height over the
+   * ground there in `HEIGHT_UNIT` (0 for the foot of a wall), side that the wall faces, east and
+   * south, in `SIDE_UNIT` (0 for a roof), then 0.
    */
   corners: Int16Array;
   triangles: Uint32Array;

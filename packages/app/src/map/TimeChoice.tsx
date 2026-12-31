@@ -10,7 +10,8 @@ import { Slider } from "../ui/slider.tsx";
 const [HOUR, DAY] = [60, 24 * 60];
 /** Minutes from a time that can be chosen to the next. */
 const STEP = 5;
-const written = (minutes: number) => `${String(Math.floor(minutes / HOUR)).padStart(2, "0")}:${String(minutes % HOUR).padStart(2, "0")}`;
+const written = (minutes: number) =>
+  `${String(Math.floor(minutes / HOUR)).padStart(2, "0")}:${String(minutes % HOUR).padStart(2, "0")}`;
 
 /** A date some days after another one. */
 function dateAfter(date: string, days: number) {
@@ -23,12 +24,16 @@ interface Props {
   /** The time that is chosen, or `null` for now. */
   time: number | null;
   onChange: (time: number | null) => void;
-  /** Layer of the forecast whose days and steps are those to choose from. Without one, any time can be chosen. */
+  /**
+   * Layer of the forecast whose days and steps are those to choose from. Without one, any time can
+   * be chosen.
+   */
   layer?: LayerName;
 }
 
 /**
- * Chooses a time, on the clocks of the place in view. Those of every place in the world weigh a lot, so this comes apart.
+ * Chooses a time, on the clocks of the place in view. Those of every place in the world weigh a
+ * lot, so this comes apart.
  */
 export function TimeChoice({ time, onChange, layer }: Props) {
   const { t } = useI18n();
@@ -40,26 +45,61 @@ export function TimeChoice({ time, onChange, layer }: Props) {
   const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
   /** The time, or from when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
-  const chosen = step === undefined ? written(clock.minutes)
-    : t.fromTo(...[step, step + 1].map((step) => written(clockAt(timeOf(step * LAYERS[layer!].hours), place).minutes)) as [string, string]);
+  const chosen =
+    step === undefined
+      ? written(clock.minutes)
+      : t.fromTo(
+          ...([step, step + 1].map((step) =>
+            written(clockAt(timeOf(step * LAYERS[layer!].hours), place).minutes),
+          ) as [string, string]),
+        );
   return (
     <>
       {/* Another day first shows at noon. */}
-      {layer
-        ? <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => onChange(day ? clock.toTime(dates[day], time === null ? DAY / 2 : clock.minutes) : null)} />
-        : <DateField label={t.date} day={clock.day} onChange={(day) => onChange(clock.toTime(day, clock.minutes))} />}
+      {layer ? (
+        <Days
+          dates={dates}
+          day={dates.indexOf(clock.day)}
+          onDay={(day) =>
+            onChange(day ? clock.toTime(dates[day], time === null ? DAY / 2 : clock.minutes) : null)
+          }
+        />
+      ) : (
+        <DateField
+          label={t.date}
+          day={clock.day}
+          onChange={(day) => onChange(clock.toTime(day, clock.minutes))}
+        />
+      )}
       {!(layer && LAYERS[layer].hours * HOUR === DAY) && (
         <div>
           <div className="flex items-center justify-between gap-2">
             <strong className="tabular-nums">{chosen}</strong>
             {/* The forecast then goes on with the clock. The light would become the usual one. */}
-            <Button variant="link" size="small" className="-my-1 -mr-2" disabled={isNow} onClick={() => onChange(layer ? null : Date.now())}>{t.now}</Button>
+            <Button
+              variant="link"
+              size="small"
+              className="-my-1 -mr-2"
+              disabled={isNow}
+              onClick={() => onChange(layer ? null : Date.now())}
+            >
+              {t.now}
+            </Button>
           </div>
           <Slider
-            aria-label={t.time} aria-valuetext={chosen} min={0} max={DAY - 1} step={STEP} value={[clock.minutes]}
+            aria-label={t.time}
+            aria-valuetext={chosen}
+            min={0}
+            max={DAY - 1}
+            step={STEP}
+            value={[clock.minutes]}
             onValueChange={([minutes]) => onChange(clock.toTime(clock.day, minutes))}
           />
-          {!layer && clock.sunrise !== null && clock.sunset !== null && <p className="caption tabular-nums">{t.sunHours(written(clock.sunrise), written(clock.sunset))}</p>}
+          {!layer && clock.sunrise !== null && clock.sunset !== null && (
+            <p className="caption tabular-nums">
+              {t.sunHours(written(clock.sunrise), written(clock.sunset))}
+            </p>
+          )}
         </div>
       )}
     </>

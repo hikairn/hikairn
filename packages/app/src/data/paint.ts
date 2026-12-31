@@ -12,11 +12,17 @@ export async function openMap(z: number, x: number, y: number) {
   const layers = await readLayers(await mapTiles(), held.zoom, held.x, held.y);
   const [left, top, across] = partOf({ zoom: z, x, y }, held);
 
-  /** How much of each pixel of a square picture these surfaces cover, up to 255, or `null` when the tile holds none. */
+  /**
+   * How much of each pixel of a square picture these surfaces cover, up to 255, or `null` when the
+   * tile holds none.
+   */
   return function paint(layer: string, wanted: (tags: Tags) => boolean, size: number) {
     const shapes = featuresOf(layers[layer], AREA).filter(({ properties }) => wanted(properties));
     if (!shapes.length) return null;
-    const context = new OffscreenCanvas(size, size).getContext("2d", { alpha: false, willReadFrequently: true })!;
+    const context = new OffscreenCanvas(size, size).getContext("2d", {
+      alpha: false,
+      willReadFrequently: true,
+    })!;
     context.fillStyle = "#fff";
     for (const feature of shapes) {
       const at = (place: number, from: number) => ((place / feature.extent - from) / across) * size;

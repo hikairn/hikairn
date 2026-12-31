@@ -21,7 +21,10 @@ function lengthAt(map: MapLibre, units: Units) {
   return [`${length}\u00a0${unit}`, Math.round((WIDEST * length) / most)] as const;
 }
 
-/** The scale at the center of the view. The scale of MapLibre looks for the relief under two points each time the map moves. */
+/**
+ * The scale at the center of the view. The scale of MapLibre looks for the relief under two points
+ * each time the map moves.
+ */
 export function Scale({ map }: { map: MapLibre }) {
   const units = useStore((state) => state.units);
   // As text, so that nothing is drawn again while it stays the same.
@@ -36,7 +39,9 @@ export function Scale({ map }: { map: MapLibre }) {
   // Its room stays the same, so that nothing around it moves.
   return (
     <div className="flex justify-end" style={{ width: WIDEST }}>
-      <div className="maplibregl-ctrl-scale" style={{ width: +width }}>{length}</div>
+      <div className="maplibregl-ctrl-scale" style={{ width: +width }}>
+        {length}
+      </div>
     </div>
   );
 }

@@ -5,7 +5,8 @@
 @source ".";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* The look is defined here, and pages and components use these names. The interface is black and white, with colors only on the map and the logo. */
+/* The look is defined here, and pages and components use these names. The interface is black and
+   white, with colors only on the map and the logo. */
 :root {
   color-scheme: light;
   --background: #ffffff;
@@ -17,14 +18,18 @@
   --border: #e2e2e2;
   --primary: #141414;
   --primary-foreground: #ffffff;
-  --radius: .625rem;
+  --radius: 0.625rem;
   --panel: 24rem;
   /* Height of a button among others, enough for a finger where there is one. */
   --small: 2rem;
-  --shadow: 0 1px 2px rgb(0 0 0 / .12), 0 4px 16px rgb(0 0 0 / .12);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 16px rgb(0 0 0 / 0.12);
 }
 
-@media (pointer: coarse) { :root { --small: 2.5rem; } }
+@media (pointer: coarse) {
+  :root {
+    --small: 2.5rem;
+  }
+}
 
 [data-theme="dark"] {
   color-scheme: dark;
@@ -39,17 +44,19 @@
 }
 
 @theme static {
-  /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and between those of a small panel, 2 from an icon or a label to what it goes with, 1 in small text. */
+  /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and
+     between those of a small panel, 2 from an icon or a label to what it goes with, 1 in small
+     text. */
   --spacing-edge: 1rem;
   /* Between the sides of the screen and what floats over the map. */
-  --spacing-side: .75rem;
+  --spacing-side: 0.75rem;
   /* Between what floats over the map. */
-  --spacing-apart: .5rem;
+  --spacing-apart: 0.5rem;
   /* Caption, body, heading and title. No other size is used. */
   --text-*: initial;
-  --text-xs: .8125rem;
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
-  --text-sm: .9375rem;
+  --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
   --text-base: 1.0625rem;
   --text-base--line-height: 1.4;
@@ -73,30 +80,74 @@
 }
 
 /* Anything that floats over the map. */
-@utility floating { background: var(--background); border-radius: var(--radius); box-shadow: var(--shadow); }
+@utility floating {
+  background: var(--background);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
 
 /* What matters less than the rest: units, notes, sources. */
-@utility caption { @apply text-xs text-muted-foreground; }
+@utility caption {
+  @apply text-xs text-muted-foreground;
+}
 
-/* Text that does something when it is touched, everywhere: it is the only one with a line under it. */
-@utility link { @apply underline underline-offset-4 decoration-1 hover:decoration-2; }
+/* Text that does something when it is touched, everywhere: it is the only one with a line under it.
+   */
+@utility link {
+  @apply underline underline-offset-4 decoration-1 hover:decoration-2;
+}
 
 /* What the keyboard is on, everywhere. */
-@utility focus-ring { @apply outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50; }
+@utility focus-ring {
+  @apply outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
+}
 
 /* What is loading, everywhere: a light that crosses it. */
-@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
 @utility loading {
-  background: linear-gradient(100deg, var(--still, var(--selected)) 40%, var(--moving, color-mix(in srgb, var(--selected) 40%, var(--background))) 50%, var(--still, var(--selected)) 60%) 50% 0 / 300% 100%;
+  background: linear-gradient(
+      100deg,
+      var(--still, var(--selected)) 40%,
+      var(--moving, color-mix(in srgb, var(--selected) 40%, var(--background))) 50%,
+      var(--still, var(--selected)) 60%
+    )
+    50% 0 / 300% 100%;
   animation: sweep 1.5s linear infinite;
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; scrollbar-width: thin; }
-  body { @apply bg-background text-foreground text-sm font-sans antialiased; }
-  strong { @apply font-semibold; }
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+  }
+  body {
+    @apply bg-background text-foreground text-sm font-sans antialiased;
+  }
+  strong {
+    @apply font-semibold;
+  }
   /* Those with a look of their own are buttons. */
-  a:not([class]) { @apply link; }
-  button, [role="button"], [role="combobox"] { cursor: pointer; }
-  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+  a:not([class]) {
+    @apply link;
+  }
+  button,
+  [role="button"],
+  [role="combobox"] {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
 }

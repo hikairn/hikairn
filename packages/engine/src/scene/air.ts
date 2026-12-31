@@ -1,6 +1,18 @@
 import { clamp, mix } from "@hikairn/engine";
 import type { ProgramInfo } from "twgl.js";
-import { CLEAR, clearShader, GLOW, glowShader, HIGHEST, LOWEST, SKY, SKY_LIGHT, skyLightShader, skyShader, SUMMIT } from "./airShaders.ts";
+import {
+  CLEAR,
+  clearShader,
+  GLOW,
+  glowShader,
+  HIGHEST,
+  LOWEST,
+  SKY,
+  SKY_LIGHT,
+  skyLightShader,
+  skyShader,
+  SUMMIT,
+} from "./airShaders.ts";
 import { createTable, fillTable, type Table } from "./pictures.ts";
 import { createSquareProgram } from "./square.ts";
 import { brightness } from "./tone.ts";
@@ -11,7 +23,10 @@ const USUAL_HEIGHT = 1000;
 const ADAPTATION = 0.75;
 /** Light of the darkest night for the eye, so that it never opens without end. */
 const DARKEST = 1e-4;
-/** Height added to all, in meters, then steps for each time that it is 2.7 times higher: smaller changes do not show in the sky. */
+/**
+ * Height added to all, in meters, then steps for each time that it is 2.7 times higher: smaller
+ * changes do not show in the sky.
+ */
 const [LOW, STEPS] = [100, 100];
 
 /** The air of the whole scene: tables that never change, then those of each view. */
@@ -41,12 +56,19 @@ export class Air {
     this.fixed = [
       { name: "u_clearTable", table: this.clear, program: createSquareProgram(gl, clearShader) },
       { name: "u_glowTable", table: this.glow, program: createSquareProgram(gl, glowShader) },
-      { name: "u_skyLightTable", table: this.skyLight, program: createSquareProgram(gl, skyLightShader) },
+      {
+        name: "u_skyLightTable",
+        table: this.skyLight,
+        program: createSquareProgram(gl, skyLightShader),
+      },
     ];
     this.skyProgram = createSquareProgram(gl, skyShader);
   }
 
-  /** Fills the tables that never change, once their shaders are compiled. Each one reads those before it. */
+  /**
+   * Fills the tables that never change, once their shaders are compiled. Each one reads those
+   * before it.
+   */
   start(usualAltitude: number) {
     if (this.flat.length) return;
     const { gl } = this;
@@ -59,7 +81,15 @@ export class Air {
     const [width, rows] = SKY_LIGHT;
     const pixels = new Float32Array(width * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.skyLight.framebuffer);
-    gl.readPixels(0, rows / 2 + Math.round((USUAL_HEIGHT / SUMMIT) * (rows / 2 - 1)), width, 1, gl.RGBA, gl.FLOAT, pixels);
+    gl.readPixels(
+      0,
+      rows / 2 + Math.round((USUAL_HEIGHT / SUMMIT) * (rows / 2 - 1)),
+      width,
+      1,
+      gl.RGBA,
+      gl.FLOAT,
+      pixels,
+    );
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.flat = Array.from({ length: width }, (_, i) => [...pixels.subarray(i * 4, i * 4 + 3)]);
     this.usual = this.flatAt(usualAltitude);
@@ -73,15 +103,23 @@ export class Air {
   }
 
   /** The eye opens as the light fades. */
-  exposureAt = (altitude: number) => (brightness(this.flatAt(altitude)) / brightness(this.usual) + DARKEST) ** -ADAPTATION;
+  exposureAt = (altitude: number) =>
+    (brightness(this.flatAt(altitude)) / brightness(this.usual) + DARKEST) ** -ADAPTATION;
 
   /** What shaders need to know of the light, whatever the view, for how much the eye is open. */
-  uniforms = (exposure: number) => ({ u_clearTable: this.clear.texture, u_glowTable: this.glow.texture, u_skyLightTable: this.skyLight.texture, u_sunOutside: this.sunOutside.map((light) => light * exposure) });
+  uniforms = (exposure: number) => ({
+    u_clearTable: this.clear.texture,
+    u_glowTable: this.glow.texture,
+    u_skyLightTable: this.skyLight.texture,
+    u_sunOutside: this.sunOutside.map((light) => light * exposure),
+  });
 
   /** Works out the sky of a view, and gives what shaders need to read it. */
   look(uniforms: { u_eyeHeight: number; u_groundHeight: number; u_sunSide: number[] }) {
     // The sky is the same in all directions of the screen.
-    const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) => Math.round(STEPS * Math.log(Math.max(height, 0) + LOW)));
+    const heights = [uniforms.u_eyeHeight, uniforms.u_groundHeight].map((height) =>
+      Math.round(STEPS * Math.log(Math.max(height, 0) + LOW)),
+    );
     const state = [...heights, ...uniforms.u_sunSide.map((value) => value.toFixed(3))].join();
     if (state !== this.skyState) fillTable(this.gl, this.sky, this.skyProgram, uniforms);
     this.skyState = state;

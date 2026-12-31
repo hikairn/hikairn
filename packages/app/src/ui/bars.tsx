@@ -8,8 +8,19 @@ interface Bar {
   label: string;
 }
 
-/** Bars side by side, from zero. The one that is pointed at or touched says what it is. Without `onOpen`, they lead nowhere. */
-export function Bars({ bars, highest, onOpen }: { bars: Bar[]; highest: string; onOpen?: (index: number) => void }) {
+/**
+ * Bars side by side, from zero. The one that is pointed at or touched says what it is. Without
+ * `onOpen`, they lead nowhere.
+ */
+export function Bars({
+  bars,
+  highest,
+  onOpen,
+}: {
+  bars: Bar[];
+  highest: string;
+  onOpen?: (index: number) => void;
+}) {
   const [pointed, setPointed] = useState<number | null>(null);
   const most = Math.max(...bars.map(({ value }) => value));
   return (
@@ -18,8 +29,14 @@ export function Bars({ bars, highest, onOpen }: { bars: Bar[]; highest: string; 
       <div className="flex h-28 justify-between gap-0.5">
         {bars.map(({ value, label }, i) => (
           <button
-            key={i} type="button" aria-label={label} className="group flex min-w-0 flex-1 items-end justify-center rounded-sm focus-ring"
-            onPointerEnter={() => setPointed(i)} onFocus={() => setPointed(i)} onBlur={() => setPointed(null)} onClick={() => onOpen?.(i)}
+            key={i}
+            type="button"
+            aria-label={label}
+            className="group flex min-w-0 flex-1 items-end justify-center rounded-sm focus-ring"
+            onPointerEnter={() => setPointed(i)}
+            onFocus={() => setPointed(i)}
+            onBlur={() => setPointed(null)}
+            onClick={() => onOpen?.(i)}
           >
             <span
               className="w-full max-w-6 rounded-t-sm bg-primary group-hover:opacity-70"
@@ -29,7 +46,11 @@ export function Bars({ bars, highest, onOpen }: { bars: Bar[]; highest: string; 
         ))}
       </div>
       <div className="flex justify-between gap-0.5 border-t pt-1" aria-hidden="true">
-        {bars.map(({ mark }, i) => <span key={i} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">{mark}</span>)}
+        {bars.map(({ mark }, i) => (
+          <span key={i} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
+            {mark}
+          </span>
+        ))}
       </div>
     </div>
   );

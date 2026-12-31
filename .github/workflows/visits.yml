@@ -1,7 +1,8 @@
 name: Visits
 
-# Says each week in the README how many visits the site had. Cloudflare counts what its servers are asked, so nothing is added to the pages, and
-# robots count too. GitHub stops what is scheduled in a public repository where nothing happens for 60 days, and these commits also prevent that.
+# Says each week in the README how many visits the site had. Cloudflare counts what its servers are
+# asked, so nothing is added to the pages, and robots count too. GitHub stops what is scheduled in a
+# public repository where nothing happens for 60 days, and these commits also prevent that.
 on:
   workflow_dispatch:
   schedule:
@@ -25,7 +26,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      # Someone who comes on several days counts once for each. Today is left out, as it is not over.
+      # Someone who comes on several days counts once for each. Today is left out, as it is not
+      # over.
       - run: |
           jq --null-input --arg zone "$ZONE" --arg from "$(date --utc --date="30 days ago" +%F)" --arg today "$(date --utc +%F)" '{ variables: { $zone, $from, $today }, query: "
             query ($zone: string, $from: Date, $today: Date) { viewer { zones(filter: { zoneTag: $zone }) {

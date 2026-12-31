@@ -3,7 +3,9 @@ import { ToggleGroup as Primitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
 /** Buttons of which one is chosen. */
-export const ToggleGroup = ({ className, ...props }: ComponentProps<typeof Primitive.Root>) => <Primitive.Root className={cn("flex w-fit rounded-md", className)} {...props} />;
+export const ToggleGroup = ({ className, ...props }: ComponentProps<typeof Primitive.Root>) => (
+  <Primitive.Root className={cn("flex w-fit rounded-md", className)} {...props} />
+);
 
 export const ToggleGroupItem = ({ className, ...props }: ComponentProps<typeof Primitive.Item>) => (
   <Primitive.Item

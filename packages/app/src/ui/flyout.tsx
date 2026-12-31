@@ -9,12 +9,19 @@ interface Props extends Omit<ComponentProps<typeof PopoverContent>, "aria-label"
   onOpenChange?: (open: boolean) => void;
 }
 
-/** A button that opens a small panel beside it. From top to bottom: what turns it on, what to choose, what the colors mean, then the notes. */
+/**
+ * A button that opens a small panel beside it. From top to bottom: what turns it on, what to
+ * choose, what the colors mean, then the notes.
+ */
 export function Flyout({ label, button, onOpenChange, children, className, ...content }: Props) {
   return (
     <Popover onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild aria-label={label} title={label}>{button}</PopoverTrigger>
-      <PopoverContent className={cn("grid w-72 gap-3", className)} aria-label={label} {...content}>{children}</PopoverContent>
+      <PopoverTrigger asChild aria-label={label} title={label}>
+        {button}
+      </PopoverTrigger>
+      <PopoverContent className={cn("grid w-72 gap-3", className)} aria-label={label} {...content}>
+        {children}
+      </PopoverContent>
     </Popover>
   );
 }

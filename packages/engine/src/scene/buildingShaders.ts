@@ -33,7 +33,10 @@ const float SINKING = 0.7;
 /** Share of the light of the sun that the ground sends to the walls. */
 const float SENT_BACK = 0.1;
 
-/** What a wall or a roof receives. It stands on the ground of a town, which is close to flat, so what that ground gets tells what reaches it. */
+/**
+ * What a wall or a roof receives. It stands on the ground of a town, which is close to flat, so
+ * what that ground gets tells what reaches it.
+ */
 vec2 receivedByWall(vec2 ground, vec3 normal, vec3 sun) {
   float reached = min(ground.x / max(sun.z, 0.1), 1.0);
   return vec2(reached * max(dot(normal, sun), 0.0) + SENT_BACK * ground.x * (1.0 - normal.z), ground.y * (0.5 + 0.5 * normal.z));
@@ -70,7 +73,10 @@ in float v_rise;
 out vec4 color;
 ${toneShader}
 
-/** Share of the light that gets to the foot of a wall, and height from which all of it does, in meters. */
+/**
+ * Share of the light that gets to the foot of a wall, and height from which all of it does, in
+ * meters.
+ */
 const vec2 FOOT = vec2(0.65, 5.0);
 
 void main() {

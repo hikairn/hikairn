@@ -36,28 +36,82 @@ export function Settings() {
   const { unit, size } = measuresOf(units).weight;
   return (
     <Flyout label={t.settings} side="left" button={<MapButton icon={Gear} />}>
-      <Field label={t.language} chosen={<Picker small label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} />} />
-      <Field label={t.theme} chosen={<Choice<ThemeChoice> small label={t.theme} value={theme} onChange={chooseTheme} options={[["system", t.system], ["light", t.light], ["dark", t.dark]]} />} />
-      <Field label={t.units} chosen={<Choice<Units> small label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />} />
+      <Field
+        label={t.language}
+        chosen={
+          <Picker
+            small
+            label={t.language}
+            value={locale}
+            onChange={openIn}
+            options={locales.map((value) => ({ value, label: nameOf(value) }))}
+          />
+        }
+      />
+      <Field
+        label={t.theme}
+        chosen={
+          <Choice<ThemeChoice>
+            small
+            label={t.theme}
+            value={theme}
+            onChange={chooseTheme}
+            options={[
+              ["system", t.system],
+              ["light", t.light],
+              ["dark", t.dark],
+            ]}
+          />
+        }
+      />
+      <Field
+        label={t.units}
+        chosen={
+          <Choice<Units>
+            small
+            label={t.units}
+            value={units}
+            onChange={(value) => useStore.setState({ units: value })}
+            options={[
+              ["metric", t.metric],
+              ["imperial", t.imperial],
+            ]}
+          />
+        }
+      />
       <Pace />
       <Field
-        label={t.weight} note={t.weightUse}
-        chosen={(
+        label={t.weight}
+        note={t.weightUse}
+        chosen={
           <>
             {/* As wide as its three digits. */}
             <Input
-              key={units} type="number" inputMode="numeric" aria-label={`${t.weight}, ${unit}`} className="h-(--small) w-16 text-right text-foreground"
-              min={Math.ceil(LIGHTEST / size)} max={Math.floor(HEAVIEST / size)} defaultValue={Math.round(weight / size)}
-              onChange={({ target }) => { if (target.value && target.validity.valid) useStore.setState({ weight: target.valueAsNumber * size }); }}
+              key={units}
+              type="number"
+              inputMode="numeric"
+              aria-label={`${t.weight}, ${unit}`}
+              className="h-(--small) w-16 text-right text-foreground"
+              min={Math.ceil(LIGHTEST / size)}
+              max={Math.floor(HEAVIEST / size)}
+              defaultValue={Math.round(weight / size)}
+              onChange={({ target }) => {
+                if (target.value && target.validity.valid)
+                  useStore.setState({ weight: target.valueAsNumber * size });
+              }}
             />
             {unit}
           </>
-        )}
+        }
       />
       <Warnings />
-      <Suspense fallback={<Skeleton className="h-20" />}><Backup /></Suspense>
+      <Suspense fallback={<Skeleton className="h-20" />}>
+        <Backup />
+      </Suspense>
       <AppField />
-      <p className="caption"><a href={addressIn(locale, LEGAL)}>{t.legal}</a></p>
+      <p className="caption">
+        <a href={addressIn(locale, LEGAL)}>{t.legal}</a>
+      </p>
     </Flyout>
   );
 }

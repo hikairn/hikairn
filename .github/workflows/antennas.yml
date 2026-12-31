@@ -1,12 +1,19 @@
 name: Antennas
 
-# Cuts the antennas of the whole world into the small files that the site reads, keeps them in a release, then sends the site with
-# them. It runs again when the source or the way to cut it changes.
+# Cuts the antennas of the whole world into the small files that the site reads, keeps them in a
+# release, then sends the site with them. It runs again when the source or the way to cut it
+# changes.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/antennas.yml, packages/coverage/src/cut.ts, packages/coverage/src/networks.ts, packages/coverage/src/tiles.ts]
+    paths:
+      [
+        .github/workflows/antennas.yml,
+        packages/coverage/src/cut.ts,
+        packages/coverage/src/networks.ts,
+        packages/coverage/src/tiles.ts,
+      ]
 
 concurrency: antennas
 
@@ -22,7 +29,8 @@ jobs:
         # A failure anywhere in a chain of commands stops the job.
         shell: bash
     env:
-      # OpenCelliD as it was in February 2021, with every antenna reported since its beginning. Its own site only gives the last 18 months.
+      # OpenCelliD as it was in February 2021, with every antenna reported since its beginning. Its
+      # own site only gives the last 18 months.
       SOURCE: https://datasets.clickhouse.com/cell_towers.csv.xz
     steps:
       - uses: actions/checkout@v5

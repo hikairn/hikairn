@@ -1,6 +1,7 @@
 name: Publish
 
-# A tag such as v0.8.0 publishes the site, and the phone app when it changed. The other pushes publish nothing.
+# A tag such as v0.8.0 publishes the site, and the phone app when it changed. The other pushes
+# publish nothing.
 on:
   push:
     tags: ["v*"]
@@ -24,8 +25,9 @@ jobs:
       - run: npm run check
       - run: npm test
 
-      # The app shows the site, so it only has to be built again for what it holds itself: its folder, the files that its code reads, and the look.
-      # Its release tells the commit it was built from.
+      # The app shows the site, so it only has to be built again for what it holds itself: its
+      # folder, the files that its code reads, and the look. Its release tells the commit it was
+      # built from.
       - id: app
         run: |
           built=$(gh release view app --json body --jq .body || true)

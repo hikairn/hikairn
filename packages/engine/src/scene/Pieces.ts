@@ -8,14 +8,20 @@ import { Tiles } from "./Tiles.ts";
 export const GRID = 256;
 /** Shortest side of the screens that are not those of phones, in points. */
 const LARGE = 600;
-/** Pieces for the screen of a phone. It needs fewer nearly everywhere. A view that has more leaves out the finest ones. */
+/**
+ * Pieces for the screen of a phone. It needs fewer nearly everywhere. A view that has more leaves
+ * out the finest ones.
+ */
 const PHONE_ROOM = 80;
 /** Pieces kept on the graphics card, 2 MB each: all that the windows hold, or fewer on a phone. */
 const ROOM = Math.min(screen.width, screen.height) < LARGE ? PHONE_ROOM : LEVELS * SPAN * SPAN;
 /** Sizes of the light and of the water of a piece, each half as wide as the one before. */
 const SIZES = 4;
 
-/** Heights at the corners of a grid of squares, row by row, for all that is not worked out on the graphics card. */
+/**
+ * Heights at the corners of a grid of squares, row by row, for all that is not worked out on the
+ * graphics card.
+ */
 function cornersOf(heights: Float32Array) {
   const step = TILE_SIZE / GRID;
   const corners = new Float32Array((GRID + 1) ** 2);
@@ -25,7 +31,12 @@ function cornersOf(heights: Float32Array) {
     const [above, below] = [inside(row * step - 1) * TILE_SIZE, inside(row * step) * TILE_SIZE];
     for (let column = 0; column <= GRID; column++, i++) {
       const [left, right] = [inside(column * step - 1), inside(column * step)];
-      corners[i] = (heights[above + left] + heights[above + right] + heights[below + left] + heights[below + right]) / 4;
+      corners[i] =
+        (heights[above + left] +
+          heights[above + right] +
+          heights[below + left] +
+          heights[below + right]) /
+        4;
     }
   }
   return corners;
@@ -40,7 +51,10 @@ interface Piece extends Place {
   high: number;
   /** Its picture in each stack, once it is there. */
   layer?: number;
-  /** For which time it was lit, in which order, and whether some ground that its light looks at could not be had. */
+  /**
+   * For which time it was lit, in which order, and whether some ground that its light looks at
+   * could not be had.
+   */
   lit?: { moment: number | null; at: number; partly?: boolean };
 }
 
@@ -65,8 +79,12 @@ export class Pieces {
   constructor(gl: WebGL2RenderingContext, source: GroundSource, repaint: () => void) {
     this.gl = gl;
     this.linearHeights = !!gl.getExtension("OES_texture_float_linear");
-    const createStack = (settings: Parameters<typeof createTexture>[2]) => createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: ROOM });
-    this.heights = createStack({ format: gl.R32F, filter: this.linearHeights ? gl.LINEAR : gl.NEAREST });
+    const createStack = (settings: Parameters<typeof createTexture>[2]) =>
+      createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: ROOM });
+    this.heights = createStack({
+      format: gl.R32F,
+      filter: this.linearHeights ? gl.LINEAR : gl.NEAREST,
+    });
     this.lights = createStack({ format: gl.RG8, levels: SIZES });
     this.water = createStack({ format: gl.R8, levels: SIZES });
     this.target = gl.createFramebuffer();
@@ -77,7 +95,13 @@ export class Pieces {
       load: async (place) => {
         const ground = await source.ground(place.zoom, place.x, place.y);
         if (!ground) return null;
-        return { ...place, ground, corners: cornersOf(ground.heights), low: ground.low, high: ground.high };
+        return {
+          ...place,
+          ground,
+          corners: cornersOf(ground.heights),
+          low: ground.low,
+          high: ground.high,
+        };
       },
       free: (piece) => {
         if (piece.layer !== undefined) this.layers.push(piece.layer);
@@ -91,7 +115,10 @@ export class Pieces {
     });
   }
 
-  /** The piece of a place, `null` when there is no ground there, or `undefined` as long as nobody knows. */
+  /**
+   * The piece of a place, `null` when there is no ground there, or `undefined` as long as nobody
+   * knows.
+   */
   at(place: Place) {
     const piece = this.tiles.get(place);
     return piece && piece.layer === undefined ? undefined : (piece as Placed | null | undefined);
@@ -105,7 +132,9 @@ export class Pieces {
   /** Lowest and highest ground in view, in meters. */
   get range(): [low: number, high: number] {
     const pieces = this.tiles.inView;
-    return pieces.length ? [Math.min(...pieces.map(({ low }) => low)), Math.max(...pieces.map(({ high }) => high))] : [0, 0];
+    return pieces.length
+      ? [Math.min(...pieces.map(({ low }) => low)), Math.max(...pieces.map(({ high }) => high))]
+      : [0, 0];
   }
 
   want(places: Place[]) {
@@ -146,7 +175,10 @@ export class Pieces {
   shrink(stack: WebGLTexture, layer: number) {
     const { gl } = this;
     for (let size = 1; size < SIZES; size++) {
-      for (const [where, framebuffer, from] of [[gl.READ_FRAMEBUFFER, this.target, size - 1], [gl.DRAW_FRAMEBUFFER, this.smaller, size]] as const) {
+      for (const [where, framebuffer, from] of [
+        [gl.READ_FRAMEBUFFER, this.target, size - 1],
+        [gl.DRAW_FRAMEBUFFER, this.smaller, size],
+      ] as const) {
         gl.bindFramebuffer(where, framebuffer);
         gl.framebufferTextureLayer(where, gl.COLOR_ATTACHMENT0, stack, from, layer);
       }

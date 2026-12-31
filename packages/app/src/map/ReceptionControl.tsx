@@ -22,18 +22,42 @@ function NetworkChoice() {
   const { t } = useI18n();
   const { networks, center } = useParts("networks", "center");
   const { least, operators } = networks;
-  const change = (part: Partial<typeof networks>) => useStore.setState({ networks: { ...networks, ...part } });
-  const around = useAnswer(center !== null && (() => listOperators(center, least)), [center, least], { keep: true });
+  const change = (part: Partial<typeof networks>) =>
+    useStore.setState({ networks: { ...networks, ...part } });
+  const around = useAnswer(
+    center !== null && (() => listOperators(center, least)),
+    [center, least],
+    { keep: true },
+  );
   // Those chosen elsewhere come last, so that none moves when it is chosen.
   const names = [...new Set([...(around ?? []).slice(0, MOST), ...operators])];
-  const toggle = (name: string) => change({ operators: operators.includes(name) ? operators.filter((other) => other !== name) : [...operators, name] });
+  const toggle = (name: string) =>
+    change({
+      operators: operators.includes(name)
+        ? operators.filter((other) => other !== name)
+        : [...operators, name],
+    });
   return (
     <>
-      <Choice small label={t.technology} value={`${least}`} onChange={(value) => change({ least: +value })} options={GENERATIONS.map((generation) => [generation, `${generation}G +`])} />
-      {around === undefined ? <Skeleton className="h-(--small)" /> : (
+      <Choice
+        small
+        label={t.technology}
+        value={`${least}`}
+        onChange={(value) => change({ least: +value })}
+        options={GENERATIONS.map((generation) => [generation, `${generation}G +`])}
+      />
+      {around === undefined ? (
+        <Skeleton className="h-(--small)" />
+      ) : (
         <div role="group" aria-label={t.operators} className="flex flex-wrap gap-1">
-          <Chip aria-pressed={!operators.length} onClick={() => change({ operators: [] })}>{t.everything}</Chip>
-          {names.map((name) => <Chip key={name} aria-pressed={operators.includes(name)} onClick={() => toggle(name)}>{name}</Chip>)}
+          <Chip aria-pressed={!operators.length} onClick={() => change({ operators: [] })}>
+            {t.everything}
+          </Chip>
+          {names.map((name) => (
+            <Chip key={name} aria-pressed={operators.includes(name)} onClick={() => toggle(name)}>
+              {name}
+            </Chip>
+          ))}
         </div>
       )}
     </>
@@ -46,7 +70,14 @@ export function ReceptionControl() {
   return (
     <PaintPopover icon={Signal} label={t.reception} paint="reception">
       <NetworkChoice />
-      <Gradients scales={[{ look: { background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` }, marks: SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) })) }]} />
+      <Gradients
+        scales={[
+          {
+            look: { background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` },
+            marks: SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) })),
+          },
+        ]}
+      />
       <Notes warning={t.receptionSafety}>{[t.receptionLimits]}</Notes>
     </PaintPopover>
   );

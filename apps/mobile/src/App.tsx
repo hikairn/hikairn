@@ -13,7 +13,10 @@ import * as recorder from "./recorder.ts";
 import { themes } from "./theme.ts";
 import { Unreachable } from "./Unreachable.tsx";
 
-/** The site keeps itself on the phone the first time, then opens without a network. What the user saves belongs to this address. */
+/**
+ * The site keeps itself on the phone the first time, then opens without a network. What the user
+ * saves belongs to this address.
+ */
 const HOME = `${SITE}/`;
 
 async function share(name: string, format: FileFormat, content: string) {
@@ -35,7 +38,9 @@ export function App() {
   useEffect(() => void recorder.carryOn(), []);
 
   const tell = (message: FromPhone) =>
-    page.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent("phone", { detail: ${JSON.stringify(message)} })); true;`);
+    page.current?.injectJavaScript(
+      `window.dispatchEvent(new CustomEvent("phone", { detail: ${JSON.stringify(message)} })); true;`,
+    );
   useEffect(() => {
     const pressed = BackHandler.addEventListener("hardwareBackPress", () => {
       if (open.current) tell({ type: "back" });
@@ -46,19 +51,29 @@ export function App() {
 
   const receive = (message: ToPhone) => {
     switch (message.type) {
-      case "hello": return recorder.listen(tell);
-      case "shown": return setReady(true);
-      case "start": return recorder.start(message);
-      case "pause": return recorder.change("paused");
-      case "resume": return recorder.change("recording");
-      case "finish": return recorder.change("finished");
-      case "forget": return recorder.forget(message.id);
+      case "hello":
+        return recorder.listen(tell);
+      case "shown":
+        return setReady(true);
+      case "start":
+        return recorder.start(message);
+      case "pause":
+        return recorder.change("paused");
+      case "resume":
+        return recorder.change("recording");
+      case "finish":
+        return recorder.change("finished");
+      case "forget":
+        return recorder.forget(message.id);
       case "open":
         open.current = message.any;
         return;
-      case "share": return share(message.name, message.format, message.content);
-      case "send": return Share.share({ message: message.text });
-      case "warn": return recorder.warn(message.away);
+      case "share":
+        return share(message.name, message.format, message.content);
+      case "send":
+        return Share.share({ message: message.text });
+      case "warn":
+        return recorder.warn(message.away);
     }
   };
 
@@ -68,9 +83,17 @@ export function App() {
         <StatusBar style="auto" />
         <View style={{ flex: 1 }}>
           <WebView<object>
-            ref={page} source={{ uri: HOME }} applicationNameForUserAgent="Hikairn" style={{ flex: 1 }}
-            geolocationEnabled domStorageEnabled setSupportMultipleWindows={false} overScrollMode="never"
-            onLoadStart={() => { open.current = false; }}
+            ref={page}
+            source={{ uri: HOME }}
+            applicationNameForUserAgent="Hikairn"
+            style={{ flex: 1 }}
+            geolocationEnabled
+            domStorageEnabled
+            setSupportMultipleWindows={false}
+            overScrollMode="never"
+            onLoadStart={() => {
+              open.current = false;
+            }}
             onLoadEnd={() => {
               clearTimeout(timer.current);
               timer.current = setTimeout(() => setReady(true), OPENING.longest);

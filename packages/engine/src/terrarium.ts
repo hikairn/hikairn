@@ -1,6 +1,9 @@
 import { float } from "./shader.ts";
 
-/** Heights written as colors, as Mapterhorn and MapLibre do: meters for a step of red, green and blue, then what is taken away. */
+/**
+ * Heights written as colors, as Mapterhorn and MapLibre do: meters for a step of red, green and
+ * blue, then what is taken away.
+ */
 export const TERRARIUM = [256, 1, 1 / 256, 32768] as const;
 /** Color of the level of the sea, each part from 0 to 1. */
 export const SEA_LEVEL = [128 / 255, 0, 0, 1] as const;

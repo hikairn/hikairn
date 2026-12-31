@@ -13,7 +13,11 @@ interface ButtonProps extends ComponentProps<"button"> {
 /** One of the buttons beside the map that open something. */
 export function MapButton({ icon: Icon, on, ...props }: ButtonProps) {
   return (
-    <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!" {...props}>
+    <button
+      type="button"
+      className="relative grid! place-items-center data-[state=open]:bg-selected!"
+      {...props}
+    >
       <Icon className="size-5" />
       {on && <Dot />}
     </button>
@@ -34,15 +38,31 @@ interface Props {
 
 /** The map, and its buttons that open nothing. */
 const MOVING = ".maplibregl-map, .maplibregl-ctrl button:not([aria-haspopup])";
-/** Lets the map move under what is open, which anything else closes, so that two panels never cover each other. */
-const stayOver = (event: Event) => { if ((event.target as Element).closest(MOVING)) event.preventDefault(); };
+/**
+ * Lets the map move under what is open, which anything else closes, so that two panels never cover
+ * each other.
+ */
+const stayOver = (event: Event) => {
+  if ((event.target as Element).closest(MOVING)) event.preventDefault();
+};
 
 /** A button of the map that opens a panel beside it, which starts with a switch for what it shows. */
 export const MapPopover = ({ icon, label, on, onSwitch, title, onOpenChange, children }: Props) => (
-  <Flyout side="left" label={label} onInteractOutside={stayOver} onOpenChange={onOpenChange} button={<MapButton icon={icon} on={on} />}>
-    {title
-      ? <div className="flex items-center gap-3">{title}<Switch aria-label={label} checked={on} onCheckedChange={onSwitch} /></div>
-      : <LabeledSwitch label={label} checked={on} onCheckedChange={onSwitch} />}
+  <Flyout
+    side="left"
+    label={label}
+    onInteractOutside={stayOver}
+    onOpenChange={onOpenChange}
+    button={<MapButton icon={icon} on={on} />}
+  >
+    {title ? (
+      <div className="flex items-center gap-3">
+        {title}
+        <Switch aria-label={label} checked={on} onCheckedChange={onSwitch} />
+      </div>
+    ) : (
+      <LabeledSwitch label={label} checked={on} onCheckedChange={onSwitch} />
+    )}
     {children}
   </Flyout>
 );

@@ -1,14 +1,15 @@
 name: Webcams
 
-# Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the file that the site reads, then sends the
-# site with it. If a run fails, the last file stays.
+# Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the
+# file that the site reads, then sends the site with it. If a run fails, the last file stays.
 on:
   workflow_dispatch:
   schedule:
     - cron: "23 4 3 * *"
   push:
     branches: [main]
-    paths: [.github/workflows/webcams.yml, packages/app/webcams.ts, packages/app/src/data/webcams.ts]
+    paths:
+      [.github/workflows/webcams.yml, packages/app/webcams.ts, packages/app/src/data/webcams.ts]
 
 concurrency: webcams
 

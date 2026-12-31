@@ -10,9 +10,17 @@ export function Notes({ warning, children }: { warning?: string; children: React
   return (
     <details className="group -my-1 caption">
       <summary className="w-fit cursor-pointer list-none rounded-sm py-1 focus-ring [&::-webkit-details-marker]:hidden">
-        {warning} <span className="whitespace-nowrap hover:text-foreground"><span className="link">{t.details}</span><ChevronRight className="inline size-4 transition-transform group-open:rotate-90" /></span>
+        {warning}{" "}
+        <span className="whitespace-nowrap hover:text-foreground">
+          <span className="link">{t.details}</span>
+          <ChevronRight className="inline size-4 transition-transform group-open:rotate-90" />
+        </span>
       </summary>
-      <div className="grid gap-1 pt-1">{notes.map((note, i) => <p key={i}>{note}</p>)}</div>
+      <div className="grid gap-1 pt-1">
+        {notes.map((note, i) => (
+          <p key={i}>{note}</p>
+        ))}
+      </div>
     </details>
   );
 }

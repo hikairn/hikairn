@@ -15,7 +15,10 @@ import { PARK_TILES_ZOOM } from "../zooms.ts";
 let rating: Remote<RatingApi>;
 const listHikes = once((x: number, y: number) => rating.listHikes(x, y));
 
-/** Makes all that the map draws of a place from its tiles, away from the page so that the map stays smooth. */
+/**
+ * Makes all that the map draws of a place from its tiles, away from the page so that the map stays
+ * smooth.
+ */
 const api = {
   /** Marked hikes come from the worker that rates them, as each tile should only be asked once. */
   connect(port: MessagePort) {
@@ -33,7 +36,11 @@ const api = {
   },
 
   async parks(x: number, y: number) {
-    const picture = (await openMap(PARK_TILES_ZOOM, x, y))(PARK_LAYER, (tags) => tags.class === PARK_CLASS, TILE_SIZE);
+    const picture = (await openMap(PARK_TILES_ZOOM, x, y))(
+      PARK_LAYER,
+      (tags) => tags.class === PARK_CLASS,
+      TILE_SIZE,
+    );
     return picture && transfer(picture, [picture.buffer]);
   },
 
@@ -51,7 +58,8 @@ const api = {
   },
 
   /** Hour when the forecast of one of its finest tiles starts. */
-  forecastStart: (layer: LayerName, step: number, x: number, y: number) => loadStart(layer, step, FORECAST_ZOOM, x, y),
+  forecastStart: (layer: LayerName, step: number, x: number, y: number) =>
+    loadStart(layer, step, FORECAST_ZOOM, x, y),
 
   /** The trails of a tile, ready to be drawn, from the relief under them. */
   async trailLines(set: TrailSet, zoom: number, x: number, y: number, under?: ReliefUnder) {

@@ -1,4 +1,18 @@
-import { analyze, analyzeLong, type Bounds, boundsOf, fromTile, lengthOf, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
+import {
+  analyze,
+  analyzeLong,
+  type Bounds,
+  boundsOf,
+  fromTile,
+  lengthOf,
+  type LonLat,
+  type Mapped,
+  readTags,
+  rulerAt,
+  SPACING,
+  type Tags,
+  type Track,
+} from "@hikairn/engine";
 import { find, getJson } from "./fetch.ts";
 import { once } from "./memory.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
@@ -24,7 +38,9 @@ export interface Hike {
   lines: { points: LonLat[]; bounds: Bounds }[];
 }
 
-type Outline = { type: "LineString"; coordinates: [x: number, y: number][] } | { type: "MultiLineString"; coordinates: [x: number, y: number][][] };
+type Outline =
+  | { type: "LineString"; coordinates: [x: number, y: number][] }
+  | { type: "MultiLineString"; coordinates: [x: number, y: number][][] };
 interface Way {
   route_type: "base";
   tags: Tags;
@@ -57,21 +73,34 @@ const names = new Map<number, Name>();
 /** Learns the names of some hikes. */
 async function learn(ids: number[]) {
   const unknown = ids.filter((id) => !names.has(id));
-  const groups = Array.from({ length: Math.ceil(unknown.length / TOGETHER) }, (_, i) => unknown.slice(i * TOGETHER, (i + 1) * TOGETHER));
-  await Promise.all(groups.map(async (group) => {
-    const { results } = await getJson<{ results: Name[] }>(`${HIKES}/list/by_ids?relations=${group}`);
-    for (const name of results) names.set(name.id, name);
-  }));
+  const groups = Array.from({ length: Math.ceil(unknown.length / TOGETHER) }, (_, i) =>
+    unknown.slice(i * TOGETHER, (i + 1) * TOGETHER),
+  );
+  await Promise.all(
+    groups.map(async (group) => {
+      const { results } = await getJson<{ results: Name[] }>(
+        `${HIKES}/list/by_ids?relations=${group}`,
+      );
+      for (const name of results) names.set(name.id, name);
+    }),
+  );
 }
 
 /** Marked hikes of a tile, with their outlines there. */
 export const listHikes = once(async (x: number, y: number): Promise<Hike[]> => {
-  const { features = [] } = await getJson<Partial<Tile>>(`${HIKES}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`);
+  const { features = [] } = await getJson<Partial<Tile>>(
+    `${HIKES}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`,
+  );
   const hikes = new Map<number, Hike["lines"]>();
-  for (const { geometry, properties: { type, top_relations: ids = [] } } of features) {
+  for (const {
+    geometry,
+    properties: { type, top_relations: ids = [] },
+  } of features) {
     if (type !== "way") continue;
     const parts = geometry.type === "LineString" ? [geometry.coordinates] : geometry.coordinates;
-    const lines = parts.map((part) => part.map(toLonLat)).map((points) => ({ points, bounds: boundsOf(points) }));
+    const lines = parts
+      .map((part) => part.map(toLonLat))
+      .map((points) => ({ points, bounds: boundsOf(points) }));
     for (const id of ids) hikes.set(id, [...(hikes.get(id) ?? []), ...lines]);
   }
   await learn([...hikes.keys()]);
@@ -92,8 +121,12 @@ function follow(ways: Way[]) {
     const ruler = rulerAt(line[0]);
     const mapped = Array.from({ length: line.length - 1 }, () => readTags(tags));
     const part = parts.at(-1);
-    const near = (point: LonLat) => Math.min(ruler.distance(point, line[0]), ruler.distance(point, line.at(-1)!));
-    if (!part || Math.min(near(part.line.at(-1)!), part.ways === 1 ? near(part.line[0]) : Infinity) > GAP) {
+    const near = (point: LonLat) =>
+      Math.min(ruler.distance(point, line[0]), ruler.distance(point, line.at(-1)!));
+    if (
+      !part ||
+      Math.min(near(part.line.at(-1)!), part.ways === 1 ? near(part.line[0]) : Infinity) > GAP
+    ) {
       parts.push({ line, mapped, ways: 1 });
       continue;
     }
@@ -110,7 +143,7 @@ function follow(ways: Way[]) {
 }
 
 const flatten = (part: RoutePart): Way[] =>
-  (isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten));
+  isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten);
 
 const loadLine = once(async (id: number) => {
   const answer = await find(`${HIKES}/details/relation/${id}`);
@@ -124,6 +157,12 @@ export async function loadHike(id: number, outline: boolean): Promise<Track | nu
   const found = await loadLine(id);
   if (!found || found.line.length < 2) return null;
   const { line, mapped, long } = found;
-  if (outline) return analyze(line, long ? distantRelief : roughRelief, (segment) => mapped[segment], long ? LONG_SPACING : SPACING);
+  if (outline)
+    return analyze(
+      line,
+      long ? distantRelief : roughRelief,
+      (segment) => mapped[segment],
+      long ? LONG_SPACING : SPACING,
+    );
   return analyzeLong(line, relief, (_, first) => (segment) => mapped[first + segment]);
 }

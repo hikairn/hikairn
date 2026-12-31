@@ -1,5 +1,16 @@
 import { float, terrariumShader } from "@hikairn/engine";
-import { AT_ONE_METER, BENT_RADIUS, BEST, FADING, HAND, MAST, REACH, UNSURE, WAVE, WORST } from "./model.ts";
+import {
+  AT_ONE_METER,
+  BENT_RADIUS,
+  BEST,
+  FADING,
+  HAND,
+  MAST,
+  REACH,
+  UNSURE,
+  WAVE,
+  WORST,
+} from "./model.ts";
 import { COARSE, PAD, SIZE } from "./tiles.ts";
 
 /** Pixels across what is worked out, then across the squares whose weakest signal is known. */
@@ -34,9 +45,11 @@ void main() {
 }`;
 
 /**
- * Signal from an antenna, through what stands on the way: ITU-R P.526, where two crests count as the single one that would hide as much
- * (Bullington's method). Flat ground already takes its part in the formula of the open country, so only what the relief adds is taken away.
- * How far a crest stands into the way is its height over the straight line, divided by the root of both parts of the way.
+ * Signal from an antenna, through what stands on the way: ITU-R P.526, where two crests count as
+ * the single one that would hide as much (Bullington's method). Flat ground already takes its part
+ * in the formula of the open country, so only what the relief adds is taken away. How far a crest
+ * stands into the way is its height over the straight line, divided by the root of both parts of
+ * the way.
  */
 export const signalShader = `${shared}
 /** Relief as Mapterhorn writes it, and where the picture starts in it. */
@@ -48,7 +61,10 @@ out vec4 signal;
 ${terrariumShader}
 float heightAt(vec2 pixel) { return heightOf(texelFetch(u_relief, ivec2(floor(pixel + u_corner + 0.5)), 0)); }
 
-/** Decibels lost over a crest, by how far it stands into the way. The numbers are those of the recommendation. */
+/**
+ * Decibels lost over a crest, by how far it stands into the way. The numbers are those of the
+ * recommendation.
+ */
 float crestLoss(float into) {
   float over = max(into, -0.78) - 0.1;
   float loss = max(6.9 + 8.686 * asinh(over), 0.0);
@@ -59,7 +75,10 @@ float intoFor(float loss) {
   float least = loss - (1.0 - exp(-loss / 6.0)) * 10.0;
   return 0.1 + sinh((loss - (1.0 - exp(-least / 6.0)) * 10.0 - 6.9) / 8.686);
 }
-/** How far flat ground stands into the way, by how much the Earth bulges: where it does the most, found step by step from the place without a bulge. */
+/**
+ * How far flat ground stands into the way, by how much the Earth bulges: where it does the most,
+ * found step by step from the place without a bulge.
+ */
 float flatInto(float bulge) {
   float ratio = ${float(MAST / HAND)};
   for (int i = 0; i < 3; i++) ratio = (${float(MAST)} + bulge * ratio * (1.0 - ratio) / ((1.0 + ratio) * (1.0 + ratio))) / ${float(HAND)};
@@ -84,7 +103,8 @@ void main() {
   // Past this, the signal is not better than the known one.
   float most = intoFor((whole - known) * ${float(BEST - WORST)} + flatLoss) / wave;
 
-  // Steepest ways up to a crest from both ends, over the straight line, then how far the worst one stands into the way.
+  // Steepest ways up to a crest from both ends, over the straight line, then how far the worst one
+  // stands into the way.
   vec2 steepest = vec2(-1e9);
   float into = -1e9;
   // From the phone on, as slopes close to it hide the most, so that the way is often left early.

@@ -1,18 +1,40 @@
 import type { Track } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
-import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
+import type {
+  GeoJSONSource,
+  GeoJSONSourceSpecification,
+  LayerSpecification,
+  Map as MapLibre,
+  StyleSpecification,
+} from "maplibre-gl";
 import { PLACES_ZOOM } from "../zooms.ts";
 import { ARROW, PLACE_ICON, PLACE_SIZE } from "./style/index.ts";
 
-export const collection = (features: Feature[] = []): FeatureCollection => ({ type: "FeatureCollection", features });
+export const collection = (features: Feature[] = []): FeatureCollection => ({
+  type: "FeatureCollection",
+  features,
+});
 const position = ([lon, lat]: readonly number[]) => [lon, lat];
 
-const pointFeature = (point: readonly number[]): Feature =>
-  ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: position(point) } });
+const pointFeature = (point: readonly number[]): Feature => ({
+  type: "Feature",
+  properties: {},
+  geometry: { type: "Point", coordinates: position(point) },
+});
 
 export const wayFeature = (track: Track | undefined) =>
-  collection(track ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: track.points.map(position) } }] : []);
+  collection(
+    track
+      ? [
+          {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: track.points.map(position) },
+          },
+        ]
+      : [],
+  );
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
@@ -20,22 +42,43 @@ const overlaySources = ["way", "cursor", "webcams"] as const;
 /** Points, or the address of a file of them. */
 type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
-const visibilityOf = (data: Data) => (typeof data === "string" || data.features.length ? "visible" : "none");
+const visibilityOf = (data: Data) =>
+  typeof data === "string" || data.features.length ? "visible" : "none";
 
 /** Each one has the name of its source. */
 const overlayLayers: LayerSpecification[] = [
   {
-    id: "way", type: "symbol", source: "way",
-    layout: { "symbol-placement": "line", "symbol-spacing": 80, "icon-image": ARROW, "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 },
+    id: "way",
+    type: "symbol",
+    source: "way",
+    layout: {
+      "symbol-placement": "line",
+      "symbol-spacing": 80,
+      "icon-image": ARROW,
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "icon-padding": 0,
+    },
   },
   {
-    id: "cursor", type: "circle", source: "cursor",
+    id: "cursor",
+    type: "circle",
+    source: "cursor",
     paint: {
-      "circle-radius": 7, "circle-color": INK, "circle-stroke-color": PAPER, "circle-stroke-width": 3,
+      "circle-radius": 7,
+      "circle-color": INK,
+      "circle-stroke-color": PAPER,
+      "circle-stroke-width": 3,
       "circle-pitch-alignment": "map",
     },
   },
-  { id: "webcams", type: "symbol", source: "webcams", minzoom: PLACES_ZOOM, layout: { "icon-image": `${PLACE_ICON}webcam`, "icon-size": PLACE_SIZE } },
+  {
+    id: "webcams",
+    type: "symbol",
+    source: "webcams",
+    minzoom: PLACES_ZOOM,
+    layout: { "icon-image": `${PLACE_ICON}webcam`, "icon-size": PLACE_SIZE },
+  },
 ];
 
 /** Shows points of the route, or the webcams, once the style is there. */
@@ -46,10 +89,27 @@ export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[nu
 }
 
 /** Adds these points under the labels, keeping what the previous style was showing. */
-export function withOverlay(style: StyleSpecification, previous?: StyleSpecification): StyleSpecification {
+export function withOverlay(
+  style: StyleSpecification,
+  previous?: StyleSpecification,
+): StyleSpecification {
   const labels = style.layers.findIndex(({ id }) => id === "lake-name");
-  const sources = Object.fromEntries(overlaySources.map((id) => [id, (previous?.sources[id] ?? { type: "geojson", data: collection() }) as GeoJSONSourceSpecification]));
-  const layers = overlayLayers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: visibilityOf(sources[layer.id].data as Data) } }) as LayerSpecification);
+  const sources = Object.fromEntries(
+    overlaySources.map((id) => [
+      id,
+      (previous?.sources[id] ?? {
+        type: "geojson",
+        data: collection(),
+      }) as GeoJSONSourceSpecification,
+    ]),
+  );
+  const layers = overlayLayers.map(
+    (layer) =>
+      ({
+        ...layer,
+        layout: { ...layer.layout, visibility: visibilityOf(sources[layer.id].data as Data) },
+      }) as LayerSpecification,
+  );
   return {
     ...style,
     sources: { ...style.sources, ...sources },

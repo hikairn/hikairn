@@ -14,14 +14,18 @@ const { site, description } = await loadStrings(locale);
   <Fragment slot="head">
     <meta name="description" content={description} />
     {/* The map asks for these as soon as it starts, so they get ready while it is on its way. */}
-    {Object.values(SERVERS).map((server) => <link rel="preconnect" href={server} crossorigin />)}
+    {Object.values(SERVERS).map((server) => (
+      <link rel="preconnect" href={server} crossorigin />
+    ))}
     <link rel="preload" as="fetch" href={MAP_TILES} crossorigin />
     <script>
       import { type Locale, loadStrings } from "@hikairn/app/i18n";
       loadStrings(document.documentElement.lang as Locale);
     </script>
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
-    {locales.map((other) => <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />)}
+    {locales.map((other) => (
+      <link rel="alternate" hreflang={other} href={getAbsoluteLocaleUrl(other)} />
+    ))}
     <script is:inline define:vars={{ locales }}>
       // The phone app plays the same opening itself, over the page.
       if (window.ReactNativeWebView) document.documentElement.dataset.phone = "";
@@ -33,9 +37,14 @@ const { site, description } = await loadStrings(locale);
   </Fragment>
   <h1 class="sr-only">{site}</h1>
   <main>
-    <div class="grid h-dvh place-content-center"><NamedLogo /></div>
-    {/* The app only starts once the logo is whole. Both together would share the page and the graphics card, and the stones would fall by jerks. */}
-    <template><App client:only="react" locale={locale} /></template>
+    <div class="grid h-dvh place-content-center">
+      <NamedLogo />
+    </div>
+    {/* The app only starts once the logo is whole. Both together would share the page and the
+        graphics card, and the stones would fall by jerks. */}
+    <template>
+      <App client:only="react" locale={locale} />
+    </template>
     <script>
       import { STACKED } from "@hikairn/app/stones";
       const main = document.querySelector("main")!;
@@ -43,10 +52,14 @@ const { site, description } = await loadStrings(locale);
       // Its files come meanwhile, without being run.
       for (const file of ["component-url", "renderer-url"]) {
         const href = content.querySelector("astro-island")!.getAttribute(file)!;
-        document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href }));
+        document.head.append(
+          Object.assign(document.createElement("link"), { rel: "modulepreload", href }),
+        );
       }
       setTimeout(() => main.replaceChildren(content), STACKED);
     </script>
   </main>
-  <div class="opening fixed inset-0 z-50 grid place-content-center bg-background in-data-phone:hidden"><NamedLogo stacking /></div>
+  <div class="opening fixed inset-0 z-50 grid place-content-center bg-background in-data-phone:hidden">
+    <NamedLogo stacking />
+  </div>
 </Page>

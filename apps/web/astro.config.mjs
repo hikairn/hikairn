@@ -10,18 +10,47 @@ import { defineConfig, fontProviders } from "astro/config";
 
 /** Weight of the largest file of the app that is kept, in bytes. */
 const HEAVIEST = 5e6;
-/** The two styles that the menus of Radix add to the page when they open. An update of Radix can change them. */
-const MENU_STYLES = ["sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=", "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo="];
-/** Without the antennas, the forecast or the webcams on this computer, those of the published site stand in while developing. */
-const proxy = Object.fromEntries(["/antennas", "/forecast", "/webcams.json"].map((folder) => [
-  folder, { target: SITE, changeOrigin: true, bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined) },
-]));
+/**
+ * The two styles that the menus of Radix add to the page when they open. An update of Radix can
+ * change them.
+ */
+const MENU_STYLES = [
+  "sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=",
+  "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo=",
+];
+/**
+ * Without the antennas, the forecast or the webcams on this computer, those of the published site
+ * stand in while developing.
+ */
+const proxy = Object.fromEntries(
+  ["/antennas", "/forecast", "/webcams.json"].map((folder) => [
+    folder,
+    {
+      target: SITE,
+      changeOrigin: true,
+      bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined),
+    },
+  ]),
+);
 
-/** Shaders are text for the tool that makes the code smaller, which leaves them as they are. This takes their comments and their blanks away. */
+/**
+ * Shaders are text for the tool that makes the code smaller, which leaves them as they are. This
+ * takes their comments and their blanks away.
+ */
 const smallShaders = {
-  name: "small-shaders", apply: "build", enforce: "pre",
-  transform: (code, id) => (/\/packages\/.*\.ts$/.test(id) && code.includes("uniform ")
-    ? { code: code.replace(/\/\*[^]*?\*\/|(?<=^|\s)\/\/.*$/gm, "").replace(/^[ \t]+|[ \t]+$/gm, "").replace(/\n{2,}/g, "\n"), map: null } : undefined),
+  name: "small-shaders",
+  apply: "build",
+  enforce: "pre",
+  transform: (code, id) =>
+    /\/packages\/.*\.ts$/.test(id) && code.includes("uniform ")
+      ? {
+          code: code
+            .replace(/\/\*[^]*?\*\/|(?<=^|\s)\/\/.*$/gm, "")
+            .replace(/^[ \t]+|[ \t]+$/gm, "")
+            .replace(/\n{2,}/g, "\n"),
+          map: null,
+        }
+      : undefined,
 };
 
 export default defineConfig({
@@ -30,17 +59,25 @@ export default defineConfig({
   // Lets the other devices of a Tailscale network open the site.
   server: { allowedHosts: [".ts.net"] },
   i18n: { defaultLocale: locales[0], locales },
-  integrations: [react(), sitemap(), offline({
-    registerType: "autoUpdate", manifest: false,
-    // Pages end with a slash, and are kept under that address.
-    experimental: { directoryAndTrailingSlashHandler: true },
-    strategies: "buildSW", maximumFileSizeToCacheInBytes: HEAVIEST,
-    buildSW: {
-      swSrc: "src/sw.ts",
-      // A page that answers "not found" can never be kept, and the licenses of others are too long to be.
-      globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"], globIgnores: ["404.html", "licenses/**"],
-    },
-  })],
+  integrations: [
+    react(),
+    sitemap(),
+    offline({
+      registerType: "autoUpdate",
+      manifest: false,
+      // Pages end with a slash, and are kept under that address.
+      experimental: { directoryAndTrailingSlashHandler: true },
+      strategies: "buildSW",
+      maximumFileSizeToCacheInBytes: HEAVIEST,
+      buildSW: {
+        swSrc: "src/sw.ts",
+        // A page that answers "not found" can never be kept, and the licenses of others are too
+        // long to be.
+        globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"],
+        globIgnores: ["404.html", "licenses/**"],
+      },
+    }),
+  ],
   security: {
     csp: {
       directives: [
@@ -54,9 +91,19 @@ export default defineConfig({
       styleDirective: { hashes: MENU_STYLES },
     },
   },
-  vite: { plugins: [tailwind(), smallShaders], server: { proxy }, worker: { format: "es", plugins: () => [smallShaders] } },
-  fonts: [{
-    provider: fontProviders.fontsource(), name: "Figtree", cssVariable: "--font-body", weights: [400, 500, 600], styles: ["normal"],
-    fallbacks: ["system-ui", "sans-serif"],
-  }],
+  vite: {
+    plugins: [tailwind(), smallShaders],
+    server: { proxy },
+    worker: { format: "es", plugins: () => [smallShaders] },
+  },
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: "Figtree",
+      cssVariable: "--font-body",
+      weights: [400, 500, 600],
+      styles: ["normal"],
+      fallbacks: ["system-ui", "sans-serif"],
+    },
+  ],
 });

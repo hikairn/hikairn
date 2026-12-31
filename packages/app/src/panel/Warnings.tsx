@@ -25,8 +25,31 @@ export function Warnings() {
   const step = format.measures.step * size;
   const max = Math.floor(FURTHEST / step) * step;
   return (
-    <Field label={t.strayWarning} note={t.strayWarningUse} chosen={<><Steady widest={[format.length(max)]}>{away ? format.length(away) : ""}</Steady><Switch aria-label={t.strayWarning} checked={!!away} onCheckedChange={(on) => set(on ? AWAY : null)} /></>}>
-      {away && <Slider aria-label={t.strayWarning} aria-valuetext={format.length(away)} min={Math.ceil(CLOSEST / step) * step} max={max} step={step} value={[away]} onValueChange={([value]) => set(value)} />}
+    <Field
+      label={t.strayWarning}
+      note={t.strayWarningUse}
+      chosen={
+        <>
+          <Steady widest={[format.length(max)]}>{away ? format.length(away) : ""}</Steady>
+          <Switch
+            aria-label={t.strayWarning}
+            checked={!!away}
+            onCheckedChange={(on) => set(on ? AWAY : null)}
+          />
+        </>
+      }
+    >
+      {away && (
+        <Slider
+          aria-label={t.strayWarning}
+          aria-valuetext={format.length(away)}
+          min={Math.ceil(CLOSEST / step) * step}
+          max={max}
+          step={step}
+          value={[away]}
+          onValueChange={([value]) => set(value)}
+        />
+      )}
     </Field>
   );
 }

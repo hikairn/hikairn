@@ -51,12 +51,18 @@ const [PARKS, RECEPTION] = [0, 1];
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
-/** The map and all that shows on it. It is made again, by `onRestored`, when the graphics card has forgotten everything, as phones ask it to in the background. */
+/**
+ * The map and all that shows on it. It is made again, by `onRestored`, when the graphics card has
+ * forgotten everything, as phones ask it to in the background.
+ */
 export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () => void }) {
   const { locale, t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
-  const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
+  const [tools, setTools] = useState<Pick<
+    ReturnType<typeof createMap>,
+    "follow" | "arrange"
+  > | null>(null);
   const [{ ground, trails, relief, plane, shown }] = useState(() => {
     const { promise: shown, resolve } = Promise.withResolvers<void>();
     const ground = new Ground(groundSource);
@@ -66,21 +72,46 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       askPhone({ type: "shown" });
       resolve();
     };
-    return { ground, trails: new TrailLayer(ground), relief: new Scene(ground), plane: new FlatScene(ground), shown };
+    return {
+      ground,
+      trails: new TrailLayer(ground),
+      relief: new Scene(ground),
+      plane: new FlatScene(ground),
+      shown,
+    };
   });
   const [buttons, scale] = useMemo(() => [createBox(BLOCK), createBox()], []);
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { painted, networks, hidden, layer, steep, selection, focus, moment, outing, units } = useParts(
-    "painted", "networks", "hidden", "layer", "steep", "selection", "focus", "moment", "outing", "units",
-  );
+  const { painted, networks, hidden, layer, steep, selection, focus, moment, outing, units } =
+    useParts(
+      "painted",
+      "networks",
+      "hidden",
+      "layer",
+      "steep",
+      "selection",
+      "focus",
+      "moment",
+      "outing",
+      "units",
+    );
   const level = useLevel(map);
   const scene = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
   const palette = usePalette();
   const signs = hidden.filter(isSign);
-  const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level, hidden: signs });
+  const style = () =>
+    createStyle({
+      palette,
+      locale,
+      units,
+      contourTiles: contourTiles(units),
+      pitch: map?.getPitch() ?? 0,
+      flat: level,
+      hidden: signs,
+    });
 
   const walking = !!useWalk();
   /** Whether the touch that starts closes a panel, which is then all that it does. */
@@ -92,7 +123,10 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     const state = useStore.getState();
     const { addStop, route } = state;
     const planning = isPlanning(state);
-    const hit = targetAt(target, point, trails, state, locale) ?? { at: lngLat.toArray(), hikes: [] };
+    const hit = targetAt(target, point, trails, state, locale) ?? {
+      at: lngLat.toArray(),
+      hikes: [],
+    };
     if (planning) {
       const leg = hit.stop ? -1 : legAt(target, point, route?.legs ?? []);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
@@ -102,13 +136,26 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
 
   useEffect(() => {
     const { map: instance, ...tools } = createMap({
-      container: container.current!, tools: cells.tools.current!, credits: cells.credits.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale,
+      container: container.current!,
+      tools: cells.tools.current!,
+      credits: cells.credits.current!,
+      style: withOverlay(style()),
+      layers: () => layers(),
+      buttons,
+      scale,
       help: {
-        "Map.Title": t.map, "NavigationControl.ZoomIn": t.zoomIn, "NavigationControl.ZoomOut": t.zoomOut, "NavigationControl.ResetBearing": t.northUp,
-        "GeolocateControl.FindMyLocation": t.findMe, "GeolocateControl.LocationNotAvailable": t.findMe, "AttributionControl.ToggleAttribution": t.sources,
+        "Map.Title": t.map,
+        "NavigationControl.ZoomIn": t.zoomIn,
+        "NavigationControl.ZoomOut": t.zoomOut,
+        "NavigationControl.ResetBearing": t.northUp,
+        "GeolocateControl.FindMyLocation": t.findMe,
+        "GeolocateControl.LocationNotAvailable": t.findMe,
+        "AttributionControl.ToggleAttribution": t.sources,
       },
-      legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`, shown,
-      onFound: (position) => useStore.setState({ position }), start: sent && { center: sent.at, zoom: CLOSEST },
+      legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`,
+      shown,
+      onFound: (position) => useStore.setState({ position }),
+      start: sent && { center: sent.at, zoom: CLOSEST },
     });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     drawIcons(instance);
@@ -136,32 +183,83 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   }, [map, palette, locale, units, level, signs.join()]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
   const [parks, webcams] = ["park", "webcam"].map((name) => !hidden.includes(name));
-  useEffect(() => ground.setCover(PARKS, parks ? parksOf(palette) : null), [ground, palette, parks]);
-  useEffect(() => ground.setCover(RECEPTION, painted === "reception" ? receptionOf(networks) : null), [ground, painted, networks]);
+  useEffect(
+    () => ground.setCover(PARKS, parks ? parksOf(palette) : null),
+    [ground, palette, parks],
+  );
+  useEffect(
+    () => ground.setCover(RECEPTION, painted === "reception" ? receptionOf(networks) : null),
+    [ground, painted, networks],
+  );
   useEffect(() => showOverlay(map, "webcams", webcams ? WEBCAMS : collection()), [map, webcams]);
   const step = useStep(layer);
-  useEffect(() => ground.setForecast(painted === "forecast" ? forecastOf(layer, step, steep) : null), [ground, painted, layer, step, steep]);
+  useEffect(
+    () => ground.setForecast(painted === "forecast" ? forecastOf(layer, step, steep) : null),
+    [ground, painted, layer, step, steep],
+  );
   useTrails(map, trails);
-  useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
+  useEffect(() => {
+    if (outing) tools?.follow();
+  }, [tools, outing?.id]);
 
   useEffect(() => {
     if (!map || !focus) return;
     if ("zoom" in focus) map.easeTo({ zoom: focus.zoom });
-    else map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch() });
+    else
+      map.fitBounds(focus.bounds, {
+        padding: clearance(map, cells, AROUND),
+        maxZoom: CLOSEST,
+        pitch: focus.above ? 0 : map.getPitch(),
+      });
     // Once is enough, or a map that is made again would go back there.
     useStore.setState({ focus: null });
   }, [map, focus]);
 
   return (
     <>
-      <div className="absolute! inset-0 isolate" ref={container} onPointerDownCapture={() => { closing.current = isPanelOpen(); }} />
-      {createPortal(<><TimeControl /><ForecastControl /><ReceptionControl /></>, buttons)}
+      <div
+        className="absolute! inset-0 isolate"
+        ref={container}
+        onPointerDownCapture={() => {
+          closing.current = isPanelOpen();
+        }}
+      />
+      {createPortal(
+        <>
+          <TimeControl />
+          <ForecastControl />
+          <ReceptionControl />
+        </>,
+        buttons,
+      )}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <ControlIcons tools={cells.tools} />}
       {map && <RouteMarkers map={map} />}
-      {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}
+      {map && sent && (
+        <Pin map={map} at={sent.at}>
+          <button
+            type="button"
+            className={PIN}
+            aria-label={t.sentPlace}
+            title={t.sentPlace}
+            onClick={() => setTouched({ ...sent, hikes: [] })}
+          >
+            <span>
+              <MapPin />
+            </span>
+          </button>
+        </Pin>
+      )}
       {map && !touched && HOVERS && <MapPointer map={map} trails={trails} />}
-      {map && touched && <PointPopup key={touched.at.join()} map={map} cells={cells} target={touched} onClose={() => setTouched(null)} />}
+      {map && touched && (
+        <PointPopup
+          key={touched.at.join()}
+          map={map}
+          cells={cells}
+          target={touched}
+          onClose={() => setTouched(null)}
+        />
+      )}
     </>
   );
 }

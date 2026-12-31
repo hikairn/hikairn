@@ -8,10 +8,16 @@ import { Button } from "./ui/button.tsx";
 export function Broken({ strings }: { strings: Promise<Strings | null> }) {
   const t = use(strings);
   return (
-    <div role="alert" className="grid h-dvh place-content-center justify-items-center gap-4 p-edge text-center">
+    <div
+      role="alert"
+      className="grid h-dvh place-content-center justify-items-center gap-4 p-edge text-center"
+    >
       <NamedLogo />
       {t && <p className="text-base">{t.broken}</p>}
-      <Button aria-label={t?.retry ?? "Hikairn"} onClick={() => location.reload()}><RotateCcw />{t?.retry}</Button>
+      <Button aria-label={t?.retry ?? "Hikairn"} onClick={() => location.reload()}>
+        <RotateCcw />
+        {t?.retry}
+      </Button>
     </div>
   );
 }

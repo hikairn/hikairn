@@ -13,4 +13,5 @@ declare global {
 /** Whether the phone app shows the site, which can then record and warn with the screen off. */
 export const onPhone = typeof window !== "undefined" && !!window.ReactNativeWebView;
 
-export const askPhone = (message: ToPhone) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+export const askPhone = (message: ToPhone) =>
+  window.ReactNativeWebView?.postMessage(JSON.stringify(message));

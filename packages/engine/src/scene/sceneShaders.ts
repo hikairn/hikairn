@@ -9,11 +9,17 @@ import { BORDER } from "./Surface.ts";
 import { toneShader } from "./tone.ts";
 import { placeShader, projectShader } from "./view.ts";
 
-/** Noise that changes from a pixel of the screen to the next, and averages out over a few of them. It is as much as a step between two shades, which it hides. */
+/**
+ * Noise that changes from a pixel of the screen to the next, and averages out over a few of them.
+ * It is as much as a step between two shades, which it hides.
+ */
 const pixelNoiseShader = `
 float pixelNoise() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }`;
 
-/** Corners across the mesh of a tile: those of its squares, and one more on each side for what hangs from it. */
+/**
+ * Corners across the mesh of a tile: those of its squares, and one more on each side for what hangs
+ * from it.
+ */
 export const CORNERS = SQUARES + 3;
 /** Each tile is drawn as many times, for a quarter of it, then squares of the mesh across a quarter. */
 export const QUARTERS = 4;
@@ -41,10 +47,16 @@ ${way} vec3 v_added;
 ${way} vec3 v_clear;
 /** The sky that water mirrors, and how much of it. */
 ${way} vec4 v_mirrored;
-/** The tile in the piece of ground that lights it: its corner, its width, then the picture of the piece, or -1 when there is none. */
+/**
+ * The tile in the piece of ground that lights it: its corner, its width, then the picture of the
+ * piece, or -1 when there is none.
+ */
 flat ${way} vec4 v_piece;`;
 
-/** Places the ground, and works out all that changes slowly from a place to the next: the light of the hour, the air, what water mirrors. */
+/**
+ * Places the ground, and works out all that changes slowly from a place to the next: the light of
+ * the hour, the air, what water mirrors.
+ */
 export const groundVertexShader = `${start}
 ${terrariumShader}
 /** North west corner of the tile, and its width. */
@@ -52,7 +64,10 @@ uniform vec3 u_tile;
 uniform sampler2D u_ground;
 /** How far the sides of the tile hang, in meters, to hide any gap with the next one. */
 uniform float u_hanging;
-/** Whether to draw, instead of the tile, what goes on from it to a pole: 1 for the south, -1 for the north, 0 for neither. */
+/**
+ * Whether to draw, instead of the tile, what goes on from it to a pole: 1 for the south, -1 for the
+ * north, 0 for neither.
+ */
 uniform float u_pole;
 uniform vec4 u_pieces[${QUARTERS}];
 
@@ -90,11 +105,15 @@ void main() {
   v_sky = skyLight(height, sun);
   v_added = air.light;
   v_clear = air.clear;
-  // Lakes and seas are still: they keep the color of the map, and mirror the sky as much as they are seen from the side.
+  // Lakes and seas are still: they keep the color of the map, and mirror the sky as much as they
+  // are seen from the side.
   v_mirrored = vec4(skySeen(vec3(ray.xy, max(-ray.z, 0.01)), sun, false), MIRROR + (1.0 - MIRROR) * pow(1.0 - clamp(-ray.z, 0.0, 1.0), 5.0));
 }`;
 
-/** Places a quarter of a tile on the flat map. The camera is above its center, and there is no air in between. */
+/**
+ * Places a quarter of a tile on the flat map. The camera is above its center, and there is no air
+ * in between.
+ */
 export const flatVertexShader = `#version 300 es
 precision highp float;
 precision highp int;
@@ -125,7 +144,10 @@ void main() {
   v_mirrored = vec4(0.0);
 }`;
 
-/** Gives the ground its color: what the map paints, in the light that this place receives, seen through the air. The flat map is already painted on the screen, and the other one on each tile. */
+/**
+ * Gives the ground its color: what the map paints, in the light that this place receives, seen
+ * through the air. The flat map is already painted on the screen, and the other one on each tile.
+ */
 export const groundFragmentShader = (flat: boolean) => `#version 300 es
 precision highp float;
 precision highp int;

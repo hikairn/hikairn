@@ -6,7 +6,10 @@ import { createProgram } from "./programs.ts";
 import { skyFragmentShader, skyVertexShader } from "./sceneShaders.ts";
 import { withoutCorners } from "./square.ts";
 
-/** Draws the ground, what stands on it, then the sky where nothing hides it. Each pixel gets its final color at once. */
+/**
+ * Draws the ground, what stands on it, then the sky where nothing hides it. Each pixel gets its
+ * final color at once.
+ */
 export class Scene extends SceneLayer {
   readonly id = "scene";
   readonly renderingMode = "3d";
@@ -23,7 +26,10 @@ export class Scene extends SceneLayer {
   }
 
   protected draw(gl: WebGL2RenderingContext) {
-    const { ground, ground: { view, uniforms } } = this;
+    const {
+      ground,
+      ground: { view, uniforms },
+    } = this;
     this.drape.draw(view, { ...uniforms, ...ground.covered(view), ...ground.forecast.uniforms });
     this.buildings.draw(view, uniforms, ground.range);
     gl.useProgram(this.sky.program);

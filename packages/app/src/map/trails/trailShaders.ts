@@ -1,8 +1,18 @@
 import { CLOSED, COLORS } from "../../colors.ts";
 import { BAND_BIT, LEVEL_BITS } from "../../data/lines.ts";
-import { groundShader, lightShader, projectShader, skyAndAirShader, surfaceShader, toneShader } from "@hikairn/engine/scene";
+import {
+  groundShader,
+  lightShader,
+  projectShader,
+  skyAndAirShader,
+  surfaceShader,
+  toneShader,
+} from "@hikairn/engine/scene";
 
-/** What is known of the ground at each point of a trail, with how many numbers. It only changes with the ground. */
+/**
+ * What is known of the ground at each point of a trail, with how many numbers. It only changes with
+ * the ground.
+ */
 export const POINT_VALUES = { p_ground: 4, p_received: 2 };
 
 /** Finds the ground at each point. */
@@ -61,13 +71,17 @@ ${lightShader}
 ${projectShader}
 ${skyAndAirShader}
 
-/** Shares of the shade and of the haze that trails take. With all of it, their colors could not be told apart. */
+/**
+ * Shares of the shade and of the haze that trails take. With all of it, their colors could not be
+ * told apart.
+ */
 const float SHADE = 0.6;
 const float VEIL = 0.4;
 
 /**
- * Share of the way to the eye by which a trail comes forward, so that the ground under it does not hide it. It lies on the ground at
- * its points, but not between them nor on its sides, and the lower a slope is seen, the more ground such an error hides. Behind a ridge, a trail stays hidden.
+ * Share of the way to the eye by which a trail comes forward, so that the ground under it does not
+ * hide it. It lies on the ground at its points, but not between them nor on its sides, and the
+ * lower a slope is seen, the more ground such an error hides. Behind a ridge, a trail stays hidden.
  */
 float forward(vec2 place, float height, float distance, vec3 normal, float width) {
   vec3 ray = normalize(vec3((place - u_eyePlace) * metersAt(place), height - u_eyeHeight));
@@ -134,7 +148,10 @@ ${flat ? onFlat : onRelief}
 
 /** Closest that a trail is drawn, the center of the view being at 1. */
 const float CLOSEST = 0.02;
-/** How fast trails get thinner with the distance, then their thinnest and their widest, compared to the center of the view. */
+/**
+ * How fast trails get thinner with the distance, then their thinnest and their widest, compared to
+ * the center of the view.
+ */
 const float THINNING_POWER = -0.7;
 const vec2 THINNEST_WIDEST = vec2(0.3, 1.25);
 /** Width of those without a rating, compared to the others. */
@@ -177,7 +194,8 @@ void main() {
   along = size > 0.001 ? along / size : vec2(1.0, 0.0);
   vec2 normal = vec2(-along.y, along.x);
 
-  // Both segments of a gentle bend share its corner, so that nothing overlaps. Glows may overlap, and round ends join them better.
+  // Both segments of a gentle bend share its corner, so that nothing overlaps. Glows may overlap,
+  // and round ends join them better.
   bool shared = false;
   vec3 beside = atEnd ? a_after : a_before;
   vec4 neighbor = seenAt(beside, atEnd ? a_groundAfter : a_groundBefore);
@@ -221,7 +239,10 @@ in vec3 v_light;
 in vec3 v_added;
 in vec3 v_clear;
 ${toneShader}
-/** In the light and the air of the ground. The exposure is taken back, for the colors to stay those of the legend. */
+/**
+ * In the light and the air of the ground. The exposure is taken back, for the colors to stay those
+ * of the legend.
+ */
 vec3 seen(vec3 color) { return colorsOf(lightIn(color) / u_exposed * v_light * v_clear + v_added); }`;
 
 const asInTheLegend = `

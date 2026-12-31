@@ -8,32 +8,46 @@ export default {
   host: "Hosting",
 
   privacy: "I tuoi dati",
-  nothing: "Hikairn funziona senza account, cookie, pubblicità o tracciamento. Non conserviamo nulla di ciò che ci fai.",
-  device: "Le tue impostazioni, compreso il peso, le tue escursioni e le uscite registrate restano sul tuo dispositivo, come le parti della mappa che hai visto. Puoi togliere un'escursione nell'app. Per cancellare tutto, elimina i dati del sito o disinstalla l'app.",
-  position: "All'apertura la mappa chiede la tua posizione per partire da lì. Se rifiuti, si apre sulla Terra intera e tutto il resto funziona. La tua posizione serve solo sul tuo dispositivo e non va a nessuno, a meno che tu non la invii. Per trovarla, il telefono o il browser può chiedere a un servizio del suo produttore, secondo le tue impostazioni.",
-  recording: "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini. Durante la registrazione viene mostrata una notifica. L'uscita resta sul telefono.",
-  asked: "Per mostrare la mappa, il tuo dispositivo chiede direttamente a questi servizi. Ognuno vede il tuo indirizzo IP, il tipo di dispositivo o di browser e la parte della mappa che guardi. Quando la mappa parte da dove sei o ti segue, quella parte è intorno a te.",
+  nothing:
+    "Hikairn funziona senza account, cookie, pubblicità o tracciamento. Non conserviamo nulla di ciò che ci fai.",
+  device:
+    "Le tue impostazioni, compreso il peso, le tue escursioni e le uscite registrate restano sul tuo dispositivo, come le parti della mappa che hai visto. Puoi togliere un'escursione nell'app. Per cancellare tutto, elimina i dati del sito o disinstalla l'app.",
+  position:
+    "All'apertura la mappa chiede la tua posizione per partire da lì. Se rifiuti, si apre sulla Terra intera e tutto il resto funziona. La tua posizione serve solo sul tuo dispositivo e non va a nessuno, a meno che tu non la invii. Per trovarla, il telefono o il browser può chiedere a un servizio del suo produttore, secondo le tue impostazioni.",
+  recording:
+    "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini. Durante la registrazione viene mostrata una notifica. L'uscita resta sul telefono.",
+  asked:
+    "Per mostrare la mappa, il tuo dispositivo chiede direttamente a questi servizi. Ognuno vede il tuo indirizzo IP, il tipo di dispositivo o di browser e la parte della mappa che guardi. Quando la mappa parte da dove sei o ti segue, quella parte è intorno a te.",
   services: {
-    cloudflare: "Fornisce il sito, l'app, il meteo della mappa, le antenne e l'elenco delle webcam. Conta quanti visitatori arrivano ogni giorno, e noi conserviamo solo questo numero.",
+    cloudflare:
+      "Fornisce il sito, l'app, il meteo della mappa, le antenne e l'elenco delle webcam. Conta quanti visitatori arrivano ogni giorno, e noi conserviamo solo questo numero.",
     openfreemap: "Fornisce la mappa di base.",
     openstreetmapUs: "Fornisce i sentieri.",
     mapterhorn: "Fornisce il rilievo e le foto.",
     waymarkedTrails: "Fornisce le escursioni segnalate. Vede anche quelle che apri o salvi.",
-    photon: "Cerca i luoghi. Vede le parole mentre le scrivi, la tua lingua e all'incirca dove si trova la mappa.",
+    photon:
+      "Cerca i luoghi. Vede le parole mentre le scrivi, la tua lingua e all'incirca dove si trova la mappa.",
     openMeteo: "Fornisce il meteo. Vede il punto più alto delle escursioni che apri.",
   },
   kept: "Ogni servizio decide per quanto tempo conserva queste informazioni. Per saperne di più, segui il link sul suo nome.",
-  abroad: "Alcuni sono fuori dall'Unione europea. La Commissione europea riconosce che la Svizzera protegge bene i tuoi dati, come le aziende americane che hanno aderito al suo accordo con gli Stati Uniti, tra cui Cloudflare. Non conosciamo una garanzia simile per OpenStreetMap US, che dice di non conservare gli indirizzi IP.",
-  basis: "Tutto questo serve solo a mostrarti la mappa che chiedi, che altrimenti non si può caricare. La legge lo chiama legittimo interesse (GDPR, articolo 6.1.f).",
+  abroad:
+    "Alcuni sono fuori dall'Unione europea. La Commissione europea riconosce che la Svizzera protegge bene i tuoi dati, come le aziende americane che hanno aderito al suo accordo con gli Stati Uniti, tra cui Cloudflare. Non conosciamo una garanzia simile per OpenStreetMap US, che dice di non conservare gli indirizzi IP.",
+  basis:
+    "Tutto questo serve solo a mostrarti la mappa che chiedi, che altrimenti non si può caricare. La legge lo chiama legittimo interesse (GDPR, articolo 6.1.f).",
   mail: "Se ci scrivi, il tuo messaggio passa da Cloudflare e dalla nostra casella, e la nostra risposta da Brevo. Serve solo a risponderti e non è conservato più a lungo di quanto occorra per farlo.",
-  rights: "Puoi chiederci di vedere, correggere o cancellare ciò che ti riguarda, di limitarne l'uso o di smettere di usarlo. Per ciò che conserva uno dei servizi qui sopra, puoi anche rivolgerti direttamente a lui. Se la risposta non ti soddisfa, puoi fare reclamo all'autorità per la protezione dei dati del tuo paese o a [quella francese].",
+  rights:
+    "Puoi chiederci di vedere, correggere o cancellare ciò che ti riguarda, di limitarne l'uso o di smettere di usarlo. Per ciò che conserva uno dei servizi qui sopra, puoi anche rivolgerti direttamente a lui. Se la risposta non ti soddisfa, puoi fare reclamo all'autorità per la protezione dei dati del tuo paese o a [quella francese].",
 
   safety: "La tua sicurezza",
-  ratings: "Le valutazioni ti aiutano a preparare un'escursione, ma non significano mai che sia sicura. Sono calcolate da mappe e da un rilievo che possono essere sbagliati, vecchi o incompleti, e non sono ancora state verificate sul terreno.",
-  before: "Prima di partire leggi le allerte meteo ufficiali e il bollettino valanghe, e controlla che il sentiero sia aperto. Lungo la via fidati di ciò che vedi più che della mappa, e torna indietro in caso di dubbio.",
-  phone: "Un telefono può perdere la batteria, la posizione o la rete, e l'avviso fuori percorso può arrivare tardi o non arrivare. Porta anche altro per orientarti.",
+  ratings:
+    "Le valutazioni ti aiutano a preparare un'escursione, ma non significano mai che sia sicura. Sono calcolate da mappe e da un rilievo che possono essere sbagliati, vecchi o incompleti, e non sono ancora state verificate sul terreno.",
+  before:
+    "Prima di partire leggi le allerte meteo ufficiali e il bollettino valanghe, e controlla che il sentiero sia aperto. Lungo la via fidati di ciò che vedi più che della mappa, e torna indietro in caso di dubbio.",
+  phone:
+    "Un telefono può perdere la batteria, la posizione o la rete, e l'avviso fuori percorso può arrivare tardi o non arrivare. Porta anche altro per orientarti.",
   emergency: "In caso di emergenza chiama il 112 in Europa, o il numero del paese in cui ti trovi.",
-  promise: "Non possiamo promettere che Hikairn sia sempre esatto o sempre disponibile. Questo non ti toglie nessuno dei diritti che la legge ti dà.",
+  promise:
+    "Non possiamo promettere che Hikairn sia sempre esatto o sempre disponibile. Questo non ti toglie nessuno dei diritti che la legge ti dà.",
 
   sources: "Fonti e licenze",
   credits: {
@@ -44,11 +58,14 @@ export default {
     search: "Ricerca, in OpenStreetMap.",
     relief: "Rilievo e foto, da molte fonti aperte elencate nella sua pagina.",
     weather: "Previsione, da cui ricaviamo i nostri consigli sulle condizioni.",
-    forecast: "Pioggia, nubi, raffiche e neve sulla mappa. Le riportiamo alla quota di ogni luogo, tranne le nubi.",
-    antennas: "Antenne, com'erano nel 2021. Le dividiamo in piccoli file, che hanno la stessa licenza.",
+    forecast:
+      "Pioggia, nubi, raffiche e neve sulla mappa. Le riportiamo alla quota di ogni luogo, tranne le nubi.",
+    antennas:
+      "Antenne, com'erano nel 2021. Le dividiamo in piccoli file, che hanno la stessa licenza.",
     operators: "Nomi delle reti telefoniche.",
   },
-  ratingsLicense: "Calcoliamo le valutazioni da OpenStreetMap e dal rilievo. Ciò che aggiungono a OpenStreetMap ha la stessa licenza, e puoi scriverci per avere il modo in cui sono calcolate.",
+  ratingsLicense:
+    "Calcoliamo le valutazioni da OpenStreetMap e dal rilievo. Ciò che aggiungono a OpenStreetMap ha la stessa licenza, e puoi scriverci per avere il modo in cui sono calcolate.",
   others: "Nessuno di questi progetti partecipa a Hikairn o ne risponde.",
   software: "Hikairn usa anche [software e un carattere fatti da altri].",
 } satisfies Legal;

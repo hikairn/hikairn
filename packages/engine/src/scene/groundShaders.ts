@@ -7,7 +7,10 @@ export const LEVELS = 8;
 export const SPAN = 4;
 const SIZE = SPAN * TILE_SIZE;
 
-/** Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in the north. */
+/**
+ * Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in
+ * the north.
+ */
 const MEASURED = 85;
 const [, EDGE] = toTile([0, MEASURED], 0);
 
@@ -60,7 +63,10 @@ int layerOf(ivec2 pixel, int level) {
   int slot = (level * SPAN + cell.y) * SPAN + cell.x;
   return u_layers[slot / 4][slot % 4];
 }
-/** Place in the pictures of the pieces. Reading between two pixels stops at the side of a piece, as the next one may hold nothing. */
+/**
+ * Place in the pictures of the pieces. Reading between two pixels stops at the side of a piece, as
+ * the next one may hold nothing.
+ */
 vec3 onLevel(vec2 place, int level) {
   vec2 pixel = pixelOf(place, level);
   return vec3(fract(pixel / float(ACROSS)), layerOf(ivec2(pixel), level));
@@ -76,7 +82,10 @@ float pixelMeters(vec2 place, int level) { return metersAt(place) / u_pixels * e
 
 /** Pixels wider than this average out the slopes, in meters. */
 const float ROUGH = 80.0;
-/** Seen from far away, mountains would then look flat. Real relief is rough at every scale, so it is raised to stay as rough. */
+/**
+ * Seen from far away, mountains would then look flat. Real relief is rough at every scale, so it is
+ * raised to stay as rough.
+ */
 float raised(float pixel) { return max(1.0, pow(pixel / ROUGH, 0.4)); }
 
 bool known(float height) { return height > UNKNOWN; }
@@ -102,7 +111,10 @@ float heightOn(vec2 place, int level) {
   return mix(rows.x, rows.y, part.y);
 }
 
-/** Finds the height of a place on the finest level that holds it, from one on. Says which one, or LEVELS when none does. */
+/**
+ * Finds the height of a place on the finest level that holds it, from one on. Says which one, or
+ * LEVELS when none does.
+ */
 int findHeight(vec2 place, int from, out float height) {
   for (int level = max(from, 0); level < LEVELS; level++) {
     height = heightOn(place, level);
@@ -158,7 +170,10 @@ export const MOST = 1.6;
 export const receivedInShader = `
 uniform mediump sampler2DArray u_lights;
 
-/** What is kept, as shares: those of the sun and of the sky that the ground receives, with what slopes send to each other. */
+/**
+ * What is kept, as shares: those of the sun and of the sky that the ground receives, with what
+ * slopes send to each other.
+ */
 vec2 receivedIn(vec2 light) { return light * light * ${float(MOST)}; }`;
 
 /** The same at a place, from the finest piece that is lit there. */

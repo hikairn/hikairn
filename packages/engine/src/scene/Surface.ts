@@ -1,4 +1,13 @@
-import { cornerFrom, float, isIn, type Place, SEA_LEVEL, TERRARIUM, terrariumShader, TILE_SIZE } from "@hikairn/engine";
+import {
+  cornerFrom,
+  float,
+  isIn,
+  type Place,
+  SEA_LEVEL,
+  TERRARIUM,
+  terrariumShader,
+  TILE_SIZE,
+} from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { ProgramInfo } from "twgl.js";
 import { groundShader } from "./groundShaders.ts";
@@ -23,18 +32,29 @@ function readFrom(table: Table) {
   const squares = squaresOf(table);
   // Each corner of a square falls on the middle of a pixel.
   const [scale, middle] = [1 / EXTENT, 0.5 / squares];
-  return { texture: table.texture, u_terrain_dim: squares, u_terrain_unpack: TERRARIUM, u_terrain_matrix: [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 0, 0, middle, middle, 0, 1] };
+  return {
+    texture: table.texture,
+    u_terrain_dim: squares,
+    u_terrain_unpack: TERRARIUM,
+    u_terrain_matrix: [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 0, 0, middle, middle, 0, 1],
+  };
 }
 
 /** Level of the relief with as many pixels as a tile. */
 const levelOf = (finest: number, zoom: number) => Math.max(finest - zoom, 0);
 
-/** Finds the ground as it is drawn, to lay something on it: flat between three corners, so above or below the relief that they were read from. */
+/**
+ * Finds the ground as it is drawn, to lay something on it: flat between three corners, so above or
+ * below the relief that they were read from.
+ */
 export const surfaceShader = `
 /** Column, row and zoom of each tile that is drawn, then the level that its heights come from. */
 uniform highp isampler2D u_drawnTiles;
 
-/** Height at a place, which is also given by its tile and its part of it. Changes the level to the one that is drawn there. */
+/**
+ * Height at a place, which is also given by its tile and its part of it. Changes the level to the
+ * one that is drawn there.
+ */
 float drawnHeight(vec2 place, ivec3 tile, vec2 part, inout int level) {
   for (int i = 0; i < textureSize(u_drawnTiles, 0).x; i++) {
     ivec4 drawn = texelFetch(u_drawnTiles, ivec2(i, 0), 0);
@@ -74,12 +94,18 @@ export interface ReliefShown {
   uniforms: (origin: readonly [number, number]) => object;
 }
 
-/** Fills a table with heights, given by a formula from the `place` in the world, the `part` of the tile and the `level` of the relief. */
+/**
+ * Fills a table with heights, given by a formula from the `place` in the world, the `part` of the
+ * tile and the `level` of the relief.
+ */
 const heightsShader = (height: string) => `#version 300 es
 precision highp float;
 precision highp int;
 out vec4 color;
-/** Column, row and zoom of the tile, its width, the squares across it, and level of the relief with as many pixels as a tile of its zoom. */
+/**
+ * Column, row and zoom of the tile, its width, the squares across it, and level of the relief with
+ * as many pixels as a tile of its zoom.
+ */
 uniform ivec3 u_tile;
 uniform float u_size;
 uniform float u_squares;
@@ -96,8 +122,9 @@ void main() {
 }`;
 
 /**
- * Heights at the corners of each tile of the map, from the same relief as the trails and the light. MapLibre would read those of each tile in
- * its own file, so two tiles side by side would not meet while files are on their way.
+ * Heights at the corners of each tile of the map, from the same relief as the trails and the light.
+ * MapLibre would read those of each tile in its own file, so two tiles side by side would not meet
+ * while files are on their way.
  */
 export class Surface {
   private gl: WebGL2RenderingContext;
@@ -134,10 +161,13 @@ export class Surface {
     gl.clearBufferfv(gl.COLOR, 0, SEA_LEVEL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    // MapLibre would do it first, while the tiles that have just come are still flat, and names would flash through the mountains.
+    // MapLibre would do it first, while the tiles that have just come are still flat, and names
+    // would flash through the mountains.
     const { painter } = map;
     const usual = painter.maybeDrawDepth.bind(painter);
-    painter.maybeDrawDepth = (context) => { this.drawDepth = () => usual(context); };
+    painter.maybeDrawDepth = (context) => {
+      this.drawDepth = () => usual(context);
+    };
   }
 
   /** To call once the tiles have their heights. */
@@ -154,19 +184,37 @@ export class Surface {
 
   /** Finds the tiles of the view, to call at each picture. The flat map has none of its own. */
   look() {
-    const { map, map: { terrain } } = this;
-    const ids = terrain ? terrain.tileManager.getRenderableTiles().map(({ tileID }) => tileID) : map.coveringTiles({ tileSize: TILE_SIZE, minzoom: 0, maxzoom: map.getMaxZoom() });
-    // The list stays the same one as long as nothing changes, for those who work something out of it.
-    if (terrain === this.terrain && ids.length === this.tiles.length && ids.every(({ key }, i) => key === this.tiles[i].key)) return;
+    const {
+      map,
+      map: { terrain },
+    } = this;
+    const ids = terrain
+      ? terrain.tileManager.getRenderableTiles().map(({ tileID }) => tileID)
+      : map.coveringTiles({ tileSize: TILE_SIZE, minzoom: 0, maxzoom: map.getMaxZoom() });
+    // The list stays the same one as long as nothing changes, for those who work something out of
+    // it.
+    if (
+      terrain === this.terrain &&
+      ids.length === this.tiles.length &&
+      ids.every(({ key }, i) => key === this.tiles[i].key)
+    )
+      return;
     if (terrain && terrain !== this.terrain) this.lead(terrain);
     this.terrain = terrain;
     this.tiles = ids.map((id) => ({ key: id.key, ...placeOf(id) }));
   }
 
-  /** The same with what draws them in relief: the one of the map, which holds what is painted on it, and their heights. */
+  /**
+   * The same with what draws them in relief: the one of the map, which holds what is painted on it,
+   * and their heights.
+   */
   drawnTiles() {
     const { tileManager } = this.map.terrain;
-    return this.tiles.map((place) => ({ ...place, mapTile: tileManager.getTileByID(place.key), heights: (this.drawn.get(place.key)?.table ?? this.flat).texture }));
+    return this.tiles.map((place) => ({
+      ...place,
+      mapTile: tileManager.getTileByID(place.key),
+      heights: (this.drawn.get(place.key)?.table ?? this.flat).texture,
+    }));
   }
 
   /** To call before the map is drawn, each time that the tiles or the relief change. */
@@ -181,7 +229,10 @@ export class Surface {
       const state = relief.stateOf(tile);
       if (state === null) continue;
       left.delete(key);
-      const heights = drawn.get(key) ?? { table: this.spare.pop() ?? this.createHeights(), state: "" };
+      const heights = drawn.get(key) ?? {
+        table: this.spare.pop() ?? this.createHeights(),
+        state: "",
+      };
       drawn.set(key, heights);
       if (heights.state === state) continue;
       heights.state = state;
@@ -199,12 +250,19 @@ export class Surface {
     this.map.triggerRepaint();
   }
 
-  /** Lays names and icons on the ground that is drawn, whatever tiles they come in. To call after it, before each picture. */
+  /**
+   * Lays names and icons on the ground that is drawn, whatever tiles they come in. To call after
+   * it, before each picture.
+   */
   drawNamed(relief: ReliefShown) {
     const { gl, map, drawn, named, terrain } = this;
     if (!terrain) return;
-    const ids = Object.values(map.style.tileManagers).filter((manager) => manager !== terrain.tileManager.tileManager).flatMap((manager) => manager.getVisibleCoordinates(true));
-    const wanted = new Map(ids.filter(({ key }) => !drawn.has(key)).map((id) => [id.key, placeOf(id)]));
+    const ids = Object.values(map.style.tileManagers)
+      .filter((manager) => manager !== terrain.tileManager.tileManager)
+      .flatMap((manager) => manager.getVisibleCoordinates(true));
+    const wanted = new Map(
+      ids.filter(({ key }) => !drawn.has(key)).map((id) => [id.key, placeOf(id)]),
+    );
     for (const [key, { table }] of named) if (!wanted.has(key)) this.forget(key, table);
     for (const [key, tile] of wanted) {
       const ground = this.tiles.filter((other) => isIn(other, tile) || isIn(tile, other));
@@ -226,8 +284,12 @@ export class Surface {
   private fill(table: Table, kind: keyof typeof this.programs, tile: Place, relief: ReliefShown) {
     const [x, y, size] = cornerFrom([0, 0], tile);
     fillTable(this.gl, table, this.programs[kind], {
-      ...relief.uniforms([x, y]), ...this.uniforms, u_tile: [tile.x, tile.y, tile.zoom], u_size: size,
-      u_squares: squaresOf(table), u_ownLevel: levelOf(relief.finest, tile.zoom),
+      ...relief.uniforms([x, y]),
+      ...this.uniforms,
+      u_tile: [tile.x, tile.y, tile.zoom],
+      u_size: size,
+      u_squares: squaresOf(table),
+      u_ownLevel: levelOf(relief.finest, tile.zoom),
     });
   }
 
@@ -247,20 +309,33 @@ export class Surface {
     const listed = `${finest}/${tiles.map(({ key }) => key)}`;
     if (!tiles.length || listed === this.listed) return;
     this.listed = listed;
-    fillList(this.gl, this.list, Int32Array.from(tiles.flatMap(({ zoom, x, y }) => [x, y, zoom, levelOf(finest, zoom)])));
+    fillList(
+      this.gl,
+      this.list,
+      Int32Array.from(tiles.flatMap(({ zoom, x, y }) => [x, y, zoom, levelOf(finest, zoom)])),
+    );
   }
 
-  /** Makes MapLibre read these heights, and leave the ground to the scene. A new style may come with a new relief. */
+  /**
+   * Makes MapLibre read these heights, and leave the ground to the scene. A new style may come with
+   * a new relief.
+   */
   private lead(terrain: Terrain) {
     terrain.meshSize = COARSE;
     // It keeps the meshes that it made for its first picture.
     for (const mesh of Object.values(terrain._meshCache)) mesh.destroy();
     terrain._meshCache = {};
-    // MapLibre draws the tiles of this list on the relief, once it has painted them. The list stays empty.
-    Object.defineProperty(this.map.painter.renderToTexture, "_rttTiles", { get: () => [], set: () => {} });
+    // MapLibre draws the tiles of this list on the relief, once it has painted them. The list stays
+    // empty.
+    Object.defineProperty(this.map.painter.renderToTexture, "_rttTiles", {
+      get: () => [],
+      set: () => {},
+    });
     const usual = terrain.getTerrainData;
     // Without tiles of its own, MapLibre sends nothing to the graphics card.
-    const bare: Terrain = Object.create(terrain, { tileManager: { value: { getSourceTile: () => undefined } } });
+    const bare: Terrain = Object.create(terrain, {
+      tileManager: { value: { getSourceTile: () => undefined } },
+    });
     terrain.getTerrainData = (id) => {
       const { table } = this.drawn.get(id.key) ?? this.named.get(id.key) ?? { table: this.flat };
       return Object.assign(usual.call(bare, id), readFrom(table));
