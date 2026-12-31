@@ -10,7 +10,7 @@ import { MapButton } from "../ui/map-popover.tsx";
 import { PopoverClose } from "../ui/popover.tsx";
 
 const Mine = ({ className }: { className?: string }) => (
-  <Face picture={useStore((state) => accountOf(state)?.picture) ?? ""} className={className} />
+  <Face bare picture={useStore((state) => accountOf(state)?.picture) ?? ""} className={className} />
 );
 
 /**
@@ -55,7 +55,7 @@ function SignedIn({ account }: { account: Known }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <Mine className="size-10" />
+        <Face picture={account.picture} className="size-10" />
         <span className="min-w-0 wrap-anywhere">{account.email}</span>
       </div>
       <div className="-mx-2 grid">

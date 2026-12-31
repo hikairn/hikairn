@@ -47,7 +47,8 @@ function Keeper() {
   const isAsked = useStore(({ account }) => account === "asked");
   const { locale } = useI18n();
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
-  const picture = user ? `${user.imageUrl}?width=120` : "";
+  // Without a picture of the user, Clerk gives one of its own, in its colors.
+  const picture = user?.hasImage ? `${user.imageUrl}?width=120` : "";
 
   useEffect(() => {
     if (isLoaded && !userId && isAsked) openSignIn();
