@@ -5,11 +5,12 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "prepare": "npm run build",
+    "prepare": "npm run build && node webp.ts",
     "build": "asc assembly/index.ts --outFile dist/code.wasm --optimize --optimizeLevel 3 --runtime stub --enable simd && node pack.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./webp": "./src/webp.ts"
   },
   "devDependencies": {
     "assemblyscript": "^0.28.21"

@@ -24,7 +24,6 @@
     "@hikairn/engine": "^0.0.0",
     "@hikairn/forecast": "^0.0.0",
     "@hikairn/wasm": "^0.0.0",
-    "@jsquash/webp": "^1.5.0",
     "@mapbox/vector-tile": "^3.0.0",
     "@photostructure/tz-lookup": "^11.8.0",
     "class-variance-authority": "^0.7.1",

@@ -1,18 +1,10 @@
 import { expect, test } from "vitest";
-import { changeTones, readHeights, readRed, toneOf } from "../src/index.ts";
+import { changeTones, readRed, toneOf } from "../src/index.ts";
 
 const SIZE = 64;
 let seed = 1;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const picture = () => Uint8ClampedArray.from({ length: SIZE * SIZE * 4 }, (_, i) => (i % 4 === 3 ? 255 : random() * 256));
-
-test("heights are those of the colors", () => {
-  const colors = picture();
-  const meters = Float32Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i] * 256 + colors[4 * i + 1] + colors[4 * i + 2] / 256 - 32768);
-  const read = readHeights(colors);
-  expect(read.heights).toEqual(meters);
-  expect([read.low, read.high]).toEqual([Math.min(...meters), Math.max(...meters)]);
-});
 
 test("the red of a picture is read as it is", () => {
   const colors = picture();

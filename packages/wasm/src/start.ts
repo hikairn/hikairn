@@ -4,9 +4,6 @@ import code from "./code.ts";
 interface Exports extends WebAssembly.Exports {
   memory: WebAssembly.Memory;
   start(): number;
-  low: WebAssembly.Global<"f32">;
-  high: WebAssembly.Global<"f32">;
-  heights(pixels: number, to: number, count: number): void;
   red(pixels: number, to: number, count: number): void;
   tones(pixels: number, gains: number, row: number, size: number, across: number, faint: number): void;
   setRules(first: number, second: number, third: number, last: number, friction: number): void;

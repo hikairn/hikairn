@@ -1,9 +1,5 @@
 // Whole pictures, four pixels or colors at a time.
 
-/** Lowest and highest of the heights that were read last. */
-export let low: f32 = 0;
-export let high: f32 = 0;
-
 /** First byte that is free for pictures. */
 export function start(): usize {
   return (__heap_base + 15) & ~15;
@@ -14,26 +10,6 @@ export function start(): usize {
 @inline
 function reds(pixels: usize): v128 {
   return v128.and(v128.load(pixels), i32x4.splat(0xff));
-}
-
-/** Reads Terrarium pixels as meters. */
-export function heights(pixels: usize, to: usize, count: i32): void {
-  let least = f32x4.splat(Infinity);
-  let most = f32x4.splat(-Infinity);
-  for (let i = 0; i < count; i += 4) {
-    const at = (<usize>i) << 2;
-    const colors = v128.load(pixels + at);
-    // Red counts for 256 m, green for 1 m and blue for 1/256 m. Together they fit in the 24 bits of a float.
-    const green = v128.and(colors, i32x4.splat(0xff00));
-    const blue = v128.and(i32x4.shr_u(colors, 16), i32x4.splat(0xff));
-    const steps = v128.or(v128.or(i32x4.shl(reds(pixels + at), 16), green), blue);
-    const meters = f32x4.sub(f32x4.mul(f32x4.convert_i32x4_s(steps), f32x4.splat(1.0 / 256.0)), f32x4.splat(32768));
-    v128.store(to + at, meters);
-    least = f32x4.min(least, meters);
-    most = f32x4.max(most, meters);
-  }
-  low = min(min(f32x4.extract_lane(least, 0), f32x4.extract_lane(least, 1)), min(f32x4.extract_lane(least, 2), f32x4.extract_lane(least, 3)));
-  high = max(max(f32x4.extract_lane(most, 0), f32x4.extract_lane(most, 1)), max(f32x4.extract_lane(most, 2), f32x4.extract_lane(most, 3)));
 }
 
 /** Keeps only the red of pixels, 16 at a time. */

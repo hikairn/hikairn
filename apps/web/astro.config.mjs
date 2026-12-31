@@ -54,7 +54,7 @@ export default defineConfig({
       styleDirective: { hashes: MENU_STYLES },
     },
   },
-  vite: { plugins: [tailwind(), smallShaders], server: { proxy }, worker: { format: "es", plugins: () => [smallShaders] }, optimizeDeps: { exclude: ["@jsquash/webp"] } },
+  vite: { plugins: [tailwind(), smallShaders], server: { proxy }, worker: { format: "es", plugins: () => [smallShaders] } },
   fonts: [{
     provider: fontProviders.fontsource(), name: "Figtree", cssVariable: "--font-body", weights: [400, 500, 600], styles: ["normal"],
     fallbacks: ["system-ui", "sans-serif"],

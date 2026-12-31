@@ -23,15 +23,6 @@ function hold(bytes: number) {
   return { code, first, memory: code.memory.buffer };
 }
 
-/** Heights in meters of a Terrarium picture, with the lowest and the highest. */
-export function readHeights(pixels: Bytes) {
-  const { length } = pixels;
-  const { code, first, memory } = hold(2 * length);
-  new Uint8Array(memory).set(pixels, first);
-  code.heights(first, first + length, length / 4);
-  return { heights: new Float32Array(memory, first + length, length / 4).slice(), low: code.low.value, high: code.high.value };
-}
-
 /** How red each pixel is. */
 export function readRed(pixels: Bytes) {
   const { length } = pixels;
