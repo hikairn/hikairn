@@ -9,13 +9,13 @@ export default {
 
   privacy: "Tes données",
   nothing:
-    "Hikairn fonctionne sans compte, cookies, publicité ni suivi. Nous ne gardons rien de ce que tu y fais.",
+    "Hikairn fonctionne sans compte, cookies, publicité ni suivi, et nous ne gardons alors rien de ce que tu y fais.",
   device:
-    "Tes réglages, dont ton poids, tes randos et tes sorties enregistrées restent sur ton appareil, comme les parties de la carte que tu as vues. Tu peux retirer une rando dans l'app. Pour tout effacer, supprime les données du site ou désinstalle l'app.",
+    "Sans compte, tes réglages, dont ton poids, tes randos et tes sorties enregistrées restent sur ton appareil, comme les parties de la carte que tu as vues. Tu peux retirer une rando dans l'app. Pour tout effacer, supprime les données du site ou désinstalle l'app. Un lien qui envoie une rando contient la rando elle-même, que nous ne recevons jamais.",
   position:
     "À l'ouverture, la carte demande ta position pour partir de là. Si tu refuses, elle s'ouvre sur la Terre entière et tout le reste marche. Ta position ne sert que sur ton appareil, et personne ne la reçoit sauf si tu l'envoies toi-même. Pour la trouver, ton téléphone ou ton navigateur peut interroger un service de son fabricant, selon tes réglages.",
   recording:
-    "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines. Une notification s'affiche pendant l'enregistrement. La sortie reste sur le téléphone.",
+    "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines. Une notification s'affiche pendant l'enregistrement.",
   asked:
     "Pour afficher la carte, ton appareil interroge directement ces services. Chacun voit ton adresse IP, le type de ton appareil ou de ton navigateur, et la partie de la carte que tu regardes. Quand la carte part de là où tu es ou te suit, cette partie est autour de toi.",
   services: {
@@ -37,6 +37,14 @@ export default {
   mail: "Si tu nous écris, ton message passe par Cloudflare et par notre messagerie, et notre réponse par Brevo. Il ne sert qu'à te répondre et n'est pas gardé plus longtemps qu'il ne le faut pour cela.",
   rights:
     "Tu peux nous demander de voir, corriger ou effacer ce qui te concerne, d'en limiter l'usage ou d'y mettre fin. Pour ce que garde un des services ci-dessus, tu peux aussi t'adresser directement à lui. Si la réponse ne te convient pas, tu peux te plaindre à l'autorité de protection des données de ton pays, [la CNIL en France].",
+
+  account: "Si tu crées un compte",
+  accountUse: [
+    "Un compte garde tes randos, tes sorties et tes réglages, dont ton poids, sur nos serveurs chez Cloudflare, pour que tu les retrouves sur tes autres appareils. Personne d'autre ne peut les voir dans l'app.",
+    "La connexion passe par Clerk, une entreprise américaine qui a rejoint l'accord entre l'Union européenne et les États-Unis. Elle garde ton adresse e-mail, ta photo, ton mot de passe sous une forme illisible si tu en choisis un, ainsi que le moment et l'endroit de tes connexions. Elle utilise les cookies nécessaires pour cela. Si tu te connectes avec Google, Google le sait.",
+    "Ta fréquence cardiaque, qui renseigne sur ta santé, n'est envoyée que si tu es d'accord (RGPD, article 9.2.a). Tu peux changer d'avis à tout moment dans ton compte, ce qui l'efface de nos serveurs.",
+    "Tout cela ne sert qu'à te fournir le compte que tu as demandé (RGPD, article 6.1.b), et nous le gardons jusqu'à ce que tu supprimes le compte, depuis sa page. Tout est alors effacé de nos serveurs et de chez Clerk, puis des copies de secours de notre base en 30 jours au plus. La sauvegarde dans les réglages te donne toutes tes randos dans un fichier.",
+  ],
 
   safety: "Ta sécurité",
   ratings:

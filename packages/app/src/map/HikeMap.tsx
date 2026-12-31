@@ -2,11 +2,13 @@ import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
 import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { boundsOf } from "@hikairn/engine";
 import { isPanelOpen } from "../back.ts";
 import { isSign } from "../colors.ts";
 import { createPortal } from "react-dom";
 import { addressIn, useI18n } from "../i18n.ts";
-import { readLink } from "../data/link.ts";
+import { readHikeLink, readLink } from "../data/link.ts";
+import { linesOf, unpack } from "../data/trace.ts";
 import { askPhone } from "../data/phone.ts";
 import { WEBCAMS } from "../data/sources.ts";
 import { groundSource } from "../data/workshop.ts";
@@ -83,6 +85,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   const [buttons, scale] = useMemo(() => [createBox(BLOCK), createBox()], []);
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
+  const [linked] = useState(() => readHikeLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
   const { painted, networks, hidden, layer, steep, selection, focus, moment, outing, units } =
     useParts(
@@ -155,7 +158,12 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`,
       shown,
       onFound: (position) => useStore.setState({ position }),
-      start: sent && { center: sent.at, zoom: CLOSEST },
+      // Straight to what a link shows, instead of flying there from the whole Earth.
+      start: sent
+        ? { center: sent.at, zoom: CLOSEST }
+        : linked && linked !== "damaged"
+          ? { bounds: boundsOf(linesOf(unpack(linked.trace)).flat()) }
+          : null,
     });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     drawIcons(instance);
@@ -163,6 +171,8 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       setMap(instance);
       setTools(tools);
       report();
+      if (linked === "damaged") useStore.setState({ notice: "linkFailed" });
+      else if (linked) useStore.getState().openTrace(linked.name, linked.trace);
     });
     instance.once("idle", loadRest);
     instance.on("moveend", report);

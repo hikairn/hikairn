@@ -1,5 +1,6 @@
 ---
 import { getAbsoluteLocaleUrl } from "astro:i18n";
+import { ACCOUNTS } from "@hikairn/app/account";
 import { addressIn, type Locale, loadStrings, locales, nameOf } from "@hikairn/app/i18n";
 import { AUTHORITY, CHANGED, HOST, loadLegal, SERVICES, SOURCES } from "@hikairn/app/legal";
 import { CONTACT, LEGAL, LICENSES } from "@hikairn/app/site";
@@ -61,6 +62,15 @@ const list = "grid list-disc gap-2 pl-5 marker:text-muted-foreground";
     ))}
     <Linked text={t.rights} href={AUTHORITY} />
   </section>
+
+  {ACCOUNTS && (
+    <section id="account" class={section}>
+      <h2 class={heading}>{t.account}</h2>
+      {t.accountUse.map((text) => (
+        <p>{text}</p>
+      ))}
+    </section>
+  )}
 
   <section id="safety" class={section}>
     <h2 class={heading}>{t.safety}</h2>

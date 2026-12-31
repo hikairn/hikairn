@@ -1,4 +1,4 @@
-import { FINEST, type LonLat, TILE_SIZE } from "@hikairn/engine";
+import { type Bounds, FINEST, type LonLat, TILE_SIZE } from "@hikairn/engine";
 import contour from "maplibre-contour";
 import {
   addProtocol,
@@ -98,7 +98,7 @@ interface Settings {
    * View to start from, if someone sent one. Without any, nor one in the address, the map starts
    * where the user is.
    */
-  start: { center: LonLat; zoom: number } | null;
+  start: { center: LonLat; zoom: number } | { bounds: Bounds } | null;
 }
 
 /**

@@ -25,8 +25,6 @@ export interface Saved {
    * pace.
    */
   outing?: boolean;
-  /** Whether the user lets others see it, by the choice of their profile. */
-  shared?: boolean;
   /** Points of a route, which can then be changed again. */
   stops: LonLat[];
   /** Its grade is `null` when nobody graded any of it, and `estimated` when a part has none. */
@@ -44,11 +42,11 @@ export interface Saved {
 export const openSaved = async () => (await import("./database.ts")).saved;
 
 /** Removes the points that do not change the shape. */
-export function thin(points: Track["points"]) {
+export function thin(points: (LonLat | Track["points"][number])[], tolerance = TOLERANCE) {
   const { kx, ky } = rulerAt(points[0]);
   return simplify(
     points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })),
-    TOLERANCE,
+    tolerance,
     true,
   ).map(({ x, y }): LonLat => [x / kx, y / ky]);
 }

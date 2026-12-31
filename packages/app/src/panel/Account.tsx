@@ -1,4 +1,4 @@
-import { LogOut, UserRoundCog, UsersRound } from "lucide-react";
+import { LogOut, UserRoundCog } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { accountOf, type Account as Known, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -19,11 +19,7 @@ export function Account() {
   const { t } = useI18n();
   const account = useStore(accountOf);
   return (
-    <Flyout
-      label={account ? t.account : t.signIn}
-      side="left"
-      button={<MapButton icon={Mine} on={!!account?.waiting} />}
-    >
+    <Flyout label={account ? t.account : t.signIn} side="left" button={<MapButton icon={Mine} />}>
       {account ? <SignedIn account={account} /> : <SignedOut />}
     </Flyout>
   );
@@ -48,8 +44,6 @@ function SignedOut() {
 
 function SignedIn({ account }: { account: Known }) {
   const { t } = useI18n();
-  const go = (list: "friends" | "account") =>
-    useStore.setState({ list, person: null, selection: null });
   const signOut = async () => {
     await window.Clerk?.signOut();
     forgetAccount();
@@ -58,23 +52,15 @@ function SignedIn({ account }: { account: Known }) {
     <>
       <div className="flex items-center gap-3">
         <Mine className="size-10" />
-        <span className="min-w-0 wrap-anywhere">
-          {account.handle && <span className="block font-semibold">{account.handle}</span>}
-          {account.email}
-        </span>
+        <span className="min-w-0 wrap-anywhere">{account.email}</span>
       </div>
       <div className="-mx-2 grid">
         <PopoverClose asChild>
-          <Button variant="ghost" size="row" onClick={() => go("friends")}>
-            <UsersRound />
-            {t.friends}
-            {!!account.waiting && (
-              <span className="caption ml-auto">{t.waiting(account.waiting)}</span>
-            )}
-          </Button>
-        </PopoverClose>
-        <PopoverClose asChild>
-          <Button variant="ghost" size="row" onClick={() => go("account")}>
+          <Button
+            variant="ghost"
+            size="row"
+            onClick={() => useStore.setState({ list: "account", selection: null })}
+          >
             <UserRoundCog />
             {t.myAccount}
           </Button>

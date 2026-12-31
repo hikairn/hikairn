@@ -9,13 +9,13 @@ export default {
 
   privacy: "Je gegevens",
   nothing:
-    "Hikairn werkt zonder account, cookies, reclame of tracking. We bewaren niets van wat je ermee doet.",
+    "Hikairn werkt zonder account, cookies, reclame of tracking, en dan bewaren we niets van wat je ermee doet.",
   device:
-    "Je instellingen, met je gewicht, je tochten en je opgenomen wandelingen blijven op je apparaat, net als de delen van de kaart die je hebt gezien. Een tocht kun je in de app verwijderen. Om alles te wissen, wis je de gegevens van de site of verwijder je de app.",
+    "Zonder account blijven je instellingen, met je gewicht, je tochten en je opgenomen wandelingen op je apparaat, net als de delen van de kaart die je hebt gezien. Een tocht kun je in de app verwijderen. Om alles te wissen, wis je de gegevens van de site of verwijder je de app. Een link die een tocht verstuurt, bevat de tocht zelf, en wij ontvangen die nooit.",
   position:
     "Bij het openen vraagt de kaart je positie om daar te beginnen. Als je weigert, opent ze op de hele aarde en werkt al het andere gewoon. Je positie wordt alleen op je apparaat gebruikt en gaat naar niemand, tenzij je haar zelf verstuurt. Om haar te vinden kan je telefoon of browser een dienst van de maker raadplegen, afhankelijk van je instellingen.",
   recording:
-    "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt. Tijdens het opnemen wordt een melding getoond. De tocht blijft op de telefoon.",
+    "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt. Tijdens het opnemen wordt een melding getoond.",
   asked:
     "Om de kaart te tonen, vraagt je apparaat gegevens rechtstreeks aan deze diensten. Elke dienst ziet je IP-adres, wat voor apparaat of browser je hebt en welk deel van de kaart je bekijkt. Als de kaart begint waar je bent of je volgt, ligt dat deel om je heen.",
   services: {
@@ -37,6 +37,14 @@ export default {
   mail: "Als je ons schrijft, gaat je bericht via Cloudflare en onze mailbox, en ons antwoord via Brevo. Het dient alleen om je te antwoorden en wordt niet langer bewaard dan daarvoor nodig is.",
   rights:
     "Je kunt ons vragen om in te zien, te verbeteren of te wissen wat over jou gaat, het gebruik ervan te beperken of ermee te stoppen. Voor wat een dienst hierboven bewaart, kun je die ook rechtstreeks vragen. Ben je niet tevreden, dan kun je een klacht indienen bij de privacyautoriteit van je land of bij [die van Frankrijk].",
+
+  account: "Als je een account maakt",
+  accountUse: [
+    "Een account bewaart je tochten, je opgenomen wandelingen en je instellingen, met je gewicht, op onze servers bij Cloudflare, zodat je ze op je andere apparaten terugvindt. Niemand anders kan ze in de app zien.",
+    "Inloggen gaat via Clerk, een Amerikaans bedrijf dat zich heeft aangesloten bij de overeenkomst tussen de Europese Unie en de Verenigde Staten. Het bewaart je e-mailadres, je foto, je wachtwoord in een onleesbare vorm als je er een kiest, en wanneer en vanwaar je inlogt. Het gebruikt de cookies die daarvoor nodig zijn. Als je met Google inlogt, weet Google dat.",
+    "Je hartslag, die iets zegt over je gezondheid, wordt alleen verstuurd als je akkoord gaat (AVG, artikel 9, lid 2, onder a). Je kunt je altijd bedenken in je account, en dan wordt hij van onze servers gewist.",
+    "We gebruiken dit alles alleen om je het account te geven waar je om vroeg (AVG, artikel 6, lid 1, onder b), en bewaren het tot je het account verwijdert, op de pagina ervan. Dan wordt alles gewist van onze servers en bij Clerk, en uit de reservekopieën van onze database binnen 30 dagen. De back-up in de instellingen geeft je al je tochten in een bestand.",
+  ],
 
   safety: "Je veiligheid",
   ratings:

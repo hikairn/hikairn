@@ -1,6 +1,9 @@
 import { useReverification, useUser } from "@clerk/react";
 import { isClerkAPIResponseError, isReverificationCancelledError } from "@clerk/react/errors";
+import { insist } from "@hikairn/engine";
+import { Camera } from "lucide-react";
 import { use, useState } from "react";
+import { sync } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -11,8 +14,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { Switch } from "../ui/switch.tsx";
 import { ask, askWith } from "./ask.ts";
 import { Entry, Form } from "./Form.tsx";
-import { Profile } from "./Profile.tsx";
 import { textsOf } from "./texts.ts";
+
+/** How long a session stays good for our server once Clerk ended it, in milliseconds. */
+const SESSION = 50_000;
 
 type Work = () => Promise<unknown>;
 
@@ -51,6 +56,8 @@ export function Manage() {
   const sendHeart = (heart: boolean) => {
     if (heart && !confirm(t.heartAgree)) return;
     tell(async () => {
+      // What only the server has must come first, to go back without it.
+      if (!heart) changeAccount({ version: await sync(ask, account!.version, true) });
       await ask("PUT", "/me", { heart });
       const { saved } = await import("../data/database.ts");
       // All of them go again, with their heart rate or without it.
@@ -62,25 +69,32 @@ export function Manage() {
     // Clerk goes first, as it may refuse. The session is still good for our server a moment later.
     const session = await window.Clerk?.session?.getToken({ skipCache: true });
     await user!.delete();
-    await askWith(session, "DELETE", "/me");
+    const end = Date.now() + SESSION;
+    const erased = await insist(
+      () => askWith(session, "DELETE", "/me"),
+      () => Date.now() < end,
+    );
     forgetAccount();
+    if (!erased) useStore.setState({ notice: "eraseFailed" });
   });
 
   if (!user || !account) return null;
   return (
     <div className="grid gap-6">
-      <div className="flex items-center gap-3">
-        <Face picture={account.picture} className="size-14" />
-        <FileButton
-          variant="outline"
-          size="small"
-          accept="image/png,image/jpeg,image/webp"
-          onFile={(file) => tell(() => user.setProfileImage({ file }))}
-        >
-          {t.changePicture}
-        </FileButton>
-      </div>
-      <Profile account={account} />
+      <FileButton
+        title={t.changePicture}
+        variant="ghost"
+        className="group relative size-20 justify-self-center rounded-full p-0"
+        accept="image/png,image/jpeg,image/webp"
+        onFile={(file) => tell(() => user.setProfileImage({ file }))}
+      >
+        <Face picture={account.picture} className="size-full" />
+        <span className="sr-only">{t.changePicture}</span>
+        {/* A finger cannot point at it first, so the sign stays there in a corner. */}
+        <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-7 pointer-coarse:border pointer-coarse:bg-background pointer-coarse:text-foreground pointer-coarse:opacity-100">
+          <Camera className="size-6 pointer-coarse:size-4" />
+        </span>
+      </FileButton>
       <Email />
       <Password />
       <Field

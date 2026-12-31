@@ -121,7 +121,7 @@ test("what could not be sent stays to be sent", async () => {
 });
 
 test("the preferences go to an account without any, then the last change wins", async () => {
-  let me = { heart: false, preferences: null, tuned: 0 } as Me;
+  let me: Me = { heart: false, preferences: null, tuned: 0 };
   const ask = (async (method, _, body: any) => {
     if (method === "PUT") me = { ...me, preferences: body.preferences, tuned: body.changed };
     return me;

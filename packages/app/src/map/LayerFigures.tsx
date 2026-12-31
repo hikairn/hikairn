@@ -1,6 +1,7 @@
 import { SCALE } from "@hikairn/coverage";
 import type { LonLat } from "@hikairn/engine";
 import type { LayerName } from "@hikairn/forecast";
+import { CloudRain, CloudSnow } from "lucide-react";
 import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts } from "../store.ts";
@@ -9,9 +10,6 @@ import { useStep } from "../useStep.ts";
 import { Figure } from "./Figure.tsx";
 import { FRESH } from "./forecast.ts";
 import { chanceOf } from "./reception.ts";
-
-/** Next to nothing is worth one more digit. */
-const digitsOf = (millimeters: number) => Number(millimeters < 1);
 
 /** What the forecast says of a point, at its altitude. */
 function ForecastFigure({
@@ -30,42 +28,34 @@ function ForecastFigure({
       (async () => (altitude === null ? null : workshop.forecastAt(layer, step, point, altitude))),
     [layer, step, point, altitude],
   );
-  const about = (value: number, text: string) => `${value ? "≈ " : ""}${text}`;
-  if (layer === "snow")
-    return (
-      <Figure label={t.snowCover}>
-        {found && about(found.value, format.measure("snow", found.value))}
-      </Figure>
-    );
-  if (layer === "gusts")
-    return (
-      <Figure label={t.gusts}>
-        {found && about(found.value, format.measure("speed", found.value))}
-      </Figure>
-    );
-  if (layer === "clouds")
-    return (
-      <Figure label={t.clouds}>
-        {found && about(found.value, format.percent(found.value / 100))}
-      </Figure>
-    );
-  if (found && found.over > 0)
-    return (
-      <Figure label={t.legends.frozen}>
-        {about(found.value, format.measure("snow", found.value * FRESH, digitsOf(found.value)))}
-      </Figure>
-    );
+  const { measure, measures, percent } = format;
+  const { label, write } = {
+    snow: { label: t.snowCover, write: (value: number) => measure("snow", value) },
+    gusts: { label: t.gusts, write: (value: number) => measure("speed", value) },
+    clouds: { label: t.clouds, write: (value: number) => percent(value / 100) },
+    rain: {
+      label: t.fall,
+      write: (value: number, falls: boolean) => {
+        // Next to nothing is worth one more digit.
+        const more = Number(value < 1);
+        return falls
+          ? measure("snow", value * FRESH, more)
+          : measure("rain", value, measures.rain.digits - 1 + more);
+      },
+    },
+  }[layer];
+  const falls = !!found && found.over > 0;
+  const Kind = falls ? CloudSnow : CloudRain;
   return (
-    <Figure label={t.legends.rain}>
-      {found &&
-        about(
-          found.value,
-          format.measure(
-            "rain",
-            found.value,
-            format.measures.rain.digits - 1 + digitsOf(found.value),
-          ),
-        )}
+    <Figure label={label}>
+      {found && (
+        <span className="flex items-center gap-2">
+          {layer === "rain" && !!found.value && (
+            <Kind className="size-4" aria-label={falls ? t.skies.snow : t.skies.rain} />
+          )}
+          {`${found.value ? "≈ " : ""}${write(found.value, falls)}`}
+        </span>
+      )}
     </Figure>
   );
 }

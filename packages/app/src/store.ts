@@ -35,6 +35,8 @@ type Notice =
   | "noLine"
   | "unreachable"
   | "gpxFailed"
+  | "linkFailed"
+  | "eraseFailed"
   | "locationRefused"
   | "outingWaiting";
 
@@ -67,12 +69,6 @@ export interface Account {
   version: number;
   /** Whether the heart rate goes with the hikes, as the user agreed. */
   heart: boolean;
-  /** The name that others find them by, empty until the server told it. */
-  handle: string;
-  /** Whether everyone sees the hikes that they share, and not only their friends. */
-  open: boolean;
-  /** How many people ask to be their friend. */
-  waiting: number;
 }
 
 /** The route being made. A loop holds its start twice. */
@@ -106,11 +102,9 @@ export interface State {
   forecastTime: number | null;
   /**
    * What is open beside the map: marked hikes around, the route being made, the hikes of the user,
-   * the friends, the account, or what was walked, which takes the whole page.
+   * the account, or what was walked, which takes the whole page.
    */
-  list: "nearby" | "route" | "saved" | "friends" | "account" | "walked" | null;
-  /** Name of the one whose profile shows among the friends. */
-  person: string | null;
+  list: "nearby" | "route" | "saved" | "account" | "walked" | null;
   /** Where the page of the account goes, as it is drawn from inside what Clerk gives. */
   accountRoom: HTMLElement | null;
   /** Which statistics of the walks show. Without a moment, they are those of now. */
@@ -201,7 +195,7 @@ export interface State {
   /** Opens a marked hike, with its sketch if the list has it. */
   openHike: (hike: Hike, sketch?: Track) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
-  /** Opens what a file or someone else tells of a hike. */
+  /** Opens what a file or a link tells of a hike. */
   openTrace: (name: string, trace: Trace) => Promise<void>;
   openSaved: (hike: Saved) => Promise<void>;
   /** Keeps what is being looked at on this device, or removes it. */
@@ -225,7 +219,7 @@ export const changeAccount = (about: Partial<Account>) => {
 export const forgetAccount = () =>
   useStore.setState(({ list }) => ({
     account: null,
-    list: list === "friends" || list === "account" ? null : list,
+    list: list === "account" ? null : list,
   }));
 
 /** What the panel tells about: what was opened, or else the route being made. */
@@ -319,7 +313,6 @@ export const useStore = create<State>()(
         offersApp: true,
         knowsRecording: false,
         account: null,
-        person: null,
         accountRoom: null,
         area: [],
         center: null,

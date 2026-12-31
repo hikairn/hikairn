@@ -9,13 +9,13 @@ export default {
 
   privacy: "Tus datos",
   nothing:
-    "Hikairn funciona sin cuenta, cookies, publicidad ni seguimiento. No guardamos nada de lo que haces con él.",
+    "Hikairn funciona sin cuenta, cookies, publicidad ni seguimiento, y entonces no guardamos nada de lo que haces con él.",
   device:
-    "Tus ajustes, incluido tu peso, tus rutas y tus salidas grabadas se quedan en tu dispositivo, igual que las partes del mapa que has visto. Puedes quitar una ruta en la app. Para borrarlo todo, elimina los datos del sitio o desinstala la app.",
+    "Sin cuenta, tus ajustes, incluido tu peso, tus rutas y tus salidas grabadas se quedan en tu dispositivo, igual que las partes del mapa que has visto. Puedes quitar una ruta en la app. Para borrarlo todo, elimina los datos del sitio o desinstala la app. Un enlace que envía una ruta contiene la ruta misma, que nunca recibimos.",
   position:
     "Al abrirse, el mapa pide tu ubicación para empezar allí. Si la niegas, se abre con la Tierra entera y todo lo demás funciona. Tu ubicación solo se usa en tu dispositivo y no llega a nadie, salvo que la envíes tú. Para encontrarla, tu teléfono o tu navegador puede preguntar a un servicio de su fabricante, según tus ajustes.",
   recording:
-    "La app de Android solo graba una salida cuando se lo pides. Entonces lee tu ubicación incluso con la pantalla apagada o la app cerrada, hasta que pauses o termines. Mientras graba, se muestra una notificación. La salida se queda en el teléfono.",
+    "La app de Android solo graba una salida cuando se lo pides. Entonces lee tu ubicación incluso con la pantalla apagada o la app cerrada, hasta que pauses o termines. Mientras graba, se muestra una notificación.",
   asked:
     "Para mostrar el mapa, tu dispositivo pregunta directamente a estos servicios. Cada uno ve tu dirección IP, el tipo de dispositivo o navegador y la parte del mapa que miras. Cuando el mapa empieza donde estás o te sigue, esa parte está a tu alrededor.",
   services: {
@@ -37,6 +37,14 @@ export default {
   mail: "Si nos escribes, tu mensaje pasa por Cloudflare y por nuestro buzón, y nuestra respuesta por Brevo. Solo sirve para responderte y no se guarda más tiempo del necesario para ello.",
   rights:
     "Puedes pedirnos ver, corregir o borrar lo que te concierne, limitar su uso o ponerle fin. Para lo que guarda uno de los servicios de arriba, también puedes dirigirte directamente a él. Si la respuesta no te convence, puedes reclamar ante la autoridad de protección de datos de tu país o ante [la de Francia].",
+
+  account: "Si creas una cuenta",
+  accountUse: [
+    "Una cuenta guarda tus rutas, tus salidas y tus ajustes, incluido tu peso, en nuestros servidores en Cloudflare, para que los encuentres en tus otros dispositivos. Nadie más puede verlos en la app.",
+    "Inicias sesión a través de Clerk, una empresa estadounidense que se ha unido al acuerdo entre la Unión Europea y Estados Unidos. Guarda tu correo electrónico, tu foto, tu contraseña en una forma ilegible si eliges una, y cuándo y desde dónde inicias sesión. Usa las cookies necesarias para ello. Si inicias sesión con Google, Google lo sabe.",
+    "Tu frecuencia cardíaca, que informa sobre tu salud, solo se envía si estás de acuerdo (RGPD, artículo 9.2.a). Puedes cambiar de opinión en cualquier momento en tu cuenta, lo que la borra de nuestros servidores.",
+    "Todo esto solo sirve para darte la cuenta que pediste (RGPD, artículo 6.1.b), y lo guardamos hasta que elimines la cuenta, desde su página. Entonces todo se borra de nuestros servidores y de Clerk, y de las copias de seguridad de nuestra base en 30 días como máximo. La copia de seguridad de los ajustes te da todas tus rutas en un archivo.",
+  ],
 
   safety: "Tu seguridad",
   ratings:

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { pack, unpack } from "@hikairn/app/trace";
+import { pack } from "@hikairn/app/trace";
 import { write, type Written } from "@hikairn/app/written";
 import { generateKeyPair, SignJWT } from "jose";
 import { afterAll, expect, test } from "vitest";
@@ -172,108 +172,13 @@ test("the preferences follow someone, the last change winning", async () => {
   const chosen = { language: "fr", units: "metric", weight: 62, pace: 4.5, away: null };
   const put = (changed: number, about: object) =>
     ines("PUT", "/me/preferences", { changed, preferences: { ...chosen, ...about } });
-  const { body } = await ines("GET", "/me");
-  expect(body).toMatchObject({ preferences: null, tuned: 0, open: false });
-  expect(body.handle).toMatch(/^cairn\d{6}$/);
+  expect((await ines("GET", "/me")).body).toEqual({ heart: false, preferences: null, tuned: 0 });
   await put(NOW, {});
   await put(NOW - 5, { weight: 80 });
   expect((await ines("GET", "/me")).body).toMatchObject({ preferences: chosen, tuned: NOW });
   expect((await jo("GET", "/me")).body.preferences).toBeNull();
   expect((await put(NOW + 5, { weight: -1 })).status).toBe(400);
   expect((await put(NOW + 5, { language: "../" })).status).toBe(400);
-});
-
-/** Someone with a name, and a hike that they share. */
-async function named(handle: string, open = false) {
-  const ask = await person(handle);
-  await ask("PUT", "/me/profile", { handle, picture: "", open });
-  const hike = { ...hikeOf("w", `Walk of ${handle}`, 120), shared: true };
-  await ask("PUT", "/me", { heart: true });
-  await ask("PUT", "/hikes/w", { changed: NOW, hike });
-  await ask("PUT", "/hikes/secret", { changed: NOW, hike: hikeOf("secret") });
-  return ask;
-}
-const hikesOf = async (ask: Awaited<ReturnType<typeof person>>, handle: string) =>
-  (await ask("GET", `/people/${handle}`)).body.hikes?.map(({ id }: { id: string }) => id) ?? null;
-
-test("friends see what each other shares, once both agree", async () => {
-  const [kai, lou, mia] = [await named("kai"), await named("lou"), await named("mia")];
-  expect(await hikesOf(lou, "kai")).toBeNull();
-  await kai("PUT", "/friends/lou");
-  // Asking twice does not accept.
-  await kai("PUT", "/friends/lou");
-  expect(await hikesOf(kai, "lou")).toBeNull();
-  expect((await lou("GET", "/me")).body.waiting).toBe(1);
-  expect((await lou("GET", "/friends")).body).toEqual([
-    { handle: "kai", picture: "", bond: "asking" },
-  ]);
-
-  await lou("PUT", "/friends/kai");
-  expect(await hikesOf(kai, "lou")).toEqual(["w"]);
-  expect(await hikesOf(lou, "kai")).toEqual(["w"]);
-  expect(await hikesOf(mia, "kai")).toBeNull();
-
-  const { status, body } = await lou("GET", "/people/kai/hikes/w");
-  expect(status).toBe(200);
-  const trace = unpack(Uint8Array.from(atob(body.trace), (letter) => letter.charCodeAt(0)));
-  expect(trace[0][0].lat).toBeCloseTo(46.4, 5);
-  expect(trace.flat().every(({ heart }) => heart === undefined)).toBe(true);
-  expect((await lou("GET", "/people/kai/hikes/secret")).status).toBe(404);
-  expect((await mia("GET", "/people/kai/hikes/w")).status).toBe(404);
-  expect((await mia("PUT", "/people/kai/hikes/w/like")).status).toBe(404);
-
-  await lou("DELETE", "/friends/kai");
-  expect(await hikesOf(kai, "lou")).toBeNull();
-  expect((await kai("GET", "/people/lou/hikes/w")).status).toBe(404);
-});
-
-test("an open profile is found by its first letters, and a private one by its whole name", async () => {
-  const [nora, noam] = [await named("nora", true), await named("noam")];
-  const found = async (start: string) =>
-    (await noam("GET", `/people?start=${start}`)).body.map(({ handle }: any) => handle);
-  expect(await found("no")).toEqual(["nora"]);
-  expect((await nora("GET", "/people?start=noa")).body).toEqual([]);
-  expect((await nora("GET", "/people?start=noam")).body).toHaveLength(1);
-  expect(await found("%25")).toEqual([]);
-  expect(await hikesOf(noam, "nora")).toEqual(["w"]);
-  // Nothing private comes with it.
-  expect(Object.keys((await noam("GET", "/people/nora")).body).sort()).toEqual([
-    "bond",
-    "handle",
-    "hikes",
-    "open",
-    "picture",
-  ]);
-});
-
-test("a name is only taken once, and a picture only comes from Clerk", async () => {
-  const [oda, pia] = [await named("oda"), await person("pia")];
-  const put = async (about: object) =>
-    (await pia("PUT", "/me/profile", { handle: "pia", picture: "", open: false, ...about })).status;
-  expect(await put({ handle: "oda" })).toBe(409);
-  expect(await put({ handle: "a b" })).toBe(400);
-  expect(await put({ picture: "https://example.com/a.png" })).toBe(400);
-  expect(await put({ picture: "https://img.clerk.com/abc?width=120" })).toBe(200);
-  expect((await pia("PUT", "/friends/pia")).status).toBe(400);
-  expect((await oda("PUT", "/friends/nobody")).status).toBe(404);
-});
-
-test("likes count once for each person, and go with the one who leaves", async () => {
-  const [quin, rosa] = [await named("quin", true), await named("rosa")];
-  const likes = async () => {
-    const [{ likes, isLiked }] = (await rosa("GET", "/people/quin")).body.hikes;
-    return { likes, isLiked };
-  };
-  await rosa("PUT", "/people/quin/hikes/w/like");
-  await rosa("PUT", "/people/quin/hikes/w/like");
-  expect(await likes()).toEqual({ likes: 1, isLiked: true });
-  await rosa("DELETE", "/people/quin/hikes/w/like");
-  expect(await likes()).toEqual({ likes: 0, isLiked: false });
-  await rosa("PUT", "/people/quin/hikes/w/like");
-  await quin("PUT", "/friends/rosa");
-  await rosa("DELETE", "/me");
-  expect((await quin("GET", "/people/quin")).body.hikes[0].likes).toBe(0);
-  expect((await quin("GET", "/friends")).body).toEqual([]);
 });
 
 test("someone who leaves takes everything away", async () => {

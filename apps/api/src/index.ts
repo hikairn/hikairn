@@ -1,16 +1,32 @@
 import { Preferences } from "@hikairn/app/preferences";
 import { unpack } from "@hikairn/app/trace";
-import { read, Written } from "@hikairn/app/written";
-import { and, eq, gt, lt, ne, or, sql } from "drizzle-orm";
+import { read, Written, write } from "@hikairn/app/written";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { type DrizzleD1Database, drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
+import { validator } from "hono/validator";
 import type { JWTVerifyGetKey } from "jose";
-import { boolean, extend, int, minimum, object, pipe, transform } from "zod/mini";
+import {
+  boolean,
+  extend,
+  int,
+  minimum,
+  object,
+  pipe,
+  safeParse,
+  transform,
+  type ZodMiniType,
+} from "zod/mini";
 import { clerkOf } from "./auth.ts";
-import { checked, type Context, type Env, nameOf, wholeOf } from "./context.ts";
-import { people, withMe } from "./people.ts";
-import { friends, hikes, likes, users } from "./schema.ts";
+import { hikes, users } from "./schema.ts";
+
+export interface Env {
+  DB: D1Database;
+  TRACES: R2Bucket;
+  ISSUER: string;
+  SITES: string;
+}
 
 /** When something was changed, in milliseconds. A clock that is ahead must not win for ever. */
 const Moment = object({
@@ -25,7 +41,6 @@ const NOTHING = {
   name: "",
   made: 0,
   outing: false,
-  shared: false,
   distance: 0,
   ascent: 0,
   descent: 0,
@@ -34,10 +49,22 @@ const NOTHING = {
   estimated: false,
   stops: null,
 };
-/** A name to start with, that tells nothing of the person. They can choose another one. */
-const newHandle = () => `cairn${Math.floor(1e5 + Math.random() * 9e5)}`;
 /** Most hikes for one person, removed ones included. */
 const MOST = 20_000;
+
+/** The trace of a hike has the moment of its change in its name, so an older one never replaces it. */
+const nameOf = (owner: number, id: string, changed: number) => folderOf(owner, id) + changed;
+/** Where all the traces of a hike are, an older one being there for a moment after a change. */
+const folderOf = (owner: number, id: string) => `${owner}/${encodeURIComponent(id)}/`;
+
+/** Erases all the traces whose name starts in some way. */
+async function erase(traces: R2Bucket, prefix: string) {
+  for (let more = true; more;) {
+    const { objects, truncated } = await traces.list({ prefix });
+    if (objects.length) await traces.delete(objects.map(({ key }) => key));
+    more = truncated;
+  }
+}
 
 /** Writes a change of a hike, unless a later one is already there. Tells whether it was written. */
 async function change(
@@ -69,7 +96,10 @@ async function change(
 /** The server of the accounts. Everyone only reaches what is theirs. */
 export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
   /** Lets in those who are signed in, and gives a number to those who come for the first time. */
-  const signedIn = createMiddleware<Context>(async (c, next) => {
+  const signedIn = createMiddleware<{
+    Bindings: Env;
+    Variables: { owner: number; heart: number | null; db: DrizzleD1Database };
+  }>(async (c, next) => {
     const { ISSUER, SITES, DB } = c.env;
     const token = c.req.header("Authorization")?.replace(/^Bearer /, "") ?? "";
     const clerk = await clerkOf(token, keysOf(ISSUER), ISSUER, SITES);
@@ -82,10 +112,9 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
         .where(eq(users.clerk, clerk))
         .get();
     let user = await find();
-    // Someone may have the same name already, or this may be the second request of a new device.
-    while (!user) {
-      await db.insert(users).values({ clerk, handle: newHandle() }).onConflictDoNothing();
-      user = await find();
+    if (!user) {
+      await db.insert(users).values({ clerk }).onConflictDoNothing();
+      user = (await find())!;
     }
     c.set("owner", user.id);
     c.set("heart", user.heart);
@@ -93,10 +122,16 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     await next();
   });
 
-  return new Hono<Context>()
+  /** Refuses with a word what the app would never send. */
+  const checked = <Schema extends ZodMiniType>(schema: Schema) =>
+    validator("json", (value, c) => {
+      const { success, data } = safeParse(schema, value);
+      return success ? data : c.json({ error: "unreadable" }, 400);
+    });
+
+  return new Hono<{ Bindings: Env }>()
     .basePath("/api")
     .use(signedIn)
-    .route("/", people)
 
     /** What changed since a version, in order, without the traces. */
     .get("/hikes", async (c) => {
@@ -112,8 +147,35 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     /** A whole hike. */
     .get("/hikes/:id", async (c) => {
       const { owner, db } = c.var;
-      const hike = await wholeOf(c.env, db, owner, c.req.param("id"));
-      return hike ? c.json(hike) : c.json({ error: "not found" }, 404);
+      const id = c.req.param("id");
+      const hike = await db
+        .select()
+        .from(hikes)
+        .where(and(eq(hikes.owner, owner), eq(hikes.id, id), eq(hikes.removed, false)))
+        .get();
+      const kept = hike && (await c.env.TRACES.get(nameOf(owner, id, hike.changed)));
+      if (!kept) return c.json({ error: "not found" }, 404);
+      const { name, made, outing, stops, distance, ascent, descent, hours, grade, estimated } =
+        hike;
+      return c.json({
+        changed: hike.changed,
+        hike: write({
+          id,
+          name,
+          made,
+          trace: new Uint8Array(await kept.arrayBuffer()),
+          ...(outing && { outing }),
+          stops: stops ?? [],
+          summary: {
+            distance,
+            ascent,
+            descent,
+            ...(hours !== null && { hours }),
+            grade,
+            estimated,
+          },
+        }),
+      });
     })
 
     /** Keeps a hike, as it is new or was changed. */
@@ -152,7 +214,6 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
         name: hike.name,
         made: Math.round(hike.made),
         outing: !!hike.outing,
-        shared: !!hike.shared,
         ...figures,
         hours,
         stops: hike.stops.length ? hike.stops : null,
@@ -169,28 +230,25 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
       const id = c.req.param("id");
       const { changed } = c.req.valid("json");
       const before = await db
-        .select({ changed: hikes.changed })
+        .select({ removed: hikes.removed })
         .from(hikes)
         .where(and(eq(hikes.owner, owner), eq(hikes.id, id)))
         .get();
       if (!before) return c.json({ kept: true });
       const isKept = await change(db, owner, id, { changed, ...NOTHING });
-      if (isKept) await c.env.TRACES.delete(nameOf(owner, id, before.changed));
+      // It may be asked again, when the trace could not be erased the first time.
+      if (isKept || before.removed) await erase(c.env.TRACES, folderOf(owner, id));
       return c.json({ kept: isKept });
     })
 
-    /** What someone chose for themselves, whatever the device, and how many ask to be friends. */
+    /** What someone chose for themselves, whatever the device. */
     .get("/me", async (c) => {
-      const { owner, db } = c.var;
-      const [user, waiting] = await Promise.all([
-        db.select().from(users).where(eq(users.id, owner)).get(),
-        db.$count(
-          friends,
-          and(withMe(owner), ne(friends.asker, owner), eq(friends.accepted, false)),
-        ),
-      ]);
-      const { heart, preferences, tuned, handle, picture, open } = user!;
-      return c.json({ heart: heart !== null, preferences, tuned, handle, picture, open, waiting });
+      const { heart, preferences, tuned } = (await c.var.db
+        .select()
+        .from(users)
+        .where(eq(users.id, c.var.owner))
+        .get())!;
+      return c.json({ heart: heart !== null, preferences, tuned });
     })
 
     /** Keeps the preferences of someone. */
@@ -216,21 +274,15 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     /** Forgets someone and all that is theirs. */
     .delete("/me", async (c) => {
       const { owner, db } = c.var;
+      // The traces go first: when that fails, asking again still knows whose they are.
+      await erase(c.env.TRACES, `${owner}/`);
       await db.batch([
-        db.delete(likes).where(or(eq(likes.owner, owner), eq(likes.liker, owner))),
-        db.delete(friends).where(withMe(owner)),
         db.delete(hikes).where(eq(hikes.owner, owner)),
         db.delete(users).where(eq(users.id, owner)),
       ]);
-      for (let more = true; more;) {
-        const { objects, truncated } = await c.env.TRACES.list({ prefix: `${owner}/` });
-        if (objects.length) await c.env.TRACES.delete(objects.map(({ key }) => key));
-        more = truncated;
-      }
       return c.json({ kept: true });
     });
 };
 
-export type { Env };
 /** What the app needs to know to talk with this server. */
 export type Api = ReturnType<typeof createApp>;

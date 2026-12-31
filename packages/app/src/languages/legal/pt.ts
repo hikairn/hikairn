@@ -9,13 +9,13 @@ export default {
 
   privacy: "Os teus dados",
   nothing:
-    "A Hikairn funciona sem conta, cookies, publicidade nem rastreio. Não guardamos nada do que fazes com ela.",
+    "A Hikairn funciona sem conta, cookies, publicidade nem rastreio, e nesse caso não guardamos nada do que fazes com ela.",
   device:
-    "As tuas definições, incluindo o peso, as tuas caminhadas e as saídas gravadas ficam no teu dispositivo, tal como as partes do mapa que viste. Podes retirar uma caminhada na app. Para apagar tudo, elimina os dados do site ou desinstala a app.",
+    "Sem conta, as tuas definições, incluindo o peso, as tuas caminhadas e as saídas gravadas ficam no teu dispositivo, tal como as partes do mapa que viste. Podes retirar uma caminhada na app. Para apagar tudo, elimina os dados do site ou desinstala a app. Uma ligação que envia uma caminhada contém a própria caminhada, que nunca recebemos.",
   position:
     "Ao abrir, o mapa pede a tua localização para começar aí. Se recusares, abre na Terra inteira e tudo o resto funciona. A tua localização só é usada no teu dispositivo e não vai para ninguém, a não ser que a envies. Para a encontrar, o teu telemóvel ou navegador pode perguntar a um serviço do seu fabricante, conforme as tuas definições.",
   recording:
-    "A app Android só grava uma saída quando o pedes. Lê então a tua localização mesmo com o ecrã desligado ou a app fechada, até fazeres uma pausa ou terminares. Durante a gravação, é mostrada uma notificação. A saída fica no telemóvel.",
+    "A app Android só grava uma saída quando o pedes. Lê então a tua localização mesmo com o ecrã desligado ou a app fechada, até fazeres uma pausa ou terminares. Durante a gravação, é mostrada uma notificação.",
   asked:
     "Para mostrar o mapa, o teu dispositivo pede dados diretamente a estes serviços. Cada um vê o teu endereço IP, o tipo de dispositivo ou navegador e a parte do mapa que estás a ver. Quando o mapa começa onde estás ou te segue, essa parte está à tua volta.",
   services: {
@@ -37,6 +37,14 @@ export default {
   mail: "Se nos escreveres, a tua mensagem passa pela Cloudflare e pela nossa caixa de correio, e a nossa resposta pela Brevo. Só serve para te responder e não é guardada mais tempo do que o necessário para isso.",
   rights:
     "Podes pedir-nos para ver, corrigir ou apagar o que te diz respeito, limitar o seu uso ou pôr-lhe fim. Para o que um dos serviços acima guarda, também podes dirigir-te diretamente a ele. Se a resposta não te satisfizer, podes reclamar junto da autoridade de proteção de dados do teu país ou [da francesa].",
+
+  account: "Se criares uma conta",
+  accountUse: [
+    "Uma conta guarda as tuas caminhadas, as tuas saídas e as tuas definições, incluindo o peso, nos nossos servidores na Cloudflare, para as encontrares nos teus outros dispositivos. Mais ninguém as pode ver na app.",
+    "A sessão é iniciada através da Clerk, uma empresa americana que aderiu ao acordo entre a União Europeia e os Estados Unidos. Ela guarda o teu endereço de e-mail, a tua foto, a tua palavra-passe numa forma ilegível se escolheres uma, e quando e de onde inicias sessão. Usa os cookies necessários para isso. Se iniciares sessão com o Google, o Google sabe.",
+    "A tua frequência cardíaca, que diz algo sobre a tua saúde, só é enviada se concordares (RGPD, artigo 9.º, n.º 2, alínea a). Podes mudar de ideias a qualquer momento na tua conta, o que a apaga dos nossos servidores.",
+    "Tudo isto só serve para te dar a conta que pediste (RGPD, artigo 6.º, n.º 1, alínea b), e guardamo-lo até eliminares a conta, na página dela. Tudo é então apagado dos nossos servidores e da Clerk, e das cópias de segurança da nossa base em 30 dias no máximo. A cópia de segurança nas definições dá-te todas as tuas caminhadas num ficheiro.",
+  ],
 
   safety: "A tua segurança",
   ratings:

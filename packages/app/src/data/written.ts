@@ -24,7 +24,6 @@ export const Written = object({
   made: number(),
   trace: string().check(maxLength(TRACE)),
   outing: optional(boolean()),
-  shared: optional(boolean()),
   stops: array(tuple([number(), number()])).check(maxLength(1000)),
   summary: object({
     distance: number(),

@@ -31,7 +31,6 @@ import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
-const Friends = later(async () => (await import("./panel/Friends.tsx")).Friends);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
@@ -127,7 +126,7 @@ const LISTS = {
   nearby: Hikes,
   route: RoutePanel,
   saved: Saved,
-  friends: Friends,
+
   account: AccountPage,
 };
 

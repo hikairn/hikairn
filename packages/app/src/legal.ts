@@ -20,7 +20,7 @@ const texts = {
 export const loadLegal = async (locale: Locale): Promise<Legal> => (await texts[locale]()).default;
 
 /** Last day when what the page says changed. */
-export const CHANGED = "2026-12-31";
+export const CHANGED = "2027-01-01";
 
 /** Who serves the site, as French law asks to name them. */
 export const HOST = {

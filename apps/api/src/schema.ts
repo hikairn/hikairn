@@ -12,12 +12,6 @@ export const users = sqliteTable("users", {
   preferences: text({ mode: "json" }).$type<Preferences>(),
   /** When they last changed them, in milliseconds, or 0 for never. */
   tuned: integer().notNull().default(0),
-  /** The name that others find them by. */
-  handle: text().notNull().unique(),
-  /** Address of their picture at Clerk. */
-  picture: text().notNull().default(""),
-  /** Whether everyone sees the hikes that they share, and not only their friends. */
-  open: integer({ mode: "boolean" }).notNull().default(false),
   /** Grows with each change of their hikes, for a device to only ask for those that it lacks. */
   version: integer().notNull().default(0),
 });
@@ -42,8 +36,6 @@ export const hikes = sqliteTable(
     made: integer().notNull().default(0),
     /** Whether it was walked and recorded. */
     outing: integer({ mode: "boolean" }).notNull().default(false),
-    /** Whether others see it: the friends of the owner, or everyone when their profile is open. */
-    shared: integer({ mode: "boolean" }).notNull().default(false),
     /** In meters. */
     distance: real().notNull().default(0),
     ascent: real().notNull().default(0),
@@ -57,40 +49,5 @@ export const hikes = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.owner, table.id] }),
     index("news").on(table.owner, table.version),
-  ],
-);
-
-/** Two people who are friends, or one who asked the other. Each pair is there once. */
-export const friends = sqliteTable(
-  "friends",
-  {
-    /** The one with the lower number, then the other. */
-    low: integer()
-      .notNull()
-      .references(() => users.id),
-    high: integer()
-      .notNull()
-      .references(() => users.id),
-    asker: integer().notNull(),
-    accepted: integer({ mode: "boolean" }).notNull().default(false),
-  },
-  (table) => [
-    primaryKey({ columns: [table.low, table.high] }),
-    index("other_friend").on(table.high),
-  ],
-);
-
-export const likes = sqliteTable(
-  "likes",
-  {
-    owner: integer().notNull(),
-    hike: text().notNull(),
-    liker: integer()
-      .notNull()
-      .references(() => users.id),
-  },
-  (table) => [
-    primaryKey({ columns: [table.owner, table.hike, table.liker] }),
-    index("likes_of").on(table.liker),
   ],
 );

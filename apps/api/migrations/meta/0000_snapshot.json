@@ -1,78 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "799d44b2-3dc6-4106-ada0-8976d7895ba9",
+  "id": "fa708097-3b8d-4d82-a69d-fba7a632eed7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
-    "friends": {
-      "name": "friends",
-      "columns": {
-        "low": {
-          "name": "low",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "high": {
-          "name": "high",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "asker": {
-          "name": "asker",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "accepted": {
-          "name": "accepted",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        }
-      },
-      "indexes": {
-        "other_friend": {
-          "name": "other_friend",
-          "columns": ["high"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "friends_low_users_id_fk": {
-          "name": "friends_low_users_id_fk",
-          "tableFrom": "friends",
-          "tableTo": "users",
-          "columnsFrom": ["low"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "friends_high_users_id_fk": {
-          "name": "friends_high_users_id_fk",
-          "tableFrom": "friends",
-          "tableTo": "users",
-          "columnsFrom": ["high"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "friends_low_high_pk": {
-          "columns": ["low", "high"],
-          "name": "friends_low_high_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "hikes": {
       "name": "hikes",
       "columns": {
@@ -130,14 +61,6 @@
         },
         "outing": {
           "name": "outing",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "shared": {
-          "name": "shared",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -225,58 +148,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "likes": {
-      "name": "likes",
-      "columns": {
-        "owner": {
-          "name": "owner",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "hike": {
-          "name": "hike",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "liker": {
-          "name": "liker",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "likes_of": {
-          "name": "likes_of",
-          "columns": ["liker"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "likes_liker_users_id_fk": {
-          "name": "likes_liker_users_id_fk",
-          "tableFrom": "likes",
-          "tableTo": "users",
-          "columnsFrom": ["liker"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "likes_owner_hike_liker_pk": {
-          "columns": ["owner", "hike", "liker"],
-          "name": "likes_owner_hike_liker_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "users": {
       "name": "users",
       "columns": {
@@ -316,29 +187,6 @@
           "autoincrement": false,
           "default": 0
         },
-        "handle": {
-          "name": "handle",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "picture": {
-          "name": "picture",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "''"
-        },
-        "open": {
-          "name": "open",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -352,11 +200,6 @@
         "users_clerk_unique": {
           "name": "users_clerk_unique",
           "columns": ["clerk"],
-          "isUnique": true
-        },
-        "users_handle_unique": {
-          "name": "users_handle_unique",
-          "columns": ["handle"],
           "isUnique": true
         }
       },

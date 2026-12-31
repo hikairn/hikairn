@@ -2,7 +2,7 @@ import { onPhone } from "../data/phone.ts";
 import { buttonVariants } from "../ui/button.tsx";
 import { INPUT } from "../ui/input.tsx";
 
-/** Clerk puts shadows on its buttons and its fields, and grays its texts. */
+/** Clerk puts shadows and shines on its buttons and its fields, and grays its texts. */
 const flat = "text-foreground shadow-none";
 
 /** Gives the window to sign in the look of the app, from the same components and in both themes. */
@@ -37,7 +37,7 @@ export const look = {
     headerTitle: "font-semibold",
     footer: "bg-none bg-background",
     footerActionLink: buttonVariants({ variant: "link" }),
-    formButtonPrimary: `${buttonVariants()} shadow-none`,
+    formButtonPrimary: `${buttonVariants()} shadow-none after:hidden`,
     formButtonReset: buttonVariants({ variant: "ghost" }),
     formFieldInput: `${INPUT} ${flat}`,
     formFieldInputGroup: "border-0 shadow-none",

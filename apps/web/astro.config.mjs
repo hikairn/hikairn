@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
 import { AstroPWAIntegration as offline } from "@vite-pwa/astro";
+import { ACCOUNT_SERVER } from "@hikairn/app/account";
 import { locales } from "@hikairn/app/i18n";
 import { SITE } from "@hikairn/app/site";
 import { ASKED } from "@hikairn/app/sources";
@@ -18,6 +19,19 @@ const MENU_STYLES = [
   "sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=",
   "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo=",
 ];
+/** What Clerk uses to tell people from robots. */
+const ROBOTS = ["https://*.protect.clerk.com", "https://challenges.cloudflare.com"];
+/** What the accounts need, once the site has them. */
+const ACCOUNT = ACCOUNT_SERVER
+  ? {
+      asked: `${ACCOUNT_SERVER} ${ROBOTS[0]}`,
+      pictures: "https://img.clerk.com",
+      scripts: [ACCOUNT_SERVER, ...ROBOTS],
+      frames: `frame-src ${ROBOTS.join(" ")}`,
+      // Clerk starts from an empty style, then adds its rules by code.
+      styles: ["sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="],
+    }
+  : { asked: "", pictures: "", scripts: [], styles: [] };
 /**
  * Without the antennas, the forecast or the webcams on this computer, those of the published site
  * stand in while developing.
@@ -87,13 +101,15 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'none'",
-        `connect-src 'self' ${ASKED.join(" ")}`,
-        "img-src 'self' data: blob:",
+        `connect-src 'self' ${ASKED.join(" ")} ${ACCOUNT.asked}`,
+        `img-src 'self' data: blob: ${ACCOUNT.pictures}`,
+        ...(ACCOUNT.frames ? [ACCOUNT.frames] : []),
         "worker-src 'self' blob:",
         "base-uri 'none'",
         "form-action 'none'",
       ],
-      styleDirective: { hashes: MENU_STYLES },
+      scriptDirective: { resources: ["'self'", ...ACCOUNT.scripts] },
+      styleDirective: { hashes: [...MENU_STYLES, ...ACCOUNT.styles] },
     },
   },
   vite: {

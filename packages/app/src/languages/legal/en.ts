@@ -8,13 +8,13 @@ const en = {
 
   privacy: "Your data",
   nothing:
-    "Hikairn works without an account, cookies, ads or tracking. We keep nothing of what you do with it.",
+    "Hikairn works without an account, cookies, ads or tracking, and we then keep nothing of what you do with it.",
   device:
-    "Your settings, with your weight, your hikes and your recorded walks stay on your device, like the parts of the map that you have seen. You can remove a hike in the app. To remove everything, clear the data of the site, or uninstall the app.",
+    "Without an account, your settings, with your weight, your hikes and your recorded walks stay on your device, like the parts of the map that you have seen. You can remove a hike in the app. To remove everything, clear the data of the site, or uninstall the app. A link that sends a hike holds the hike itself, which we never receive.",
   position:
     "When the map opens, it asks for your position to start there. If you refuse, it opens on the whole Earth, and everything else works. Your position is only used on your device, and nobody gets it unless you send it yourself. To find it, your phone or your browser may ask a service of its maker, depending on your settings.",
   recording:
-    "The Android app only records a walk when you ask for it. It then reads your position even with the screen off or the app closed, until you pause or finish. A notification shows while it records. The walk stays on the phone.",
+    "The Android app only records a walk when you ask for it. It then reads your position even with the screen off or the app closed, until you pause or finish. A notification shows while it records.",
   asked:
     "To show the map, your device asks these services directly. Each one sees your IP address, what kind of device or browser you have, and which part of the map you are looking at. When the map starts where you are or follows you, that part is around you.",
   services: {
@@ -36,6 +36,14 @@ const en = {
   mail: "If you write to us, your message goes through Cloudflare and our mailbox, and our answer through Brevo. It only serves to answer you, and is not kept longer than that needs.",
   rights:
     "You can ask us to see, correct or delete what concerns you, to limit its use, or to stop it. For what a service above keeps, you can also ask it directly. If you are not satisfied, you can complain to the data protection authority of your country, or to [the one in France].",
+
+  account: "If you create an account",
+  accountUse: [
+    "An account keeps your hikes, your walks and your settings, with your weight, on our servers at Cloudflare, so that you find them on your other devices. Nobody else can see them in the app.",
+    "You sign in through Clerk, an American company that has joined the agreement between the European Union and the United States. It keeps your email address, your picture, your password in a form that nobody can read if you choose one, and when and from where you signed in. It uses the cookies that this needs. If you sign in with Google, Google knows about it.",
+    "Your heart rate, which tells about your health, is only sent if you agree to it (GDPR, article 9.2.a). You can change your mind at any time in your account, which erases it from our servers.",
+    "We only use all of this to provide the account that you asked for (GDPR, article 6.1.b), and keep it until you delete the account, from its page. That erases everything from our servers and from Clerk, and from the safety copies of our database within 30 days. The backup in the settings gives you all your hikes in a file.",
+  ],
 
   safety: "Your safety",
   ratings:

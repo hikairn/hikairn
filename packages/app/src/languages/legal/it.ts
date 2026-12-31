@@ -9,13 +9,13 @@ export default {
 
   privacy: "I tuoi dati",
   nothing:
-    "Hikairn funziona senza account, cookie, pubblicità o tracciamento. Non conserviamo nulla di ciò che ci fai.",
+    "Hikairn funziona senza account, cookie, pubblicità o tracciamento, e in quel caso non conserviamo nulla di ciò che ci fai.",
   device:
-    "Le tue impostazioni, compreso il peso, le tue escursioni e le uscite registrate restano sul tuo dispositivo, come le parti della mappa che hai visto. Puoi togliere un'escursione nell'app. Per cancellare tutto, elimina i dati del sito o disinstalla l'app.",
+    "Senza account, le tue impostazioni, compreso il peso, le tue escursioni e le uscite registrate restano sul tuo dispositivo, come le parti della mappa che hai visto. Puoi togliere un'escursione nell'app. Per cancellare tutto, elimina i dati del sito o disinstalla l'app. Un link che invia un'escursione contiene l'escursione stessa, che noi non riceviamo mai.",
   position:
     "All'apertura la mappa chiede la tua posizione per partire da lì. Se rifiuti, si apre sulla Terra intera e tutto il resto funziona. La tua posizione serve solo sul tuo dispositivo e non va a nessuno, a meno che tu non la invii. Per trovarla, il telefono o il browser può chiedere a un servizio del suo produttore, secondo le tue impostazioni.",
   recording:
-    "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini. Durante la registrazione viene mostrata una notifica. L'uscita resta sul telefono.",
+    "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini. Durante la registrazione viene mostrata una notifica.",
   asked:
     "Per mostrare la mappa, il tuo dispositivo chiede direttamente a questi servizi. Ognuno vede il tuo indirizzo IP, il tipo di dispositivo o di browser e la parte della mappa che guardi. Quando la mappa parte da dove sei o ti segue, quella parte è intorno a te.",
   services: {
@@ -37,6 +37,14 @@ export default {
   mail: "Se ci scrivi, il tuo messaggio passa da Cloudflare e dalla nostra casella, e la nostra risposta da Brevo. Serve solo a risponderti e non è conservato più a lungo di quanto occorra per farlo.",
   rights:
     "Puoi chiederci di vedere, correggere o cancellare ciò che ti riguarda, di limitarne l'uso o di smettere di usarlo. Per ciò che conserva uno dei servizi qui sopra, puoi anche rivolgerti direttamente a lui. Se la risposta non ti soddisfa, puoi fare reclamo all'autorità per la protezione dei dati del tuo paese o a [quella francese].",
+
+  account: "Se crei un account",
+  accountUse: [
+    "Un account conserva le tue escursioni, le tue uscite e le tue impostazioni, compreso il peso, sui nostri server presso Cloudflare, per ritrovarle sugli altri dispositivi. Nessun altro può vederle nell'app.",
+    "L'accesso passa da Clerk, un'azienda americana che ha aderito all'accordo tra l'Unione europea e gli Stati Uniti. Conserva il tuo indirizzo e-mail, la tua foto, la tua password in una forma illeggibile se ne scegli una, e quando e da dove accedi. Usa i cookie necessari per questo. Se accedi con Google, Google lo sa.",
+    "La tua frequenza cardiaca, che dice qualcosa della tua salute, viene inviata solo se sei d'accordo (GDPR, articolo 9.2.a). Puoi cambiare idea in ogni momento nel tuo account, e allora viene cancellata dai nostri server.",
+    "Tutto questo serve solo a fornirti l'account che hai chiesto (GDPR, articolo 6.1.b), e lo conserviamo finché non elimini l'account, dalla sua pagina. Allora tutto viene cancellato dai nostri server e da Clerk, e dalle copie di sicurezza del nostro database entro 30 giorni. Il backup nelle impostazioni ti dà tutte le tue escursioni in un file.",
+  ],
 
   safety: "La tua sicurezza",
   ratings:

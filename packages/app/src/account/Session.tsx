@@ -64,16 +64,7 @@ function Keeper() {
     // What the account has already wins over what this device was set to before.
     else
       useStore.setState({
-        account: {
-          id: userId,
-          email,
-          picture,
-          version: 0,
-          heart: false,
-          handle: "",
-          open: false,
-          waiting: 0,
-        },
+        account: { id: userId, email, picture, version: 0, heart: false },
         tuned: 0,
       });
   }, [userId, email, picture]);
@@ -91,11 +82,8 @@ function Keeper() {
       if (isBusy) return void (isLate = true);
       isBusy = true;
       try {
-        const { heart, handle, open, waiting, picture } = await follow(locale);
-        changeAccount({ heart, handle, open, waiting });
-        // The others see the picture as Clerk has it now.
-        if (picture !== account.picture)
-          await ask("PUT", "/me/profile", { handle, open, picture: account.picture });
+        const { heart } = await follow(locale);
+        changeAccount({ heart });
         changeAccount({ version: await sync(ask, account.version, heart) });
       } catch {
         // Without a network, or when the server does not answer, all stays here and goes later.
