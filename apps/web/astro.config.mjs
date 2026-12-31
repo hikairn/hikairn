@@ -21,17 +21,8 @@ const MENU_STYLES = [
 ];
 /** What Clerk uses to tell people from robots. */
 const ROBOTS = ["https://*.protect.clerk.com", "https://challenges.cloudflare.com"];
-/** What the accounts need, once the site has them. */
-const ACCOUNT = ACCOUNT_SERVER
-  ? {
-      asked: `${ACCOUNT_SERVER} ${ROBOTS[0]}`,
-      pictures: "https://img.clerk.com",
-      scripts: [ACCOUNT_SERVER, ...ROBOTS],
-      frames: `frame-src ${ROBOTS.join(" ")}`,
-      // Clerk starts from an empty style, then adds its rules by code.
-      styles: ["sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="],
-    }
-  : { asked: "", pictures: "", scripts: [], styles: [] };
+/** Clerk starts from an empty style, then adds its rules by code. */
+const EMPTY_STYLE = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
 /**
  * Without the antennas, the forecast or the webcams on this computer, those of the published site
  * stand in while developing.
@@ -101,15 +92,15 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'none'",
-        `connect-src 'self' ${ASKED.join(" ")} ${ACCOUNT.asked}`,
-        `img-src 'self' data: blob: ${ACCOUNT.pictures}`,
-        ...(ACCOUNT.frames ? [ACCOUNT.frames] : []),
+        `connect-src 'self' ${ASKED.join(" ")} ${ACCOUNT_SERVER} ${ROBOTS[0]}`,
+        "img-src 'self' data: blob: https://img.clerk.com",
+        `frame-src ${ROBOTS.join(" ")}`,
         "worker-src 'self' blob:",
         "base-uri 'none'",
         "form-action 'none'",
       ],
-      scriptDirective: { resources: ["'self'", ...ACCOUNT.scripts] },
-      styleDirective: { hashes: [...MENU_STYLES, ...ACCOUNT.styles] },
+      scriptDirective: { resources: ["'self'", ACCOUNT_SERVER, ...ROBOTS] },
+      styleDirective: { hashes: [...MENU_STYLES, EMPTY_STYLE] },
     },
   },
   vite: {

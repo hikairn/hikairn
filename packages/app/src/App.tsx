@@ -2,7 +2,6 @@ import { cn } from "cn";
 import { ChartColumn, Disc, Heart, List, Waypoints } from "lucide-react";
 import { lazy, type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { ACCOUNTS } from "./account/key.ts";
 import { useBack } from "./back.ts";
 import { Broken } from "./Broken.tsx";
 import { onPhone } from "./data/phone.ts";
@@ -162,7 +161,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   useOuting();
   const walk = useWalk();
   const units = useStore((state) => state.units);
-  const hasAccount = useStore((state) => !!state.account) && !!ACCOUNTS;
+  const hasAccount = useStore((state) => !!state.account);
   const open = useStore(({ list, selection }) => !!list || !!selection);
   const paged = useStore(({ list, selection }) => list === "walked" && !selection) && !walk;
   /** How many maps were made. */
@@ -214,11 +213,9 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
               </div>
               <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]">
-                {ACCOUNTS && (
-                  <div className={BLOCK}>
-                    <Account />
-                  </div>
-                )}
+                <div className={BLOCK}>
+                  <Account />
+                </div>
                 <div className={BLOCK}>
                   <Settings />
                   <TiltControl />

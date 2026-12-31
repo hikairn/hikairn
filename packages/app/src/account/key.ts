@@ -1,10 +1,11 @@
 /**
  * Which accounts of Clerk the app uses, while developing and once published. Clerk calls it a
- * publishable key, as it is not a secret. Without one, the site shows no account and never speaks
- * of them.
+ * publishable key, as it is not a secret.
  */
-const [TEST, LIVE] = ["pk_test_bmVlZGVkLWhhd2stODMyNS5jbGVyay5hY2NvdW50cy5kZXYk", ""];
-// Only there in what Vite serves, which the settings of the site are not.
-export const ACCOUNTS = import.meta.env?.DEV ? TEST : LIVE;
+export const ACCOUNTS =
+  // Only there in what Vite serves, which the settings of the site are not.
+  import.meta.env?.DEV
+    ? "pk_test_bmVlZGVkLWhhd2stODMyNS5jbGVyay5hY2NvdW50cy5kZXYk"
+    : "pk_live_Y2xlcmsuaGlrYWlybi5jb20k";
 /** The server that the key is for, whose name it holds. */
-export const ACCOUNT_SERVER = ACCOUNTS && `https://${atob(ACCOUNTS.split("_")[2]).slice(0, -1)}`;
+export const ACCOUNT_SERVER = `https://${atob(ACCOUNTS.split("_")[2]).slice(0, -1)}`;
