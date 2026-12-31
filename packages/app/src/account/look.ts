@@ -6,7 +6,9 @@ import { INPUT } from "../ui/input.tsx";
 const flat = "text-foreground shadow-none";
 const outline = `${buttonVariants({ variant: "outline" })} ${flat}`;
 const link = buttonVariants({ variant: "link" });
-const small = buttonVariants({ variant: "ghost", size: "small" });
+const small = `${buttonVariants({ variant: "outline", size: "small" })} ${flat}`;
+/** Clerk leaves room at the end for an arrow that shows under the pointer. */
+const action = `${small} w-fit self-start [&_*]:text-sm [&>:last-child:not(:first-child)]:hidden`;
 /** What asks something inside a page. */
 const inset = "rounded-md border bg-background shadow-none";
 
@@ -37,10 +39,9 @@ export const look = {
   },
   elements: {
     modalContent: "m-auto h-auto py-edge",
-    // The profile is the window with a scroll box. It grows with what it holds, from a height that
-    // goes with its width.
+    // The profile is the window with a scroll box. Its pages scroll inside it, for it never to move.
     cardBox:
-      "floating border-0 has-[.cl-scrollBox]:h-auto has-[.cl-scrollBox]:min-h-[min(30rem,100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-h-[calc(100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-w-[min(32rem,calc(100vw-2*var(--spacing-side)))] has-[.cl-scrollBox]:flex-col",
+      "floating border-0 has-[.cl-scrollBox]:h-[min(34rem,100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-w-[min(32rem,calc(100vw-2*var(--spacing-side)))] has-[.cl-scrollBox]:flex-col",
     headerTitle: "font-semibold",
     card: "rounded-none border-0 shadow-none",
     footer: "flex bg-none bg-background",
@@ -66,7 +67,10 @@ export const look = {
     profileSection: "flex-col-reverse gap-2",
     profileSectionHeader: "mt-0 w-full transform-none self-start p-0",
     profileSectionTitleText: "font-semibold",
-    profileSectionPrimaryButton: small,
+    // All starts at the same place, and what does something is a button.
+    profileSectionItem: "min-h-(--small) p-0",
+    profileSectionPrimaryButton: action,
+    menuButton__connectedAccounts: action,
     avatarImageActionsUpload: outline,
     footerActionLink: link,
     actionCard: inset,

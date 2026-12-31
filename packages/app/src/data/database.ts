@@ -32,7 +32,10 @@ saved.hook("creating", (_, hike) => {
   hike.changed ??= Date.now();
 });
 saved.hook("updating", (change) =>
-  "sent" in change ? undefined : { changed: Date.now(), sent: false },
+  // Opening a hike writes its ratings again, most often the same.
+  "sent" in change || !Object.keys(change).length
+    ? undefined
+    : { changed: Date.now(), sent: false },
 );
 
 /** Removes a hike, here and then from the account. */
