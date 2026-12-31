@@ -12,8 +12,8 @@ export const users = sqliteTable("users", {
   preferences: text({ mode: "json" }).$type<Preferences>(),
   /** When they last changed them, in milliseconds, or 0 for never. */
   tuned: integer().notNull().default(0),
-  /** The name that others find them by, once they chose one. */
-  handle: text().unique(),
+  /** The name that others find them by. */
+  handle: text().notNull().unique(),
   /** Address of their picture at Clerk. */
   picture: text().notNull().default(""),
   /** Whether everyone sees the hikes that they share, and not only their friends. */

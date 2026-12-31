@@ -285,7 +285,7 @@ export default {
   myAccount: "Mein Konto",
   email: "E-Mail-Adresse",
   newEmail: "Neue Adresse",
-  sendCode: "Code senden",
+  sendCode: "Senden",
   code: "Code",
   codeSent: (address: string) => `Ein Code wurde an ${address} gesendet.`,
   password: "Passwort",

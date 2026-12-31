@@ -67,8 +67,8 @@ export interface Account {
   version: number;
   /** Whether the heart rate goes with the hikes, as the user agreed. */
   heart: boolean;
-  /** The name that others find them by, once they chose one. */
-  handle: string | null;
+  /** The name that others find them by, empty until the server told it. */
+  handle: string;
   /** Whether everyone sees the hikes that they share, and not only their friends. */
   open: boolean;
   /** How many people ask to be their friend. */

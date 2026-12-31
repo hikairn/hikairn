@@ -34,8 +34,8 @@ export interface Me {
   preferences: Preferences | null;
   /** When they last changed them, in milliseconds, or 0 for never. */
   tuned: number;
-  /** How others see them. The name is `null` until they choose one. */
-  handle: string | null;
+  /** How others see them. */
+  handle: string;
   picture: string;
   open: boolean;
   /** How many people ask to be their friend. */

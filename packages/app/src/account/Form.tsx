@@ -18,7 +18,7 @@ interface Props {
   onSend: (given: Record<string, string>) => Promise<string | undefined>;
 }
 
-/** Asks for a few things, then tells what is wrong with them. */
+/** Asks for a few things, with a button beside the last one, then tells what is wrong with them. */
 export function Form({ asked, action, note, onSend }: Props) {
   const id = useId();
   const [message, setMessage] = useState<string>();
@@ -32,10 +32,13 @@ export function Form({ asked, action, note, onSend }: Props) {
   };
   return (
     <form className="grid gap-3" onSubmit={send}>
-      {asked.map(({ label, ...input }) => (
+      {asked.map(({ label, ...input }, i) => (
         <div key={input.name} className="grid gap-1">
           {label && <label htmlFor={id + input.name}>{label}</label>}
-          <Input id={id + input.name} required {...input} />
+          <div className="flex gap-2">
+            <Input id={id + input.name} required {...input} />
+            {i === asked.length - 1 && <Button disabled={isBusy}>{action}</Button>}
+          </div>
         </div>
       ))}
       {(message ?? note) && (
@@ -43,9 +46,6 @@ export function Form({ asked, action, note, onSend }: Props) {
           {message ?? note}
         </p>
       )}
-      <Button className="justify-self-start" disabled={isBusy}>
-        {action}
-      </Button>
     </form>
   );
 }

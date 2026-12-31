@@ -9,7 +9,6 @@ import { Input } from "../ui/input.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { PanelHead } from "./PanelHead.tsx";
 import { Person } from "./Person.tsx";
-import { Profile } from "../account/Profile.tsx";
 
 /** Pause in the typing before people are searched, in milliseconds. */
 const PAUSE = 400;
@@ -25,7 +24,7 @@ export function Friends() {
       <PanelHead title={t.friends} />
       {account && (
         <div className="grid gap-4 p-edge">
-          {account.handle ? <People /> : <Profile account={account} />}
+          <People />
         </div>
       )}
     </>

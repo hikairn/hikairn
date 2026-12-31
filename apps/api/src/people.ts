@@ -175,9 +175,6 @@ export const people = new Hono<About>()
   .put("/friends/:handle", named, async (c) => {
     const { owner, db, person, bond } = c.var;
     if (bond === "me") return c.json({ error: "oneself" }, 400);
-    const me = await db.select().from(users).where(eq(users.id, owner)).get();
-    // The other one has to know who asks.
-    if (!me?.handle) return c.json({ error: "no name" }, 403);
     if (bond === "none" && (await db.$count(friends, eq(friends.asker, owner))) >= ASKED)
       return c.json({ error: "too many" }, 403);
     await db

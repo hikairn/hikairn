@@ -284,7 +284,7 @@ const en = {
   myAccount: "My account",
   email: "Email address",
   newEmail: "New address",
-  sendCode: "Send a code",
+  sendCode: "Send",
   code: "Code",
   codeSent: (address: string) => `We sent a code to ${address}.`,
   password: "Password",

@@ -34,6 +34,8 @@ const NOTHING = {
   estimated: false,
   stops: null,
 };
+/** A name to start with, that tells nothing of the person. They can choose another one. */
+const newHandle = () => `cairn${Math.floor(1e5 + Math.random() * 9e5)}`;
 /** Most hikes for one person, removed ones included. */
 const MOST = 20_000;
 
@@ -80,9 +82,10 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
         .where(eq(users.clerk, clerk))
         .get();
     let user = await find();
-    if (!user) {
-      await db.insert(users).values({ clerk }).onConflictDoNothing();
-      user = (await find())!;
+    // Someone may have the same name already, or this may be the second request of a new device.
+    while (!user) {
+      await db.insert(users).values({ clerk, handle: newHandle() }).onConflictDoNothing();
+      user = await find();
     }
     c.set("owner", user.id);
     c.set("heart", user.heart);

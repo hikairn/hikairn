@@ -70,7 +70,7 @@ function Keeper() {
           picture,
           version: 0,
           heart: false,
-          handle: null,
+          handle: "",
           open: false,
           waiting: 0,
         },
@@ -94,7 +94,7 @@ function Keeper() {
         const { heart, handle, open, waiting, picture } = await follow(locale);
         changeAccount({ heart, handle, open, waiting });
         // The others see the picture as Clerk has it now.
-        if (handle && picture !== account.picture)
+        if (picture !== account.picture)
           await ask("PUT", "/me/profile", { handle, open, picture: account.picture });
         changeAccount({ version: await sync(ask, account.version, heart) });
       } catch {

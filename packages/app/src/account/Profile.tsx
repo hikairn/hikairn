@@ -7,7 +7,7 @@ import { Switch } from "../ui/switch.tsx";
 import { ask, Refusal } from "./ask.ts";
 import { Entry, Form } from "./Form.tsx";
 
-/** How others see the user, which starts with a name. */
+/** How others see the user. */
 export function Profile({ account }: { account: Account }) {
   const { t } = useI18n();
   const { handle, open, picture } = account;
@@ -15,7 +15,7 @@ export function Profile({ account }: { account: Account }) {
   const [failure, setFailure] = useState<string>();
   /** Gives what to tell when it does not work. */
   const write = async (change: { handle?: string; open?: boolean }) => {
-    const profile = { handle: handle ?? "", open, ...change };
+    const profile = { handle, open, ...change };
     try {
       await ask("PUT", "/me/profile", { ...profile, picture });
       changeAccount(profile);
@@ -24,31 +24,7 @@ export function Profile({ account }: { account: Account }) {
       return error instanceof Refusal && error.status === 409 ? t.handleTaken : t.accountFailed;
     }
   };
-  const form = (
-    <Form
-      asked={[
-        {
-          name: "handle",
-          "aria-label": t.handle,
-          autoComplete: "off",
-          autoCapitalize: "none",
-          spellCheck: false,
-          maxLength: 20,
-          defaultValue: handle ?? "",
-        },
-      ]}
-      note={t.handleUse}
-      action={t.keep}
-      onSend={async ({ handle }) => {
-        const { success, data } = Handle.safeParse(handle.trim().toLowerCase());
-        if (!success) return t.handleUse;
-        const failure = await write({ handle: data });
-        if (!failure) setNaming(false);
-        return failure;
-      }}
-    />
-  );
-  if (!handle) return <Field label={t.handle}>{form}</Field>;
+  if (!handle) return null;
   return (
     <>
       <Entry
@@ -59,7 +35,28 @@ export function Profile({ account }: { account: Account }) {
         isOpen={isNaming}
         onOpen={setNaming}
       >
-        {form}
+        <Form
+          asked={[
+            {
+              name: "handle",
+              "aria-label": t.handle,
+              autoComplete: "off",
+              autoCapitalize: "none",
+              spellCheck: false,
+              maxLength: 20,
+              defaultValue: handle,
+            },
+          ]}
+          note={t.handleUse}
+          action={t.keep}
+          onSend={async ({ handle }) => {
+            const { success, data } = Handle.safeParse(handle.trim().toLowerCase());
+            if (!success) return t.handleUse;
+            const failure = await write({ handle: data });
+            if (!failure) setNaming(false);
+            return failure;
+          }}
+        />
       </Entry>
       <Field
         label={t.openProfile}

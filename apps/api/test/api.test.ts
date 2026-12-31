@@ -172,7 +172,9 @@ test("the preferences follow someone, the last change winning", async () => {
   const chosen = { language: "fr", units: "metric", weight: 62, pace: 4.5, away: null };
   const put = (changed: number, about: object) =>
     ines("PUT", "/me/preferences", { changed, preferences: { ...chosen, ...about } });
-  expect((await ines("GET", "/me")).body).toMatchObject({ preferences: null, tuned: 0 });
+  const { body } = await ines("GET", "/me");
+  expect(body).toMatchObject({ preferences: null, tuned: 0, open: false });
+  expect(body.handle).toMatch(/^cairn\d{6}$/);
   await put(NOW, {});
   await put(NOW - 5, { weight: 80 });
   expect((await ines("GET", "/me")).body).toMatchObject({ preferences: chosen, tuned: NOW });
@@ -251,7 +253,6 @@ test("a name is only taken once, and a picture only comes from Clerk", async () 
   expect(await put({ handle: "oda" })).toBe(409);
   expect(await put({ handle: "a b" })).toBe(400);
   expect(await put({ picture: "https://example.com/a.png" })).toBe(400);
-  expect((await pia("PUT", "/friends/oda")).status).toBe(403);
   expect(await put({ picture: "https://img.clerk.com/abc?width=120" })).toBe(200);
   expect((await pia("PUT", "/friends/pia")).status).toBe(400);
   expect((await oda("PUT", "/friends/nobody")).status).toBe(404);
