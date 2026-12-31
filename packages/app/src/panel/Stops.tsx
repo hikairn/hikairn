@@ -39,26 +39,31 @@ export function Stops({ stops, legs }: Route) {
     return i > held.from && i <= to! ? -ROW : i < held.from && i >= to! ? ROW : 0;
   };
   const places = placesOf(stops);
+  const linked = legs.every((leg) => leg);
   /** How far each stop is from the start, as far as the legs are known. */
-  const marks = legs.reduce((marks, { points }) => [...marks, marks.at(-1)! + lengthOf(points)], [0]);
+  const marks = legs.reduce((marks, leg) => [...marks, marks.at(-1)! + (leg ? lengthOf(leg.points) : 0)], [0]);
   return (
     <ol className="-mx-2">
       {stops.map((stop, i) => {
+        const number = places.findIndex((place) => isSame(place, stop)) + 1;
         const leg = i ? legs[i - 1] : undefined;
         const altitude = (i ? leg?.points.at(-1) : legs[0]?.points[0])?.[2];
         return (
           <li key={i} style={{ transform: `translateY(${shiftOf(i)}px)` }} className={cn("relative flex h-10 items-center rounded-md bg-background", held?.from === i ? "floating z-1" : held && "transition-transform")}>
             <button
-              type="button" aria-label={`${t.stop(places.findIndex((place) => isSame(place, stop)) + 1)}, ${t.reorderStop}`} title={t.reorderStop}
+              type="button" aria-label={`${t.stop(number)}, ${t.reorderStop}`} title={t.reorderStop}
               className="grid h-full w-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted-foreground focus-ring active:cursor-grabbing"
               onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); setHeld({ from: i, start: event.clientY, by: 0 }); }}
               onPointerMove={pull} onPointerUp={drop} onPointerCancel={() => setHeld(null)} onKeyDown={(event) => press(event, i)}
             >
               <GripVertical className="size-4" />
             </button>
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{places.findIndex((place) => isSame(place, stop)) + 1}</span>
-            <span className="ml-3 flex-1 tabular-nums">{i ? leg && format.mark(marks[i]) : t.start}</span>
-            <span className="caption tabular-nums">{altitude !== undefined && format.height(altitude)}</span>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{number}</span>
+            <span className="mx-3 min-w-0 flex-1 truncate">{i ? t.stop(number) : t.start}</span>
+            <span className="flex gap-3 caption whitespace-nowrap tabular-nums">
+              {leg === null ? <strong className="font-semibold text-foreground">{t.notLinked}</strong> : linked && leg && <span>{format.mark(marks[i])}</span>}
+              {altitude !== undefined && <span>{format.height(altitude)}</span>}
+            </span>
             <IconButton label={t.removeStop} onClick={() => setStops(stops.toSpliced(i, 1))}><X /></IconButton>
           </li>
         );

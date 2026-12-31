@@ -37,8 +37,8 @@ export interface Selection {
 /** The route being made. A loop holds its start twice. */
 export interface Route extends Pick<Selection, "saved" | "name" | "track" | "needs"> {
   stops: LonLat[];
-  /** The way from each stop to the next one, once it is known. */
-  legs: Track[];
+  /** The way from each stop to the next one, once it is known, or `null` where no trail links them. */
+  legs: (Track | null)[];
 }
 
 export interface State {
@@ -98,8 +98,8 @@ export interface State {
   preview: Track | null;
   /** Point of the selected track under the pointer. */
   cursor: number | null;
-  /** Area the map should move to, seen from `above` to show a whole hike. */
-  focus: { bounds: Bounds; above?: boolean } | null;
+  /** Area the map should move to, seen from `above` to show a whole hike, or a zoom where it is. */
+  focus: { bounds: Bounds; above?: boolean } | { zoom: number } | null;
   notice: Notice | null;
   /** What was asked for and does not come. Each one tells whether it is still of use. */
   late: (() => boolean)[];

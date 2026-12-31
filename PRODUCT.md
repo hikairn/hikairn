@@ -12,6 +12,8 @@ They come before any feature.
 
 This is the most important rule. Before a flaw is corrected, one looks for everything that shares its cause, and corrects the mechanism that they have in common. When several parts do the same work each on their own, the fix is to give them one mechanism. This holds for speed as much as for looks.
 
+**A rule is written once.** Before writing any code, look for what already does the same thing and use it. As soon as a second place needs the same filter, number, look or behavior, both must read it from one shared piece, in the same change: two copies end up saying different things.
+
 **Example: the tiles.** Loading, keeping, decoding, waiting for one's turn and asking again after a failure are written once. Each use only says what it needs and what it makes of it:
 
 | Use | Needs | Makes |

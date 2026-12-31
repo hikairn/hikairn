@@ -53,11 +53,11 @@ export function stopAt(map: MapLibre, pointer: Pointer, stops: LonLat[]) {
 }
 
 /** The leg of a route that is touched, or -1. */
-export function legAt(map: MapLibre, pointer: Pointer, legs: Track[]) {
+export function legAt(map: MapLibre, pointer: Pointer, legs: (Track | null)[]) {
   const place = map.unproject([pointer.x, pointer.y]).toArray() as LonLat;
   const ruler = rulerAt(place);
   const away = awayFrom(map, pointer);
-  return legs.findIndex(({ points }) => away(ruler.pointOnLine(points as unknown as LonLat[], place).point as LonLat) < CLOSE);
+  return legs.findIndex((leg) => leg && away(ruler.pointOnLine(leg.points as unknown as LonLat[], place).point as LonLat) < CLOSE);
 }
 
 /**

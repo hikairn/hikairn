@@ -11,6 +11,7 @@ import { BLOCK, type Cells } from "./map/cells.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
 import { TiltControl } from "./map/TiltControl.tsx";
+import { ZoomHint } from "./map/ZoomHint.tsx";
 import { AppOffer } from "./panel/GetApp.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
@@ -115,6 +116,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
               </div>
               <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]"><div className={BLOCK}><Settings /><TiltControl /></div></div>
               <div className="grid gap-apart [grid-area:foot]">
+                {!walk && <ZoomHint />}
                 {!walk && !open && <AppOffer />}
                 <div className="flex items-end justify-between gap-apart">
                   {!walk && <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>}

@@ -11,7 +11,6 @@ import { Field } from "../ui/field.tsx";
 import { Gradient } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { FIRST_ZOOM } from "../zooms.ts";
 import { PaintPopover } from "./LayerPopover.tsx";
 import { listOperators } from "./reception.ts";
 
@@ -52,7 +51,7 @@ function NetworkChoice() {
 export function ReceptionControl() {
   const { t, format } = useI18n();
   return (
-    <PaintPopover icon={Signal} label={t.reception} paint="reception" from={[FIRST_ZOOM, t.zoomForReception]}>
+    <PaintPopover icon={Signal} label={t.reception} paint="reception">
       <NetworkChoice />
       <div className="grid gap-1">
         <p className="text-sm">{t.receptionChance}</p>

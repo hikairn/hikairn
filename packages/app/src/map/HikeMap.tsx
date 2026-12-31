@@ -100,6 +100,10 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   useEffect(() => {
     const { map: instance, ...tools } = createMap({
       container: container.current!, tools: cells.tools.current!, credits: cells.credits.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale,
+      help: {
+        "NavigationControl.ZoomIn": t.zoomIn, "NavigationControl.ZoomOut": t.zoomOut, "NavigationControl.ResetBearing": t.northUp,
+        "GeolocateControl.FindMyLocation": t.findMe, "GeolocateControl.LocationNotAvailable": t.findMe, "AttributionControl.ToggleAttribution": t.sources,
+      },
       legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`, shown,
       onFound: (position) => useStore.setState({ position }), ...(sent && { center: sent.at, zoom: CLOSEST }),
     });
@@ -138,7 +142,8 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
 
   useEffect(() => {
     if (!map || !focus) return;
-    map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch() });
+    if ("zoom" in focus) map.easeTo({ zoom: focus.zoom });
+    else map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch() });
     // Once is enough, or a map that is made again would go back there.
     useStore.setState({ focus: null });
   }, [map, focus]);

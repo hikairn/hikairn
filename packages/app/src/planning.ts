@@ -27,12 +27,12 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
       () => get().route?.stops === stops,
     );
     if (!results) return;
-    const found = results.filter((result) => result.status !== "unreachable");
-    if (found.length < results.length) return set({ notice: "unreachable", route: { ...get().route!, track: undefined, needs: undefined } });
-    const blocked = found.filter((result) => result.status === "blocked").map(({ needs }) => needs);
+    const legs = results.map((result) => (result.status === "unreachable" ? null : result.track));
+    const linked = legs.filter((leg) => leg !== null);
+    if (linked.length < legs.length) return set({ notice: "unreachable", route: { ...get().route!, legs, track: undefined, needs: undefined } });
+    const blocked = results.filter((result) => result.status === "blocked").map(({ needs }) => needs);
     const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
-    const legs = found.map(({ track }) => track);
-    const track = join(legs);
+    const track = join(linked);
     const route = { ...get().route!, legs, track, needs };
     set({ route });
     if (route.saved) await (await openSaved()).update(route.saved, describe(track, stops));

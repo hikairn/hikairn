@@ -51,9 +51,26 @@ const thin = (width: number | ExpressionSpecification): ExpressionSpecification 
 const byZoom = (...stops: number[]): ExpressionSpecification =>
   ["interpolate", ["exponential", 1.4], ["zoom"], ...stops.map((stop, i) => (i % 2 ? thin(stop) : stop))] as unknown as ExpressionSpecification;
 
+/** What runs through a mountain is not on its side. */
+const OPEN_AIR: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
+/** Lines of some classes of roads, railways and lifts. */
+const linesOf = (...classes: string[]) => ({
+  type: "line", source: "map", "source-layer": "transportation", filter: ["all", OPEN_AIR, ["in", ["get", "class"], ["literal", classes]]] satisfies FilterSpecification,
+}) as const;
+
 /** Where buildings stand, on the drawn map as on the photos. */
 const buildings = (color: string): LayerSpecification =>
   ({ id: "building", type: "fill", source: "map", "source-layer": "building", paint: { "fill-color": color } });
+
+/** Lifts and railways as on paper maps: a thin line for both, with dots like pylons on the first and bars across the others, so that none looks like a way to walk. */
+function cables(color: string): LayerSpecification[] {
+  const look = { "line-color": color, "line-opacity": 0.7 } as const;
+  return [
+    { ...linesOf("aerialway", "rail"), id: "cable", paint: { ...look, "line-width": byZoom(11, 0.5, 16, 1.2) } },
+    { ...linesOf("aerialway"), id: "pylons", layout: { "line-cap": "round" }, paint: { ...look, "line-width": byZoom(11, 2, 16, 6), "line-dasharray": [0, 6] } },
+    { ...linesOf("rail"), id: "sleepers", paint: { ...look, "line-width": byZoom(11, 2.5, 16, 8), "line-dasharray": [0.25, 1.75] } },
+  ];
+}
 
 /** All that the drawn map paints on the ground. */
 function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
@@ -61,9 +78,7 @@ function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
   const landcover = { ...base, type: "fill", "source-layer": "landcover" } as const;
   // Layers that came in at some zoom would have all the ground painted again there. These come with their tiles.
   const road = (id: string, classes: string[], ...width: number[]): LayerSpecification[] => {
-    const filter: FilterSpecification = ["in", ["get", "class"], ["literal", classes]];
-    const layout = { "line-cap": "round", "line-join": "round" } as const;
-    const shared = { ...base, type: "line", "source-layer": "transportation", filter, layout } as const;
+    const shared = { ...linesOf(...classes), layout: { "line-cap": "round", "line-join": "round" } } as const;
     return [
       { ...shared, id: `${id}-edge`, paint: { "line-color": colors.roadEdge, "line-gap-width": byZoom(...width), "line-width": 0.8 } },
       { ...shared, id, paint: { "line-color": colors.road, "line-width": byZoom(...width) } },
@@ -86,7 +101,7 @@ function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
     // Shelves of ice float on the sea.
     { ...landcover, id: "ice", filter: ["==", ["get", "class"], "ice"], paint: { "fill-color": colors.ice, "fill-antialias": false } },
     {
-      ...base, id: "waterway", type: "line", "source-layer": "waterway",
+      ...base, id: "waterway", type: "line", "source-layer": "waterway", filter: OPEN_AIR,
       paint: { "line-color": colors.water, "line-width": byZoom(9, 0.5, 15, 3) },
     },
     buildings(colors.building),
@@ -152,10 +167,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
       },
-      {
-        ...base, id: "lift", type: "line", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["aerialway", "rail"]]],
-        paint: { "line-color": ink, "line-opacity": 0.6, "line-width": byZoom(11, 0.6, 16, 2) },
-      },
+      ...cables(ink),
       // Every label comes after the ground, which would otherwise be painted once more for each interruption.
       {
         ...base, id: "lake-name", type: "symbol", "source-layer": "water_name",

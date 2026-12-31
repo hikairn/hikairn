@@ -59,6 +59,8 @@ interface Settings {
   /** Buttons for what the map shows, which go under those that move it. */
   buttons: HTMLElement;
   scale: HTMLElement;
+  /** What the buttons of MapLibre do, by the names that it gives them. */
+  help: Record<string, string>;
   /** Link that goes after the credits. */
   legal: string;
   /** When the map can be seen, as something else hides it first. */
@@ -71,11 +73,11 @@ interface Settings {
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, tools, credits, style, layers, buttons, scale, legal, shown, onFound, center, zoom }: Settings) {
+export function createMap({ container, tools, credits, style, layers, buttons, scale, help, legal, shown, onFound, center, zoom }: Settings) {
   const placed = !!center || !!location.hash;
   const map = new MapLibre({
     container, style, ...EARTH, ...(center && { center, zoom }), minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
-    attributionControl: false, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
+    attributionControl: false, locale: help, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,
     // Smoothing the edges takes a fifth of the time of the ground, and dense screens hardly show it.
