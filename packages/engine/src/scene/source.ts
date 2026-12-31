@@ -1,4 +1,4 @@
-import type { Turn } from "./Tiles.ts";
+import type { Turn } from "./pacing.ts";
 
 /** The relief that the scene has under a tile: its zoom, and which of the nine tiles around are there, row by row. */
 export interface ReliefUnder {

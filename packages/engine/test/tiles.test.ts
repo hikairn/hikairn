@@ -1,6 +1,7 @@
 import PQueue from "p-queue";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { hold, letIn, Tiles } from "../src/scene/Tiles.ts";
+import { hold, letIn } from "../src/scene/pacing.ts";
+import { Tiles } from "../src/scene/Tiles.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();

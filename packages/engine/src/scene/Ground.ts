@@ -7,7 +7,7 @@ import { Lighting } from "./Lighting.ts";
 import { Forecast } from "./Forecast.ts";
 import { exposureOf, type Look, toRgb } from "./look.ts";
 import { type Known, tellRelief } from "./MapRelief.ts";
-import { Pace } from "./Pace.ts";
+import { hold, letIn, Pace } from "./pacing.ts";
 import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { CoverSource, ForecastSource, GroundSource, ReliefUnder, Sun } from "./source.ts";
@@ -15,7 +15,6 @@ import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { type ReliefShown, Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
-import { hold, letIn } from "./Tiles.ts";
 
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;

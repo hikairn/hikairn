@@ -1,43 +1,10 @@
 import { allHeldBy, heldBy, insist, modulo, numberOf, type Place } from "@hikairn/engine";
-import PQueue from "p-queue";
+import type PQueue from "p-queue";
+import { enter, leave, lineOf, type Turn } from "./pacing.ts";
 
-/** What one worker makes for the map, the first ones to make first. */
-const TURNS = ["ground", "forecast", "parks", "mapped", "rated", "hikes", "buildings", "reception"] as const;
-/** More tiles than any of these ever wants. */
+/** More tiles than anyone ever wants. */
 const MANY = 1000;
-/** Tiles of the ground loaded at the same time, then those of all that lies on it. With few, the coarsest ones arrive and show first. */
-const [groundQueue, mapQueue] = [new PQueue({ concurrency: 6 }), new PQueue({ concurrency: 6 })];
-/** Phone reception takes long and has its own worker, so it holds nothing else back. The next picture loads what it needs while one is worked out. */
-const receptionQueue = new PQueue({ concurrency: 2 });
-const queueOf = (turn: (typeof TURNS)[number]) => (turn === "ground" ? groundQueue : turn === "reception" ? receptionQueue : mapQueue);
-/** The ground goes first, as all the rest lies on it. */
-function takeTurns() {
-  for (const queue of [mapQueue, receptionQueue]) if (groundQueue.size + groundQueue.pending) queue.pause(); else queue.start();
-}
-for (const change of ["add", "idle"] as const) groundQueue.addEventListener(change, takeTurns);
-
-/** Whether a hand moves the map. A phone then needs its processor to draw, so only what nothing stands in for is loaded. */
-let busy = false;
-/** What to do once the hand lets go. */
-const later = new Set<() => void>();
-export function hold(wait: boolean) {
-  busy = wait;
-  if (wait) return;
-  for (const resume of later) resume();
-  later.clear();
-}
-/** What has come for the map and waits to be let in, with its place in `TURNS`. */
-const arrivals: { turn: number; enter: () => void }[] = [];
-/** Lets in some of what has come, as the graphics card can only take so much for each picture. Says whether some is left. */
-export function letIn(take: (asked: number) => number) {
-  arrivals.sort((a, b) => a.turn - b.turn);
-  for (const { enter } of arrivals.splice(0, take(arrivals.length))) enter();
-  return arrivals.length > 0;
-}
 let instances = 0;
-
-/** What some tiles are for the map, or a queue of their own for what is not drawn. */
-export type Turn = (typeof TURNS)[number] | PQueue;
 
 interface Settings<T> {
   /** Loads a tile, or `null` where there is nothing. */
@@ -76,9 +43,7 @@ export class Tiles<T> {
 
   constructor(settings: Settings<T>) {
     this.settings = settings;
-    const { turn } = settings;
-    this.paced = typeof turn === "string";
-    [this.queue, this.turn] = typeof turn === "string" ? [queueOf(turn), TURNS.indexOf(turn)] : [turn, 0];
+    ({ queue: this.queue, turn: this.turn, paced: this.paced } = lineOf(settings.turn));
   }
 
   /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */
@@ -142,9 +107,7 @@ export class Tiles<T> {
   private lacks = (key: number, place: Place) => this.wanted.has(key) && (!this.held.has(key) || this.outdated(key, place)) && !this.canWait(place);
   /** Whether a tile is left for when the hand lets go. */
   private canWait(place: Place) {
-    if (!busy || !(this.settings.standsIn?.(place) ?? this.holding(place))) return false;
-    later.add(this.resume);
-    return true;
+    return !!(this.settings.standsIn?.(place) ?? this.holding(place)) && leave(this.resume);
   }
   private resume = () => { for (const [key, place] of this.wanted) if (this.lacks(key, place)) this.load(key, place); };
 
@@ -190,7 +153,7 @@ export class Tiles<T> {
       });
       if (value === undefined) continue;
       if (value && this.paced) {
-        const entered = new Promise<void>((enter) => arrivals.push({ turn: this.turn, enter }));
+        const entered = enter(this.turn);
         this.settings.ready();
         await entered;
       }
