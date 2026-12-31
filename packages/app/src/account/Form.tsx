@@ -51,6 +51,7 @@ export function Form({ asked, action, note, onSend }: Props) {
 
 /** Something of the account across from a button, which opens under it what changes it. */
 export function Entry({
+  picture,
   label,
   note,
   action,
@@ -59,6 +60,7 @@ export function Entry({
   onOpen,
   children,
 }: {
+  picture?: ReactNode;
   label: string;
   note?: string;
   action: string;
@@ -69,6 +71,7 @@ export function Entry({
 }) {
   return (
     <Field
+      picture={picture}
       label={label}
       note={note}
       chosen={

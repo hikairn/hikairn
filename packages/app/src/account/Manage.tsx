@@ -2,7 +2,7 @@ import { useReverification, useUser } from "@clerk/react";
 import { isClerkAPIResponseError, isReverificationCancelledError } from "@clerk/react/errors";
 import { insist } from "@hikairn/engine";
 import { Camera } from "lucide-react";
-import { use, useState } from "react";
+import { type ReactNode, use, useState } from "react";
 import { sync } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, useStore } from "../store.ts";
@@ -81,21 +81,7 @@ export function Manage() {
   if (!user || !account) return null;
   return (
     <div className="grid gap-6">
-      <FileButton
-        title={t.changePicture}
-        variant="ghost"
-        className="group relative size-20 justify-self-center rounded-full p-0"
-        accept="image/png,image/jpeg,image/webp"
-        onFile={(file) => tell(() => user.setProfileImage({ file }))}
-      >
-        <Face picture={account.picture} className="size-full" />
-        <span className="sr-only">{t.changePicture}</span>
-        {/* A finger cannot point at it first, so the sign stays there in a corner. */}
-        <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-7 pointer-coarse:border pointer-coarse:bg-background pointer-coarse:text-foreground pointer-coarse:opacity-100">
-          <Camera className="size-6 pointer-coarse:size-4" />
-        </span>
-      </FileButton>
-      <Email />
+      <Email picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
       <Password />
       <Field
         label={t.sendHeart}
@@ -124,8 +110,30 @@ export function Manage() {
 
 type Address = NonNullable<NonNullable<ReturnType<typeof useUser>["user"]>["primaryEmailAddress"]>;
 
+/** The picture of the user, which changes when it is touched. */
+function Picture({ onFile }: { onFile: (file: File) => void }) {
+  const { t } = useI18n();
+  const picture = useStore((state) => accountOf(state)?.picture) ?? "";
+  return (
+    <FileButton
+      title={t.changePicture}
+      variant="ghost"
+      className="group relative size-14 rounded-full p-0"
+      accept="image/png,image/jpeg,image/webp"
+      onFile={onFile}
+    >
+      <Face picture={picture} className="size-full" />
+      <span className="sr-only">{t.changePicture}</span>
+      {/* A finger cannot point at it first, so the sign stays there in a corner. */}
+      <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-6 pointer-coarse:border pointer-coarse:bg-background pointer-coarse:text-foreground pointer-coarse:opacity-100">
+        <Camera className="size-6 pointer-coarse:size-4" />
+      </span>
+    </FileButton>
+  );
+}
+
 /** The address that the user signs in with. A code tells that the new one is theirs. */
-function Email() {
+function Email({ picture }: { picture: ReactNode }) {
   const { t } = useI18n();
   const user = useUser().user!;
   const tryTo = useTry();
@@ -145,6 +153,7 @@ function Email() {
   };
   return (
     <Entry
+      picture={picture}
       label={t.email}
       note={user.primaryEmailAddress?.emailAddress}
       action={t.change}
