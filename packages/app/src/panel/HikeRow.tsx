@@ -10,10 +10,12 @@ interface Props extends ComponentProps<"button"> {
   walk?: Walk & { level: number | null; estimated: boolean };
   /** A button of its own, beside its name. */
   action?: ReactNode;
+  /** What else can be done with it, under its figures. */
+  below?: ReactNode;
 }
 
 /** A hike in a list, with what the list adds between its name and its figures. */
-export function HikeRow({ heading, walk, action, children, ...props }: Props) {
+export function HikeRow({ heading, walk, action, below, children, ...props }: Props) {
   return (
     <div className="relative border-b">
       <button
@@ -31,6 +33,7 @@ export function HikeRow({ heading, walk, action, children, ...props }: Props) {
         {children}
         {walk ? <Figures summary={walk} /> : <Skeleton className="caption h-lh w-1/2" />}
       </button>
+      {below && <div className="px-edge pb-4">{below}</div>}
       {action && <div className="absolute top-2 right-2">{action}</div>}
     </div>
   );

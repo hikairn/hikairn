@@ -25,6 +25,8 @@ export interface Saved {
    * pace.
    */
   outing?: boolean;
+  /** Whether the user lets others see it, by the choice of their profile. */
+  shared?: boolean;
   /** Points of a route, which can then be changed again. */
   stops: LonLat[];
   /** Its grade is `null` when nobody graded any of it, and `estimated` when a part has none. */

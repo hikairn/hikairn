@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply hikairn --local && wrangler dev --port 8787 --var ISSUER:https://needed-hawk-8325.clerk.accounts.dev --var \"SITES:http://localhost:4321 http://localhost:4322\"",
     "check": "tsc --noEmit",
-    "migrate": "drizzle-kit generate --dialect sqlite --schema src/schema.ts --out migrations --name start"
+    "migrate": "drizzle-kit generate --dialect sqlite --schema src/schema.ts --out migrations"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261229.1",

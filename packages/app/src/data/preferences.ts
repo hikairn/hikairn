@@ -34,6 +34,12 @@ export interface Me {
   preferences: Preferences | null;
   /** When they last changed them, in milliseconds, or 0 for never. */
   tuned: number;
+  /** How others see them. The name is `null` until they choose one. */
+  handle: string | null;
+  picture: string;
+  open: boolean;
+  /** How many people ask to be their friend. */
+  waiting: number;
 }
 
 /**
@@ -50,5 +56,5 @@ export async function syncPreferences(
   if (there.tuned > tuned) return there;
   const changed = tuned || (areUsual ? 0 : Date.now());
   if (changed > there.tuned) await ask("PUT", "/me/preferences", { changed, preferences });
-  return { heart: there.heart, preferences, tuned: changed };
+  return { ...there, preferences, tuned: changed };
 }

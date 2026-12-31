@@ -1,31 +1,15 @@
-import { cn } from "cn";
-import { UserRound } from "lucide-react";
-import { useState } from "react";
-import { ask } from "../account/ask.ts";
+import { LogOut, UserRoundCog, UsersRound } from "lucide-react";
 import { useI18n } from "../i18n.ts";
-import { type Account as Known, useStore } from "../store.ts";
+import { accountOf, type Account as Known, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
-import { Field } from "../ui/field.tsx";
+import { Face } from "../ui/face.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { MapButton } from "../ui/map-popover.tsx";
-import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
-import { Switch } from "../ui/switch.tsx";
+import { PopoverClose } from "../ui/popover.tsx";
 
-/** The picture of the user, or a drawing while nobody is signed in or without a network. */
-function Face({ className }: { className?: string }) {
-  const account = useStore((state) => state.account);
-  const picture = account && account !== "asked" ? account.picture : "";
-  const [missing, setMissing] = useState("");
-  if (!picture || picture === missing) return <UserRound className={className} />;
-  return (
-    <img
-      src={picture}
-      alt=""
-      className={cn("rounded-full object-cover", className)}
-      onError={() => setMissing(picture)}
-    />
-  );
-}
+const Mine = ({ className }: { className?: string }) => (
+  <Face picture={useStore((state) => accountOf(state)?.picture) ?? ""} className={className} />
+);
 
 /**
  * A button of its own over the others, for the account. The app does all the rest without one,
@@ -33,11 +17,14 @@ function Face({ className }: { className?: string }) {
  */
 export function Account() {
   const { t } = useI18n();
-  const account = useStore((state) => state.account);
-  const known = account === "asked" ? null : account;
+  const account = useStore(accountOf);
   return (
-    <Flyout label={known ? t.account : t.signIn} side="left" button={<MapButton icon={Face} />}>
-      {known ? <SignedIn account={known} /> : <SignedOut />}
+    <Flyout
+      label={account ? t.account : t.signIn}
+      side="left"
+      button={<MapButton icon={Mine} on={!!account?.waiting} />}
+    >
+      {account ? <SignedIn account={account} /> : <SignedOut />}
     </Flyout>
   );
 }
@@ -61,70 +48,42 @@ function SignedOut() {
 
 function SignedIn({ account }: { account: Known }) {
   const { t } = useI18n();
-  const [failed, setFailed] = useState(false);
-  /** Does something that needs the server, or tells that it did not work. */
-  const tryTo = async (work: () => Promise<void>) => {
-    setFailed(false);
-    await work().catch(() => setFailed(true));
-  };
+  const go = (list: "friends" | "account") =>
+    useStore.setState({ list, person: null, selection: null });
   const signOut = async () => {
     await window.Clerk?.signOut();
-    useStore.setState({ account: null });
+    forgetAccount();
   };
-  const sendHeart = (heart: boolean) => {
-    if (heart && !confirm(t.heartAgree)) return;
-    tryTo(async () => {
-      await ask("PUT", "/me", { heart });
-      const { saved } = await import("../data/database.ts");
-      // All of them go again, with their heart rate or without it.
-      await saved.toCollection().modify({ sent: false, changed: Date.now() });
-      useStore.setState({ account: { ...account, heart } });
-    });
-  };
-  const leave = () =>
-    tryTo(async () => {
-      await ask("DELETE", "/me");
-      await window.Clerk?.user?.delete();
-      useStore.setState({ account: null });
-    });
   return (
     <>
       <div className="flex items-center gap-3">
-        <Face className="size-10 shrink-0" />
-        <span className="min-w-0 wrap-anywhere">{account.email}</span>
+        <Mine className="size-10" />
+        <span className="min-w-0 wrap-anywhere">
+          {account.handle && <span className="block font-semibold">{account.handle}</span>}
+          {account.email}
+        </span>
       </div>
-      <div className="flex flex-wrap gap-2 *:flex-1">
-        {/* Clerk has a window to change the picture, the address and so on. */}
+      <div className="-mx-2 grid">
         <PopoverClose asChild>
-          <Button variant="outline" size="small" onClick={() => window.Clerk?.openUserProfile()}>
-            {t.myProfile}
+          <Button variant="ghost" size="row" onClick={() => go("friends")}>
+            <UsersRound />
+            {t.friends}
+            {!!account.waiting && (
+              <span className="caption ml-auto">{t.waiting(account.waiting)}</span>
+            )}
           </Button>
         </PopoverClose>
-        <Button variant="outline" size="small" onClick={signOut}>
+        <PopoverClose asChild>
+          <Button variant="ghost" size="row" onClick={() => go("account")}>
+            <UserRoundCog />
+            {t.myAccount}
+          </Button>
+        </PopoverClose>
+        <Button variant="ghost" size="row" onClick={signOut}>
+          <LogOut />
           {t.signOut}
         </Button>
       </div>
-      <Field
-        label={t.sendHeart}
-        note={t.sendHeartUse}
-        chosen={
-          <Switch aria-label={t.sendHeart} checked={account.heart} onCheckedChange={sendHeart} />
-        }
-      />
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="link" className="min-h-0 justify-self-start p-0">
-            {t.leave}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="grid w-72 gap-3">
-          <p>{t.leaveUse}</p>
-          <Button onClick={leave}>{t.leave}</Button>
-        </PopoverContent>
-      </Popover>
-      <p role="status" className="caption empty:hidden">
-        {failed && t.accountFailed}
-      </p>
     </>
   );
 }

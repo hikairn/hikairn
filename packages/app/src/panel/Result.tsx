@@ -1,5 +1,7 @@
 import { Waypoints } from "lucide-react";
+import { Suspense } from "react";
 import { useI18n } from "../i18n.ts";
+import { later } from "../loading.ts";
 import { type Selection, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
@@ -8,6 +10,8 @@ import { Details, WaitingAnswer, WaitingRatings } from "./Details.tsx";
 import { KeepButtons } from "./KeepButtons.tsx";
 import { PanelHead } from "./PanelHead.tsx";
 import { Name } from "./Name.tsx";
+
+const Share = later(async () => (await import("./Share.tsx")).Share);
 
 /** A hike under its name. The rest comes as it is worked out. */
 export function Result(hike: Selection) {
@@ -32,6 +36,11 @@ export function Result(hike: Selection) {
             <Waypoints />
             {t.editRoute}
           </Button>
+        )}
+        {saved && (
+          <Suspense>
+            <Share id={saved} />
+          </Suspense>
         )}
         {track ? (
           <Details name={name} track={track} rough={!!rough} needs={needs} />

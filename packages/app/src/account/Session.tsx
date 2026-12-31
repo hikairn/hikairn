@@ -1,39 +1,21 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { askPhone } from "../data/phone.ts";
 import { syncPreferences } from "../data/preferences.ts";
 import { gone, saved } from "../data/database.ts";
 import { sync } from "../data/sync.ts";
 import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
-import { type Account, type State, useStore } from "../store.ts";
+import { accountOf, changeAccount, forgetAccount, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
 import { ACCOUNTS } from "./key.ts";
 import { look } from "./look.ts";
-
-/** Texts of the windows of Clerk. */
-const texts = {
-  en: () => import("@clerk/localizations/en-GB").then(({ enGB }) => enGB),
-  fr: () => import("@clerk/localizations/fr-FR").then(({ frFR }) => frFR),
-  de: () => import("@clerk/localizations/de-DE").then(({ deDE }) => deDE),
-  it: () => import("@clerk/localizations/it-IT").then(({ itIT }) => itIT),
-  es: () => import("@clerk/localizations/es-ES").then(({ esES }) => esES),
-  nl: () => import("@clerk/localizations/nl-NL").then(({ nlNL }) => nlNL),
-  pt: () => import("@clerk/localizations/pt-PT").then(({ ptPT }) => ptPT),
-} satisfies Record<Locale, () => Promise<object>>;
-const loaded = new Map<Locale, ReturnType<(typeof texts)[Locale]>>();
-const textsOf = (locale: Locale) => {
-  if (!loaded.has(locale)) loaded.set(locale, texts[locale]());
-  return loaded.get(locale)!;
-};
+import { Manage } from "./Manage.tsx";
+import { textsOf } from "./texts.ts";
 
 /** Pause after a change before it is sent, then between two tries, in milliseconds. */
 const [SOON, LATER] = [2000, 60_000];
-
-const change = (about: Partial<Account>) => {
-  const { account } = useStore.getState();
-  if (account && account !== "asked") useStore.setState({ account: { ...account, ...about } });
-};
 
 /** Makes the preferences of this device and of the account the same, and tells what it knows. */
 async function follow(locale: Locale) {
@@ -71,18 +53,27 @@ function Keeper() {
   useEffect(() => {
     if (isLoaded && !userId && isAsked) openSignIn({ withSignUp: true });
     // The session may have ended elsewhere.
-    if (isLoaded && !userId && !isAsked) useStore.setState({ account: null });
+    if (isLoaded && !userId && !isAsked) forgetAccount();
   }, [isLoaded, userId, isAsked]);
 
   useEffect(() => {
     if (!userId || !email) return;
-    const { account } = useStore.getState();
-    const isKnown = account && account !== "asked" && account.id === userId;
-    if (isKnown) change({ email, picture });
+    const account = accountOf(useStore.getState());
+    const isKnown = account?.id === userId;
+    if (isKnown) changeAccount({ email, picture });
     // What the account has already wins over what this device was set to before.
     else
       useStore.setState({
-        account: { id: userId, email, picture, version: 0, heart: false },
+        account: {
+          id: userId,
+          email,
+          picture,
+          version: 0,
+          heart: false,
+          handle: null,
+          open: false,
+          waiting: 0,
+        },
         tuned: 0,
       });
   }, [userId, email, picture]);
@@ -95,14 +86,17 @@ function Keeper() {
       false,
     ];
     const run = async () => {
-      const { account } = useStore.getState();
-      if (!account || account === "asked" || account.id !== userId) return;
+      const account = accountOf(useStore.getState());
+      if (account?.id !== userId) return;
       if (isBusy) return void (isLate = true);
       isBusy = true;
       try {
-        const { heart } = await follow(locale);
-        change({ heart });
-        change({ version: await sync(ask, account.version, heart) });
+        const { heart, handle, open, waiting, picture } = await follow(locale);
+        changeAccount({ heart, handle, open, waiting });
+        // The others see the picture as Clerk has it now.
+        if (handle && picture !== account.picture)
+          await ask("PUT", "/me/profile", { handle, open, picture: account.picture });
+        changeAccount({ version: await sync(ask, account.version, heart) });
       } catch {
         // Without a network, or when the server does not answer, all stays here and goes later.
         plan(LATER);
@@ -144,6 +138,7 @@ function Keeper() {
 /** The account of the user, which is only loaded once they want one. */
 export function Session() {
   const { locale } = useI18n();
+  const room = useStore((state) => state.accountRoom);
   return (
     <ClerkProvider
       publishableKey={ACCOUNTS}
@@ -152,6 +147,7 @@ export function Session() {
       appearance={look}
     >
       <Keeper />
+      {room && createPortal(<Manage />, room)}
     </ClerkProvider>
   );
 }

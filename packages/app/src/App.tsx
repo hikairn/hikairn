@@ -14,6 +14,7 @@ import { MapOptions } from "./map/MapOptions.tsx";
 import { TiltControl } from "./map/TiltControl.tsx";
 import { ZoomHint } from "./map/ZoomHint.tsx";
 import { Account } from "./panel/Account.tsx";
+import { AccountPage } from "./panel/AccountPage.tsx";
 import { AppOffer } from "./panel/GetApp.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
@@ -30,6 +31,7 @@ import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
+const Friends = later(async () => (await import("./panel/Friends.tsx")).Friends);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
@@ -121,7 +123,13 @@ function Status() {
   );
 }
 
-const LISTS = { nearby: Hikes, route: RoutePanel, saved: Saved };
+const LISTS = {
+  nearby: Hikes,
+  route: RoutePanel,
+  saved: Saved,
+  friends: Friends,
+  account: AccountPage,
+};
 
 /** What is open beside the map. It only opens on demand. */
 function Panel() {
