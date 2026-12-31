@@ -40,15 +40,23 @@ export const look = {
     // The profile is the window with a scroll box. It grows with what it holds, from a height that
     // goes with its width.
     cardBox:
-      "floating border-0 has-[.cl-scrollBox]:h-auto has-[.cl-scrollBox]:min-h-[min(30rem,100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-h-[calc(100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-w-[min(40rem,calc(100vw-2*var(--spacing-side)))]",
+      "floating border-0 has-[.cl-scrollBox]:h-auto has-[.cl-scrollBox]:min-h-[min(30rem,100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-h-[calc(100dvh-2*var(--spacing-edge))] has-[.cl-scrollBox]:max-w-[min(32rem,calc(100vw-2*var(--spacing-side)))] has-[.cl-scrollBox]:flex-col",
     headerTitle: "font-semibold",
     card: "rounded-none border-0 shadow-none",
-    footer: "bg-none bg-background",
+    footer: "flex bg-none bg-background",
     popoverBox: "floating border-0",
-    navbar: "border-r bg-none bg-background",
+    // Its pages are tabs over it on all screens, in the place of a column and of a menu on phones.
+    navbar:
+      "me-0 flex w-full max-w-none flex-none bg-none bg-background px-edge py-3 [&>div]:flex-none [&_:not(:has(.cl-navbarButtons),.cl-navbarButtons,.cl-navbarButtons_*)]:hidden",
+    navbarButtons: "flex-row gap-1",
+    navbarMobileMenuRow: "hidden",
     navbarButton: "rounded-md font-medium text-foreground opacity-100 hover:bg-muted",
     navbarButton__active: "bg-selected",
     scrollBox: "rounded-none border-0 shadow-none",
+    pageScrollBox: "[scrollbar-gutter:auto]",
+    profilePageContent: "px-edge pt-0 pb-edge",
+    // The tab already says it.
+    profilePage: "[&>.cl-header]:hidden",
     formButtonPrimary: `${buttonVariants()} shadow-none`,
     formButtonReset: buttonVariants({ variant: "ghost" }),
     socialButtonsBlockButton: outline,
