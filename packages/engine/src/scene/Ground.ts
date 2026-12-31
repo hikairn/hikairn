@@ -58,6 +58,8 @@ export class Ground implements Known {
   /** Tiles and windows for which the ground was asked last. */
   private followed?: Surface["tiles"];
   private held = "";
+  /** Whether a hand moves the map. Only the ground that would be missing then comes, as a phone needs its processor to draw. Finer one comes after. */
+  private waits = false;
   /** Whether what follows still suits the ground and the tiles. */
   private told = false;
   /** What each tile shows of the ground. */
@@ -125,8 +127,15 @@ export class Ground implements Known {
     const pieces = this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
     // Another map may follow, and share the queue.
     map.once("remove", () => pieces.want([]));
-    map.on("movestart", ({ originalEvent }) => hold(!!originalEvent));
-    for (const end of ["moveend", "remove"] as const) map.on(end, () => hold(false));
+    const rest = (wait: boolean) => {
+      this.waits = wait;
+      hold(wait);
+    };
+    map.on("movestart", ({ originalEvent }) => rest(!!originalEvent));
+    for (const end of ["moveend", "remove"] as const) map.on(end, () => {
+      rest(false);
+      map.triggerRepaint();
+    });
     this.lighting = new Lighting(gl, this.pieces);
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
@@ -201,13 +210,14 @@ export class Ground implements Known {
   /** Asks for what the view shows and for what its light looks at. Says whether that changed. */
   private follow(pieces: Pieces) {
     const { tiles } = this.surface;
-    const held = `${this.windows.finest}/${this.windows.origins}`;
+    const held = `${this.waits}/${this.windows.finest}/${this.windows.origins}`;
     if (held === this.held && tiles === this.followed) return false;
     this.held = held;
     this.followed = tiles;
     // Many quarters are in the same piece.
     const finest = new Map(this.quarters().flatMap((quarter) => [...this.windows.around(quarter)].slice(0, 1)).map((place) => [numberOf(place), place]));
-    const wanted = [...finest.values()].flatMap((place) => [place, ...this.windows.lookedAtFrom(place)]);
+    const wanted = [...finest.values()].flatMap((place) => [place, ...this.windows.lookedAtFrom(place)])
+      .filter((place) => !this.waits || pieces.at(place) || !this.under(place));
     pieces.want(wanted.sort((a, b) => a.zoom - b.zoom));
     return true;
   }

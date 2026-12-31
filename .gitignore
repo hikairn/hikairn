@@ -12,7 +12,7 @@ apps/web/public/hikairn.apk
 apps/web/public/android-licenses.txt
 
 # Built by npm install.
-packages/pixels/src/pixels.wasm
+packages/wasm/src/code.ts
 .expo/
 apps/mobile/android/
 apps/mobile/ios/

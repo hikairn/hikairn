@@ -2,14 +2,20 @@ import { insist, modulo, numberOf, type Place } from "@hikairn/engine";
 import PQueue from "p-queue";
 
 /** What one worker makes for the map, the first ones to make first. */
-const TURNS = ["ground", "forecast", "parks", "mapped", "rated", "hikes", "buildings"] as const;
+const TURNS = ["ground", "forecast", "parks", "mapped", "rated", "hikes", "buildings", "reception"] as const;
 /** More tiles than any of these ever wants. */
 const MANY = 1000;
 /** Tiles of the ground loaded at the same time, then those of all that lies on it. With few, the coarsest ones arrive and show first. */
 const [groundQueue, mapQueue] = [new PQueue({ concurrency: 6 }), new PQueue({ concurrency: 6 })];
+/** Phone reception takes long and has its own worker, so it holds nothing else back. The next picture loads what it needs while one is worked out. */
+const receptionQueue = new PQueue({ concurrency: 2 });
+const queueOf = (turn: (typeof TURNS)[number]) => (turn === "ground" ? groundQueue : turn === "reception" ? receptionQueue : mapQueue);
 let held = false;
 /** The ground goes first. Without the pieces around it, a piece has no light. */
-const takeTurns = () => void (held || groundQueue.size + groundQueue.pending ? mapQueue.pause() : mapQueue.start());
+function takeTurns() {
+  const wait = held || groundQueue.size + groundQueue.pending > 0;
+  for (const queue of [mapQueue, receptionQueue]) if (wait) queue.pause(); else queue.start();
+}
 for (const change of ["add", "idle"] as const) groundQueue.addEventListener(change, takeTurns);
 /** Makes all that lies on the ground wait while a hand moves the map, as a phone then needs its processor to draw, or no longer. */
 export function hold(wait: boolean) {
@@ -26,7 +32,7 @@ export function letIn(take: (asked: number) => number) {
 }
 let instances = 0;
 
-/** What some tiles are for the map, or a queue of their own for what has its own worker or its own server. */
+/** What some tiles are for the map, or a queue of their own for what is not drawn. */
 export type Turn = (typeof TURNS)[number] | PQueue;
 
 interface Settings<T> {
@@ -64,7 +70,7 @@ export class Tiles<T> {
     this.settings = settings;
     const { turn } = settings;
     this.paced = typeof turn === "string";
-    [this.queue, this.turn] = typeof turn === "string" ? [turn === "ground" ? groundQueue : mapQueue, TURNS.indexOf(turn)] : [turn, 0];
+    [this.queue, this.turn] = typeof turn === "string" ? [queueOf(turn), TURNS.indexOf(turn)] : [turn, 0];
   }
 
   /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */

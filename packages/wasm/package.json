@@ -1,11 +1,12 @@
 {
-  "name": "@hikairn/pixels",
+  "name": "@hikairn/wasm",
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "scripts": {
     "prepare": "npm run build",
-    "build": "asc assembly/index.ts --outFile src/pixels.wasm --optimize --optimizeLevel 3 --runtime stub --enable simd"
+    "build": "asc assembly/index.ts --outFile dist/code.wasm --optimize --optimizeLevel 3 --runtime stub --enable simd && node pack.ts"
   },
   "exports": {
     ".": "./src/index.ts"

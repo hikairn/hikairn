@@ -78,6 +78,9 @@
 /* What matters less than the rest: units, notes, sources. */
 @utility caption { @apply text-xs text-muted-foreground; }
 
+/* Text that does something when it is touched, everywhere: it is the only one with a line under it. */
+@utility link { @apply underline underline-offset-4 decoration-1 hover:decoration-2; }
+
 /* What the keyboard is on, everywhere. */
 @utility focus-ring { @apply outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50; }
 
@@ -92,6 +95,8 @@
   * { @apply border-border outline-ring/50; scrollbar-width: thin; }
   body { @apply bg-background text-foreground text-sm font-sans antialiased; }
   strong { @apply font-semibold; }
+  /* Those with a look of their own are buttons. */
+  a:not([class]) { @apply link; }
   button, [role="button"], [role="combobox"] { cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
 }

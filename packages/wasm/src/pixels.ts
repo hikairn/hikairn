@@ -1,13 +1,5 @@
-/** What `assembly/index.ts` exports. Places in the memory are in bytes. */
-interface Exports extends WebAssembly.Exports {
-  memory: WebAssembly.Memory;
-  low: WebAssembly.Global<"f32">;
-  high: WebAssembly.Global<"f32">;
-  start(): number;
-  heights(pixels: number, to: number, count: number): void;
-  red(pixels: number, to: number, count: number): void;
-  tones(pixels: number, gains: number, row: number, size: number, across: number, faint: number): void;
-}
+import { start } from "./start.ts";
+
 type Bytes = Uint8Array | Uint8ClampedArray;
 
 /** Power by which screens darken the colors that they are given. */
@@ -19,47 +11,44 @@ const PAGE = 65536;
 /** Adding to this makes a color lighter or darker, the less the closer it is to black or to white. */
 export const toneOf = (value: number) => Math.log((value + FAINT) / (255 + FAINT - value));
 
-/** Work on whole pictures, several pixels at a time. Pictures are red, green, blue and opacity, and have a multiple of 16 pixels. */
-export function open(instance: WebAssembly.Instance) {
-  const { memory, low, high, start, heights, red, tones } = instance.exports as Exports;
-  const first = start();
+/** Pictures are red, green, blue and opacity, and have a multiple of 16 pixels. All of them go through the same memory, one at a time. */
+let shared: ReturnType<typeof start> | undefined;
 
-  /** Makes room for some bytes. */
-  const hold = (bytes: number) => {
-    const missing = first + bytes - memory.buffer.byteLength;
-    if (missing > 0) memory.grow(Math.ceil(missing / PAGE));
-  };
-  const put = (bytes: Bytes, at: number) => new Uint8Array(memory.buffer).set(bytes, at);
+/** The code, with room for some bytes from the first one that is free. */
+function hold(bytes: number) {
+  const code = (shared ??= start());
+  const first = code.start();
+  const missing = first + bytes - code.memory.buffer.byteLength;
+  if (missing > 0) code.memory.grow(Math.ceil(missing / PAGE));
+  return { code, first, memory: code.memory.buffer };
+}
 
-  /** Heights in meters of a Terrarium picture, with the lowest and the highest. */
-  function readHeights(pixels: Bytes) {
-    const { length } = pixels;
-    hold(2 * length);
-    put(pixels, first);
-    heights(first, first + length, length / 4);
-    return { heights: new Float32Array(memory.buffer, first + length, length / 4).slice(), low: low.value, high: high.value };
-  }
+/** Heights in meters of a Terrarium picture, with the lowest and the highest. */
+export function readHeights(pixels: Bytes) {
+  const { length } = pixels;
+  const { code, first, memory } = hold(2 * length);
+  new Uint8Array(memory).set(pixels, first);
+  code.heights(first, first + length, length / 4);
+  return { heights: new Float32Array(memory, first + length, length / 4).slice(), low: code.low.value, high: code.high.value };
+}
 
-  /** How red each pixel is. */
-  function readRed(pixels: Bytes) {
-    const { length } = pixels;
-    hold(length * 1.25);
-    put(pixels, first);
-    red(first, first + length, length / 4);
-    return new Uint8Array(memory.buffer, first + length, length / 4).slice();
-  }
+/** How red each pixel is. */
+export function readRed(pixels: Bytes) {
+  const { length } = pixels;
+  const { code, first, memory } = hold(length * 1.25);
+  new Uint8Array(memory).set(pixels, first);
+  code.red(first, first + length, length / 4);
+  return new Uint8Array(memory, first + length, length / 4).slice();
+}
 
-  /** Adds to the tones of a square picture. The changes are for the three colors in each cell of a grid laid over it. */
-  function changeTones(pixels: Bytes, changes: Float32Array) {
-    const cells = changes.length / 3;
-    const size = Math.sqrt(pixels.length / 4);
-    hold(pixels.length + 16 * (cells + size));
-    put(pixels, first);
-    const gains = new Float32Array(memory.buffer, first + pixels.length, 4 * cells);
-    for (let i = 0; i < changes.length; i++) gains[Math.floor(i / 3) * 4 + (i % 3)] = Math.exp(changes[i]);
-    tones(first, gains.byteOffset, gains.byteOffset + gains.byteLength, size, Math.sqrt(cells), FAINT);
-    pixels.set(new Uint8Array(memory.buffer, first, pixels.length));
-  }
-
-  return { readHeights, readRed, changeTones };
+/** Adds to the tones of a square picture. The changes are for the three colors in each cell of a grid laid over it. */
+export function changeTones(pixels: Bytes, changes: Float32Array) {
+  const cells = changes.length / 3;
+  const size = Math.sqrt(pixels.length / 4);
+  const { code, first, memory } = hold(pixels.length + 16 * (cells + size));
+  new Uint8Array(memory).set(pixels, first);
+  const gains = new Float32Array(memory, first + pixels.length, 4 * cells);
+  for (let i = 0; i < changes.length; i++) gains[Math.floor(i / 3) * 4 + (i % 3)] = Math.exp(changes[i]);
+  code.tones(first, gains.byteOffset, gains.byteOffset + gains.byteLength, size, Math.sqrt(cells), FAINT);
+  pixels.set(new Uint8Array(memory, first, pixels.length));
 }

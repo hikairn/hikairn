@@ -15,5 +15,5 @@
     "jsx-a11y/prefer-tag-over-role": "off", "jsx-a11y/no-noninteractive-element-interactions": "off"
   },
   // AssemblyScript is not quite TypeScript.
-  "ignorePatterns": ["**/dist", "packages/pixels/assembly", "apps/mobile/android", "apps/mobile/ios"]
+  "ignorePatterns": ["**/dist", "packages/wasm/assembly", "apps/mobile/android", "apps/mobile/ios"]
 }

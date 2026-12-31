@@ -17,7 +17,7 @@ const { map } = await loadStrings(locale);
 
 <Page locale={locale} title={`${title} | Hikairn`}>
   <slot name="head" slot="head" />
-  <main class="mx-auto grid max-w-2xl gap-8 p-edge [&_:is(section,li,p)_a]:underline [&_a]:underline-offset-4">
+  <main class="mx-auto grid max-w-2xl gap-8 p-edge">
     <header class="grid gap-4">
       <div class="flex items-center justify-between">
         <a href={addressIn(locale)} aria-label={`Hikairn, ${map}`} class="flex items-center gap-2"><Logo width={40} height={40} /><Name className="h-6 w-auto" /></a>

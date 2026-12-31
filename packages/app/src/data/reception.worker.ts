@@ -1,9 +1,9 @@
 import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
 import { DISTANT_ZOOM, type LonLat, metersAcross, modulo, TILE_SIZE, tileAt } from "@hikairn/engine";
+import { readRed } from "@hikairn/wasm";
 import { expose } from "comlink";
 import PQueue from "p-queue";
 import type { Networks } from "../networks.ts";
-import { pixels } from "./pixels.ts";
 import { find, findBitmap, getJson } from "./fetch.ts";
 import { once } from "./memory.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
@@ -99,7 +99,7 @@ const paint = once(async (x: number, y: number, least: number, ...operators: str
   if (!antennas.length) return null;
   const corner = [across, down].map(({ start, first }) => start - first * TILE_SIZE) as [number, number];
   const painted = await painting.add(() => painterNow().paint({ meters, relief, across: across.last - across.first + 1, corner }, antennas));
-  return (await pixels()).readRed(painted);
+  return readRed(painted);
 });
 
 const api = {

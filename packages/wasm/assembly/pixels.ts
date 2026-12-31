@@ -1,4 +1,4 @@
-// AssemblyScript, four pixels or colors at a time. Run `npm run build -w @hikairn/pixels` after any change.
+// Whole pictures, four pixels or colors at a time.
 
 /** Lowest and highest of the heights that were read last. */
 export let low: f32 = 0;

@@ -15,5 +15,5 @@
     "noEmit": true
   },
   "include": ["."],
-  "exclude": ["pixels/assembly"]
+  "exclude": ["wasm/assembly"]
 }

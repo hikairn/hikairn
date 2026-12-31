@@ -1,9 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { open, toneOf } from "../src/pixels.ts";
-
-const { instance } = await WebAssembly.instantiate(await readFile(new URL("../src/pixels.wasm", import.meta.url)));
-const pixels = open(instance);
+import { changeTones, readHeights, readRed, toneOf } from "../src/index.ts";
 
 const SIZE = 64;
 let seed = 1;
@@ -13,24 +9,24 @@ const picture = () => Uint8ClampedArray.from({ length: SIZE * SIZE * 4 }, (_, i)
 test("heights are those of the colors", () => {
   const colors = picture();
   const meters = Float32Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i] * 256 + colors[4 * i + 1] + colors[4 * i + 2] / 256 - 32768);
-  const read = pixels.readHeights(colors);
+  const read = readHeights(colors);
   expect(read.heights).toEqual(meters);
   expect([read.low, read.high]).toEqual([Math.min(...meters), Math.max(...meters)]);
 });
 
 test("the red of a picture is read as it is", () => {
   const colors = picture();
-  expect(pixels.readRed(colors)).toEqual(Uint8Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i]));
+  expect(readRed(colors)).toEqual(Uint8Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i]));
 });
 
 test("tones change by what is asked, even between cells, and the opacity stays", () => {
   const [before, after] = [picture(), new Uint8ClampedArray(SIZE * SIZE * 4)];
   after.set(before);
-  pixels.changeTones(after, new Float32Array(8 * 8 * 3));
+  changeTones(after, new Float32Array(8 * 8 * 3));
   expect(after).toEqual(before);
 
   // The change grows by 0.1 from a cell to the next one on the right.
-  pixels.changeTones(after, Float32Array.from({ length: 8 * 8 * 3 }, (_, i) => (Math.floor(i / 3) % 8) * 0.1));
+  changeTones(after, Float32Array.from({ length: 8 * 8 * 3 }, (_, i) => (Math.floor(i / 3) % 8) * 0.1));
   const [least, most] = [toneOf(0), toneOf(255)];
   after.forEach((value, i) => {
     if (i % 4 === 3) return expect(value).toBe(255);

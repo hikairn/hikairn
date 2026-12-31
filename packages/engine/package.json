@@ -10,6 +10,7 @@
     "./scene/source": "./src/scene/source.ts"
   },
   "dependencies": {
+    "@hikairn/wasm": "^0.0.0",
     "@tmcw/togeojson": "^7.1.4",
     "cheap-ruler": "^4.1.1",
     "kdbush": "^4.1.0",

@@ -1,6 +1,6 @@
 import { DISTANT_ZOOM, FINE, heldBy, type Place, Relief, squareOf, WORLD_ZOOM } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
-import { pixels } from "./pixels.ts";
+import { readHeights } from "@hikairn/wasm";
 import { once } from "./memory.ts";
 import { loadPicture } from "./picture.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
@@ -8,7 +8,7 @@ import { RELIEF_TILES, tileUrl } from "./sources.ts";
 /** Heights of a tile, or `null` where the relief is not that fine. Whoever wants them, they are only read once. */
 export const loadHeights = once(async (z: number, x: number, y: number) => {
   const colors = await loadPicture(tileUrl(RELIEF_TILES, z, x, y));
-  return colors && (await pixels()).readHeights(colors);
+  return colors && readHeights(colors);
 });
 const loadTile = async (z: number, x: number, y: number) => (await loadHeights(z, x, y))?.heights ?? null;
 

@@ -13,15 +13,16 @@ export const TILE_SIZE = 512;
 /** Mean radius, in meters. The map places heights with it, so anything else would sink into the ground or float over it. */
 export const EARTH_RADIUS = 6_371_008.8;
 export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
+/** Latitude where flat maps end, in degrees. Further to a pole, the map keeps the same scale. */
+const LAST_LATITUDE = 85.051129;
 /** Meters on the ground for the width of the world, at a latitude. */
-export const worldMeters = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos(radians(latitude));
+export const worldMeters = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos(radians(Math.min(Math.abs(latitude), LAST_LATITUDE)));
 
 /** Meters on the ground for a pixel of a zoom, at a latitude. */
 export const pixelMeters = (latitude: number, zoom: number) => worldMeters(latitude) / 2 ** zoom / TILE_SIZE;
 
-const TILE_BITS = Math.log2(TILE_SIZE);
-/** Column or row of the tile that holds a pixel, given by its own column or row. Falls ask for it millions of times, and a shift is much faster than a division. */
-export const tileOf = (pixel: number) => pixel >> TILE_BITS;
+/** Column or row of the tile that holds a pixel. */
+export const tileOf = (pixel: number) => Math.floor(pixel / TILE_SIZE);
 
 /** Latitude of a place on a flat map, from 0 in the north to 1 in the south, in radians. */
 export const latitudeAt = (y: number) => Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
