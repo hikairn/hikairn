@@ -1,6 +1,7 @@
 import { allHeldBy, heldBy, type Place } from "@hikairn/engine";
 import { toRgb } from "./look.ts";
 import { createTexture, sendLayer } from "./pictures.ts";
+import { Relay } from "./Relay.ts";
 import type { ForecastSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
@@ -168,12 +169,11 @@ class Sheets {
   }
 }
 
-/** The layer of the forecast under the view. Another one, or another time, only takes its place once it is there, so nothing blinks. */
+/** The layer of the forecast under the view. */
 export class Forecast {
   private gl: WebGL2RenderingContext;
   private ready: () => void;
-  private shown?: Sheets;
-  private next?: Sheets;
+  private sheets = new Relay<Sheets>();
   /** A shader needs something to read. */
   private empty: WebGLTexture;
 
@@ -185,32 +185,23 @@ export class Forecast {
 
   /** Changes what is laid, or takes it away. */
   lay(source: ForecastSource | null) {
-    this.next?.free();
-    this.next = source ? new Sheets(this.gl, source, this.ready) : undefined;
-    if (!source || !this.shown) this.replace();
+    this.sheets.lay(source ? new Sheets(this.gl, source, this.ready) : undefined);
     this.ready();
-  }
-
-  private replace() {
-    this.shown?.free();
-    this.shown = this.next;
-    this.next = undefined;
   }
 
   /** Says which tiles the map shows. */
   follow(tiles: Place[]) {
-    this.shown?.want(tiles);
-    this.next?.want(tiles);
-    if (this.next && !this.next.waits) this.replace();
+    this.sheets.follow((sheets) => sheets.want(tiles));
   }
 
   /** The forecast of one of them, with its picture. */
-  at = (tile: Place) => this.shown?.at(tile) ?? { ...tile, layer: NOTHING };
+  at = (tile: Place) => this.sheets.shown?.at(tile) ?? { ...tile, layer: NOTHING };
 
   /** What the shader needs besides the place of each tile. */
   get uniforms() {
-    if (!this.shown) return { u_forecast: this.empty };
-    const { texture, source: { ends, reach = -1, inks, steep, frozen, unknown } } = this.shown;
+    const { shown } = this.sheets;
+    if (!shown) return { u_forecast: this.empty };
+    const { texture, source: { ends, reach = -1, inks, steep, frozen, unknown } } = shown;
     const others = steep?.inks ?? frozen;
     return {
       u_forecast: texture, u_forecastEnds: ends, u_forecastReach: reach, u_forecastInks: inks.flatMap(toRgb), u_unknownColor: toRgb(unknown),

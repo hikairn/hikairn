@@ -8,12 +8,6 @@ export const SIZE = TILE_SIZE / 2 / COARSE;
 /** Pixels worked out around it on each side, so that neighbors agree at their edge. */
 export const PAD = 8;
 
-/** One color, as only the chance changes, in red, green and blue. */
-export const COLOR = [70, 120, 235] as const;
-
-/** How much of it covers the map where the chance is the best, as the map must still be read under it. */
-export const SHOWN = 0.28;
-
 /**
  * A file of antennas serves four tiles of relief, two across, and counts in their pixels: a column, a row and a kind for each antenna, on two bytes each. The address changes
  * with this format, as browsers keep what they had.

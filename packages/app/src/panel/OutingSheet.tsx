@@ -44,7 +44,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
 
   const recording = outing.state === "recording";
   const discard = () => {
-    // The pause stops the positions, which forgetting alone does not.
+    // Older apps go on with the positions when they are only told to forget.
     askPhone({ type: "pause" });
     askPhone({ type: "forget", id: outing.id });
   };

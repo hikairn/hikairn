@@ -27,11 +27,13 @@ jobs:
       - run: npm run check
       - run: npm test
 
-      # The app shows the site, so it only has to be built again for what it holds itself. Its release tells the commit it was built from.
+      # The app shows the site, so it only has to be built again for what it holds itself: its folder, the files that its code reads, and the look.
+      # Its release tells the commit it was built from.
       - id: app
         run: |
           built=$(gh release view app --json body --jq .body || true)
-          git diff --quiet "${built:-none}" HEAD -- apps/mobile packages/app/src/{colors,i18n,site,stones}.ts packages/app/src/theme.css packages/engine/src/outing.ts || echo "changed=true" >> "$GITHUB_OUTPUT"
+          npx tsc --listFilesOnly -p apps/mobile | grep --invert-match node_modules > read.txt
+          xargs git diff --quiet "${built:-none}" HEAD -- apps/mobile packages/app/src/theme.css < read.txt || echo "changed=true" >> "$GITHUB_OUTPUT"
       - if: steps.app.outputs.changed
         uses: actions/setup-java@v5
         with:
@@ -60,14 +62,13 @@ jobs:
           gh release upload app hikairn.apk apps/web/public/android-licenses.txt --clobber
           gh release edit app --notes "$GITHUB_SHA"
 
-      # The antennas are cut by another workflow.
-      - run: npm run antennas && gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
+      - run: gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
-      # The site is sent from this release, now and with each new forecast or list of webcams, until the next tag.
+      # The site is sent from this release, now and with any new data, until the next tag.
       - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
       - run: |
-          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast and the webcams."
+          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast, the antennas and the webcams."
           gh release upload build site.tar.gz --clobber
 
   send:

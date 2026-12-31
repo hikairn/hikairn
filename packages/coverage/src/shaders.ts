@@ -1,6 +1,6 @@
 import { float, terrariumShader } from "@hikairn/engine";
 import { AT_ONE_METER, BENT_RADIUS, BEST, FADING, HAND, MAST, REACH, UNSURE, WAVE, WORST } from "./model.ts";
-import { COARSE, PAD, SHOWN, SIZE } from "./tiles.ts";
+import { COARSE, PAD, SIZE } from "./tiles.ts";
 
 /** Pixels across what is worked out, then across the squares whose weakest signal is known. */
 export const WHOLE = SIZE + 2 * PAD;
@@ -134,5 +134,5 @@ void main() {
       sum += weight * vec2(texelFetch(u_known, here + ivec2(column, row), 0).r, 1.0);
     }
   }
-  color = vec4(${float(SHOWN)} * sum.x / sum.y);
+  color = vec4(sum.x / sum.y);
 }`;

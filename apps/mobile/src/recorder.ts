@@ -100,9 +100,10 @@ export function warn(away: Outing["away"]) {
   storage.setAbout(outing);
 }
 
-export function forget(id: string) {
+export async function forget(id: string) {
   if (outing?.id !== id) return;
   outing = null;
   storage.clear();
   tell({ type: "outing", outing });
+  await rest();
 }

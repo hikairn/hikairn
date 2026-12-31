@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
 import { aloft, COLUMNS, depthOf, Model, mostOf, PER_DEGREE, ROWS, speedOf, type Step } from "../src/model.ts";
-import { hourOf, isFresh, type LayerName, LAYERS, numbersOf, open, pack, type Sample, SAMPLES, stepOf, valueIn } from "../src/tiles.ts";
+import { FORECAST, hourOf, isFresh, type LayerName, LAYERS, numbersOf, open, pack, type Sample, SAMPLES, stepOf, valueIn } from "../src/tiles.ts";
 
 const field = (value: (longitude: number, latitude: number) => number) =>
   new Float32Array(COLUMNS * ROWS).map((_, i) => value((i % COLUMNS) / PER_DEGREE - 180, 90 - Math.floor(i / COLUMNS) / PER_DEGREE));
@@ -57,8 +58,19 @@ describe("the files of the site", () => {
     expect(valueIn("snow", numbers, [0, 0.5], 1000)).toBeNull();
   });
 
-  it("are too old after some time, sooner for the rain than for the snow", () => {
+  it("are too old after some time", () => {
     expect([0, 71, 72].map((hours) => isFresh(file, start + hours))).toEqual([true, true, false]);
+  });
+
+  it("keep their format as long as their address, for the site that is online to read them", () => {
+    const format = createHash("sha256");
+    for (const layer of ["snow", "rain", "gusts"] as const) format.update(pack(layer, start, sample));
+    expect([FORECAST, format.digest("hex").slice(0, 12)]).toMatchInlineSnapshot(`
+      [
+        "/forecast/{layer}/{step}/{z}/{x}/{y}.bin",
+        "79e2898c0821",
+      ]
+    `);
   });
 
   it("are counted from 1970, in steps of a day or of three hours", async () => {

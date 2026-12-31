@@ -29,7 +29,7 @@ jobs:
       - run: |
           mkdir site
           gh release download build --pattern site.tar.gz --output - | tar -xzf - -C site
-          gh release download forecast --pattern forecast.tar.gz --output - | tar -xzf - -C site
+          for data in forecast antennas; do gh release download "$data" --pattern "$data.tar.gz" --output - | tar -xzf - -C site; done
           gh release download webcams --pattern webcams.json --dir site
         env:
           GH_REPO: ${{ github.repository }}

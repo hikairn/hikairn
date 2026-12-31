@@ -11,7 +11,7 @@ interface Settings<T> {
   free?: (value: T) => void;
   /** Tiles loaded at the same time. */
   atOnce: number;
-  /** Most tiles kept. Without it, as many stay out of view as there are in view. */
+  /** Most tiles kept. Those of a view that has more are left out, the last ones first. Without it, as many stay out of view as there are in view. */
   room?: number;
 }
 
@@ -59,8 +59,9 @@ export class Tiles<T> {
 
   /** Says which tiles are in view, the first ones to load first. */
   want(places: Place[]) {
-    if (places.length === this.wanted.size && places.every((place) => this.wanted.has(numberOf(place)) && !this.outdated(numberOf(place), place))) return;
-    this.wanted = new Map(places.map((place) => [numberOf(place), place]));
+    const wanted = new Map([...new Map(places.map((place) => [numberOf(place), place]))].slice(0, this.settings.room));
+    if (wanted.size === this.wanted.size && [...wanted].every(([key, place]) => this.wanted.has(key) && !this.outdated(key, place))) return;
+    this.wanted = wanted;
     for (const [key, place] of this.wanted) {
       const value = this.held.get(key);
       if (value === undefined || this.outdated(key, place)) this.load(key, place);

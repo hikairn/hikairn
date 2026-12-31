@@ -3,7 +3,7 @@ import type { ExpressionSpecification } from "maplibre-gl";
 import { FIRST_ZOOM } from "../zooms.ts";
 
 /** Zooms that anything takes to come in, from its first one, and to leave in the same way, up to its last one. */
-const FADING = 1;
+export const FADING = 1;
 /** Distances, the center of the view being at 1: up to where the ground is looked at, as a tilted view goes on up to the horizon, then from where what shows starts to fade before it. */
 export const LOOKED_AT = 2.5;
 const FADE = 1.5;

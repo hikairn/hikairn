@@ -1,6 +1,7 @@
-import { COLOR, SCALE } from "@hikairn/coverage";
+import { SCALE } from "@hikairn/coverage";
 import { centerOf } from "@hikairn/engine";
 import { Signal } from "lucide-react";
+import { RECEPTION_COLOR } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../panel/Notes.tsx";
 import { useParts, useStore } from "../store.ts";
@@ -54,7 +55,7 @@ export function ReceptionControl() {
       <NetworkChoice />
       <div className="grid gap-1">
         <p className="text-sm">{t.receptionChance}</p>
-        <Gradient look={{ background: `linear-gradient(to right, transparent, rgb(${COLOR.join(" ")}))` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
+        <Gradient look={{ background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
       </div>
       <p className="caption">{t.receptionSafety}</p>
       <Notes>{[t.receptionLimits]}</Notes>

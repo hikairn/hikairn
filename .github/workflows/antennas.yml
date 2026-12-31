@@ -1,7 +1,7 @@
 name: Antennas
 
-# Cuts the antennas of the whole world into the small files that the site reads, and keeps them in a release. It runs again when the
-# source or the way to cut it changes.
+# Cuts the antennas of the whole world into the small files that the site reads, keeps them in a release, then sends the site with
+# them. It runs again when the source or the way to cut it changes.
 on:
   workflow_dispatch:
   push:
@@ -34,3 +34,10 @@ jobs:
       - run: |
           gh release view antennas || gh release create antennas --title Antennas --notes "Antennas of OpenCelliD, cut for the site. CC BY-SA 4.0."
           gh release upload antennas antennas.tar.gz --clobber
+
+  send:
+    needs: cut
+    uses: ./.github/workflows/send.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

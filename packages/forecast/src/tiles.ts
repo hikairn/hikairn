@@ -1,6 +1,9 @@
 import { clamp } from "@hikairn/engine";
 
-/** Files of the forecast, one for each layer, step of time and tile of the map. */
+/**
+ * Files of the forecast, one for each layer, step of time and tile of the map. They are sent with the site of the last tag, so the address must change
+ * with this format, as that of the antennas does. That site then says that it does not know, rather than wrong numbers.
+ */
 export const FORECAST = "/forecast/{layer}/{step}/{z}/{x}/{y}.bin";
 /** Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the model about 10 km. Finer ones err as much. */
 export const FINEST = 3;

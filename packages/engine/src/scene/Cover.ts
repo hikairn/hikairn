@@ -1,5 +1,6 @@
 import { isIn, modulo, type Place, squareOf } from "@hikairn/engine";
 import { createTexture, sendAsIs } from "./pictures.ts";
+import { Relay } from "./Relay.ts";
 import type { CoverSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 import type { flatViewOf, View } from "./view.ts";
@@ -49,76 +50,110 @@ vec3 covered(vec3 color, vec2 place, float distance) {
   return color;
 }`;
 
+type Seen = View | ReturnType<typeof flatViewOf>;
+
+/** The pictures of a source on the graphics card. */
+class Pictures {
+  readonly texture: WebGLTexture;
+  readonly source: CoverSource;
+  private gl: WebGL2RenderingContext;
+  private tiles: Tiles<Uint8Array>;
+  /** Which picture each part of the texture holds. */
+  private laid: (Uint8Array | null)[] = [];
+
+  constructor(gl: WebGL2RenderingContext, source: CoverSource, ready: () => void) {
+    this.gl = gl;
+    this.source = source;
+    // Each picture has its part of the texture, wherever the eye goes, so it goes on from one side to the other.
+    this.texture = createTexture(gl, [SPAN * source.size, SPAN * source.size], { format: gl.R8, wrap: gl.REPEAT });
+    // The next one loads what it needs while one is worked out.
+    this.tiles = new Tiles({ atOnce: 2, load: ({ x, y }) => source.picture(x, y), ready });
+  }
+
+  get waits() {
+    return this.tiles.waiting;
+  }
+
+  /** How much shows at a zoom, then where it starts to fade and where it is gone, as a part of the world. */
+  shownIn({ uniforms: { u_reach: reach } }: Seen, zoom: number) {
+    const { strength, reach: ends } = this.source.shownAt(zoom) ?? { strength: 0, reach: [0, 0] };
+    return { strength, reach: ends.map((part) => part * reach) };
+  }
+
+  /** Asks for the pictures of a view, on the tiles that it shows, and puts those that are there in their part of the texture. */
+  want(view: Seen, zoom: number, tiles: Place[]) {
+    const { origin, uniforms: { u_eyePlace: eye } } = view;
+    const { source } = this;
+    const [, far] = this.shownIn(view, zoom).reach;
+    if (!far) return;
+    const across = 2 ** source.zoom;
+    const [column, row] = origin.map((from, axis) => (from + eye[axis]) * across);
+    const [west, north] = [column, row].map((place) => Math.floor(place) - ASIDE);
+    const [middle, center] = origin.map((from) => from * across - 0.5);
+    const wanted = squareOf(west, north, SPAN).map(([x, y]) => ({ zoom: source.zoom, x, y })).filter((place) => {
+      const { x, y } = place;
+      const gap = Math.hypot(Math.max(x - column, column - x - 1, 0), Math.max(y - row, row - y - 1, 0));
+      return y >= 0 && y < across && gap < far * across && tiles.some((tile) => isIn(tile, place) || isIn(place, tile));
+    // Around the center of the view first, as it is what one looks at.
+    }).sort((a, b) => Math.hypot(a.x - middle, a.y - center) - Math.hypot(b.x - middle, b.y - center));
+    this.tiles.want(wanted);
+    for (const place of wanted) {
+      const slot = modulo(place.y, SPAN) * SPAN + modulo(place.x, SPAN);
+      const picture = this.tiles.get(place) ?? null;
+      if (this.laid[slot] !== picture) this.put(slot, picture);
+    }
+  }
+
+  /** Puts a picture in its part of the texture, or nothing. */
+  private put(slot: number, picture: Uint8Array | null) {
+    const { gl, source: { size } } = this;
+    this.laid[slot] = picture;
+    sendAsIs(gl);
+    gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, (slot % SPAN) * size, Math.floor(slot / SPAN) * size, size, size, gl.RED, gl.UNSIGNED_BYTE, picture ?? new Uint8Array(size * size));
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+
+  free() {
+    this.tiles.clear();
+    this.gl.deleteTexture(this.texture);
+  }
+}
+
 /** A color laid on the ground around the eye, from pictures that belong to fixed places of the world. */
 export class Cover {
   private gl: WebGL2RenderingContext;
   private repaint: () => void;
-  private texture: WebGLTexture | null = null;
-  private source: CoverSource | null = null;
-  private pictures?: Tiles<Uint8Array>;
-  /** Which picture each part of the texture holds. */
-  private laid: (Uint8Array | null)[] = [];
+  private pictures = new Relay<Pictures>();
+  /** A shader needs something to read. */
+  private empty: WebGLTexture;
 
   constructor(gl: WebGL2RenderingContext, repaint: () => void) {
     this.gl = gl;
     this.repaint = repaint;
+    this.empty = createTexture(gl, [1, 1], { format: gl.R8 });
   }
 
   /** Changes what is laid, or takes it away. */
   lay(source: CoverSource | null) {
-    const { gl } = this;
-    this.source = source;
-    this.laid = [];
-    this.pictures?.clear();
-    // The next one loads what it needs while one is worked out.
-    this.pictures = source ? new Tiles({ atOnce: 2, load: ({ x, y }) => source.picture(x, y), ready: this.repaint }) : undefined;
-    const side = source ? SPAN * source.size : 1;
-    gl.deleteTexture(this.texture);
-    // Each picture has its part of the texture, wherever the eye goes, so it goes on from one side to the other.
-    this.texture = createTexture(gl, [side, side], { format: gl.R8, wrap: gl.REPEAT });
+    this.pictures.lay(source ? new Pictures(this.gl, source, this.repaint) : undefined);
     this.repaint();
   }
 
-  /** Puts a picture in its part of the texture, or nothing. */
-  private put(slot: number, size: number, picture: Uint8Array | null) {
-    const { gl } = this;
-    const place = [(slot % SPAN) * size, Math.floor(slot / SPAN) * size] as const;
-    sendAsIs(gl);
-    gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, ...place, size, size, gl.RED, gl.UNSIGNED_BYTE, picture ?? new Uint8Array(size * size));
-    gl.bindTexture(gl.TEXTURE_2D, null);
-  }
-
   /** What the shader needs for a view, after asking for the pictures that it lacks on the tiles that it shows. */
-  look({ origin, uniforms: { u_eyePlace: eye, u_reach: reach, u_meters: meters } }: View | ReturnType<typeof flatViewOf>, zoom: number, tiles: Place[]) {
-    const { source, pictures } = this;
-    const { strength, reach: ends } = source?.shownAt(zoom) ?? { strength: 0, reach: [0, 0] };
-    const [fade, far] = ends.map((part) => part * reach);
-    const across = source ? 2 ** source.zoom : 1;
-    if (source && pictures && far) {
-      const [column, row] = origin.map((from, axis) => (from + eye[axis]) * across);
-      const [west, north] = [column, row].map((place) => Math.floor(place) - ASIDE);
-      const [middle, center] = origin.map((from) => from * across - 0.5);
-      const wanted = squareOf(west, north, SPAN).map(([x, y]) => ({ zoom: source.zoom, x, y })).filter((place) => {
-        const { x, y } = place;
-        const gap = Math.hypot(Math.max(x - column, column - x - 1, 0), Math.max(y - row, row - y - 1, 0));
-        return y >= 0 && y < across && gap < far * across && tiles.some((tile) => isIn(tile, place) || isIn(place, tile));
-      // Around the center of the view first, as it is what one looks at.
-      }).sort((a, b) => Math.hypot(a.x - middle, a.y - center) - Math.hypot(b.x - middle, b.y - center));
-      pictures.want(wanted);
-      for (const place of wanted) {
-        const slot = modulo(place.y, SPAN) * SPAN + modulo(place.x, SPAN);
-        const picture = pictures.get(place) ?? null;
-        if (this.laid[slot] === picture) continue;
-        this.laid[slot] = picture;
-        this.put(slot, source.size, picture);
-      }
-    }
+  look(view: Seen, zoom: number, tiles: Place[]) {
+    const { origin, uniforms: { u_eyePlace: eye, u_meters: meters } } = view;
+    this.pictures.follow((pictures) => pictures.want(view, zoom, tiles));
+    const { shown } = this.pictures;
+    if (!shown) return { picture: this.empty, cover: { color: [0, 0, 0], place: [0, 0, 1], eye, reach: [0, 0], shown: [0, 0] } };
+    const { source: { color, zoom: level, inside = 1, limit = 0 }, texture: picture } = shown;
+    const { strength, reach } = shown.shownIn(view, zoom);
+    const across = 2 ** level;
     return {
-      picture: this.texture,
+      picture,
       cover: {
-        color: source?.color ?? [0, 0, 0], place: [...origin.map((from) => modulo((from * across) / SPAN, 1)), SPAN / across], eye,
-        reach: [fade * meters, far * meters], shown: [source?.inside ?? 1, source?.limit ?? 0].map((share) => share * strength),
+        color, place: [...origin.map((from) => modulo((from * across) / SPAN, 1)), SPAN / across], eye,
+        reach: reach.map((end) => end * meters), shown: [inside, limit].map((share) => share * strength),
       },
     };
   }

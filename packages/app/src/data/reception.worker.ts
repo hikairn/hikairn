@@ -1,4 +1,4 @@
-import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SHOWN, SIZE, ZOOM } from "@hikairn/coverage";
+import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, chanceAt, COARSE, generationOf, operatorOf, OPERATORS, PAD, Painter, REACH, SIZE, ZOOM } from "@hikairn/coverage";
 import { DISTANT_ZOOM, type LonLat, metersAcross, modulo, TILE_SIZE, tileAt } from "@hikairn/engine";
 import { pixels } from "@hikairn/pixels";
 import { expose } from "comlink";
@@ -110,7 +110,7 @@ const api = {
     const { x, y, within: [across, down] } = tileAt(place, ZOOM);
     const picture = await paint(x, y, least, ...operators);
     const pixel = Math.floor(down * SIZE) * SIZE + Math.floor(across * SIZE);
-    return picture && chanceAt(picture[pixel] / 255 / SHOWN);
+    return picture && chanceAt(picture[pixel] / 255);
   },
 
   /** Operators with antennas of these generations close enough to reach a place, those that have the most first. */

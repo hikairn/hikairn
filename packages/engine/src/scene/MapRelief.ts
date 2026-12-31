@@ -1,11 +1,9 @@
 import { clamp, cornerFrom, isIn, mixFour, type Place } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
-import type { Placed } from "./Pieces.ts";
+import { GRID, type Placed } from "./Pieces.ts";
 
 /** Zoom at which a tile is as good as a point. */
 const DEEP = 24;
-/** Squares across a piece, between the heights that are kept of it. */
-export const GRID = 256;
 /** Squares across a tile of the ground. */
 export const SQUARES = 64;
 

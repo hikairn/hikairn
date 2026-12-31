@@ -1,13 +1,14 @@
 import { clamp, type Place, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
-import { GRID } from "./MapRelief.ts";
 import { createTexture, sendLayer } from "./pictures.ts";
 import type { GroundSource, GroundTile } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
+/** Squares across a piece, between the heights that are kept of it. */
+export const GRID = 256;
 /** Shortest side of the screens that are not those of phones, in points. */
 const LARGE = 600;
-/** Pieces that the screen of a phone needs, which are 78 at most, on its side. */
+/** Pieces for the screen of a phone. It needs fewer nearly everywhere. A view that has more leaves out the finest ones. */
 const PHONE_ROOM = 80;
 /** Pieces kept on the graphics card, 2 MB each: all that the windows hold, or fewer on a phone. */
 const ROOM = Math.min(screen.width, screen.height) < LARGE ? PHONE_ROOM : LEVELS * SPAN * SPAN;
