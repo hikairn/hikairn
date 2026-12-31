@@ -4,16 +4,16 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "hikairn.com/api/*", "zone_name": "hikairn.com" }],
-  // Accounts, and all of a hike but its trace. The identifier comes once the database is made.
+  // Accounts, and all of a hike but its trace. This and the traces stay in the European Union.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "hikairn",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "2a3595d8-52b7-485e-98e3-37252d5fe20f",
       "migrations_dir": "migrations",
     },
   ],
-  // The traces, which nobody can read but through this server. They stay in the European Union.
+  // The traces, which nobody can read but through this server.
   "r2_buckets": [{ "binding": "TRACES", "bucket_name": "hikairn-traces", "jurisdiction": "eu" }],
   "vars": {
     // Who signs the sessions, and the sites that they are for. None of it is secret.
