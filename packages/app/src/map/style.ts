@@ -1,5 +1,5 @@
 import type {
-  ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification,
+  ExpressionSpecification, FilterSpecification, LayerSpecification, LineLayerSpecification, SourceSpecification, StyleSpecification,
 } from "maplibre-gl";
 import { FINE, TILE_SIZE } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
@@ -51,24 +51,29 @@ const thin = (width: number | ExpressionSpecification): ExpressionSpecification 
 const byZoom = (...stops: number[]): ExpressionSpecification =>
   ["interpolate", ["exponential", 1.4], ["zoom"], ...stops.map((stop, i) => (i % 2 ? thin(stop) : stop))] as unknown as ExpressionSpecification;
 
-/** What runs through a mountain is not on its side. */
-const OPEN_AIR: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
-/** Lines of some classes of roads, railways and lifts. */
-const linesOf = (...classes: string[]) => ({
-  type: "line", source: "map", "source-layer": "transportation", filter: ["all", OPEN_AIR, ["in", ["get", "class"], ["literal", classes]]] satisfies FilterSpecification,
+/** Whether a line runs through a mountain, or not. */
+const tunnel = (is: boolean): ExpressionSpecification => [is ? "==" : "!=", ["get", "brunnel"], "tunnel"];
+/** What a line looks like there: the same one, dashed and faint. */
+const UNDER = { "line-opacity": 0.5, "line-dasharray": [2, 2] } satisfies LineLayerSpecification["paint"];
+/** Lines of some classes of roads, railways and lifts, in the open or in tunnels. */
+const linesOf = (classes: string[], under = false) => ({
+  type: "line", source: "map", "source-layer": "transportation", filter: ["all", tunnel(under), ["in", ["get", "class"], ["literal", classes]]] satisfies FilterSpecification,
 }) as const;
 
 /** Where buildings stand, on the drawn map as on the photos. */
 const buildings = (color: string): LayerSpecification =>
   ({ id: "building", type: "fill", source: "map", "source-layer": "building", paint: { "fill-color": color } });
 
-/** Lifts and railways as on paper maps: a thin line for both, with dots like pylons on the first and bars across the others, so that none looks like a way to walk. */
-function cables(color: string): LayerSpecification[] {
-  const look = { "line-color": color, "line-opacity": 0.7 } as const;
+/** Railways and lifts. Their widths and their dashes are those of Bright, the style that OpenMapTiles made for these tiles. */
+function railways(color: string): LayerSpecification[] {
+  const [rail, lift] = [["rail"], ["aerialway"]];
+  const width = byZoom(14, 0.4, 15, 0.75, 20, 2);
   return [
-    { ...linesOf("aerialway", "rail"), id: "cable", paint: { ...look, "line-width": byZoom(11, 0.5, 16, 1.2) } },
-    { ...linesOf("aerialway"), id: "pylons", layout: { "line-cap": "round" }, paint: { ...look, "line-width": byZoom(11, 2, 16, 6), "line-dasharray": [0, 6] } },
-    { ...linesOf("rail"), id: "sleepers", paint: { ...look, "line-width": byZoom(11, 2.5, 16, 8), "line-dasharray": [0.25, 1.75] } },
+    { ...linesOf(rail), id: "rail", paint: { "line-color": color, "line-width": width } },
+    { ...linesOf(rail), id: "rail-bars", paint: { "line-color": color, "line-width": byZoom(14.5, 0, 15, 3, 20, 8), "line-dasharray": [0.2, 8] } },
+    { ...linesOf([...rail, ...lift], true), id: "rail-tunnel", paint: { "line-color": color, "line-width": width, ...UNDER } },
+    { ...linesOf(lift), id: "lift", layout: { "line-cap": "round" }, paint: { "line-color": color, "line-width": byZoom(11, 1, 19, 2.5) } },
+    { ...linesOf(lift), id: "lift-dashes", layout: { "line-cap": "round" }, paint: { "line-color": color, "line-width": byZoom(11, 3, 19, 5.5), "line-dasharray": [2, 3] } },
   ];
 }
 
@@ -78,10 +83,11 @@ function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
   const landcover = { ...base, type: "fill", "source-layer": "landcover" } as const;
   // Layers that came in at some zoom would have all the ground painted again there. These come with their tiles.
   const road = (id: string, classes: string[], ...width: number[]): LayerSpecification[] => {
-    const shared = { ...linesOf(...classes), layout: { "line-cap": "round", "line-join": "round" } } as const;
+    const shared = { ...linesOf(classes), layout: { "line-cap": "round", "line-join": "round" } } as const;
     return [
       { ...shared, id: `${id}-edge`, paint: { "line-color": colors.roadEdge, "line-gap-width": byZoom(...width), "line-width": 0.8 } },
       { ...shared, id, paint: { "line-color": colors.road, "line-width": byZoom(...width) } },
+      { ...linesOf(classes, true), id: `${id}-tunnel`, paint: { "line-color": colors.road, "line-width": byZoom(...width), ...UNDER } },
     ];
   };
   return [
@@ -100,10 +106,10 @@ function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
     { ...base, id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": colors.water } },
     // Shelves of ice float on the sea.
     { ...landcover, id: "ice", filter: ["==", ["get", "class"], "ice"], paint: { "fill-color": colors.ice, "fill-antialias": false } },
-    {
-      ...base, id: "waterway", type: "line", "source-layer": "waterway", filter: OPEN_AIR,
-      paint: { "line-color": colors.water, "line-width": byZoom(9, 0.5, 15, 3) },
-    },
+    ...[false, true].map((under): LayerSpecification => ({
+      ...base, id: under ? "waterway-tunnel" : "waterway", type: "line", "source-layer": "waterway", filter: tunnel(under),
+      paint: { "line-color": colors.water, "line-width": byZoom(9, 0.5, 15, 3), ...(under && UNDER) },
+    })),
     buildings(colors.building),
     ...road("minor", ["minor", "service"], 11, 0.5, 16, 6),
     ...road("major", ["motorway", "trunk", "primary", "secondary", "tertiary"], 7, 0.6, 16, 11),
@@ -167,7 +173,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
       },
-      ...cables(ink),
+      ...railways(ink),
       // Every label comes after the ground, which would otherwise be painted once more for each interruption.
       {
         ...base, id: "lake-name", type: "symbol", "source-layer": "water_name",
