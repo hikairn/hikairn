@@ -47,7 +47,8 @@ npm install
 npm run dev      # http://localhost:4321
 npm test
 npm run check    # types
-npm run lint
+npm run lint     # rules, and lines of 100 characters at most
+npm run format   # puts the files in shape
 npm run build    # static site in apps/web/dist
 ```
 
