@@ -23,7 +23,7 @@ export function TimeControl() {
   };
   return (
     <MapPopover icon={Clock} label={t.sunlight} on={moment !== null} open={opened} onOpenChange={toggle}>
-      <Suspense fallback={<Skeleton className="h-44" />}><TimeChoice reset={() => { setMoment(null); setOpened(false); }} /></Suspense>
+      <Suspense fallback={<Skeleton className="h-44" />}><TimeChoice time={moment} onChange={setMoment} reset={() => { setMoment(null); setOpened(false); }} /></Suspense>
     </MapPopover>
   );
 }

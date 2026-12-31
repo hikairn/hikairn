@@ -34,7 +34,7 @@ function cornersOf(heights: Float32Array) {
 }
 
 /** A tile of the ground, and how far its light was worked out. */
-export interface Piece extends Place {
+interface Piece extends Place {
   ground?: GroundTile;
   corners: Float32Array;
   /** Lowest and highest ground, in meters. */

@@ -83,8 +83,8 @@ export default {
     "Handen soms nodig, op blootgesteld terrein.", "Vaak zonder pad, met makkelijk klimwerk.", "Zeer blootgesteld, met klimpassages.",
   ],
   exposures: ["Geen afgrond", "Laag", "Duidelijk", "Hoog", "Zeer hoog"],
-  exposureMeanings: (height) => [
-    `Een val stopt waarschijnlijk binnen ${height(2)}.`, `Waarschijnlijke val van ${height(2)} tot ${height(5)}.`, `Waarschijnlijke val van ${height(5)} tot ${height(15)}.`, `Waarschijnlijke val van ${height(15)} tot ${height(50)}.`, `Waarschijnlijke val van meer dan ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]) => [
+    `Een val stopt waarschijnlijk binnen ${first}.`, `Waarschijnlijke val van ${first} tot ${second}.`, `Waarschijnlijke val van ${second} tot ${third}.`, `Waarschijnlijke val van ${third} tot ${last}.`, `Waarschijnlijke val van meer dan ${last}.`,
   ],
   ratingLimits: "De techniek volgt de schaal van de Zwitserse Alpenclub, op droge grond. De blootstelling is berekend en nog niet in het terrein gecontroleerd. Bomen kunnen een afgrond verbergen. Het teken ≥ betekent dat de beoordeling alleen uit het reliëf komt: de weg kan moeilijker of meer blootgesteld zijn, en gletsjers tellen niet mee. Van veraf leest de kaart een grover reliëf en kan ze een afgrond missen: kom dichterbij of open een wandeling om die te zien.",
   slopes: ["Minder dan 15%", "15 tot 30%", "30 tot 45%", "Meer dan 45%"],
@@ -193,7 +193,7 @@ export default {
   exposureAtLeast: "Het reliëf is hier grof. Het toont minstens deze afgrond en kan er meer missen.",
   exposurePartly: (length) => `Blootstelling onbekend over ${length}.`,
   exposureRange: (level) => `Als de lijn op de kaart klopt, is het hoogste niveau ${level}.`,
-  reliefPrecision: (height) => `Reliëf ongeveer om de ${height(3)} gelezen. Het toont noch de breedte van het pad, noch leuningen.`,
+  reliefPrecision: (every) => `Reliëf ongeveer om de ${every} gelezen. Het toont noch de breedte van het pad, noch leuningen.`,
   sides: { left: "Afgrond links.", right: "Afgrond rechts.", both: "Afgrond aan beide kanten." },
   visibilities: ["", "Duidelijk", "Let goed op", "Moeilijk te vinden"],
   visibilityPartly: (length) => `Niet aangegeven over ${length}.`,

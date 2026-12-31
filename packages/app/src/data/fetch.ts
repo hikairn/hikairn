@@ -1,8 +1,8 @@
 import { LRUCache } from "lru-cache";
 
-/** Answer of a server, or `null` when it has nothing there. The error only names the server, as an address may hold a key. */
-export async function find(url: string, options?: RequestInit) {
-  const response = await fetch(url, options);
+/** Answer of a server, or `null` when it has nothing there. */
+export async function find(url: string) {
+  const response = await fetch(url);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`${response.status} from ${new URL(url).host}`);
   return response;

@@ -1,4 +1,4 @@
-import { insist, isBeyond, type Outing, progressOf } from "@hikairn/engine";
+import { insist, isAway, type Outing, progressOf } from "@hikairn/engine";
 import { Pause, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { askPhone } from "../data/phone.ts";
@@ -8,7 +8,7 @@ import { Button } from "../ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { useStore } from "../store.ts";
 import { FigureGrid } from "./Figures.tsx";
-import { SendPlace } from "./SendPlace.tsx";
+import { SendPlace } from "../SendPlace.tsx";
 import { lineOf } from "../useOuting.ts";
 
 /** Points added between two readings of the climb. */
@@ -49,7 +49,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
     askPhone({ type: "forget", id: outing.id });
   };
   const last = outing.parts.at(-1)!.at(-1);
-  const strayed = outing.line && away && last && isBeyond(outing.line, last, away);
+  const strayed = outing.line && away && last && isAway(outing.line, last, away);
   const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.height(ascent)]] as const;
   return (
     <section aria-label={outing.name} className="grid gap-5 p-edge">

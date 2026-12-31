@@ -16,14 +16,14 @@ const SKIES = [["clear", 0], ["partly", 1], ["overcast", 3], ["fog", 45], ["driz
 export type Sky = (typeof SKIES)[number][0];
 export const skyOf = (code: number): Sky => SKIES.findLast(([, first]) => code >= first)![0];
 
-export const daysOf = ({ time }: Hourly) => [...new Set(time.map((hour) => hour.slice(0, 10)))];
-export const hourOf = (time: string) => Number(time.slice(11, 13));
+export const datesOf = ({ time }: Hourly) => [...new Set(time.map((hour) => hour.slice(0, 10)))];
+export const hourIn = (time: string) => Number(time.slice(11, 13));
 
 /** Positions of the daytime hours of a day in the forecast. */
 export function daytime(forecast: Hourly, day: number): number[] {
-  const date = daysOf(forecast)[day];
+  const date = datesOf(forecast)[day];
   return forecast.time.flatMap((time, i) =>
-    (time.startsWith(date) && hourOf(time) >= FIRST_HOUR && hourOf(time) <= LAST_HOUR ? [i] : []));
+    (time.startsWith(date) && hourIn(time) >= FIRST_HOUR && hourIn(time) <= LAST_HOUR ? [i] : []));
 }
 
 /** Values of the daytime hours of a day, without those that are missing. */

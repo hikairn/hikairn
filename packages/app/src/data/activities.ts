@@ -29,7 +29,7 @@ export function partsOf(span: Span, at: number, first: number): Period[] {
 }
 
 /** Sums of what was walked. */
-export function totalsOf(hikes: Saved[]) {
+function totalsOf(hikes: Saved[]) {
   const sum = (measure: Measure | "descent") => hikes.reduce((total, hike) => total + amountOf(hike, measure), 0);
   return { distance: sum("distance"), ascent: sum("ascent"), descent: sum("descent"), hours: sum("hours") };
 }

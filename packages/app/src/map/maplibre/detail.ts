@@ -6,7 +6,7 @@ const EVEN = [6.5, 10] as const;
 /** Side of a piece of relief, in pixels. Smaller pieces fit the view better, which takes less memory for the same detail. */
 const PIECE = TILE_SIZE;
 
-/** Stops MapLibre from painting the ground again for tiles that are not painted on it, as those of the relief. */
+/** Stops MapLibre from painting the ground again for tiles that are not painted on it, as those of the contour lines. */
 export function paintLittle(map: MapLibre) {
   const usual = map["_handleTerrainDataEvent"].bind(map);
   map["_handleTerrainDataEvent"] = (event: MapStyleDataEvent | MapSourceDataEvent, relief: string) => {

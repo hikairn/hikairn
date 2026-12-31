@@ -1,4 +1,5 @@
-import { AWAY, type FromPhone, isStep, type Outing, STEP, stray, type Straying } from "@hikairn/engine";
+import { AWAY, isStep, type Outing, STEP, stray, type Straying } from "@hikairn/engine";
+import { type FromPhone } from "@hikairn/app/messages";
 import { randomUUID } from "expo-crypto";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";

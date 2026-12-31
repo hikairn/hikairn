@@ -3,7 +3,7 @@ import { centerOf } from "@hikairn/engine";
 import { Signal } from "lucide-react";
 import { RECEPTION_COLOR } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
-import { Notes } from "../panel/Notes.tsx";
+import { Notes } from "../ui/notes.tsx";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
@@ -11,6 +11,7 @@ import { Field } from "../ui/field.tsx";
 import { Gradient } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
+import { FIRST_ZOOM } from "../zooms.ts";
 import { PaintPopover } from "./LayerPopover.tsx";
 import { listOperators } from "./reception.ts";
 
@@ -51,7 +52,7 @@ function NetworkChoice() {
 export function ReceptionControl() {
   const { t, format } = useI18n();
   return (
-    <PaintPopover icon={Signal} label={t.reception} paint="reception">
+    <PaintPopover icon={Signal} label={t.reception} paint="reception" from={[FIRST_ZOOM, t.zoomForReception]}>
       <NetworkChoice />
       <div className="grid gap-1">
         <p className="text-sm">{t.receptionChance}</p>

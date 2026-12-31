@@ -13,7 +13,7 @@ export const loadHeights = once(async (z: number, x: number, y: number) => {
 const loadTile = async (z: number, x: number, y: number) => (await loadHeights(z, x, y))?.heights ?? null;
 
 /** Relief as fine as a zoom asks. */
-export const reliefAt = (zoom: number) => new Relief(loadTile, zoom);
+const reliefAt = (zoom: number) => new Relief(loadTile, zoom);
 /** The relief that the scene has under a tile, and nothing more. */
 export function reliefShown(tile: Place, { zoom, beside }: ReliefUnder) {
   const home = heldBy(tile, zoom);

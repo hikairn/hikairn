@@ -28,8 +28,6 @@
 .maplibregl-popup-content { padding: var(--spacing-edge); border-radius: var(--radius); background: var(--background); box-shadow: var(--shadow); font: inherit; }
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--background); }
 .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--background); }
-.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--background); }
-.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--background); }
 
 /* MapLibre would let what lies behind a mountain, or on the other side of the Earth, show through. */
 .maplibregl-marker-covered { visibility: hidden; }

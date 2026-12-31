@@ -37,34 +37,6 @@ export interface Outing {
   parts: Fix[][];
 }
 
-/** Files that the app writes: a hike, or all of them. */
-export const FILE_TYPES = { gpx: "application/gpx+xml", json: "application/json" };
-export type FileFormat = keyof typeof FILE_TYPES;
-
-/** What the site asks from the app that shows it. */
-export type ToPhone =
-  | { type: "hello" }
-  /** The map is there. */
-  | { type: "shown" }
-  | ({ type: "start" } & Pick<Outing, "name" | "line" | "away" | "texts">)
-  | ({ type: "warn" } & Pick<Outing, "away">)
-  | { type: "pause" | "resume" | "finish" }
-  /** The outing is safe elsewhere, or not wanted. */
-  | { type: "forget"; id: string }
-  /** Whether something can be closed by the back button. */
-  | { type: "open"; any: boolean }
-  | { type: "share"; name: string; format: FileFormat; content: string }
-  /** Sends a text with another app. */
-  | { type: "send"; text: string };
-
-/** What the app answers. */
-export type FromPhone =
-  | { type: "outing"; outing: Outing | null }
-  | { type: "fix"; fix: Fix }
-  | { type: "refused" }
-  /** The back button was pressed while something was open. */
-  | { type: "back" };
-
 /** Whether a position adds something to the walk. */
 export function isStep(last: Fix | undefined, { at, accuracy }: Fix) {
   if (accuracy > VAGUE) return false;
@@ -72,7 +44,7 @@ export function isStep(last: Fix | undefined, { at, accuracy }: Fix) {
 }
 
 /** Whether a position is surely further from a line than a distance, in meters. */
-export const isBeyond = (line: LonLat[], { at, accuracy }: Fix, distance: number) => distanceToLine(rulerAt(at), line, at) - accuracy > distance;
+export const isAway = (line: LonLat[], { at, accuracy }: Fix, distance: number) => distanceToLine(rulerAt(at), line, at) - accuracy > distance;
 
 /** How one leaves a route: positions in a row beyond a limit, which doubles at each warning. So one is told again when it gets worse, and not before. */
 export interface Straying {
@@ -84,7 +56,7 @@ export interface Straying {
 /** What a new position tells of it. One that may be within the limit changes nothing, and one on the route starts again. */
 export function stray(line: LonLat[], fix: Fix, away: number, { far, limit }: Straying = { far: 0, limit: away }): Straying {
   if (distanceToLine(rulerAt(fix.at), line, fix.at) <= away) return { far: 0, limit: away };
-  if (!isBeyond(line, fix, limit)) return { far, limit };
+  if (!isAway(line, fix, limit)) return { far, limit };
   return far + 1 < FAR ? { far: far + 1, limit } : { far: 0, limit: 2 * limit, warns: true };
 }
 

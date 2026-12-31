@@ -144,7 +144,7 @@ void main() {
  * Puts together all that the ground receives: the sun, unless something stands in front of it, then the sky and the light of the slopes around.
  * In the shade, each side of a rock gets what is in front of it: the open sky, or a slope in the sun.
  */
-export const receivedShader = `${tileShader}
+export const receivingShader = `${tileShader}
 uniform highp usampler2D u_around;
 out vec2 light;
 

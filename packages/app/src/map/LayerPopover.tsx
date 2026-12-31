@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { type State, useStore } from "../store.ts";
 import { MapPopover } from "../ui/map-popover.tsx";
-import { Switch } from "../ui/switch.tsx";
+import { LabeledSwitch } from "../ui/switch.tsx";
 
 interface Props {
   icon: LucideIcon;
@@ -10,17 +10,18 @@ interface Props {
   /** Whether the map shows it. */
   on: boolean;
   onChange: (on: boolean) => void;
+  /** Zoom from which it shows, then what to say before. */
+  from?: readonly [zoom: number, message: string];
   children: ReactNode;
 }
 
 /** A button that shows something on the map as soon as it opens, with all that goes with it. Closing it leaves the map as it is. */
-export function LayerPopover({ onChange, children, ...props }: Props) {
+export function LayerPopover({ onChange, from: [first, message] = [0, ""], children, ...props }: Props) {
+  const far = useStore(({ zoom }) => zoom < first);
   return (
     <MapPopover {...props} onOpenChange={(open) => { if (open) onChange(true); }}>
-      <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
-        {props.label}
-        <Switch checked={props.on} onCheckedChange={onChange} />
-      </label>
+      <LabeledSwitch label={props.label} checked={props.on} onCheckedChange={onChange} />
+      <p role="status" className="font-medium empty:hidden">{far && message}</p>
       {children}
     </MapPopover>
   );

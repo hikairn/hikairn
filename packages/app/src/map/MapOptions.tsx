@@ -52,7 +52,7 @@ function Choices() {
         options={[["map", <><Map />{t.map}</>], ["satellite", <><Satellite />{t.satellite}</>]]}
       />
       <Picker
-        size="sm" className="w-32 max-md:w-full" label={t.colorBy} value={color} onChange={(value: ColorMode) => useStore.setState({ color: value })}
+        small className="w-32 max-md:w-full" label={t.colorBy} value={color} onChange={(value: ColorMode) => useStore.setState({ color: value })}
         options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}
       />
     </>

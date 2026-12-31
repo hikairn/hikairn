@@ -26,7 +26,7 @@ export type RouteResult =
 /** Cost multiplier that makes a forbidden stretch the last resort. */
 const FORBIDDEN = 1000;
 /** Trails that end this close to another one are connected to it, in meters. A little over half the spacing of points. */
-export const SAME_PLACE = 7;
+const SAME_PLACE = 7;
 /** Furthest that a line can be from the trail that describes it, in meters. */
 export const BESIDE = 25;
 

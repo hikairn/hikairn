@@ -1,5 +1,5 @@
 import type { ForecastSource } from "@hikairn/engine/scene";
-import { FINEST, type LayerName, LAYERS, SAMPLES } from "@hikairn/forecast";
+import { FORECAST_ZOOM, type LayerName, LAYERS, SAMPLES } from "@hikairn/forecast";
 import { FLAKE_INKS, GUST_INKS, RAIN_INKS, SLOPE_INKS, SNOW_INKS, unknownColor } from "../colors.ts";
 import { workshop } from "../data/workshop.ts";
 
@@ -22,7 +22,7 @@ export const SLOPES = [30, 45] as const;
 
 /** A layer for a step, laid on the ground, with the steep slopes of the snow or not. */
 export const forecastOf = (layer: LayerName, step: number, steep: boolean): ForecastSource => ({
-  finest: FINEST,
+  finest: FORECAST_ZOOM,
   samples: SAMPLES,
   reach: LAYERS[layer].reach,
   ends: endsOf(layer),

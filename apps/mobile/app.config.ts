@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { INK } from "@hikairn/app/colors";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-/** Adds to `app.json` the colors of the site, which stay written in one place. */
 /** The tag that is published gives the version, and its number of publication goes up, as Android only accepts a later one. */
 const { GITHUB_REF_NAME: tag, GITHUB_RUN_NUMBER: build = 1 } = process.env;
 
+/** Adds to `app.json` the colors of the site, which stay written in one place. */
 export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const css = readFileSync(join(projectRoot, "../../packages/app/src/theme.css"), "utf8");
   const color = (block: string, name: string) => {

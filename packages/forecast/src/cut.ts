@@ -9,7 +9,7 @@ import pLimit from "p-limit";
 import { fillIn, fromTile, squareOf } from "@hikairn/engine";
 import { readField } from "./grib.ts";
 import { aloft, depthOf, Model, mostOf, speedOf, type Step } from "./model.ts";
-import { FINEST, FORECAST, hourOf, type LayerName, LAYERS, pack, SAMPLES, stepOf, timeOf } from "./tiles.ts";
+import { FORECAST_ZOOM, FORECAST, hourOf, type LayerName, LAYERS, pack, SAMPLES, stepAt, timeOf } from "./tiles.ts";
 
 /** Forecasts of ECMWF, in its public copy at Google. Its own server takes ten times as long, and often closes the connection. */
 const SOURCE = "https://storage.googleapis.com/ecmwf-open-data";
@@ -57,7 +57,7 @@ async function openHour(...about: Parameters<typeof addressOf>) {
 }
 
 /** Hours from the start of a forecast to the end of the last step of a layer. */
-const lastHour = (layer: LayerName, start: number) => LAYERS[layer].hours * (stepOf(layer, start) + LAYERS[layer].steps) - start;
+const lastHour = (layer: LayerName, start: number) => LAYERS[layer].hours * (stepAt(layer, start) + LAYERS[layer].steps) - start;
 
 /** Start of the last forecast that goes far enough for a layer. Those of midnight and of noon, universal time, go further than the two others. */
 async function findLast(layer: LayerName) {
@@ -77,11 +77,11 @@ rmSync(PUBLIC + FORECAST.split("{")[0], { recursive: true, force: true });
 /** Writes the tiles of a layer for a step, counted from the start of its forecast. */
 function write(layer: LayerName, start: number, step: number, about: Step) {
   let size = 0;
-  for (let zoom = 0; zoom <= FINEST; zoom++) {
+  for (let zoom = 0; zoom <= FORECAST_ZOOM; zoom++) {
     for (const [x, y] of squareOf(0, 0, 2 ** zoom)) {
       const places = Array.from({ length: SAMPLES }, (_, i) => fromTile([x + i / (SAMPLES - 1), y + i / (SAMPLES - 1)], zoom));
       const file = gzipSync(pack(layer, start, (sample) => model.at(about, places[sample % SAMPLES][0], places[Math.floor(sample / SAMPLES)][1])), { level: PRESSED });
-      const name = PUBLIC + fillIn(FORECAST, { layer, step: stepOf(layer, start) + step, z: zoom, x, y });
+      const name = PUBLIC + fillIn(FORECAST, { layer, step: stepAt(layer, start) + step, z: zoom, x, y });
       mkdirSync(dirname(name), { recursive: true });
       writeFileSync(name, file);
       size += file.length;

@@ -6,7 +6,7 @@ import { clamp } from "@hikairn/engine";
  */
 export const FORECAST = "/forecast/{layer}/{step}/{z}/{x}/{y}.bin";
 /** Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the model about 10 km. Finer ones err as much. */
-export const FINEST = 3;
+export const FORECAST_ZOOM = 3;
 /** Samples across a tile. Those of its sides are also in the next tiles, so that nothing shows between two of them. */
 export const SAMPLES = 257;
 
@@ -52,7 +52,7 @@ const HOUR = 3600 * 1000;
 export const hourOf = (time: number) => Math.floor(time / HOUR);
 export const timeOf = (hour: number) => hour * HOUR;
 /** Step of a layer that holds one of these hours. */
-export const stepOf = (layer: LayerName, hour: number) => Math.floor(hour / LAYERS[layer].hours);
+export const stepAt = (layer: LayerName, hour: number) => Math.floor(hour / LAYERS[layer].hours);
 
 /** What a layer says of a place: a value at some altitude, and how much it gains with each meter. */
 export interface Sample {

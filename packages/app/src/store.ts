@@ -47,8 +47,10 @@ export interface State {
   steep: boolean;
   color: ColorMode;
   range: Range;
-  /** Time that the map shows, or `null` for now, with the usual shading. */
+  /** Time whose sun lights the map, or `null` for the usual shading. */
   moment: number | null;
+  /** Time of the forecast that shows, in the same way. It changes nothing to the light. */
+  forecastTime: number | null;
   /** The list that is open: marked hikes around, those of the user, or what was walked, which takes the whole page. */
   list: "nearby" | "saved" | "walked" | null;
   /** Which statistics of the walks show. Without a moment, they are those of now. */
@@ -164,6 +166,7 @@ export const useStore = create<State>()(
         color: "grade",
         range: USUAL,
         moment: null,
+        forecastTime: null,
         list: null,
         log: { span: "year", at: null, measure: "distance" },
         units: usualUnits(),
@@ -257,8 +260,8 @@ export const useStore = create<State>()(
       }),
       version: 3,
       migrate: (kept) => {
-        const { colour: color, snow, forecast = snow, reception, ...others } = kept as { colour?: ColorMode; snow?: boolean; forecast?: boolean; reception?: boolean };
-        return { ...others, ...(color && { color }), ...(snow && { layer: "snow" }), painted: forecast ? "forecast" : reception ? "reception" : null };
+        const { snow, reception, ...others } = kept as { snow?: boolean; reception?: boolean };
+        return { ...others, ...(snow && { layer: "snow" }), painted: snow ? "forecast" : reception ? "reception" : null };
       },
       // What was kept before a scale existed says nothing of it.
       merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),

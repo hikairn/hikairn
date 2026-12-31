@@ -1,6 +1,6 @@
-import { distancesOf, type Track } from "@hikairn/engine";
+import { distancesOf, runs, type Track } from "@hikairn/engine";
 import { useMemo } from "react";
-import { type ColorMode, colorOf, levelAt, runs } from "./colors.ts";
+import { type ColorMode, colorOf, levelAt } from "./colors.ts";
 
 const WIDTH = 1000;
 const HEIGHT = 100;

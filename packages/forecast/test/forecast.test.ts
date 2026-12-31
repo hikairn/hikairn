@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
 import { aloft, COLUMNS, depthOf, Model, mostOf, PER_DEGREE, ROWS, speedOf, type Step } from "../src/model.ts";
-import { FORECAST, hourOf, isFresh, type LayerName, LAYERS, numbersOf, open, pack, type Sample, SAMPLES, stepOf, valueIn } from "../src/tiles.ts";
+import { FORECAST, hourOf, isFresh, type LayerName, LAYERS, numbersOf, open, pack, type Sample, SAMPLES, stepAt, valueIn } from "../src/tiles.ts";
 
 const field = (value: (longitude: number, latitude: number) => number) =>
   new Float32Array(COLUMNS * ROWS).map((_, i) => value((i % COLUMNS) / PER_DEGREE - 180, 90 - Math.floor(i / COLUMNS) / PER_DEGREE));
@@ -74,7 +74,7 @@ describe("the files of the site", () => {
   });
 
   it("are counted from 1970, in steps of a day or of three hours", async () => {
-    const at = (layer: LayerName, time: string) => stepOf(layer, hourOf(Date.parse(`2026-12-30T${time}Z`))) * LAYERS[layer].hours;
+    const at = (layer: LayerName, time: string) => stepAt(layer, hourOf(Date.parse(`2026-12-30T${time}Z`))) * LAYERS[layer].hours;
     expect(at("snow", "14:59")).toBe(start - 12);
     expect(at("gusts", "14:59")).toBe(start);
     expect(at("gusts", "15:00")).toBe(start + 3);

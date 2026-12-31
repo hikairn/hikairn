@@ -1,5 +1,4 @@
 import { clamp, paceOf, USUAL_PACE } from "@hikairn/engine";
-import { openSaved } from "../data/saved.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -13,7 +12,8 @@ const [SLOWEST, FASTEST] = [2, 8];
 
 /** The pace of the walks that were recorded. */
 async function walkedPace() {
-  const walks = await (await openSaved()).filter(({ outing }) => !!outing).toArray();
+  const { listSaved } = await import("../data/database.ts");
+  const walks = await listSaved(true);
   return paceOf(walks.flatMap(({ summary: { hours, ...way } }) => (hours ? [{ ...way, hours }] : [])));
 }
 

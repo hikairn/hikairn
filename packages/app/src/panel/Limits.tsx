@@ -1,3 +1,4 @@
+import { FALLS } from "@hikairn/engine";
 import { SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n.ts";
@@ -9,7 +10,7 @@ import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Slider } from "../ui/slider.tsx";
 import { Steady } from "../ui/steady.tsx";
-import { Notes } from "./Notes.tsx";
+import { Notes } from "../ui/notes.tsx";
 
 /** Those told by their levels, then those told by a measure. */
 const levels = [["grade", "T"], ["exposure", "E"]] as const;
@@ -60,7 +61,7 @@ export function Limits() {
   const { range } = useParts("range");
   const written = useWritten();
   const stepOf = useStep();
-  const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(format.height) };
+  const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(FALLS.map(format.height)) };
   return (
     <Flyout
       label={t.limits} className="grid gap-3"

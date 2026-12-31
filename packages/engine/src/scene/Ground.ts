@@ -12,7 +12,7 @@ import { type Placed, Pieces } from "./Pieces.ts";
 import { allCompiled } from "./programs.ts";
 import type { CoverSource, ForecastSource, GroundSource, ReliefUnder, Sun } from "./source.ts";
 import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
-import { type Relief, Surface } from "./Surface.ts";
+import { type ReliefShown, Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
 
@@ -208,7 +208,7 @@ export class Ground implements Known {
   }
 
   /** What the surface is drawn from. */
-  private get relief(): Relief {
+  private get relief(): ReliefShown {
     return { finest: this.windows.finest, stateOf: (tile) => this.on(tile).heights, uniforms: (origin) => this.uniformsAt(origin) };
   }
 
@@ -221,7 +221,7 @@ export class Ground implements Known {
     this.shows = new Map(this.surface.tiles.map((tile) => {
       const relief = this.reliefUnder(tile);
       const heights = relief && `${relief.zoom}:${relief.beside.map(Number)}`;
-      const lit = quartersOf(tile).map((quarter) => this.litOver(quarter));
+      const lit = quartersOf(tile).map((quarter) => this.under(quarter, true));
       const uniforms = { u_pieces: lit.flatMap((piece) => placeIn(tile, piece)), u_forecastPlace: placeIn(tile, this.forecast.at(tile)), u_tileMeters: metersAcross(tile) };
       return [tile.key, { heights, uniforms, state: `${heights}/${lit.map((piece) => piece?.lit!.at)}` }];
     }));
@@ -247,17 +247,17 @@ export class Ground implements Known {
   }
 
   /** The place of a tile and those that hold it, the finest first, or nothing before the first picture. */
-  private around = (tile: Place) => [...((this.windows as Windows | undefined)?.around(tile) ?? [])];
+  private around = (tile: Place) => [...(this.windows?.around(tile) ?? [])];
 
   get tiles() {
     return this.surface.tiles;
   }
 
-  /** The finest piece that is there under a tile, where it is in the same copy of the world. */
-  under(tile: Place) {
+  /** The finest piece that is there under a tile, and that has its light if it must. Its place is in the same copy of the world, as each has its own. */
+  under(tile: Place, lit = false) {
     for (const place of this.around(tile)) {
       const piece = this.pieces!.at(place);
-      if (piece) return { ...piece, ...place };
+      if (piece && (piece.lit || !lit)) return { ...piece, ...place };
     }
   }
 
@@ -301,14 +301,6 @@ export class Ground implements Known {
   /** What a tile of the view shows. */
   on = ({ key }: { key: string }) => this.shows.get(key)!;
 
-  /** The finest piece with a light that holds a place, and where it is, as each copy of the world has its own. */
-  private litOver(quarter: Place) {
-    for (const place of this.windows.around(quarter)) {
-      const piece = this.pieces!.at(place);
-      if (piece?.lit) return { ...piece, ...place };
-    }
-  }
-
   private sunAt(place: readonly [number, number]): Sun {
     const lonLat = fromTile([modulo(place[0], 1), place[1]], 0);
     return this.moment === null ? usualSun(lonLat[1]) : sunAt(this.moment, lonLat);
@@ -337,7 +329,7 @@ export class Ground implements Known {
       ...this.air.uniforms(this.air.exposureAt(sun.altitude) ** this.between(...USED)),
       u_exposed: exposureOf(look),
       u_airShown: look.air, u_wall: toRgb(look.wall), u_snowColor: toRgb(look.snow),
-      u_contour: look.contours ? toRgb(look.contours.color) : [0, 0, 0], u_contours: look.contours?.at(this.map.getZoom()) ?? [0, 0, 0],
+      u_contour: toRgb(look.contours.color), u_contours: look.contours.at(this.map.getZoom()),
     };
   }
 }

@@ -83,8 +83,8 @@ export default {
     "Mains nécessaires par endroits, terrain exposé.", "Souvent sans sentier, escalade facile.", "Très exposé, passages d'escalade.",
   ],
   exposures: ["Pas de vide", "Faible", "Marquée", "Forte", "Très forte"],
-  exposureMeanings: (height) => [
-    `Une chute s'arrêterait sans doute en moins de ${height(2)}.`, `Chute probable de ${height(2)} à ${height(5)}.`, `Chute probable de ${height(5)} à ${height(15)}.`, `Chute probable de ${height(15)} à ${height(50)}.`, `Chute probable de plus de ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]) => [
+    `Une chute s'arrêterait sans doute en moins de ${first}.`, `Chute probable de ${first} à ${second}.`, `Chute probable de ${second} à ${third}.`, `Chute probable de ${third} à ${last}.`, `Chute probable de plus de ${last}.`,
   ],
   ratingLimits: "La technique suit l'échelle du Club alpin suisse, sur terrain sec. L'exposition est calculée et n'a pas encore été vérifiée sur le terrain. Les arbres peuvent cacher le vide. Le signe ≥ veut dire que la note vient du relief seul : le passage peut être plus dur ou plus exposé, et les glaciers ne sont pas comptés. De loin, la carte lit un relief plus grossier et peut manquer un vide : approche-toi ou ouvre une randonnée pour le voir.",
   slopes: ["Moins de 15 %", "15 à 30 %", "30 à 45 %", "Plus de 45 %"],
@@ -133,7 +133,7 @@ export default {
   next: "Suivant",
   measure: "Mesure",
   records: "Records",
-  walks: (count) => (count === 1 ? "1 sortie" : `${count} sorties`),
+  walks: (count) => `${count} ${count < 2 ? "sortie" : "sorties"}`,
   best: { day: (value) => `Meilleur jour : ${value}`, month: (value) => `Meilleur mois : ${value}`, year: (value) => `Meilleure année : ${value}` },
 
   outingOn: (day) => `Sortie du ${day}`,
@@ -193,7 +193,7 @@ export default {
   exposureAtLeast: "Le relief est grossier ici. Il montre au moins ce vide et peut en manquer.",
   exposurePartly: (length) => `Exposition inconnue sur ${length}.`,
   exposureRange: (level) => `Si le tracé est exact, le niveau maximal est ${level}.`,
-  reliefPrecision: (height) => `Relief lu environ tous les ${height(3)}. Il ne montre ni la largeur du sentier, ni les mains courantes.`,
+  reliefPrecision: (every) => `Relief lu environ tous les ${every}. Il ne montre ni la largeur du sentier, ni les mains courantes.`,
   sides: { left: "Vide à gauche.", right: "Vide à droite.", both: "Vide des deux côtés." },
   visibilities: ["", "Évidente", "À suivre", "À chercher"],
   visibilityPartly: (length) => `Non renseignée sur ${length}.`,

@@ -1,7 +1,7 @@
 import { type Bounds, centerOf } from "@hikairn/engine";
 import { MapPin } from "lucide-react";
 import { useState } from "react";
-import { findPlaces, type Place } from "../data/places.ts";
+import { findPlaces, type Town } from "../data/places.ts";
 import { useI18n } from "../i18n.ts";
 import { Logo } from "../Logo.tsx";
 import { useStore } from "../store.ts";
@@ -22,7 +22,7 @@ export function Search() {
   const wanted = query.trim();
   const places = useAnswer(wanted.length >= LEAST && (() => findPlaces(wanted, centerOf(useStore.getState().bounds ?? NOWHERE), locale)), [wanted, locale], { pause: PAUSE, once: true });
 
-  const open = ({ position: [lon, lat] }: Place) => {
+  const open = ({ position: [lon, lat] }: Town) => {
     useStore.setState({ focus: { bounds: [lon - VIEW, lat - VIEW, lon + VIEW, lat + VIEW] } });
     setQuery("");
   };

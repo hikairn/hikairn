@@ -1,4 +1,5 @@
-import { type FromPhone, insist, type LonLat, type Outing, progressOf, type Track } from "@hikairn/engine";
+import { insist, type LonLat, type Outing, progressOf, type Track } from "@hikairn/engine";
+import { type FromPhone } from "./messages.ts";
 import { useEffect } from "react";
 import { askPhone, onPhone } from "./data/phone.ts";
 import { rating } from "./data/rating.ts";
@@ -64,7 +65,7 @@ export function useRecord() {
       useStore.setState({ knowsRecording: true });
     }
     askPhone({
-      type: "start", name: route?.name ?? t.outingOn(format.date(new Date().toLocaleDateString("sv"))),
+      type: "start", name: route?.name ?? t.outingOn(format.moment(Date.now(), "day")),
       line: route ? unpackLine(packLine(route.track.points)) : null, away, texts: { recording: t.recording, strayed: t.strayed },
     });
   };

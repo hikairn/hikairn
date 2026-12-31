@@ -10,6 +10,7 @@
     "./legal": "./src/legal.ts",
     "./licenses": "./licenses.ts",
     "./logo": "./src/Logo.tsx",
+    "./messages": "./src/messages.ts",
     "./phone": "./src/data/phone.ts",
     "./site": "./src/site.ts",
     "./sources": "./src/data/sources.ts",

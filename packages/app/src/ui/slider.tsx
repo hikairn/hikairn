@@ -5,7 +5,6 @@ import * as React from "react"
 function Slider({ className, "aria-label": label, "aria-valuetext": text, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   return (
     <SliderPrimitive.Root
-      data-slot="slider"
       className={cn("relative flex h-10 w-full cursor-pointer touch-none items-center select-none", className)}
       {...props}
     >

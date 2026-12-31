@@ -13,7 +13,6 @@ import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { useWalk } from "../useOuting.ts";
 import { useStep } from "../useTime.ts";
-import { useTheme } from "../theme.ts";
 import { areaOf } from "./area.ts";
 import { BLOCK, type Cells, clearance } from "./cells.ts";
 import { contourTiles, createMap } from "./createMap.ts";
@@ -34,6 +33,7 @@ import { legAt, type Target, targetAt } from "./targets.ts";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
+import { usePalette } from "./usePalette.ts";
 import { useTrails } from "./useTrails.ts";
 import { WebcamControl } from "./WebcamControl.tsx";
 
@@ -51,7 +51,6 @@ const CLOSEST = 16;
 /** The map and all that shows on it. It is made again, by `onRestored`, when the graphics card has forgotten everything, as phones ask it to in the background. */
 export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () => void }) {
   const { locale, t } = useI18n();
-  const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [tools, setTools] = useState<Pick<ReturnType<typeof createMap>, "follow" | "arrange"> | null>(null);
@@ -70,13 +69,13 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { basemap, painted, networks, webcams, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
-    "basemap", "painted", "networks", "webcams", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { painted, networks, webcams, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
+    "painted", "networks", "webcams", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
-  const palette = basemap === "satellite" ? "satellite" : theme;
+  const palette = usePalette();
   const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level });
 
   const walking = !!useWalk();
@@ -110,7 +109,12 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     instance.on("moveend", report);
     instance.on("click", click);
     instance.on("webglcontextrestored", onRestored);
-    return () => instance.remove();
+    return () => {
+      // MapLibre takes its view out of the address, where the next map looks for it.
+      const { href } = location;
+      instance.remove();
+      history.replaceState(history.state, "", href);
+    };
   }, []);
 
   useEffect(() => {

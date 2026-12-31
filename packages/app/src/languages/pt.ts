@@ -83,8 +83,8 @@ export default {
     "Mãos necessárias em alguns pontos, em terreno exposto.", "Muitas vezes sem trilho, com escalada fácil.", "Muito exposto, com passagens de escalada.",
   ],
   exposures: ["Sem vazio", "Baixa", "Marcada", "Alta", "Muito alta"],
-  exposureMeanings: (height) => [
-    `Uma queda pararia provavelmente em menos de ${height(2)}.`, `Queda provável de ${height(2)} a ${height(5)}.`, `Queda provável de ${height(5)} a ${height(15)}.`, `Queda provável de ${height(15)} a ${height(50)}.`, `Queda provável de mais de ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]) => [
+    `Uma queda pararia provavelmente em menos de ${first}.`, `Queda provável de ${first} a ${second}.`, `Queda provável de ${second} a ${third}.`, `Queda provável de ${third} a ${last}.`, `Queda provável de mais de ${last}.`,
   ],
   ratingLimits: "A técnica segue a escala do Clube Alpino Suíço, em terreno seco. A exposição é calculada e ainda não foi verificada no terreno. As árvores podem esconder o vazio. O sinal ≥ significa que a avaliação vem só do relevo: a passagem pode ser mais difícil ou mais exposta, e os glaciares não são contados. De longe, o mapa lê um relevo mais grosseiro e pode não mostrar o vazio: aproxima-te ou abre uma caminhada para o ver.",
   slopes: ["Menos de 15%", "15 a 30%", "30 a 45%", "Mais de 45%"],
@@ -193,7 +193,7 @@ export default {
   exposureAtLeast: "O relevo é grosseiro aqui. Mostra pelo menos este vazio e pode falhar outros.",
   exposurePartly: (length) => `Exposição desconhecida ao longo de ${length}.`,
   exposureRange: (level) => `Se a linha do mapa for exata, o nível máximo é ${level}.`,
-  reliefPrecision: (height) => `Relevo lido a cada ${height(3)}, mais ou menos. Não mostra nem a largura do trilho nem os corrimãos.`,
+  reliefPrecision: (every) => `Relevo lido a cada ${every}, mais ou menos. Não mostra nem a largura do trilho nem os corrimãos.`,
   sides: { left: "Vazio à esquerda.", right: "Vazio à direita.", both: "Vazio dos dois lados." },
   visibilities: ["", "Evidente", "Requer atenção", "Difícil de encontrar"],
   visibilityPartly: (length) => `Não indicada ao longo de ${length}.`,

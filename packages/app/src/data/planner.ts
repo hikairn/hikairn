@@ -11,7 +11,6 @@ const [LEAST_ASIDE, MOST_ASIDE] = [1000, 5000];
 /** What the search is widened by when nothing suits closer. */
 const WIDER = 2.5;
 
-
 const indexOf = once(async (...tiles: [x: number, y: number][]) => new TrailIndex((await Promise.all(tiles.map(([x, y]) => rateTile(x, y)))).flat()));
 /** Trails within some meters of a line. */
 export const trailsNear = (line: LonLat[], within: number) => indexOf(...tilesAlong(line, within));

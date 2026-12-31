@@ -1,6 +1,6 @@
 import { type LonLat, tileAt } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
-import { FINEST, type LayerName, valueIn } from "@hikairn/forecast";
+import { FORECAST_ZOOM, type LayerName, valueIn } from "@hikairn/forecast";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
 import { once } from "./fetch.ts";
@@ -43,13 +43,13 @@ const api = {
 
   /** What it says of a place, or `null` where nobody knows. */
   async forecastAt(layer: LayerName, step: number, place: LonLat, altitude: number) {
-    const { x, y, within } = tileAt(place, FINEST);
-    const numbers = await loadTile(layer, step, FINEST, x, y);
+    const { x, y, within } = tileAt(place, FORECAST_ZOOM);
+    const numbers = await loadTile(layer, step, FORECAST_ZOOM, x, y);
     return numbers && valueIn(layer, numbers, within, altitude);
   },
 
   /** Hour when the forecast of one of its finest tiles starts. */
-  forecastStart: (layer: LayerName, step: number, x: number, y: number) => loadStart(layer, step, FINEST, x, y),
+  forecastStart: (layer: LayerName, step: number, x: number, y: number) => loadStart(layer, step, FORECAST_ZOOM, x, y),
 
   /** The trails of a tile, ready to be drawn, from the relief under them. */
   async trailLines(set: TrailSet, zoom: number, x: number, y: number, under?: ReliefUnder) {

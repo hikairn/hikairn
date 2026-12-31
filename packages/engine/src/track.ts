@@ -91,3 +91,15 @@ export function exposureAt(track: Track, segment: number): number | null {
   const known = [track.left[segment], track.right[segment]].filter((level) => level !== UNKNOWN);
   return known.length ? Math.max(...known.map(Number)) : null;
 }
+
+/** Groups consecutive segments that share the same key. */
+export function runs<Key>(count: number, keyAt: (segment: number) => Key): { from: number; to: number; key: Key }[] {
+  const result: { from: number; to: number; key: Key }[] = [];
+  for (let i = 0; i < count; i++) {
+    const key = keyAt(i);
+    const last = result.at(-1);
+    if (last?.key === key) last.to = i + 1;
+    else result.push({ from: i, to: i + 1, key });
+  }
+  return result;
+}

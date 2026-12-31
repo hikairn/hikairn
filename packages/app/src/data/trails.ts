@@ -1,19 +1,17 @@
-import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, partOf, readTags, type Relief, rulerAt, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, partOf, readTags, type Relief, rulerAt, runs, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
-import { runs } from "../colors.ts";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
 import { relief, reliefShown } from "./relief.ts";
 import { TRAIL_TILES } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
-import { hikeTilesOf, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
+import { MAP_TILES_ZOOM, hikeTilesOf, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
 
 /** Roads one can walk on to get from a trail to another. */
 const ROADS = ["minor", "service", "tertiary", "secondary", "primary"];
-
 
 /** Lines this close are the same way in both sets of tiles, in meters. */
 const SAME_WAY = 10;
@@ -62,11 +60,11 @@ function dashesOf(line: LonLat[], zoom: number): LonLat[][] {
 const closedLines = async (zoom: number, x: number, y: number) =>
   (await readAll(zoom, x, y)).filter((way) => !walkable(way) && isTrail(way)).flatMap(({ line }) => dashesOf(line, zoom)).map((points): Line => ({ points, levels: () => FORBIDDEN }));
 
-/** Tracks that the trail tiles leave out, and roads. Only the finest tiles of the base map have them. */
+/** Tracks that the trail tiles leave out, and roads. Only the finest tiles of the base map have them, which are as wide as those of trails. */
 const readRest = once(async (x: number, y: number): Promise<Way[]> => {
   const [trails, ways] = await Promise.all([
     readTrails(TRAIL_TILES_ZOOM, x, y),
-    mapTiles().then((tiles) => readTile(tiles, "transportation", TRAIL_TILES_ZOOM, x, y)),
+    mapTiles().then((tiles) => readTile(tiles, "transportation", MAP_TILES_ZOOM, x, y)),
   ]);
   const ofClass = (classes: string[]) => ways.filter(({ tags }) => classes.includes(tags.class ?? ""))
     .map((way): Way => ({ ...way, tags: { highway: way.tags.class, access: way.tags.access } })).filter(walkable);

@@ -50,7 +50,7 @@ npm run lint
 npm run build    # static site in apps/web/dist
 ```
 
-A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The workflows also send it with each new forecast. They need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can only edit Cloudflare Pages, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`.
+A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The workflows also send it with any new data. They need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can only edit Cloudflare Pages, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`, then `APP_KEY` and `APP_KEY_PASSWORD`, which sign the Android app. If this key is lost, everyone has to install the app again.
 
 ---
 

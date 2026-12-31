@@ -1,4 +1,4 @@
-import { hoursOf, insist, type LonLat, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
+import { boundsOf, centerOf, hoursOf, insist, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
 import pLimit from "p-limit";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { once } from "../data/fetch.ts";
@@ -58,15 +58,13 @@ function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary
   );
 }
 
-const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-
 /** Marked hikes with a part in view, from the center outward, the first ones being rated one after the other. */
 function useRatedHikes(count: number) {
   const { hikes: known, area, zoom } = useParts("hikes", "area", "zoom");
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());
   const hikes = useMemo(() => {
     if (zoom < FIRST_ZOOM) return [];
-    const middle: LonLat = [mean(area.map(([lon]) => lon)), mean(area.map(([, lat]) => lat))];
+    const middle = centerOf(boundsOf(area));
     return known?.filter((hike) => isSeen(hike, area)).map((hike) => ({ hike, away: distanceTo(hike, middle) })).sort((a, b) => a.away - b.away).map(({ hike }) => hike) ?? null;
   }, [known, area, zoom]);
   const wanted = useMemo(() => hikes?.slice(0, count), [hikes, count]);

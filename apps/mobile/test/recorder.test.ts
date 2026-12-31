@@ -1,5 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { FAR, type FromPhone, type LonLat, type Outing } from "@hikairn/engine";
+import { FAR, type LonLat, type Outing } from "@hikairn/engine";
+import { type FromPhone } from "@hikairn/app/messages";
 import CheapRuler from "cheap-ruler";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

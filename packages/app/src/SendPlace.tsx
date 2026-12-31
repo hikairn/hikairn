@@ -1,9 +1,9 @@
 import { Check, Send } from "lucide-react";
 import { type ComponentProps, useState } from "react";
-import { linkTo, type Sent, writePlace } from "../data/link.ts";
-import { askPhone, onPhone } from "../data/phone.ts";
-import { useI18n } from "../i18n.ts";
-import { Button } from "../ui/button.tsx";
+import { linkTo, type Sent, writePlace } from "./data/link.ts";
+import { askPhone, onPhone } from "./data/phone.ts";
+import { useI18n } from "./i18n.ts";
+import { Button } from "./ui/button.tsx";
 
 type Props = ComponentProps<typeof Button> & { place: Sent; name?: string; altitude?: number };
 

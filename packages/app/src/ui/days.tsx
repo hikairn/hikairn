@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n.ts";
-import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group.tsx";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group.tsx";
 
 interface Props {
   /** Dates such as 2026-12-30, for a week at most. */

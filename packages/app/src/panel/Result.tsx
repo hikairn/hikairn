@@ -1,13 +1,13 @@
-import { boundsOf, distancesOf, isSame, type Limits, type Passage, summarize, toGpx, type Track } from "@hikairn/engine";
+import { boundsOf, distancesOf, isSame, READ_EVERY, type Limits, type Passage, summarize, toGpx, type Track } from "@hikairn/engine";
 import { ArrowLeftRight, Ban, CircleCheck, CircleHelp, CloudSun, Download, Navigation, Repeat, TriangleAlert, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { onPhone } from "../data/phone.ts";
 import { download } from "../data/files.ts";
 import { loadForecast } from "../data/weather.ts";
-import { daysOf, judge } from "../conditions.ts";
+import { datesOf, judge } from "../conditions.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { isBeyond, limitsOf } from "../limits.ts";
+import { isOver, limitsOf } from "../limits.ts";
 import { type Selection, useParts, useStore } from "../store.ts";
 import { useAnswer } from "../useAnswer.ts";
 import { useRecord } from "../useOuting.ts";
@@ -18,7 +18,7 @@ import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
 import { AllFigures, useHours } from "./Figures.tsx";
 import { HeartButton } from "./HeartButton.tsx";
-import { Notes } from "./Notes.tsx";
+import { Notes } from "../ui/notes.tsx";
 import { Profile } from "./Profile.tsx";
 import { Weather } from "./Weather.tsx";
 
@@ -50,7 +50,7 @@ export function Result({ name, saved, track, rough, needs }: Selection) {
           {saved ? (
             <textarea
               key={saved} rows={1}
-              className="-ml-1 block w-full resize-none rounded-sm px-1 outline-none field-sizing-content hover:bg-accent focus:bg-accent" aria-label={t.name} title={t.name} defaultValue={title}
+              className="-ml-1 block w-full resize-none rounded-sm px-1 outline-none field-sizing-content hover:bg-muted focus:bg-muted" aria-label={t.name} title={t.name} defaultValue={title}
               onBlur={({ target }) => rename(target.value.trim())}
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;
@@ -99,14 +99,14 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
   const conditions = forecast && judge(forecast, day, summary.highest, t, format);
 
   const conditionsAnswer = forecast
-    ? t.verdictOn(format.day(daysOf(forecast)[day]), t.verdicts[conditions!.verdict])
+    ? t.verdictOn(format.day(datesOf(forecast)[day]), t.verdicts[conditions!.verdict])
     : forecast === null && t.weatherFailed;
 
   const excess = [
     grade.level > limits.grade && t.tooHard(gradeName, `T${limits.grade}`),
     (exposure.level ?? 0) > limits.exposure && t.tooExposed(`E${exposure.level}`, `E${limits.exposure}`),
-    isBeyond(summary.distance, "distance", range) && t.tooFar(format.length(summary.distance), format.length(range.distance[1])),
-    isBeyond(hours, "duration", range) && t.tooLong(format.hours(hours), format.hours(range.duration[1])),
+    isOver(summary.distance, "distance", range) && t.tooFar(format.length(summary.distance), format.length(range.distance[1])),
+    isOver(hours, "duration", range) && t.tooLong(format.hours(hours), format.hours(range.duration[1])),
   ].filter((reason) => reason !== false);
   const uncertain = grade.estimated > 0 || exposure.unknown > 0 || exposure.atLeast;
 
@@ -163,7 +163,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
           {exposure.level !== null && exposure.atLeast && <p>{t.exposureAtLeast}</p>}
           <Notes>{[
             exposure.mapped !== null && exposure.level !== exposure.mapped && t.exposureRange(`E${exposure.mapped}`),
-            exposure.level !== null && !exposure.atLeast && t.reliefPrecision(format.height),
+            exposure.level !== null && !exposure.atLeast && t.reliefPrecision(format.height(READ_EVERY)),
           ]}</Notes>
         </Card>
 

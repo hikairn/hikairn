@@ -1,4 +1,4 @@
-import type { FromPhone, ToPhone } from "@hikairn/engine";
+import type { FromPhone, ToPhone } from "../messages.ts";
 
 declare global {
   interface Window {

@@ -43,7 +43,7 @@ const awayFrom = (map: MapLibre, { x, y }: Pointer) => (place: LonLat) => {
   const seen = map.project(place);
   return Math.hypot(seen.x - x, seen.y - y);
 };
-const closest = (places: LonLat[], away: (place: LonLat) => number) => places.reduce((best, place) => (away(place) < away(best) ? place : best));
+const closest = <T,>(all: T[], away: (one: T) => number) => all.reduce((best, one) => (away(one) < away(best) ? one : best));
 
 /** The closest of some stops, when the pointer is on it or beside it. */
 export function stopAt(map: MapLibre, pointer: Pointer, stops: LonLat[]) {
@@ -68,13 +68,13 @@ export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, k
   // Those seen last are still known from afar, where the map no longer shows them.
   const hikes = shownAt(map.getZoom()) ? known : [];
   // The route is already at its last stop.
+  const away = awayFrom(map, { x, y });
   const stop = stopAt(map, { x, y }, stops.filter((stop) => !isSame(stop, stops.at(-1)!)));
   if (stop) return { at: stop, hikes: [], stop: true };
-  if (own && awayFrom(map, { x, y })(own.at) < CLOSE) return { ...own, hikes: [] };
+  if (own && away(own.at) < CLOSE) return { ...own, hikes: [] };
   const [pointer, beside] = [x, x + CLOSE].map((column) => map.unproject([column, y]).toArray() as LonLat);
   const ruler = rulerAt(pointer);
   const reach = ruler.distance(pointer, beside);
-  const away = awayFrom(map, { x, y });
   const passing = (place: LonLat, within: number) => hikes.flatMap((hike) => {
     const points = hike.lines.filter(({ bounds }) => ruler.insideBBox(place, ruler.bufferBBox(bounds, within)))
       .map(({ points }) => ruler.pointOnLine(points, place).point as LonLat).filter((point) => ruler.distance(point, place) < within);
@@ -85,7 +85,7 @@ export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, k
     // A long lake is a line, with its name at the start.
     ({ properties, at: ("coordinates" in geometry ? geometry.coordinates.flat(Infinity).slice(0, 2) : pointer) as LonLat }));
   if (found.length) {
-    const { at, properties } = found.reduce((best, other) => (away(other.at) < away(best.at) ? other : best));
+    const { at, properties } = closest(found, ({ at }) => away(at));
     const place = { name: properties[`name:${locale}`] ?? properties.name, kind: properties.subclass ?? properties.class, altitude: properties.ele };
     const webcams = [...new Map(found.flatMap(({ properties: { name, url } }) => (url ? [[url, { name, url }] as const] : []))).values()];
     return { at, place, webcams, hikes: passing(at, Math.max(PASSING, reach)).map(({ hike }) => hike) };

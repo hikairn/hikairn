@@ -1,4 +1,4 @@
-import { FILE_TYPES, type FileFormat } from "@hikairn/engine";
+import { FILE_TYPES, type FileFormat } from "../messages.ts";
 import { askPhone, onPhone } from "./phone.ts";
 
 /** Gives a file to the user. The phone app offers to send it elsewhere, as its pages cannot download. */

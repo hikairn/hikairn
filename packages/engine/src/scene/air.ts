@@ -48,6 +48,7 @@ export class Air {
 
   /** Fills the tables that never change, once their shaders are compiled. Each one reads those before it. */
   start(usualAltitude: number) {
+    if (this.flat.length) return;
     const { gl } = this;
     const read: Record<string, WebGLTexture> = {};
     for (const { name, table, program } of this.fixed) {

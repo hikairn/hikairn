@@ -67,7 +67,7 @@ const en = {
   sunHours: (rise: string, set: string) => `Sun from ${rise} to ${set}`,
   usualLight: "Back to the usual light",
   limits: "My limits",
-  everything: "Any",
+  everything: "All",
   withinLimits: "Within your limits.",
   withinKnownLimits: "Within your limits, as far as is known.",
   beyondLimits: "Beyond your limits.",
@@ -81,8 +81,8 @@ const en = {
     "Hands needed in places, on exposed ground.", "Often no trail, with easy climbing.", "Very exposed, with climbing passages.",
   ],
   exposures: ["No drop", "Low", "Marked", "High", "Very high"],
-  exposureMeanings: (height: (meters: number) => string) => [
-    `A fall would likely stop within ${height(2)}.`, `Likely fall of ${height(2)} to ${height(5)}.`, `Likely fall of ${height(5)} to ${height(15)}.`, `Likely fall of ${height(15)} to ${height(50)}.`, `Likely fall of more than ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]: string[]) => [
+    `A fall would likely stop within ${first}.`, `Likely fall of ${first} to ${second}.`, `Likely fall of ${second} to ${third}.`, `Likely fall of ${third} to ${last}.`, `Likely fall of more than ${last}.`,
   ],
   ratingLimits: "Technique follows the Swiss Alpine Club scale, on dry ground. Exposure is computed and has not been checked on the ground yet. Trees can hide a drop. The sign ≥ means that the rating comes from the relief alone: the way may be harder or more exposed, and glaciers are not counted. From afar, the map reads a coarser relief and can miss a drop: come closer or open a hike to see it.",
   slopes: ["Under 15%", "15 to 30%", "30 to 45%", "Over 45%"],
@@ -192,7 +192,7 @@ const en = {
   exposureAtLeast: "The relief is coarse here. It shows at least this much drop and may miss more.",
   exposurePartly: (length: string) => `Exposure unknown over ${length}.`,
   exposureRange: (level: string) => `If the mapped line is exact, the highest level is ${level}.`,
-  reliefPrecision: (height: (meters: number) => string) => `Relief read about every ${height(3)}. It shows neither the width of the trail nor handrails.`,
+  reliefPrecision: (every: string) => `Relief read about every ${every}. It shows neither the width of the trail nor handrails.`,
   sides: { left: "Drop on the left.", right: "Drop on the right.", both: "Drop on both sides." },
   visibilities: ["", "Obvious", "Needs attention", "Hard to find"],
   visibilityPartly: (length: string) => `Not mapped over ${length}.`,

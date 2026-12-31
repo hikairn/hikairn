@@ -83,8 +83,8 @@ export default {
     "Manos necesarias por tramos, en terreno expuesto.", "A menudo sin sendero, con trepadas fáciles.", "Muy expuesto, con pasos de escalada.",
   ],
   exposures: ["Sin vacío", "Baja", "Marcada", "Alta", "Muy alta"],
-  exposureMeanings: (height) => [
-    `Una caída se detendría probablemente en menos de ${height(2)}.`, `Caída probable de ${height(2)} a ${height(5)}.`, `Caída probable de ${height(5)} a ${height(15)}.`, `Caída probable de ${height(15)} a ${height(50)}.`, `Caída probable de más de ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]) => [
+    `Una caída se detendría probablemente en menos de ${first}.`, `Caída probable de ${first} a ${second}.`, `Caída probable de ${second} a ${third}.`, `Caída probable de ${third} a ${last}.`, `Caída probable de más de ${last}.`,
   ],
   ratingLimits: "La técnica sigue la escala del Club Alpino Suizo, en terreno seco. La exposición está calculada y aún no se ha comprobado sobre el terreno. Los árboles pueden ocultar el vacío. El signo ≥ significa que la valoración viene solo del relieve: el paso puede ser más difícil o más expuesto, y los glaciares no se tienen en cuenta. De lejos, el mapa lee un relieve más basto y puede no mostrar el vacío: acércate o abre una ruta para verlo.",
   slopes: ["Menos del 15 %", "Del 15 al 30 %", "Del 30 al 45 %", "Más del 45 %"],
@@ -193,7 +193,7 @@ export default {
   exposureAtLeast: "El relieve es basto aquí. Muestra al menos este vacío y puede pasar por alto otros.",
   exposurePartly: (length) => `Exposición desconocida a lo largo de ${length}.`,
   exposureRange: (level) => `Si la línea del mapa es exacta, el nivel máximo es ${level}.`,
-  reliefPrecision: (height) => `Relieve leído cada ${height(3)} aproximadamente. No muestra ni la anchura del sendero ni los pasamanos.`,
+  reliefPrecision: (every) => `Relieve leído cada ${every} aproximadamente. No muestra ni la anchura del sendero ni los pasamanos.`,
   sides: { left: "Vacío a la izquierda.", right: "Vacío a la derecha.", both: "Vacío a ambos lados." },
   visibilities: ["", "Evidente", "Requiere atención", "Difícil de encontrar"],
   visibilityPartly: (length) => `Sin indicar a lo largo de ${length}.`,

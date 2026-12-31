@@ -14,7 +14,7 @@ export interface Look {
   /** Ground under deep snow. */
   snow: string;
   /** Color of the contour lines, then at each zoom the heights between two of them and between two of the stronger ones, in meters, and how much they show, up to 1. */
-  contours?: { color: string; at: (zoom: number) => readonly [every: number, strong: number, shown: number] };
+  contours: { color: string; at: (zoom: number) => readonly [every: number, strong: number, shown: number] };
 }
 
 /** How long to expose the picture for bare ground to show in its own color. */

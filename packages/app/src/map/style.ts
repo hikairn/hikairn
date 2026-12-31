@@ -38,17 +38,13 @@ const ITALIC = ["Noto Sans Italic"];
 
 const relief: SourceSpecification = {
   type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: TILE_SIZE, maxzoom: FINE,
-  attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
 };
 
-export const MAX_PITCH = 78;
-/** Tilt of the view in relief when it is asked for. */
-export const USUAL_PITCH = 60;
 /** Degrees from which lines get thinner, then those of each step, as all is painted again then, and what each one takes away. */
 const [THINNER_FROM, THINNER_STEP, THINNER_BY] = [40, 10, 1 / 8];
 /** Lines are painted on the ground, so a slope seen from the side widens them. They get thinner as the map tilts, down to half. */
 export const thicknessAt = (pitch: number) => 1 - Math.max(0, Math.round((pitch - THINNER_FROM) / THINNER_STEP)) * THINNER_BY;
-export const thin = (width: number | ExpressionSpecification): ExpressionSpecification => ["*", width, ["global-state", "thickness"]];
+const thin = (width: number | ExpressionSpecification): ExpressionSpecification => ["*", width, ["global-state", "thickness"]];
 
 /** Line width that grows with the zoom, given as pairs of zoom and width. */
 const byZoom = (...stops: number[]): ExpressionSpecification =>

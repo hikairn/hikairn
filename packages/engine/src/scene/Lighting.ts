@@ -1,7 +1,7 @@
 import type { ProgramInfo } from "twgl.js";
 import type { Pieces, Placed } from "./Pieces.ts";
 import { createTable, fillTable, type Table } from "./pictures.ts";
-import { AROUND_SIZE, aroundLightShader, receivedShader } from "./shadeShaders.ts";
+import { AROUND_SIZE, aroundLightShader, receivingShader } from "./shadeShaders.ts";
 import { createSquareProgram, drawSquare } from "./square.ts";
 
 /** Works out the light that each piece of ground gets, once per place and per time, so that it stays the same when the camera moves. */
@@ -19,7 +19,7 @@ export class Lighting {
     this.pieces = pieces;
     this.surroundings = createTable(gl, [AROUND_SIZE, AROUND_SIZE], { format: gl.RGBA32UI, filter: gl.NEAREST });
     this.around = createSquareProgram(gl, aroundLightShader);
-    this.received = createSquareProgram(gl, receivedShader);
+    this.received = createSquareProgram(gl, receivingShader);
   }
 
   /** Lights a piece for a time, or for the usual morning, with what the shaders need to read the ground around it. */

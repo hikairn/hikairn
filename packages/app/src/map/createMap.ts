@@ -16,7 +16,8 @@ import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
 import { drawPhoto } from "./pictures.ts";
-import { MAX_PITCH, thicknessAt } from "./style.ts";
+import { thicknessAt } from "./style.ts";
+import { MAX_PITCH } from "./useLevel.ts";
 
 setWorkerUrl(workerUrl);
 
@@ -37,7 +38,7 @@ const EARTH = { center: [-new Date().getTimezoneOffset() / 4, 30] as LonLat, zoo
 
 const linkTo = (name: string, address: string) => `<a href="${address}">${name}</a>`;
 /** Sources that are not layers of the map, which tells the others by itself. */
-const CREDITS = SOURCES.filter(({ id }) => !["openstreetmap", "base", "relief"].includes(id)).map(({ name, address, license }) =>
+const CREDITS = SOURCES.filter(({ id }) => !["openstreetmap", "base"].includes(id)).map(({ name, address, license }) =>
   linkTo(name, address) + (license ? ` (${linkTo(license.name, license.address)})` : ""));
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */
 const SHARPEST = 2;

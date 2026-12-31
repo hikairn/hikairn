@@ -9,7 +9,6 @@ export const mapTiles = once(async () => (await getJson<{ tiles: string[] }>(MAP
 /** Kinds of shapes in a tile, by the numbers of their format. */
 export const [LINE, AREA] = [2, 3];
 
-
 /** Layers of a vector tile, none where it does not exist. */
 export const readLayers = once(async (tiles: string, z: number, x: number, y: number): Promise<VectorTile["layers"]> => {
   const response = await find(tileUrl(tiles, z, x, y));

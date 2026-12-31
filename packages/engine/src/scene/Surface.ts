@@ -67,7 +67,7 @@ interface Heights {
 }
 
 /** The relief that is known, for whoever draws it. */
-export interface Relief {
+export interface ReliefShown {
   finest: number;
   /** What the heights of a tile come from, or `null` as long as nothing is known there. */
   stateOf: (tile: { key: string }) => string | null;
@@ -160,7 +160,7 @@ export class Surface {
     if (terrain === this.terrain && ids.length === this.tiles.length && ids.every(({ key }, i) => key === this.tiles[i].key)) return;
     if (terrain && terrain !== this.terrain) this.lead(terrain);
     this.terrain = terrain;
-    this.tiles = ids.map(({ canonical: { z, x, y }, wrap, key }) => ({ key, zoom: z, x: x + wrap * 2 ** z, y }));
+    this.tiles = ids.map((id) => ({ key: id.key, ...placeOf(id) }));
   }
 
   /** The same with what draws them in relief: the one of the map, which holds what is painted on it, and their heights. */
@@ -170,7 +170,7 @@ export class Surface {
   }
 
   /** To call before the map is drawn, each time that the tiles or the relief change. */
-  draw(relief: Relief) {
+  draw(relief: ReliefShown) {
     const { gl, drawn } = this;
     if (!this.terrain) return;
     this.tell(relief.finest);
@@ -200,7 +200,7 @@ export class Surface {
   }
 
   /** Lays names and icons on the ground that is drawn, whatever tiles they come in. To call after it, before each picture. */
-  drawNamed(relief: Relief) {
+  drawNamed(relief: ReliefShown) {
     const { gl, map, drawn, named, terrain } = this;
     if (!terrain) return;
     const ids = Object.values(map.style.tileManagers).filter((manager) => manager !== terrain.tileManager.tileManager).flatMap((manager) => manager.getVisibleCoordinates(true));
@@ -223,7 +223,7 @@ export class Surface {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  private fill(table: Table, kind: keyof typeof this.programs, tile: Place, relief: Relief) {
+  private fill(table: Table, kind: keyof typeof this.programs, tile: Place, relief: ReliefShown) {
     const [x, y, size] = cornerFrom([0, 0], tile);
     fillTable(this.gl, table, this.programs[kind], {
       ...relief.uniforms([x, y]), ...this.uniforms, u_tile: [tile.x, tile.y, tile.zoom], u_size: size,

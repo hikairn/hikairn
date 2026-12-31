@@ -76,7 +76,7 @@ export function showOverlay(map: MapLibre | null, id: (typeof overlaySources)[nu
 export function withOverlay(style: StyleSpecification, previous?: StyleSpecification): StyleSpecification {
   const labels = style.layers.findIndex(({ id }) => id === "lake-name");
   const sources = Object.fromEntries(overlaySources.map((id) => [id, (previous?.sources[id] ?? { type: "geojson", data: collection() }) as GeoJSONSourceSpecification]));
-  const layers = overlayLayers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: visibilityOf(sources[(layer as { source: string }).source].data as Data) } }) as LayerSpecification);
+  const layers = overlayLayers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: visibilityOf(sources[layer.id].data as Data) } }) as LayerSpecification);
   return {
     ...style,
     sources: { ...style.sources, ...sources },

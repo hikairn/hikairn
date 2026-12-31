@@ -23,7 +23,6 @@ import { type State, useParts, useStore } from "./store.ts";
 import { Button, IconButton } from "./ui/button.tsx";
 import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
-import { FIRST_ZOOM, WEBCAMS_ZOOM } from "./zooms.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
@@ -61,11 +60,8 @@ function Loading() {
 /** What the map is waiting for. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { notice, painted, webcams, zoom, stops, legs, past, undo, close } = useParts(
-    "notice", "painted", "webcams", "zoom", "stops", "legs", "past", "undo", "close",
-  );
-  const tooFar = painted === "reception" && zoom < FIRST_ZOOM ? t.zoomForReception : webcams && zoom < WEBCAMS_ZOOM ? t.zoomForWebcams : null;
-  const message = notice ? t[notice] : stops.length || past.length ? (legs.length ? t.moveStop : t.nextStop) : tooFar;
+  const { notice, stops, legs, past, undo, close } = useParts("notice", "stops", "legs", "past", "undo", "close");
+  const message = notice ? t[notice] : stops.length || past.length ? (legs.length ? t.moveStop : t.nextStop) : null;
   return (
     <div role="status" className="min-w-0">
       {message && (
@@ -114,23 +110,23 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
           <div className="contents" inert={paged}>
             <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
             <div
-              className="pointer-events-none absolute inset-0 z-1 grid gap-2 p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']"
+              className="pointer-events-none absolute inset-0 z-1 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']"
             >
               {!walk && <Search />}
               {/* A walk leaves the room of the search and of the panel. */}
-              <div className={cn("max-md:contents md:flex md:min-h-0 md:flex-col md:gap-2", walk ? "md:col-[1/3] md:row-[1/3]" : "md:[grid-area:middle]")}>
-                <div className={cn("flex flex-wrap content-start gap-2", walk ? "max-md:[grid-area:search]" : "max-md:[grid-area:bar]")}>
+              <div className={cn("max-md:contents md:flex md:min-h-0 md:flex-col md:gap-apart", walk ? "md:col-[1/3] md:row-[1/3]" : "md:[grid-area:middle]")}>
+                <div className={cn("flex flex-wrap content-start gap-apart", walk ? "max-md:[grid-area:search]" : "max-md:[grid-area:bar]")}>
                   {!walk && <><div className="contents max-md:hidden"><Places /></div><Limits /></>}
                   <Status />
                 </div>
                 <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
               </div>
-              <div ref={cells.tools} className="flex min-h-0 flex-col gap-2 [grid-area:tools]"><div className={BLOCK}><Settings /><TiltControl /></div></div>
-              <div className="grid gap-2 [grid-area:foot]">
+              <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]"><div className={BLOCK}><Settings /><TiltControl /></div></div>
+              <div className="grid gap-apart [grid-area:foot]">
                 {!walk && !open && <AppOffer />}
-                <div className="flex items-end justify-between gap-2">
+                <div className="flex items-end justify-between gap-apart">
                   {!walk && <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>}
-                  <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-2" />
+                  <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-apart" />
                 </div>
               </div>
               {/* On phones, it goes over all that is under the search. */}

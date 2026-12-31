@@ -83,8 +83,8 @@ export default {
     "Hände stellenweise nötig, in ausgesetztem Gelände.", "Oft weglos, mit einfacher Kletterei.", "Sehr ausgesetzt, mit Kletterstellen.",
   ],
   exposures: ["Kein Abgrund", "Gering", "Deutlich", "Hoch", "Sehr hoch"],
-  exposureMeanings: (height) => [
-    `Ein Sturz würde wohl nach weniger als ${height(2)} enden.`, `Wahrscheinlicher Sturz von ${height(2)} bis ${height(5)}.`, `Wahrscheinlicher Sturz von ${height(5)} bis ${height(15)}.`, `Wahrscheinlicher Sturz von ${height(15)} bis ${height(50)}.`, `Wahrscheinlicher Sturz von mehr als ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]) => [
+    `Ein Sturz würde wohl nach weniger als ${first} enden.`, `Wahrscheinlicher Sturz von ${first} bis ${second}.`, `Wahrscheinlicher Sturz von ${second} bis ${third}.`, `Wahrscheinlicher Sturz von ${third} bis ${last}.`, `Wahrscheinlicher Sturz von mehr als ${last}.`,
   ],
   ratingLimits: "Die Technik folgt der Skala des Schweizer Alpen-Clubs, bei trockenem Boden. Die Ausgesetztheit ist berechnet und wurde noch nicht im Gelände geprüft. Bäume können einen Abgrund verdecken. Das Zeichen ≥ bedeutet, dass die Bewertung nur aus dem Relief stammt: Der Weg kann schwieriger oder ausgesetzter sein, und Gletscher sind nicht berücksichtigt. Von weitem liest die Karte ein gröberes Relief und kann einen Abgrund übersehen: Geh näher heran oder öffne eine Wanderung, um ihn zu sehen.",
   slopes: ["Unter 15 %", "15 bis 30 %", "30 bis 45 %", "Über 45 %"],
@@ -193,7 +193,7 @@ export default {
   exposureAtLeast: "Das Relief ist hier grob. Es zeigt mindestens diesen Abgrund und kann weitere übersehen.",
   exposurePartly: (length) => `Ausgesetztheit auf ${length} unbekannt.`,
   exposureRange: (level) => `Wenn die eingetragene Linie genau ist, ist die höchste Stufe ${level}.`,
-  reliefPrecision: (height) => `Relief etwa alle ${height(3)} gelesen. Es zeigt weder die Breite des Weges noch Geländer.`,
+  reliefPrecision: (every) => `Relief etwa alle ${every} gelesen. Es zeigt weder die Breite des Weges noch Geländer.`,
   sides: { left: "Abgrund links.", right: "Abgrund rechts.", both: "Abgrund auf beiden Seiten." },
   visibilities: ["", "Eindeutig", "Aufmerksamkeit nötig", "Schwer zu finden"],
   visibilityPartly: (length) => `Auf ${length} nicht erfasst.`,

@@ -1,4 +1,4 @@
-import { mix, squareOf } from "@hikairn/engine";
+import { mixFour, squareOf } from "@hikairn/engine";
 import { pixels, toneOf } from "@hikairn/pixels";
 import { expose, transfer } from "comlink";
 import { findBitmap, once } from "./fetch.ts";
@@ -57,8 +57,8 @@ async function changesBefore(zoom: number, column: number, row: number) {
     for (let j = 0; j < sums.length; j++) {
       const { cells: [left, right], part } = axes[0][Math.floor(j / 3) % CELLS];
       const { cells: [top, bottom], part: low } = axes[1][Math.floor(j / 3 / CELLS)];
-      const [high, under] = [top, bottom].map((y) => mix(at(left, y, j % 3), at(right, y, j % 3), part));
-      sums[j] += mix(high, under, low);
+      const color = j % 3;
+      sums[j] += mixFour(at(left, top, color), at(right, top, color), at(left, bottom, color), at(right, bottom, color), part, low);
     }
   }));
   return sums;

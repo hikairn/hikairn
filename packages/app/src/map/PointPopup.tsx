@@ -8,7 +8,7 @@ import { rating } from "../data/rating.ts";
 import { siteOf } from "../data/webcams.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
-import { SendPlace } from "../panel/SendPlace.tsx";
+import { SendPlace } from "../SendPlace.tsx";
 import { useParts } from "../store.ts";
 import { Button, buttonVariants } from "../ui/button.tsx";
 import { useAnswer } from "../useAnswer.ts";
@@ -33,7 +33,8 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
     const middle = (top + map.getContainer().clientHeight - bottom) / 2;
     // On the side with more room, for good. MapLibre would change it while the map makes room for the rest.
     const anchor = map.project(point).y < middle ? "top" : "bottom";
-    const popup = new Popup({ closeOnClick: false, closeButton: false, maxWidth: "18rem", anchor }).setLngLat(point).setDOMContent(content).addTo(map);
+    // MapLibre would put the keyboard on its first button, which then shows a frame that nobody asked for.
+    const popup = new Popup({ focusAfterOpen: false, closeOnClick: false, closeButton: false, maxWidth: "18rem", anchor }).setLngLat(point).setDOMContent(content).addTo(map);
     // The bars would cover its end where the screen is short.
     const resized = new ResizeObserver(() => {
       const clear = clearance(map, cells);
@@ -74,7 +75,7 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
         <ul className="grid max-h-48 gap-2 overflow-y-auto [scrollbar-width:thin]">
           {webcams.map(({ name, url }) => (
             <li key={url}>
-              <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "w-full")}>
+              <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "w-full focus-visible:ring-inset")}>
                 <ExternalLink />
                 <span className="grid min-w-0">
                   {name && name !== title && <span className="truncate">{name}</span>}

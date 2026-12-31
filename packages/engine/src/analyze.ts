@@ -27,7 +27,7 @@ export interface Mapped {
 }
 
 /** Splits long segments, and leaves out those without any length, which lead nowhere. `origin[i]` is the segment of `line` that new segment `i` comes from. */
-export function densify(line: LonLat[], ruler: CheapRuler, spacing = SPACING) {
+function densify(line: LonLat[], ruler: CheapRuler, spacing: number) {
   const points: LonLat[] = [line[0]];
   const origin: number[] = [];
   for (let i = 1; i < line.length; i++) {

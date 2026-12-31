@@ -1,9 +1,9 @@
 import { centerOf } from "@hikairn/engine";
-import { daysOf, hourOf, type LayerName, LAYERS, stepOf, timeOf } from "@hikairn/forecast";
+import { daysOf, hourOf, type LayerName, LAYERS, stepAt, timeOf } from "@hikairn/forecast";
 import { clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
-import { Days } from "../panel/Days.tsx";
-import { useParts, useStore } from "../store.ts";
+import { Days } from "../ui/days.tsx";
+import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Input } from "../ui/input.tsx";
 import { Slider } from "../ui/slider.tsx";
@@ -21,6 +21,9 @@ function dateAfter(date: string, days: number) {
 }
 
 interface Props {
+  /** The time that is chosen, or `null` for now. */
+  time: number | null;
+  onChange: (time: number | null) => void;
   /** Goes back to the usual light. */
   reset?: () => void;
   /** Layer of the forecast whose days and steps are those to choose from. Without one, any time can be chosen. */
@@ -28,25 +31,23 @@ interface Props {
 }
 
 /**
- * The time that the map shows, for its light as for the forecast, on the clocks of the place in view. Those of every place in the world weigh a
- * lot, so this comes apart.
+ * Chooses a time, on the clocks of the place in view. Those of every place in the world weigh a lot, so this comes apart.
  */
-export function TimeChoice({ reset, layer }: Props) {
+export function TimeChoice({ time, onChange, reset, layer }: Props) {
   const { t } = useI18n();
-  const { moment, bounds } = useParts("moment", "bounds");
+  const bounds = useStore((state) => state.bounds);
   if (!bounds) return null;
   const place = centerOf(bounds);
   const now = clockAt(Date.now(), place);
-  const clock = moment === null ? now : clockAt(moment, place);
-  const choose = (value: number | null) => useStore.setState({ moment: value });
+  const clock = time === null ? now : clockAt(time, place);
   const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
   /** From when to when the forecast that shows is. */
-  const step = layer && stepOf(layer, hourOf(moment ?? Date.now()));
+  const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
   const ends = step === undefined ? [] : [step, step + 1].map((step) => written(clockAt(timeOf(step * LAYERS[layer!].hours), place).minutes));
   return (
     <>
-      {/* Another day is first seen in the light of noon. */}
-      {layer && <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => choose(day ? clock.toTime(dates[day], moment === null ? DAY / 2 : clock.minutes) : null)}>{(day) => <span className="font-semibold text-foreground">{Number(dates[day].slice(-2))}</span>}</Days>}
+      {/* Another day first shows at noon. */}
+      {layer && <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => onChange(day ? clock.toTime(dates[day], time === null ? DAY / 2 : clock.minutes) : null)}>{(day) => <span className="font-semibold text-foreground">{Number(dates[day].slice(-2))}</span>}</Days>}
       {!(layer && LAYERS[layer].hours * HOUR === DAY) && (
         <div className="grid">
           <div className="flex items-baseline justify-between gap-2">
@@ -58,11 +59,11 @@ export function TimeChoice({ reset, layer }: Props) {
           </div>
           <Slider
             aria-label={t.time} aria-valuetext={written(clock.minutes)} min={0} max={DAY - 1} step={STEP} value={[clock.minutes]}
-            onValueChange={([minutes]) => choose(clock.toTime(clock.day, minutes))}
+            onValueChange={([minutes]) => onChange(clock.toTime(clock.day, minutes))}
           />
         </div>
       )}
-      {!layer && <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) choose(clock.toTime(target.value, clock.minutes)); }} />}
+      {!layer && <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) onChange(clock.toTime(target.value, clock.minutes)); }} />}
       {reset && <Button variant="outline" onClick={reset}>{t.usualLight}</Button>}
     </>
   );

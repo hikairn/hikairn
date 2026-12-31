@@ -25,7 +25,7 @@ function ForecastFigure({ layer, point, altitude }: { layer: LayerName; point: L
   return <Figure label={t.legends.rain}>{found && about(found.value, format.measure("rain", found.value, format.measures.rain.digits - 1 + digitsOf(found.value)))}</Figure>;
 }
 
-/** What what is painted there says of a point, from what it draws there. The altitude is `undefined` until it is known, and `null` when it cannot be. */
+/** What the color painted on a point stands for. The altitude is `undefined` until it is known, and `null` when it cannot be. */
 export function LayerFigures({ point, altitude }: { point: LonLat; altitude?: number | null }) {
   const { t, format } = useI18n();
   const { painted, layer, networks } = useParts("painted", "layer", "networks");

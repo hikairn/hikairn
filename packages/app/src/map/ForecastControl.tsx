@@ -1,31 +1,29 @@
 import { centerOf, tileAt } from "@hikairn/engine";
-import { FINEST, type LayerName, timeOf } from "@hikairn/forecast";
+import { FORECAST_ZOOM, type LayerName, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
 import { SLOPE_INKS } from "../colors.ts";
 import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
-import { Notes } from "../panel/Notes.tsx";
+import { Notes } from "../ui/notes.tsx";
 import { useParts, useStore } from "../store.ts";
-import { useTheme } from "../theme.ts";
 import { Choice } from "../ui/choice.tsx";
 import { Gradient } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
-import { Switch } from "../ui/switch.tsx";
+import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { useStep } from "../useTime.ts";
 import { endsOf, FRESH, LOOKS, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./LayerPopover.tsx";
 import { palettes } from "./style.ts";
 import { TimeChoice } from "./TimeControl.tsx";
+import { usePalette } from "./usePalette.ts";
 
 const slopeAt = (share: number) => SLOPES[0] + share * (SLOPES[1] - SLOPES[0]);
 
 /** Colors in a row, as they are on the map. */
 function useInks() {
-  const { basemap } = useParts("basemap");
-  const theme = useTheme();
-  const { snow } = palettes[basemap === "satellite" ? basemap : theme];
+  const { snow } = palettes[usePalette()];
   return (inks: readonly string[]) => ({ background: `linear-gradient(to right, ${inks.join()}) ${snow}`, backgroundBlendMode: "multiply" });
 }
 
@@ -54,10 +52,7 @@ function Steep() {
   const steep = useStore((state) => state.steep);
   return (
     <>
-      <label className="flex cursor-pointer items-center justify-between gap-2 font-semibold">
-        {t.steepSnow}
-        <Switch checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />
-      </label>
+      <LabeledSwitch label={t.steepSnow} checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />
       {steep && <Gradient look={look(SLOPE_INKS)} marks={SLOPE_INKS.map((_, i) => i / (SLOPE_INKS.length - 1)).map((at) => ({ at, label: `${slopeAt(at)}°` }))} />}
     </>
   );
@@ -68,23 +63,23 @@ function Calculated({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
   const bounds = useStore((state) => state.bounds);
   const step = useStep(layer);
-  const { x, y } = tileAt(bounds ? centerOf(bounds) : [0, 0], FINEST);
+  const { x, y } = tileAt(bounds ? centerOf(bounds) : [0, 0], FORECAST_ZOOM);
   const start = useAnswer(() => workshop.forecastStart(layer, step, x, y), [layer, step, x, y], { keep: true });
   // The line keeps its place meanwhile.
   return <p className="caption min-h-lh">{start && t.calculated(format.when(timeOf(start)))}</p>;
 }
 
-/** Shows the rain, the gusts or the snow on the map, at the time that lights it. */
+/** Shows the rain, the gusts or the snow on the map, at a time that is chosen here. */
 export function ForecastControl() {
   const { t } = useI18n();
-  const layer = useStore((state) => state.layer);
+  const { layer, forecastTime } = useParts("layer", "forecastTime");
   return (
     <PaintPopover icon={CloudSun} label={t.weather} paint="forecast">
       <Choice
         small label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
         options={[["rain", t.skies.rain], ["gusts", t.gusts], ["snow", t.snowCover]]}
       />
-      <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice layer={layer} /></Suspense>
+      <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice time={forecastTime} onChange={(value) => useStore.setState({ forecastTime: value })} layer={layer} /></Suspense>
       <Legend layer={layer} />
       {layer === "snow" && <Steep />}
       <div className="grid gap-1">

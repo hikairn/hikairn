@@ -4,11 +4,12 @@ import {
 import { Fragment } from "react";
 import type { Hourly } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
-import { cloudAt, daysOf, daytime, type Hazard, hourOf, type judge, type Sky, skyOf, valuesOf } from "../conditions.ts";
+import { cloudAt, datesOf, daytime, type Hazard, hourIn, type judge, type Sky, skyOf, valuesOf } from "../conditions.ts";
+import { SOURCES } from "../legal.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
-import { Days } from "./Days.tsx";
-import { Notes } from "./Notes.tsx";
+import { Days } from "../ui/days.tsx";
+import { Notes } from "../ui/notes.tsx";
 
 interface Props {
   /** Forecast at the highest point, then its altitude. */
@@ -33,10 +34,17 @@ function SkyIcon({ code, className }: { code: number | null | undefined; classNa
   return <Icon role="img" aria-label={t.skies[sky]} className={className}><title>{t.skies[sky]}</title></Icon>;
 }
 
+/** A source of the map and its license, as the legal page names them. */
+function Credit({ id }: { id: (typeof SOURCES)[number]["id"] }) {
+  const { license, ...source } = SOURCES.find((source) => source.id === id)!;
+  const link = ({ name, address }: typeof source | NonNullable<typeof license>) => <a href={address} target="_blank" rel="noreferrer">{name}</a>;
+  return <>{link(source)}{license && <> ({link(license)})</>}</>;
+}
+
 /** The week at a glance, then the chosen day at the highest point: what to expect, and its hours. */
 export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
   const { t, format } = useI18n();
-  const hours = daytime(forecast, day).filter((i) => hourOf(forecast.time[i]) % 2 === 0);
+  const hours = daytime(forecast, day).filter((i) => hourIn(forecast.time[i]) % 2 === 0);
   const { degrees, toDegrees, rain, speed } = format.measures;
   const temperature = (celsius: number) => format.number(toDegrees(celsius));
   const columns = [
@@ -49,7 +57,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
   return (
     <>
       <Card>
-        <Days dates={daysOf(forecast)} day={day} onDay={onDay}>
+        <Days dates={datesOf(forecast)} day={day} onDay={onDay}>
           {(i) => {
             const temperatures = valuesOf(forecast, i, "temperature_2m");
             return (
@@ -68,7 +76,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
       </Card>
 
       <Card
-        title={<span className="inline-block first-letter:uppercase">{format.day(daysOf(forecast)[day])}</span>}
+        title={<span className="inline-block first-letter:uppercase">{format.day(datesOf(forecast)[day])}</span>}
         aside={<span className="caption">{t.weatherTop}, {format.height(highest)}</span>}
       >
         {reasons.length > 0 && (
@@ -88,7 +96,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
           <tbody>
             {hours.map((i) => (
               <tr key={i} className="border-t">
-                <th scope="row" className="py-2.5 caption text-left font-normal whitespace-nowrap">{hourOf(forecast.time[i])} h</th>
+                <th scope="row" className="py-2.5 caption text-left font-normal whitespace-nowrap">{hourIn(forecast.time[i])} h</th>
                 <td><SkyIcon className="ml-auto size-5" code={forecast.weather_code[i]} /></td>
                 {columns.map(([, label, , values, write]) => (
                   <td key={label} className={values[i] ? "font-medium" : "text-muted-foreground"}>{values[i] === null ? "?" : write(values[i])}</td>
@@ -104,7 +112,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
           {t.official}
           {Object.entries(OFFICIAL).map(([name, address]) => <Fragment key={name}> <a href={address} target="_blank" rel="noreferrer">{name}</a></Fragment>)}
         </p>
-        <p className="caption [&_a]:underline [&_a]:underline-offset-4"><a href="https://open-meteo.com">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</p>
+        <p className="caption [&_a]:underline [&_a]:underline-offset-4"><Credit id="weather" /></p>
         <Notes>{[t.computed]}</Notes>
       </div>
     </>

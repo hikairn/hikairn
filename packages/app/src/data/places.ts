@@ -2,7 +2,7 @@ import type { LonLat } from "@hikairn/engine";
 import { getJson, once } from "./fetch.ts";
 import { PLACES } from "./sources.ts";
 
-export interface Place {
+export interface Town {
   id: string;
   name: string;
   detail: string;
@@ -20,9 +20,9 @@ const MOST = 6;
 const ANSWERED = ["en", "fr", "de"];
 
 /** Searches OpenStreetMap names, those near the middle of the map first. Its server blocks for a while those who ask too much, so answers are remembered. */
-const search = once(async (query: string, lon: string, lat: string, lang: string): Promise<Place[]> => {
+const search = once(async (query: string, lon: string, lat: string, lang: string): Promise<Town[]> => {
   const { features } = await getJson<{ features: Found[] }>(`${PLACES}?${new URLSearchParams({ q: query, limit: String(MOST), lang, lon, lat })}`);
-  const places = features.flatMap(({ geometry, properties: { name, city, state, country } }): Place[] => {
+  const places = features.flatMap(({ geometry, properties: { name, city, state, country } }): Town[] => {
     const detail = [...new Set([city, state, country])].filter(Boolean).join(", ");
     return name ? [{ id: `${name}, ${detail}`, name, detail, position: geometry.coordinates }] : [];
   });

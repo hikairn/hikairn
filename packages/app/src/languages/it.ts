@@ -83,8 +83,8 @@ export default {
     "Mani necessarie a tratti, su terreno esposto.", "Spesso senza sentiero, con facile arrampicata.", "Molto esposto, con passaggi di arrampicata.",
   ],
   exposures: ["Nessun vuoto", "Bassa", "Marcata", "Alta", "Molto alta"],
-  exposureMeanings: (height) => [
-    `Una caduta si fermerebbe probabilmente entro ${height(2)}.`, `Caduta probabile da ${height(2)} a ${height(5)}.`, `Caduta probabile da ${height(5)} a ${height(15)}.`, `Caduta probabile da ${height(15)} a ${height(50)}.`, `Caduta probabile di oltre ${height(50)}.`,
+  exposureMeanings: ([first, second, third, last]) => [
+    `Una caduta si fermerebbe probabilmente entro ${first}.`, `Caduta probabile da ${first} a ${second}.`, `Caduta probabile da ${second} a ${third}.`, `Caduta probabile da ${third} a ${last}.`, `Caduta probabile di oltre ${last}.`,
   ],
   ratingLimits: "La tecnica segue la scala del Club Alpino Svizzero, su terreno asciutto. L'esposizione è calcolata e non è ancora stata verificata sul terreno. Gli alberi possono nascondere il vuoto. Il segno ≥ significa che la valutazione viene solo dal rilievo: il passaggio può essere più difficile o più esposto, e i ghiacciai non sono considerati. Da lontano la mappa legge un rilievo più grossolano e può non mostrare il vuoto: avvicinati o apri un'escursione per vederlo.",
   slopes: ["Meno del 15%", "Dal 15 al 30%", "Dal 30 al 45%", "Oltre il 45%"],
@@ -193,7 +193,7 @@ export default {
   exposureAtLeast: "Qui il rilievo è grossolano. Mostra almeno questo vuoto e può non vederne altri.",
   exposurePartly: (length) => `Esposizione sconosciuta per ${length}.`,
   exposureRange: (level) => `Se la linea sulla mappa è esatta, il livello massimo è ${level}.`,
-  reliefPrecision: (height) => `Rilievo letto circa ogni ${height(3)}. Non mostra né la larghezza del sentiero né i corrimano.`,
+  reliefPrecision: (every) => `Rilievo letto circa ogni ${every}. Non mostra né la larghezza del sentiero né i corrimano.`,
   sides: { left: "Vuoto a sinistra.", right: "Vuoto a destra.", both: "Vuoto su entrambi i lati." },
   visibilities: ["", "Evidente", "Richiede attenzione", "Difficile da trovare"],
   visibilityPartly: (length) => `Non indicata per ${length}.`,
