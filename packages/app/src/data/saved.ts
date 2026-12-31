@@ -1,8 +1,8 @@
-import { decode, encode } from "@googlemaps/polyline-codec";
 import { type LonLat, rulerAt, summarize, type Track } from "@hikairn/engine";
 import simplify from "simplify-js";
+import { type Trace, traceOf } from "./trace.ts";
 
-/** How far a saved line can be from the real one, in meters. */
+/** How far a route that the phone follows can be from the real one, in meters. */
 const TOLERANCE = 2;
 
 /**
@@ -15,8 +15,7 @@ export interface Saved {
   name: string;
   /** When it was saved, in milliseconds. */
   made: number;
-  /** Its line, written by `packLine`. */
-  line: string;
+  trace: Trace;
   /**
    * Whether it was walked and recorded. Only its hours then count, as those of a plan depend on the
    * pace.
@@ -47,27 +46,26 @@ export function thin(points: Track["points"]) {
     true,
   ).map(({ x, y }): LonLat => [x / kx, y / ky]);
 }
-/** Encodes these points as text. */
-const packLine = (points: Track["points"]) => encode(thin(points).map(([lon, lat]) => [lat, lon]));
-export const unpackLine = (line: string) => decode(line).map(([lat, lon]): LonLat => [lon, lat]);
-
 /** Asks the browser never to drop what is kept here when it lacks room. */
 export const protect = () => void navigator.storage.persist();
 
-/** Keeps a hike or a route on this device, or removes it when it is there. */
-export async function toggleSaved(id: string, name: string, track: Track, stops: LonLat[] = []) {
-  const saved = await openSaved();
-  if (await saved.get(id)) await saved.delete(id);
-  else await saved.add({ id, name, made: Date.now(), ...describe(track, stops) });
-  protect();
+/** What is kept of a hike. One that was recorded or read in a file has its own trace. */
+export const describe = (
+  track: Track,
+  stops: LonLat[] = [],
+  trace = traceOf(track),
+): Pick<Saved, "trace" | "stops" | "summary"> => ({ trace, stops, summary: summaryOf(track) });
+
+/** What a list tells of a hike. */
+export function summaryOf(track: Track): Saved["summary"] {
+  const { distance, ascent, descent, grade } = summarize(track);
+  return { distance, ascent, descent, grade: grade.level, estimated: grade.unknown > 0 };
 }
 
-/** What is written of a hike. */
-export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "stops" | "summary"> {
-  const { distance, ascent, descent, grade } = summarize(track);
-  return {
-    line: packLine(track.points),
-    stops,
-    summary: { distance, ascent, descent, grade: grade.level, estimated: grade.unknown > 0 },
-  };
+/** Keeps a hike or a route on this device, or removes it when it is there. */
+export async function toggleSaved(id: string, name: string, about: ReturnType<typeof describe>) {
+  const saved = await openSaved();
+  if (await saved.get(id)) await saved.delete(id);
+  else await saved.add({ id, name, made: Date.now(), ...about });
+  protect();
 }

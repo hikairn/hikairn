@@ -270,6 +270,9 @@ export default {
   showPassage: "Mostra sulla mappa",
   profile: "Profilo altimetrico",
   profileHint: "Scorri sul profilo per seguire il percorso sulla mappa.",
+  shorten: "Accorcia",
+  shortenUse: "Sposta le due estremità. Ciò che resta fuori viene eliminato per sempre.",
+  keepOnly: (length) => `Tieni solo ${length}`,
 
   weather: "Meteo",
   details: "Dettagli",

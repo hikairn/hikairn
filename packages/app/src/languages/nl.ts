@@ -271,6 +271,9 @@ export default {
   showPassage: "Op de kaart tonen",
   profile: "Hoogteprofiel",
   profileHint: "Schuif over het profiel om de route op de kaart te volgen.",
+  shorten: "Inkorten",
+  shortenUse: "Schuif beide uiteinden. Wat erbuiten valt, wordt voorgoed gewist.",
+  keepOnly: (length) => `Alleen ${length} houden`,
 
   weather: "Weer",
   details: "Details",

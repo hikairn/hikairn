@@ -26,7 +26,7 @@ import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
 import { AllFigures, useHours } from "./Figures.tsx";
 import { Notes } from "../ui/notes.tsx";
-import { Profile } from "./Profile.tsx";
+import { ProfileCard } from "./ProfileCard.tsx";
 import { Weather } from "./Weather.tsx";
 
 /**
@@ -162,9 +162,7 @@ export function Details({
       <Card>
         <AllFigures summary={summary} />
       </Card>
-      <Card title={t.profile}>
-        <Profile track={track} />
-      </Card>
+      <ProfileCard key={name} track={track} />
       <Choice
         label={t.details}
         value={part}

@@ -1,8 +1,20 @@
+import { decode } from "@googlemaps/polyline-codec";
 import Dexie, { type EntityTable } from "dexie";
 import type { Saved } from "./saved.ts";
+import { pack } from "./trace.ts";
 
 const database = new Dexie("hikairn") as Dexie & { saved: EntityTable<Saved, "id"> };
 database.version(1).stores({ saved: "id, made" });
+// Hikes were a line of text without times.
+database.version(2).upgrade((change) =>
+  change
+    .table("saved")
+    .toCollection()
+    .modify((hike) => {
+      hike.trace = pack([decode(hike.line).map(([lat, lon]) => ({ lat, lon }))]);
+      delete hike.line;
+    }),
+);
 export const { saved } = database;
 
 /**

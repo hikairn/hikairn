@@ -1,7 +1,7 @@
 import { type Track, UNKNOWN } from "@hikairn/engine";
 import { expect, test } from "vitest";
 import { readBackup, writeBackup } from "../src/data/backup.ts";
-import { describe as summaryOf, type Saved } from "../src/data/saved.ts";
+import { describe, type Saved } from "../src/data/saved.ts";
 
 const COUNT = 20;
 /** A straight way whose segments all have the same grade. */
@@ -24,7 +24,7 @@ test("a hike comes back from a file, whether someone graded it or not", () => {
     id: grade,
     name: "Tournette",
     made: 1_784_000_000_000,
-    ...summaryOf(wayOf(grade), []),
+    ...describe(wayOf(grade)),
   }));
   expect(hikes.map(({ summary }) => summary.grade)).toEqual([2, null]);
   expect(readBackup(writeBackup(hikes))).toEqual(hikes);

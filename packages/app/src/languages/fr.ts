@@ -271,6 +271,9 @@ export default {
   showPassage: "Voir sur la carte",
   profile: "Profil d'altitude",
   profileHint: "Glisse sur le profil pour suivre l'itinéraire sur la carte.",
+  shorten: "Raccourcir",
+  shortenUse: "Fais glisser les deux bouts. Ce qui dépasse est effacé pour de bon.",
+  keepOnly: (length) => `Garder seulement ${length}`,
 
   weather: "Météo",
   details: "Détails",

@@ -8,8 +8,11 @@ import { Steady } from "../ui/steady.tsx";
 /** Touches of an arrow key from one end to the other. */
 const STEPS = 100;
 
-/** Elevation profile that moves a point along the route on the map. */
-export function Profile({ track }: { track: Track }) {
+/**
+ * Elevation profile that moves a point along the route on the map. What is not `kept`, between two
+ * shares of its length, is faded.
+ */
+export function Profile({ track, kept }: { track: Track; kept: [number, number] | null }) {
   const { t, format } = useI18n();
   const { color, cursor } = useParts("color", "cursor");
   const distances = useMemo(() => distancesOf(track), [track]);
@@ -49,7 +52,7 @@ export function Profile({ track }: { track: Track }) {
   return (
     <section className="grid gap-2">
       <div
-        className="h-24 cursor-crosshair touch-pan-y"
+        className="relative h-24 cursor-crosshair touch-pan-y"
         role="slider"
         tabIndex={0}
         aria-label={t.profile}
@@ -62,6 +65,18 @@ export function Profile({ track }: { track: Track }) {
         onKeyDown={step}
       >
         <Elevation track={track} color={color} cursor={cursor} />
+        {kept && (
+          <>
+            <div
+              className="absolute inset-y-0 left-0 bg-muted/80"
+              style={{ width: `${kept[0] * 100}%` }}
+            />
+            <div
+              className="absolute inset-y-0 right-0 bg-muted/80"
+              style={{ width: `${(1 - kept[1]) * 100}%` }}
+            />
+          </>
+        )}
       </div>
       <p className="flex gap-4 caption">
         {readings.length

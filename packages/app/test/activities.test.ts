@@ -6,7 +6,7 @@ const walk = (id: string, date: Date, distance: number, ascent: number): Saved =
   id,
   name: id,
   made: +date,
-  line: "",
+  trace: new Uint8Array(),
   stops: [],
   outing: true,
   summary: { distance, ascent, descent: 0, hours: 2, grade: 1, estimated: false },

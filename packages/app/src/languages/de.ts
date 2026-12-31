@@ -271,6 +271,9 @@ export default {
   showPassage: "Auf der Karte zeigen",
   profile: "Höhenprofil",
   profileHint: "Fahre über das Profil, um der Route auf der Karte zu folgen.",
+  shorten: "Kürzen",
+  shortenUse: "Schiebe beide Enden. Was wegfällt, wird endgültig gelöscht.",
+  keepOnly: (length) => `Nur ${length} behalten`,
 
   weather: "Wetter",
   details: "Einzelheiten",

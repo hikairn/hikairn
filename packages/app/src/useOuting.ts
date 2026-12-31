@@ -1,8 +1,9 @@
-import { insist, type LonLat, type Outing, progressOf, type Track } from "@hikairn/engine";
+import { insist, type LonLat, type Outing, type Track } from "@hikairn/engine";
 import { useEffect } from "react";
 import { askPhone, onPhone } from "./data/phone.ts";
 import { rating } from "./data/rating.ts";
 import { describe, openSaved, protect, thin } from "./data/saved.ts";
+import { hoursOf, pack, unpack } from "./data/trace.ts";
 import { useI18n } from "./i18n.ts";
 import type { FromPhone } from "./messages.ts";
 import { useStore } from "./store.ts";
@@ -16,20 +17,32 @@ export const lineOf = ({ parts }: Outing) => parts.flat().map(({ at }): LonLat =
 async function keep(outing: Outing) {
   const line = lineOf(outing);
   if (line.length > 1) {
-    const { id, name, parts } = outing;
+    const { id, name } = outing;
+    const parts = outing.parts
+      .filter((part) => part.length)
+      .map((part) =>
+        part.map(({ at: [lon, lat], time, accuracy }) => ({
+          lat,
+          lon,
+          time,
+          // Some phones write -1 when they do not know it.
+          accuracy: accuracy < 0 ? undefined : accuracy,
+        })),
+      );
     const save = async () => {
       const track = await rating.rateLine(line);
-      const about = describe(track, []);
-      await (
-        await openSaved()
-      ).put({
+      const about = describe(track, [], pack(parts));
+      const saved = await openSaved();
+      await saved.put({
         id,
         name,
-        made: parts.flat()[0].time,
+        made: parts[0][0].time,
         outing: true,
         ...about,
-        summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 },
+        summary: { ...about.summary, hours: hoursOf(parts) },
       });
+      // The phone forgets the walk after this, so what was written must be readable.
+      unpack((await saved.get(id))!.trace);
       protect();
       return track;
     };

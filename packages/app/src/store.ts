@@ -3,11 +3,13 @@ import {
   type Bounds,
   boundsOf,
   centerOf,
+  distancesOf,
   insist,
   type Limits,
   type LonLat,
   type Outing,
   parseGpx,
+  slice,
   type Track,
   USUAL_PACE,
 } from "@hikairn/engine";
@@ -20,7 +22,8 @@ import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
 import { askFirst, rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
-import { describe, openSaved, type Saved, toggleSaved, unpackLine } from "./data/saved.ts";
+import { describe, openSaved, type Saved, summaryOf, toggleSaved } from "./data/saved.ts";
+import { cut, hoursOf, linesOf, pack, type Trace, unpack } from "./data/trace.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
@@ -50,6 +53,8 @@ export interface Selection {
   needs?: Limits;
   /** The stops that it was made from, for a route that is saved, which can then be changed again. */
   stops?: LonLat[];
+  /** All that a file told of it, to keep it as it was. */
+  trace?: Trace;
 }
 
 /** The route being made. A loop holds its start twice. */
@@ -157,7 +162,7 @@ export interface State {
    * `sketch` if it has one, then in full.
    */
   show: (
-    about: Pick<Selection, "name" | "id" | "saved" | "stops">,
+    about: Pick<Selection, "name" | "id" | "saved" | "stops" | "trace">,
     lines: LonLat[][],
     full: () => Promise<Track | null>,
     sketch?: Promise<{ track: Track } | null>,
@@ -169,6 +174,8 @@ export interface State {
   /** Keeps what is being looked at on this device, or removes it. */
   toggleSaved: (name: string) => Promise<void>;
   rename: (name: string) => Promise<void>;
+  /** Only keeps what is between two distances of the hike that is looked at, for good. */
+  shorten: (from: number, to: number) => Promise<void>;
   close: () => void;
 }
 
@@ -326,25 +333,28 @@ export const useStore = create<State>()(
         },
 
         openGpx: async (file) => {
-          const { name, line } = parseGpx(
+          const { name = file.name.replace(/\.gpx$/i, ""), parts } = parseGpx(
             new DOMParser().parseFromString(await file.text(), "application/xml"),
           );
-          if (line.length > 1)
-            await show({ name: name ?? file.name.replace(/\.gpx$/i, "") }, [line], () =>
-              rating.rateLine(line),
-            );
-          else set({ notice: "gpxFailed" });
+          let trace: Trace;
+          try {
+            trace = pack(parts);
+          } catch {
+            return void set({ notice: "gpxFailed" });
+          }
+          const lines = linesOf(parts);
+          await show({ name, trace }, lines, () => rating.rateLine(lines.flat()));
         },
 
-        openSaved: async ({ id, name, line, stops }) => {
-          const points = unpackLine(line);
-          await show({ name, saved: id, ...(stops.length && { stops }) }, [points], () =>
-            rating.rateLine(points),
+        openSaved: async ({ id, name, trace, stops }) => {
+          const lines = linesOf(unpack(trace));
+          await show({ name, saved: id, trace, ...(stops.length && { stops }) }, lines, () =>
+            rating.rateLine(lines.flat()),
           );
           const { selection } = get();
           if (selection?.saved !== id || !selection.track || selection.rough) return;
           // The trails may have been graded since.
-          const { grade, estimated } = describe(selection.track, stops).summary;
+          const { grade, estimated } = summaryOf(selection.track);
           await (
             await openSaved()
           ).update(id, { "summary.grade": grade, "summary.estimated": estimated });
@@ -353,9 +363,9 @@ export const useStore = create<State>()(
         toggleSaved: async (name) => {
           const shown = shownOf(get());
           if (!shown?.track || shown.rough) return;
-          const { id: number, saved, track, stops } = shown;
+          const { id: number, saved, track, stops, trace } = shown;
           const id = saved ?? String(number ?? crypto.randomUUID());
-          await toggleSaved(id, name, track, stops);
+          await toggleSaved(id, name, describe(track, stops, trace));
           if (shownOf(get())?.track === track) changeShown({ name, saved: saved ? undefined : id });
         },
 
@@ -364,6 +374,33 @@ export const useStore = create<State>()(
           if (!saved || !name) return;
           changeShown({ name });
           await (await openSaved()).update(saved, { name });
+        },
+
+        shorten: async (from, to) => {
+          const { selection } = get();
+          const { saved: id, track } = selection ?? {};
+          const saved = await openSaved();
+          const hike = id && (await saved.get(id));
+          if (!track || !hike) return;
+          const distances = distancesOf(track);
+          const total = distances.at(-1)!;
+          const parts = cut(unpack(hike.trace), from / total, to / total);
+          const kept = slice(
+            track,
+            distances.findIndex((distance) => distance >= from),
+            distances.findLastIndex((distance) => distance <= to),
+          );
+          const [trace, hours] = [pack(parts), hoursOf(parts)];
+          await saved.update(id, {
+            trace,
+            summary: { ...summaryOf(kept), ...(hike.outing && { hours }) },
+            ...(hike.outing && { made: parts[0][0].time ?? hike.made }),
+          });
+          if (get().selection !== selection) return;
+          set({
+            selection: { ...selection, trace, track: kept, lines: linesOf(parts) },
+            cursor: null,
+          });
         },
 
         setLog: (change) => set({ log: { ...get().log, ...change } }),
