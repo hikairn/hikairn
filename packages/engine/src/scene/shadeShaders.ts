@@ -59,29 +59,12 @@ float sunReaching(vec2 place, float height, vec3 sun, int from) {
 export const receivingShader = `${tileShader}
 out vec2 light;
 
-const ivec2 WAYS[8] = ivec2[8](ivec2(1, 0), ivec2(1, 1), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1));
-
-/** Share of the sky that hollows and valleys leave. */
-float outOfHollows(vec2 place, float height, vec3 normal) {
-  /** Pixels up to which a hollow is looked for. */
-  const int FURTHEST = 4;
-  vec2 own = pixelOf(place, u_ownLevel);
-  // The same one for two pieces on their common side.
-  ivec2 closest = ivec2(own + 0.1);
-  float meters = pixelMeters(place, u_ownLevel);
-  float raise = raised(meters);
-  float open = 0.0;
-  for (int side = 0; side < WAYS.length(); side++) {
-    float steepest = 0.0;
-    for (int far = 1; far <= FURTHEST; far *= 2) {
-      ivec2 pixel = clamp(closest + far * WAYS[side], ivec2(0), ivec2(SIZE - 1));
-      float top = pixelHeight(pixel, u_ownLevel);
-      vec2 way = (vec2(pixel) + 0.5 - own) * meters;
-      if (known(top)) steepest = max(steepest, ((top - height) * raise + dot(normal.xy, way) / normal.z) / length(way));
-    }
-    open += 1.0 / (1.0 + steepest * steepest);
-  }
-  return open / float(WAYS.length());
+/** Share of the light of the sky that hollows leave: those are lower than the ground around them, which a coarser level tells. */
+float outOfHollows(vec2 place, float height) {
+  /** How dark they are. */
+  const float DEPTH = 0.65;
+  float pixel = pixelMeters(place, u_ownLevel);
+  return 1.0 / (1.0 + DEPTH * max(groundHeight(place, u_ownLevel + 2) - height, 0.0) * raised(pixel) / pixel);
 }
 
 void main() {
@@ -95,7 +78,7 @@ void main() {
   }
   float height = groundHeight(place, u_ownLevel);
   vec3 normal = normalAt(place, u_ownLevel);
-  float open = outOfHollows(place, height, normal);
+  float open = outOfHollows(place, height);
   // Lakes are flat, whatever the measures say. Their shores are where water covers about half of a pixel.
   normal = normalize(mix(normal, vec3(0.0, 0.0, 1.0), smoothstep(0.3, 0.7, water)));
   float facing = max(dot(normal, sun), 0.0);
