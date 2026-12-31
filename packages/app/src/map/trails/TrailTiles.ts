@@ -31,18 +31,20 @@ export class TrailTiles {
   constructor(map: MapLibre, gl: WebGL2RenderingContext, ground: Ground) {
     this.map = map;
     this.ground = ground;
-    const create = (set: TrailSet, under?: (place: Place) => ReliefUnder | undefined, more?: Partial<ConstructorParameters<typeof Tiles<Shape>>[0]>) => new Tiles<Shape>({
-      ...more, turn: set,
+    const create = (set: TrailSet, under?: (place: Place) => ReliefUnder | undefined, widest?: number) => new Tiles<Shape>({
+      turn: set, widest,
+      // Those of the map show meanwhile.
+      standsIn: (place) => !!this.mapped.holding(place),
       load: async (place) => shapeOf(await workshop.trailLines(set, place.zoom, place.x, place.y, under?.(place))),
       detail: under && ((place) => under(place)?.zoom ?? 0),
       free: (shape) => freeShape(gl, shape),
       ready: () => map.triggerRepaint(),
     });
     // The widest ones reach far around the view, so there is something to show at once wherever it goes.
-    this.mapped = create("mapped", undefined, { widest: WIDEST_ZOOM });
+    this.mapped = create("mapped", undefined, WIDEST_ZOOM);
     const relief = (place: Place) => this.reliefs.get(numberOf(place)) ?? undefined;
     map.once("remove", () => { for (const tiles of [this.mapped, this.rated, this.hikes]) tiles.clear(); });
-    [this.rated, this.hikes] = [create("rated", relief, { standsIn: (place) => !!(this.rated.holding(place) ?? this.mapped.holding(place)) }), create("hikes", (place) => (this.onRelief ? relief(place) : undefined))];
+    [this.rated, this.hikes] = [create("rated", relief), create("hikes", (place) => (this.onRelief ? relief(place) : undefined))];
   }
 
   /** Asks for what the relief says, on the tiles where it is there. */
