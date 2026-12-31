@@ -1,7 +1,7 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
-import { askPhone, onPhone } from "../data/phone.ts";
+import { askPhone } from "../data/phone.ts";
 import { syncPreferences } from "../data/preferences.ts";
 import { gone, saved } from "../data/database.ts";
 import { sync } from "../data/sync.ts";
@@ -9,6 +9,7 @@ import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
 import { type Account, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
 import { ACCOUNTS } from "./key.ts";
+import { look } from "./look.ts";
 
 /** Texts of the windows of Clerk. */
 const texts = {
@@ -24,27 +25,6 @@ const loaded = new Map<Locale, ReturnType<(typeof texts)[Locale]>>();
 const textsOf = (locale: Locale) => {
   if (!loaded.has(locale)) loaded.set(locale, texts[locale]());
   return loaded.get(locale)!;
-};
-
-/** The same look as the rest of the app, in both themes. */
-const variables = {
-  colorPrimary: "var(--primary)",
-  colorPrimaryForeground: "var(--primary-foreground)",
-  colorBackground: "var(--background)",
-  colorForeground: "var(--foreground)",
-  colorMutedForeground: "var(--muted-foreground)",
-  colorInput: "var(--background)",
-  colorInputForeground: "var(--foreground)",
-  colorNeutral: "var(--foreground)",
-  borderRadius: "var(--radius)",
-  fontFamily: "inherit",
-};
-const HIDDEN = { display: "none" };
-const elements = {
-  // Google refuses to open in a page that an app shows.
-  ...(onPhone && { socialButtons: HIDDEN, dividerRow: HIDDEN }),
-  // The app has its own way to leave, which also erases the hikes.
-  profileSection__danger: HIDDEN,
 };
 
 /** Pause after a change before it is sent, then between two tries, in milliseconds. */
@@ -169,7 +149,7 @@ export function Session() {
       publishableKey={ACCOUNTS}
       telemetry={false}
       localization={use(textsOf(locale))}
-      appearance={{ variables, elements }}
+      appearance={look}
     >
       <Keeper />
     </ClerkProvider>

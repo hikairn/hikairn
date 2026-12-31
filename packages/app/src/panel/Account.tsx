@@ -93,7 +93,7 @@ function SignedIn({ account }: { account: Known }) {
         <Face className="size-10 shrink-0" />
         <span className="min-w-0 wrap-anywhere">{account.email}</span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 *:flex-1">
         {/* Clerk has a window to change the picture, the address and so on. */}
         <PopoverClose asChild>
           <Button variant="outline" size="small" onClick={() => window.Clerk?.openUserProfile()}>
