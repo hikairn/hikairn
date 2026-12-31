@@ -13,8 +13,7 @@ export function webcamsOf(tags: Record<string, string | undefined>) {
   // Stations that only measure the wind often give their own page as a webcam.
   if (!given || (tags.man_made === "monitoring_station" && given === page)) return [];
   return given.split(/;\s*(?=https?:)/).map((address) => URL.parse(address)).filter((address) => address !== null)
-    // One with a password, or without the name of a site, was probably not meant for everyone.
-    .filter(({ protocol, username, hostname, searchParams }) =>
-      /^https?:$/.test(protocol) && !username && !/^[\d.]+$|^\[/.test(hostname) && ![...searchParams.keys()].some((name) => /pass|pwd|token/i.test(name)))
+    // A bare number is often that of a private network, where nobody else can go.
+    .filter(({ protocol, hostname }) => /^https?:$/.test(protocol) && !/^[\d.]+$|^\[/.test(hostname))
     .map(({ href }) => href);
 }
