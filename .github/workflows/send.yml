@@ -1,8 +1,8 @@
 name: Send
 
 # Puts the site together and sends it to Cloudflare Pages. The code is that of the last tag,
-# whichever workflow asks. A run that fails leaves the site as it was. Only this workflow gets the
-# token, and it runs no code of the repository.
+# whichever workflow asks. A run that fails leaves the site as it was. Only this workflow
+# and the one that sends the server get the token, and they run no code of the repository.
 on:
   workflow_call:
     secrets:

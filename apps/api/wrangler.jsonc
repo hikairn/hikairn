@@ -13,8 +13,10 @@
       "migrations_dir": "migrations",
     },
   ],
-  // The traces, which nobody can read but through this server.
-  "r2_buckets": [{ "binding": "TRACES", "bucket_name": "hikairn-traces" }],
+  // The traces, which nobody can read but through this server. They stay in the European Union.
+  "r2_buckets": [
+    { "binding": "TRACES", "bucket_name": "hikairn-traces", "jurisdiction": "eu" },
+  ],
   "vars": {
     // Who signs the sessions, and the sites that they are for. None of it is secret.
     "ISSUER": "https://clerk.hikairn.com",

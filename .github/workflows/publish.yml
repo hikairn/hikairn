@@ -79,6 +79,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
+      - run: npm run build -w @hikairn/api
+      - uses: actions/upload-artifact@v5
+        with:
+          name: server
+          path: |
+            apps/api/dist/worker.js
+            apps/api/migrations
+            apps/api/wrangler.jsonc
+          retention-days: 1
       # The site is sent from this release, now and with any new data, until the next tag.
       - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
       - uses: ./.github/actions/keep
@@ -89,8 +98,27 @@ jobs:
           files: site.tar.gz
           token: ${{ github.token }}
 
-  send:
+  # The server of the accounts goes before the site that asks it. Like the one that sends the site,
+  # this job gets the token and runs no code of the repository.
+  server:
     needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: server
+      # Fixed in the same way as the one that sends the site.
+      - run: npm install --global --ignore-scripts --before=2026-12-30 wrangler@4.177.0
+      - run: |
+          wrangler d1 migrations apply hikairn --remote
+          wrangler deploy dist/worker.js --no-bundle
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  send:
+    needs: server
     uses: ./.github/workflows/send.yml
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
