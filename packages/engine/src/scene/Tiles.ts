@@ -5,7 +5,7 @@ import PQueue from "p-queue";
 const TURNS = ["ground", "forecast", "parks", "mapped", "rated", "hikes", "buildings"] as const;
 /** More tiles than any of these ever wants. */
 const MANY = 1000;
-/** Tiles of the map loaded at the same time. With few, the coarsest ground comes first and shows, rather than share the network with all the rest. */
+/** Tiles of the map loaded at the same time. With few, the coarsest ground arrives and shows first. */
 const mapQueue = new PQueue({ concurrency: 6 });
 let instances = 0;
 
@@ -52,7 +52,7 @@ export class Tiles<T> {
     return this.held.get(numberOf(place));
   }
 
-  /** Whether a tile is on its way for the first time, rather than out of reach. */
+  /** Whether a tile is loading for the first time. One that failed does not count. */
   awaits(place: Place) {
     const key = numberOf(place);
     return this.wanted.has(key) && !this.held.has(key) && !this.failed.has(key);

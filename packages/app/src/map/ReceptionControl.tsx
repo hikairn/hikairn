@@ -1,5 +1,5 @@
 import { SCALE } from "@hikairn/coverage";
-import { centerOf } from "@hikairn/engine";
+
 import { Signal } from "lucide-react";
 import { RECEPTION_COLOR } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
@@ -22,10 +22,10 @@ const MOST = 8;
 /** Chooses the antennas that count, by their technology and by their operator. */
 function NetworkChoice() {
   const { t } = useI18n();
-  const { networks, bounds } = useParts("networks", "bounds");
+  const { networks, center } = useParts("networks", "center");
   const { least, operators } = networks;
   const change = (part: Partial<typeof networks>) => useStore.setState({ networks: { ...networks, ...part } });
-  const around = useAnswer(bounds !== null && (() => listOperators(centerOf(bounds), least)), [bounds, least], { keep: true });
+  const around = useAnswer(center !== null && (() => listOperators(center, least)), [center, least], { keep: true });
   // Those chosen elsewhere come last, so that none moves when it is chosen.
   const names = [...new Set([...(around ?? []).slice(0, MOST), ...operators])];
   const toggle = (name: string) => change({ operators: operators.includes(name) ? operators.filter((other) => other !== name) : [...operators, name] });
@@ -35,7 +35,7 @@ function NetworkChoice() {
         <Choice small label={t.technology} value={`${least}`} onChange={(value) => change({ least: +value })} options={GENERATIONS.map((generation) => [generation, `${generation}G +`])} />
       </Field>
       <Field label={t.operators} all={[!operators.length, () => change({ operators: [] })]}>
-        {around === undefined ? <Skeleton className="h-8" /> : (
+        {around === undefined ? <Skeleton className="h-(--small)" /> : (
           <div className="flex flex-wrap gap-1">
             {names.map((name) => (
               <Button key={name} variant="outline" size="small" className="aria-pressed:bg-selected" aria-pressed={operators.includes(name)} onClick={() => toggle(name)}>{name}</Button>
@@ -53,10 +53,7 @@ export function ReceptionControl() {
   return (
     <PaintPopover icon={Signal} label={t.reception} paint="reception">
       <NetworkChoice />
-      <div className="grid gap-1">
-        <p className="text-sm">{t.receptionChance}</p>
-        <Gradient look={{ background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
-      </div>
+      <Gradient label={t.receptionChance} look={{ background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
       <p className="caption">{t.receptionSafety}</p>
       <Notes>{[t.receptionLimits]}</Notes>
     </PaintPopover>

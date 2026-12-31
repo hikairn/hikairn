@@ -23,7 +23,9 @@ const { locale, title } = Astro.props;
     </script>
     <script>
       import { registerSW } from "virtual:pwa-register";
-      registerSW({ immediate: true });
+      // A new version only takes over once nobody looks at the page, as what is being done there would be lost.
+      const reload = () => location.reload();
+      registerSW({ immediate: true, onNeedReload: () => (document.hidden ? reload() : document.addEventListener("visibilitychange", reload, { once: true })) });
     </script>
     <slot name="head" />
   </head>

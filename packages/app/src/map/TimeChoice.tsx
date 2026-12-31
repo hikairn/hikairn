@@ -1,4 +1,3 @@
-import { centerOf } from "@hikairn/engine";
 import { daysOf, hourOf, type LayerName, LAYERS, stepAt, timeOf } from "@hikairn/forecast";
 import { History } from "lucide-react";
 import { clockAt } from "../data/clock.ts";
@@ -36,9 +35,8 @@ interface Props {
  */
 export function TimeChoice({ time, onChange, reset, layer }: Props) {
   const { t } = useI18n();
-  const bounds = useStore((state) => state.bounds);
-  if (!bounds) return null;
-  const place = centerOf(bounds);
+  const place = useStore((state) => state.center);
+  if (!place) return null;
   const now = clockAt(Date.now(), place);
   const clock = time === null ? now : clockAt(time, place);
   const isNow = now.day === clock.day && Math.abs(now.minutes - clock.minutes) < STEP;

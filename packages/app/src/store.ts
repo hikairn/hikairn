@@ -1,4 +1,4 @@
-import { AWAY, type Bounds, boundsOf, insist, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
+import { AWAY, type Bounds, boundsOf, centerOf, insist, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
 import type { LayerName } from "@hikairn/forecast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -6,7 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { ColorMode } from "./colors.ts";
 import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
-import { hikeQueue, OPENED, rating } from "./data/rating.ts";
+import { askFirst, rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
 import { openSaved, type Saved, toggleSaved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
@@ -45,7 +45,7 @@ export interface State {
   basemap: "map" | "satellite";
   /** Whether the map is only seen straight from above. */
   flat: boolean;
-  /** What is painted on the ground: the forecast, or where phones find a network. One at a time, as colors laid on others say nothing. */
+  /** What is painted on the ground: the forecast, or where phones find a network. Only one shows at a time. */
   painted: "forecast" | "reception" | null;
   networks: Networks;
   /** What the map leaves out, of all that its legend explains. */
@@ -75,9 +75,10 @@ export interface State {
   offersApp: boolean;
   /** Whether the user was told that a recording goes on with the screen off. */
   knowsRecording: boolean;
-  /** Corners of the ground that is looked at, then the box around it. */
+  /** Corners of the ground that is looked at. */
   area: LonLat[];
-  bounds: Bounds | null;
+  /** Center of the view, once the map is there. */
+  center: LonLat | null;
   zoom: number;
   /** It stays, with its line on the map, while something else is looked at. */
   route: Route | null;
@@ -205,7 +206,7 @@ export const useStore = create<State>()(
         offersApp: true,
         knowsRecording: false,
         area: [],
-        bounds: null,
+        center: null,
         zoom: 0,
         position: null,
         outing: null,
@@ -242,15 +243,14 @@ export const useStore = create<State>()(
         },
 
         moveTo: (area, zoom) => {
-          set({ area, bounds: boundsOf(area), zoom });
+          set({ area, center: centerOf(boundsOf(area)), zoom });
         },
 
         ask,
         show,
 
         openHike: async ({ id, name, lines }, sketch) => {
-          const first = { priority: OPENED };
-          const opened = show({ id, name }, lines.map(({ points }) => points), () => hikeQueue.add(() => rating.rateHike(id), first), sketch ? Promise.resolve({ track: sketch }) : hikeQueue.add(() => rating.sketchHike(id), first));
+          const opened = show({ id, name }, lines.map(({ points }) => points), () => askFirst(() => rating.rateHike(id)), sketch ? Promise.resolve({ track: sketch }) : askFirst(() => rating.sketchHike(id)));
           const known = await (await openSaved()).get(String(id));
           const { selection } = get();
           if (known && selection?.id === id) set({ selection: { ...selection, name: known.name, saved: known.id } });
@@ -273,8 +273,8 @@ export const useStore = create<State>()(
           if (!shown?.track || shown.rough) return;
           const { id: number, saved, track, stops } = shown;
           const id = saved ?? String(number ?? crypto.randomUUID());
-          changeShown({ name, saved: saved ? undefined : id });
           await toggleSaved(id, name, track, stops);
+          if (shownOf(get())?.track === track) changeShown({ name, saved: saved ? undefined : id });
         },
 
         rename: async (name) => {
@@ -297,12 +297,6 @@ export const useStore = create<State>()(
         list: list === "nearby" || list === "saved" ? list : null,
       }),
       version: 3,
-      migrate: (kept) => {
-        const { snow, reception, ...others } = kept as { snow?: boolean; reception?: boolean };
-        return { ...others, ...(snow && { layer: "snow" }), painted: snow ? "forecast" : reception ? "reception" : null };
-      },
-      // What was kept before a scale existed says nothing of it.
-      merge: (kept, now) => ({ ...now, ...(kept as Partial<State>), range: { ...now.range, ...(kept as Partial<State> | undefined)?.range } }),
     },
   ),
 );

@@ -2,7 +2,6 @@ import { cn } from "cn";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n.ts";
-import { isPlanning } from "../planning.ts";
 import { useStore } from "../store.ts";
 import { type Target, targetAt, titleOf } from "./targets.ts";
 import type { TrailLayer } from "./trails/TrailLayer.ts";
@@ -31,8 +30,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
       // The ground under the pointer takes long to find, so it waits for the map to rest.
       waiting = requestAnimationFrame(() => {
         if (map.isMoving()) return;
-        const state = useStore.getState();
-        show(targetAt(map, point, trails, state.hikes ?? [], isPlanning(state) ? state.route?.stops ?? [] : [], state.position, locale));
+        show(targetAt(map, point, trails, useStore.getState(), locale));
       });
     };
     map.on("mousemove", move);

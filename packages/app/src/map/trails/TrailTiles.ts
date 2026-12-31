@@ -5,9 +5,9 @@ import type { Map as MapLibre } from "maplibre-gl";
 import type { ColorMode } from "../../colors.ts";
 import { POINT_SIZE } from "../../data/lines.ts";
 import type { TrailSet } from "../../data/trails.ts";
-import { hasHikes, lookAt } from "../../data/around.ts";
+import { hasHikes, lookAt } from "../hikesInView.ts";
 import { workshop } from "../../data/workshop.ts";
-import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
+import { TRAIL_TILES_ZOOM, WIDEST_ZOOM } from "../../zooms.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, WHOLE } from "./TrailShapes.ts";
 
 /** How far a tile starts, or nothing where it is out of view. */
@@ -31,17 +31,17 @@ export class TrailTiles {
   constructor(map: MapLibre, gl: WebGL2RenderingContext, ground: Ground) {
     this.map = map;
     this.ground = ground;
-    const under = (place: Place) => (this.onRelief && this.reliefs.get(numberOf(place))) || undefined;
-    const create = (set: TrailSet, detail?: (place: Place) => number) => new Tiles<Shape>({
+    const create = (set: TrailSet, under?: (place: Place) => ReliefUnder | undefined) => new Tiles<Shape>({
       turn: set,
-      load: async (place) => shapeOf(await workshop.trailLines(set, place.zoom, place.x, place.y, detail && under(place))),
-      detail,
+      load: async (place) => shapeOf(await workshop.trailLines(set, place.zoom, place.x, place.y, under?.(place))),
+      detail: under && ((place) => under(place)?.zoom ?? 0),
       free: (shape) => freeShape(gl, shape),
       ready: () => map.triggerRepaint(),
     });
     this.mapped = create("mapped");
-    const finest = (place: Place) => under(place)?.zoom ?? 0;
-    [this.rated, this.hikes] = [create("rated", finest), create("hikes", finest)];
+    const relief = (place: Place) => this.reliefs.get(numberOf(place)) ?? undefined;
+    map.once("remove", () => { for (const tiles of [this.mapped, this.rated, this.hikes]) tiles.clear(); });
+    [this.rated, this.hikes] = [create("rated", relief), create("hikes", (place) => (this.onRelief ? relief(place) : undefined))];
   }
 
   /** Asks for what the relief says, on the tiles where it is there. */
@@ -95,23 +95,23 @@ export class TrailTiles {
     const split = (tile: Place): Square[] => {
       const away = distance(tile);
       if (away === null || away >= gone) return [];
-      return tile.zoom >= FIRST_ZOOM ? [{ ...tile, away }] : quartersOf(tile).flatMap(split);
+      return tile.zoom >= WIDEST_ZOOM ? [{ ...tile, away }] : quartersOf(tile).flatMap(split);
     };
-    const tiles = allHeldBy(this.ground.surface.tiles.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1), TRAIL_TILES_ZOOM).flatMap(split);
+    const tiles = allHeldBy(this.ground.surface.tiles.filter(({ zoom }) => zoom >= WIDEST_ZOOM - 1), TRAIL_TILES_ZOOM).flatMap(split);
     // Their service is run by volunteers, so it is only asked where the map comes to rest.
     if (!this.map.isMoving()) lookAt([...tiles].sort((a, b) => a.away - b.away));
     if (this.onRelief) this.rate(tiles);
     else this.hikes.want(tiles.filter(hasHikes));
     const known = (tile: Place) => this.onRelief && !!this.rated.get(tile);
     // The widest ones reach far around the view, so there is something to show at once wherever it goes.
-    this.mapped.want([...tiles.filter((tile) => tile.zoom > FIRST_ZOOM && !known(tile)), ...allHeldBy(tiles, FIRST_ZOOM)]);
+    this.mapped.want([...tiles.filter((tile) => tile.zoom > WIDEST_ZOOM && !known(tile)), ...allHeldBy(tiles, WIDEST_ZOOM)]);
     return tiles.flatMap(({ away, ...own }): Drawn[] => {
       const place = (from: Tiles<Shape>, tile: Place, clip = WHOLE): Drawn[] => {
         const shape = from.get(tile);
         return shape ? [{ ...tile, shape, clip, away }] : [];
       };
       const parent = (from: Tiles<Shape>) => {
-        for (let zoom = own.zoom - 1; zoom >= FIRST_ZOOM; zoom--) {
+        for (let zoom = own.zoom - 1; zoom >= WIDEST_ZOOM; zoom--) {
           const wide = heldBy(own, zoom);
           const [left, top, size] = partOf(own, wide);
           const found = place(from, wide, [left, top, left + size, top + size]);
@@ -127,11 +127,9 @@ export class TrailTiles {
         return finer.every(({ length }) => length) ? finer.flat() : parent(from);
       };
       const others = closest(this.hikes);
-      // Ratings that are known stay until the next ones, rather than give way to trails without any.
-      const rated = this.onRelief ? closest(this.rated) : [];
-      if (rated.length) return [...rated, ...others];
-      const mapped = place(this.mapped, own);
-      if (mapped.length) return [...mapped, ...others];
+      // Known ratings stay until the next ones are ready. They hold the grades too, so they also stand in for the others.
+      const [rated, mapped] = [closest(this.rated), place(this.mapped, own)];
+      for (const found of this.onRelief ? [rated, mapped] : [mapped, rated]) if (found.length) return [...found, ...others];
       const coarser = parent(this.mapped);
       return [...(coarser.length ? coarser : children(this.mapped).flat()), ...others];
     });

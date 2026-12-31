@@ -1,5 +1,5 @@
 import { EARTH_CIRCUMFERENCE, mix, modulo, radians } from "@hikairn/engine";
-import { LAYERS, type Sample } from "./tiles.ts";
+import { LAYERS, type Sample, SNOW_COVER } from "./tiles.ts";
 
 /** Cells of the model across the world and from a pole to the other, both included. */
 export const [COLUMNS, ROWS] = [3600, 1801];
@@ -8,8 +8,6 @@ export const PER_DEGREE = 10;
 
 /** Water in the snow from which nothing is known, in meters: the model gives 10 m to every glacier, and its grid spreads some of it beside them. */
 const GLACIER = 3;
-/** Depth from which a cell counts as under snow, in meters. */
-const SOME = 0.05;
 /** Water weighs this much for each cubic meter, in kilograms. */
 const WATER = 1000;
 /** How far around a cell the snow tells how it changes with the altitude: the standard deviation of its weight, in meters, then how many of them count. */
@@ -130,7 +128,7 @@ export class Model {
 
   /**
    * The snow of a day, from its depth in each cell. It goes on over the water beside the land, up to the shore as the map draws it. Its gain with each meter of altitude is that of the straight line closest to the cells around.
-   * Snow never gets thinner higher up: where it does, it is for another reason.
+   * The gain is never below 0.
    */
   snowOf(depths: Field): Step {
     const { land, altitudes } = this;
@@ -150,7 +148,7 @@ export class Model {
 
   /**
    * The strongest gusts of a step, in km/h, from those of the model on its own ground and from the wind where the free air starts, both in m/s.
-   * Summits stand in that air, which the ground of the model never reaches, as it is smooth. Lower down, nothing says that it is calmer.
+   * Summits stand in that air, which the ground of the model never reaches, as it is smooth. The gain is never below 0.
    */
   gustsOf(gusts: Field, wind: Field): Step {
     return {
@@ -175,7 +173,7 @@ export class Model {
     this.land.forEach((land, i) => {
       const width = land * Math.cos(radians(90 - Math.floor(i / COLUMNS) / PER_DEGREE));
       all += width;
-      if (!(values[i] < SOME)) white += width;
+      if (!(values[i] < SNOW_COVER)) white += width;
     });
     return white / all;
   }

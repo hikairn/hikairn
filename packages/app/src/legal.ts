@@ -17,7 +17,7 @@ const texts = {
 export const loadLegal = async (locale: Locale): Promise<Legal> => (await texts[locale]()).default;
 
 /** Last day when what the page says changed. */
-export const CHANGED = "2026-12-30";
+export const CHANGED = "2026-12-31";
 
 /** Who serves the site, as French law asks to name them. */
 export const HOST = { name: "Cloudflare, Inc.", address: "101 Townsend St., San Francisco, CA 94107, USA" };

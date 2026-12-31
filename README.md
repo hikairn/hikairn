@@ -4,12 +4,12 @@
 
 <h1 align="center">Hikairn</h1>
 
-<p align="center"><strong>Is this hike right for me, today?</strong><br>
+<p align="center"><strong>Is this hike right for me today?</strong><br>
 A worldwide hiking map, on the web and as an Android app.</p>
 
 <p align="center">
-  <a href="https://hikairn.com">Open the map</a> ·
-  <a href="https://hikairn.com/hikairn.apk">Android app</a> ·
+  <a href="https://hikairn.com">Open the map</a> |
+  <a href="https://hikairn.com/hikairn.apk">Android app</a> |
   <a href="PRODUCT.md">Principles</a>
 </p>
 
@@ -22,9 +22,9 @@ A worldwide hiking map, on the web and as an Android app.</p>
 
 ---
 
-## ✨ Features
+## Features
 
-- **Trails are rated** for technique (T1 to T6), as mapped in OpenStreetMap, and for exposure to a drop (E0 to E4), worked out from the relief. What is not known reads as unknown.
+- **Trails are rated** for technique (T1 to T6), as mapped in OpenStreetMap, and for exposure to a drop (E0 to E4), worked out from the relief. Missing data is shown as unknown.
 - **The mountains in 3D**, with their real light and shadows at any date and time, or a flat map.
 - **Routes and marked hikes** within the limits that you choose, with their profile, duration, weather and GPX files.
 - **Rain, gusts and snow** at the altitude of each place, with the slopes where avalanches can start.
@@ -33,11 +33,11 @@ A worldwide hiking map, on the web and as an Android app.</p>
 - **Walks recorded** with the screen off, in the app.
 - **Free, without an account, advertising or tracking.** What you save stays on your device.
 
-The ratings are computed. They never say that a hike is safe.
+Exposure is computed and has not been checked on the ground yet. A rating never means that a hike is safe.
 
 ---
 
-## 🚀 Run it
+## Run it
 
 Node 24 or later.
 
@@ -54,7 +54,7 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed. 
 
 ---
 
-## 🧭 Layout
+## Layout
 
 | Folder | Content |
 |---|---|
@@ -70,12 +70,12 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed. 
 
 ---
 
-## 🗺️ Sources
+## Sources
 
 [OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the rain, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas.
 
 ---
 
-## 📄 License
+## License
 
 Anyone may use, change and share this code, as long as it is not to make money: [PolyForm Noncommercial 1.0.0](LICENSE.md). The data of the map keeps the licenses of its sources.

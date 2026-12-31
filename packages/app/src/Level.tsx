@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { colorOf, inkOn } from "./colors.ts";
 
-/** Something short written on a color of the ramp, or on the unknown one for a step of -1. Its capitals are centered, rather than the line that they are on. */
+/** Something short written on a color of the ramp, or on the unknown one for a step of -1. It is centered by the height of its capitals. */
 export function Swatch({ step, className, ...props }: ComponentProps<"span"> & { step: number }) {
   return (
     <span

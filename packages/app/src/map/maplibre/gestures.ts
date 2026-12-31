@@ -36,7 +36,7 @@ export function hearLess(map: MapLibre) {
 }
 
 /**
- * The ground is solid: where it would come too close, it pushes the camera up, and nothing else changes. MapLibre turns the camera down
+ * Moves the camera up where the ground would come too close, and changes nothing else. MapLibre turns the camera down
  * instead, and leaves it there. Here, each movement around a place holds the height of the view, and ends where it was drawn.
  */
 export function stayAbove(map: MapLibre) {

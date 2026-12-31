@@ -40,7 +40,7 @@ uniform vec3 u_sunOutside;
 
 /** Sine of the angle between the middle of the sun and its edge, as seen from the ground. */
 const float SUN_EDGE = 0.005;
-/** Share of its color that the light of the sky keeps. The eye gets used to the blue of the shade, and sees a little less of it than there is. */
+/** Share of its color that the light of the sky keeps. The eye adapts to the blue of the shade. */
 const float KEPT_BLUE = 0.8;
 
 /** Light of the moon spread by the sky. It comes from everywhere, so a night has no shadow. */

@@ -1,8 +1,8 @@
-import { clamp, exposureAt, findRoute, fromTile, type LonLat, pixelMeters, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, UNKNOWN, worldMeters, YES } from "@hikairn/engine";
+import { clamp, exposureAt, findRoute, fromTile, levelIn, type LonLat, pixelMeters, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, worldMeters, YES } from "@hikairn/engine";
 import PQueue from "p-queue";
-import { once } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { describeTile, rateTile, weightOfTrails } from "./trails.ts";
-import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
+import { TRAIL_TILES_ZOOM, WIDEST_ZOOM } from "../zooms.ts";
 
 /** Furthest a stop can be from a trail, in meters. */
 const SNAP = 300;
@@ -52,13 +52,13 @@ export async function wayNear(point: LonLat): Promise<LonLat | null> {
 
 /** What is known of the trail that the map draws at a point, if any. It can be off by a pixel of the widest tiles. */
 export async function describeTrail(point: LonLat) {
-  const within = pixelMeters(point[1], FIRST_ZOOM);
+  const within = pixelMeters(point[1], WIDEST_ZOOM);
   const stop = (await ratedNear([point], within)).nearest(point, within);
   if (!stop) return null;
   const { trail } = stop;
   const segment = segmentAt(trail, stop.index);
   return {
-    name: trail.name, grade: trail.grade[segment] === UNKNOWN ? null : +trail.grade[segment],
+    name: trail.name, grade: levelIn(trail.grade, segment),
     exposure: exposureAt(trail, segment), atLeast: trail.coarse[segment] === YES,
   };
 }
@@ -69,8 +69,8 @@ export const findLeg = once(async (fromLon: number, fromLat: number, toLon: numb
   const aside = clamp(rulerAt(line[0]).distance(line[0], line[1]) * ASIDE, LEAST_ASIDE, MOST_ASIDE);
   const search = async (within: number): Promise<RouteResult> => {
     const index = await ratedNear(line, within);
-    const stops = line.map((point) => index.nearest(point, SNAP));
-    return stops.every((stop) => stop !== undefined) ? findRoute(index, stops, { grade, exposure }) : { status: "unreachable" };
+    const [from, to] = line.map((point) => index.nearest(point, SNAP));
+    return from && to ? findRoute(index, from, to, { grade, exposure }) : { status: "unreachable" };
   };
   const result = await search(aside);
   return result.status === "found" ? result : search(aside * WIDER);

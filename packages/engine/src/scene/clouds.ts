@@ -1,7 +1,13 @@
 import type { ProgramInfo } from "twgl.js";
 import { createTable, fillTable } from "./pictures.ts";
-import { randomShader } from "./random.ts";
 import { createSquareProgram } from "./square.ts";
+
+/** The same number for the same cell of a grid, on every device. */
+const randomShader = `
+uint mixedFrom(ivec2 cell) {
+  uvec2 seed = uvec2(cell) * uvec2(1597334677u, 3812015801u);
+  return (seed.x ^ seed.y) * 1597334677u;
+}`;
 
 /** Size of the pattern of clouds compared to the world. It repeats, so that it stays precise anywhere. */
 const PATTERN = 2 ** 8;
@@ -61,7 +67,7 @@ float cloudsAt(vec2 place, vec2 along, vec2 across) {
 
 /** Adds the clouds that a ray meets on its way to space. */
 vec3 throughClouds(vec3 light, vec2 place, float height, vec3 ray, vec3 sun) {
-  // The map is also seen from above the clouds. They then hide nothing, not even in the mirror of the sea.
+  // The map is also seen from above the clouds. They are not drawn then, even in reflections on the sea.
   float below = 1.0 - smoothstep(CROSSED.x, CROSSED.y, max(height, u_eyeHeight));
   if (below == 0.0 || ray.z <= 0.0) return light;
   float above = CLOUDS - height;

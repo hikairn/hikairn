@@ -4,9 +4,9 @@ import type { Heights, Relief } from "./relief.ts";
 import { distancesAlong, rulerAt } from "./ruler.ts";
 import { join, type LonLat, middleOf, type Point, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
-/** Longest segment kept, in meters, on the finest relief. */
+/** Furthest between two points of a rated way, in meters. Its levels change no more often, and other trails join it there. Exposure reads every pixel in between. */
 export const SPACING = 12;
-/** Elevations are averaged this far on both sides, in meters, to hide the noise of the relief. */
+/** Elevations are averaged this far on both sides, in meters, to hide the noise of the relief. It changes nothing for points that are further apart. */
 const SMOOTHING = 20;
 
 /** What a map says about a stretch of trail. */
@@ -18,7 +18,7 @@ export interface Mapped {
 }
 
 /** A line in segments short enough to be rated. */
-export interface Dense {
+interface Dense {
   points: LonLat[];
   /** The segment of the line that each one comes from. */
   origin: number[];
@@ -58,7 +58,7 @@ function smooth(values: number[], distances: number[]) {
 /** Tells what the map says about a segment, from its number or from its middle. */
 type Describe = (segment: number, middle: LonLat) => Mapped | undefined;
 
-/** Rates every stretch of a line from the relief and from what the map says about each segment. Without relief, only the map speaks. */
+/** Rates every stretch of a line from the relief and from what the map says about each segment. Without relief, only the map is used. */
 export function judge({ points, origin }: Dense, heights: Heights | null, describe: Describe = () => undefined): Track {
   const elevations = heights ? smooth(points.map(heights.elevation), distancesAlong(points)) : points.map(() => 0);
   const track: Track = {

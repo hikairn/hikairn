@@ -1,6 +1,6 @@
 import { INK, PAPER } from "../../colors.ts";
 
-/** Few colors, all flat: the light on the relief says the rest. `air` is the light of the sky and of the haze, 1 being that of the day. */
+/** Flat colors, shaded by the light on the relief. `air` is the light of the sky and of the haze, 1 being that of the day. */
 export const palettes = {
   light: {
     air: 1, bare: "#d6d0bf", snow: "#fbfcfe", sand: "#dccfae", ice: "#e9eef2", wood: "#8c9f7b", grass: "#b7c29f", rock: "#b9b3a8", town: "#c1b7a8",

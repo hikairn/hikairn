@@ -1,4 +1,4 @@
-import { exposureAt, stepOf, type Track, UNKNOWN } from "@hikairn/engine";
+import { exposureAt, levelIn, stepOf, type Track } from "@hikairn/engine";
 
 export type ColorMode = "grade" | "exposure" | "slope";
 
@@ -30,15 +30,18 @@ export const SLOPE_LIMITS = [0.15, 0.3, 0.45];
 
 /** Step of the ramp for a segment, or -1 when unknown. */
 export function levelAt(track: Track, segment: number, mode: ColorMode, distances: number[]): number {
-  if (mode === "grade") return track.grade[segment] === UNKNOWN ? -1 : +track.grade[segment] - 1;
+  if (mode === "grade") return (levelIn(track.grade, segment) ?? 0) - 1;
   if (mode === "exposure") return exposureAt(track, segment) ?? -1;
   const rise = Math.abs(track.points[segment + 1][2] - track.points[segment][2]);
   return stepOf(rise / (distances[segment + 1] - distances[segment] || 1), SLOPE_LIMITS);
 }
 
 export const colorOf = (level: number) => (level === CLOSED ? INK : ramp[level] ?? unknownColor);
+const TRAILS = "trail/";
 /** Name of a step among what the map leaves out. Closed ways are the same whatever colors tell. */
-export const nameOfStep = (mode: ColorMode, step: number) => (step === CLOSED ? "closed" : `${mode}/${step}`);
+export const nameOfStep = (mode: ColorMode, step: number) => TRAILS + (step === CLOSED ? "closed" : `${mode}/${step}`);
+/** Whether such a name is that of a sign, which MapLibre draws. */
+export const isSign = (name: string) => !name.startsWith(TRAILS);
 /** Colors by step, from the unknown one to that of closed ways. */
 export const COLORS = [unknownColor, ...ramp, INK];
 /** Text color that stays readable on a step of the ramp. */

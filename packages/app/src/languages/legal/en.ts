@@ -7,10 +7,10 @@ const en = {
   host: "Host",
 
   privacy: "Your data",
-  nothing: "No account, no cookies, no ads and no tracking. Hikairn keeps nothing of what you do with it.",
+  nothing: "Hikairn works without an account, cookies, ads or tracking. We keep nothing of what you do with it.",
   device: "Your settings, with your weight, your hikes and your recorded walks stay on your device, like the parts of the map that you have seen. You can remove a hike in the app. To remove everything, clear the data of the site, or uninstall the app.",
   position: "When the map opens, it asks for your position to start there. If you refuse, it opens on the whole Earth, and everything else works. Your position is only used on your device. It goes to nobody, unless you send it yourself. To find it, your phone or your browser may ask a service of its maker, depending on your settings.",
-  recording: "The Android app only records a walk when you ask for it. It then reads your position even with the screen off or the app closed, until you pause or finish, and a notification says so. The walk stays on the phone.",
+  recording: "The Android app only records a walk when you ask for it. It then reads your position even with the screen off or the app closed, until you pause or finish. A notification shows while it records. The walk stays on the phone.",
   asked: "To show the map, your device asks these services directly. Each one sees your IP address, what kind of device or browser you have, and which part of the map you are looking at. When the map starts where you are or follows you, that part is around you.",
   services: {
     cloudflare: "Gives the site, the app, the forecast on the map, the antennas and the list of webcams. Counts how many visitors come each day, and we only keep this number.",
@@ -21,9 +21,9 @@ const en = {
     photon: "Finds places. As you type, sees the words, your language and roughly where the map is.",
     openMeteo: "Gives the weather. Sees the highest point of the hikes that you open.",
   },
-  kept: "Each service decides how long it keeps this. Its name leads to what it says of it.",
+  kept: "Each service decides how long it keeps this. For details, follow the link on its name.",
   abroad: "Some of them are outside the European Union. The European Commission recognizes that Switzerland protects your data well, like the American companies that joined its agreement with the United States, which Cloudflare did. We know of no such guarantee for OpenStreetMap US, which says that it does not store IP addresses.",
-  basis: "This only serves to show you the map that you ask for, and there is no map without it. The law calls it a legitimate interest (GDPR, article 6.1.f).",
+  basis: "This only serves to show you the map that you ask for, which cannot load without it. The law calls it a legitimate interest (GDPR, article 6.1.f).",
   mail: "If you write to us, your message goes through Cloudflare and our mailbox, and our answer through Brevo. It only serves to answer you, and is not kept longer than that needs.",
   rights: "You can ask us to see, correct or delete what concerns you, to limit its use, or to stop it. For what a service above keeps, you can also ask it directly. If you are not satisfied, you can complain to the data protection authority of your country, or to [the one in France].",
 

@@ -37,7 +37,7 @@ export const fromTile = ([x, y]: readonly [x: number, y: number], zoom: number):
 export function tileAt(place: LonLat, zoom: number) {
   const [column, row] = toTile(place, zoom);
   const [x, y] = [Math.floor(column), Math.floor(row)];
-  return { zoom, x: modulo(x, 2 ** zoom), y, within: [column - x, row - y] as const };
+  return { x: modulo(x, 2 ** zoom), y, within: [column - x, row - y] as const };
 }
 
 /** An address with its parts, each of them written between braces. */

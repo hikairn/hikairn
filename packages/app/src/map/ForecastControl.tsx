@@ -1,4 +1,4 @@
-import { centerOf, tileAt } from "@hikairn/engine";
+import { tileAt } from "@hikairn/engine";
 import { FORECAST_ZOOM, type LayerName, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
@@ -39,8 +39,8 @@ function Legend({ layer }: { layer: LayerName }) {
     marks.map((value, i) => ({ at: Math.log(value / least) / Math.log(most / least), label: `${format.number((value * worth) / size, digits)}${i ? "" : ` ${unit}`}` }));
   return (
     <>
-      <div className="grid gap-1"><p className="text-sm">{t.legends[layer]}</p><Gradient look={look(inks)} marks={written({ digits: 0, ...{ snow, rain, gusts: speed }[layer] })} /></div>
-      {frozen && <div className="grid gap-1"><p className="text-sm">{t.legends.frozen}</p><Gradient look={look(frozen)} marks={written({ ...snow, digits: 1 }, FRESH)} /></div>}
+      <Gradient label={t.legends[layer]} look={look(inks)} marks={written({ digits: 0, ...{ snow, rain, gusts: speed }[layer] })} />
+      {frozen && <Gradient label={t.legends.frozen} look={look(frozen)} marks={written({ ...snow, digits: 1 }, FRESH)} />}
     </>
   );
 }
@@ -61,9 +61,9 @@ function Steep() {
 /** When the forecast in view was worked out, by the clock of the device. */
 function Calculated({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
-  const bounds = useStore((state) => state.bounds);
+  const center = useStore((state) => state.center);
   const step = useStep(layer);
-  const { x, y } = tileAt(bounds ? centerOf(bounds) : [0, 0], FORECAST_ZOOM);
+  const { x, y } = tileAt(center ?? [0, 0], FORECAST_ZOOM);
   const start = useAnswer(() => workshop.forecastStart(layer, step, x, y), [layer, step, x, y], { keep: true });
   // The line keeps its place meanwhile.
   return <p className="caption min-h-lh">{start && t.calculated(format.when(timeOf(start)))}</p>;

@@ -82,10 +82,13 @@ export function join(tracks: Track[]): Track {
 /** The segment that starts at a point, or the last one. */
 export const segmentAt = (track: Track, point: number) => Math.min(point, track.grade.length - 1);
 
+/** Level written in a column for a segment, or `null` when it is not known. */
+export const levelIn = (column: string, segment: number) => (column[segment] === UNKNOWN ? null : +column[segment]);
+
 /** Exposure of a segment on its worse side, or `null` when the relief is too coarse to tell. */
 export function exposureAt(track: Track, segment: number): number | null {
-  const known = [track.left[segment], track.right[segment]].filter((level) => level !== UNKNOWN);
-  return known.length ? Math.max(...known.map(Number)) : null;
+  const [left, right] = [levelIn(track.left, segment), levelIn(track.right, segment)];
+  return left === null || right === null ? left ?? right : Math.max(left, right);
 }
 
 /** Groups consecutive segments that share the same key. */

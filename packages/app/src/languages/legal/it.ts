@@ -8,10 +8,10 @@ export default {
   host: "Hosting",
 
   privacy: "I tuoi dati",
-  nothing: "Nessun account, nessun cookie, nessuna pubblicità, nessun tracciamento. Hikairn non conserva nulla di ciò che ci fai.",
+  nothing: "Hikairn funziona senza account, cookie, pubblicità o tracciamento. Non conserviamo nulla di ciò che ci fai.",
   device: "Le tue impostazioni, compreso il peso, le tue escursioni e le uscite registrate restano sul tuo dispositivo, come le parti della mappa che hai visto. Puoi togliere un'escursione nell'app. Per cancellare tutto, elimina i dati del sito o disinstalla l'app.",
   position: "All'apertura la mappa chiede la tua posizione per partire da lì. Se rifiuti, si apre sulla Terra intera e tutto il resto funziona. La tua posizione serve solo sul tuo dispositivo. Non va a nessuno, a meno che tu non la invii. Per trovarla, il telefono o il browser può chiedere a un servizio del suo produttore, secondo le tue impostazioni.",
-  recording: "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini, e una notifica lo segnala. L'uscita resta sul telefono.",
+  recording: "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini. Durante la registrazione viene mostrata una notifica. L'uscita resta sul telefono.",
   asked: "Per mostrare la mappa, il tuo dispositivo chiede direttamente a questi servizi. Ognuno vede il tuo indirizzo IP, il tipo di dispositivo o di browser e la parte della mappa che guardi. Quando la mappa parte da dove sei o ti segue, quella parte è intorno a te.",
   services: {
     cloudflare: "Fornisce il sito, l'app, il meteo della mappa, le antenne e l'elenco delle webcam. Conta quanti visitatori arrivano ogni giorno, e noi conserviamo solo questo numero.",
@@ -22,9 +22,9 @@ export default {
     photon: "Cerca i luoghi. Vede le parole mentre le scrivi, la tua lingua e all'incirca dove si trova la mappa.",
     openMeteo: "Fornisce il meteo. Vede il punto più alto delle escursioni che apri.",
   },
-  kept: "Ogni servizio decide per quanto tempo conserva queste informazioni. Il suo nome porta a quello che ne dice.",
+  kept: "Ogni servizio decide per quanto tempo conserva queste informazioni. Per saperne di più, segui il link sul suo nome.",
   abroad: "Alcuni sono fuori dall'Unione europea. La Commissione europea riconosce che la Svizzera protegge bene i tuoi dati, come le aziende americane che hanno aderito al suo accordo con gli Stati Uniti, tra cui Cloudflare. Non conosciamo una garanzia simile per OpenStreetMap US, che dice di non conservare gli indirizzi IP.",
-  basis: "Tutto questo serve solo a mostrarti la mappa che chiedi, e senza non c'è mappa. La legge lo chiama legittimo interesse (GDPR, articolo 6.1.f).",
+  basis: "Tutto questo serve solo a mostrarti la mappa che chiedi, che altrimenti non si può caricare. La legge lo chiama legittimo interesse (GDPR, articolo 6.1.f).",
   mail: "Se ci scrivi, il tuo messaggio passa da Cloudflare e dalla nostra casella, e la nostra risposta da Brevo. Serve solo a risponderti e non è conservato più a lungo di quanto occorra per farlo.",
   rights: "Puoi chiederci di vedere, correggere o cancellare ciò che ti riguarda, di limitarne l'uso o di smettere di usarlo. Per ciò che conserva uno dei servizi qui sopra, puoi anche rivolgerti direttamente a lui. Se la risposta non ti soddisfa, puoi fare reclamo all'autorità per la protezione dei dati del tuo paese o a [quella francese].",
 

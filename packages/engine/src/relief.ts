@@ -91,7 +91,8 @@ export class Heights {
     if (!this.home) return 0;
     // As for its pixels, the edge is repeated, so that no fall is made up there.
     const inside = (at: number, from: number) => clamp(at, from + EDGE, from + 1 - EDGE);
-    return this.read(inside(x, this.home.x), inside(y, this.home.y));
+    const [column, row] = [inside(x, this.home.x), inside(y, this.home.y)];
+    return column === x && row === y ? 0 : this.read(column, row);
   }
 }
 

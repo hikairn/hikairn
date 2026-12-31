@@ -1,26 +1,26 @@
-import { boundsOf, centerOf, hoursOf, insist, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
+import { hoursOf, insist, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { once } from "../data/fetch.ts";
+import { once } from "../data/memory.ts";
 import type { Hike } from "../data/hikes.ts";
 import { hikeQueue, LISTED, rating } from "../data/rating.ts";
-import { Elevation } from "../Elevation.tsx";
+import { Elevation } from "./Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { suits } from "../limits.ts";
 import { during, later } from "../loading.ts";
 import { distanceTo, isSeen } from "../map/area.ts";
+import { isShown } from "../map/fading.ts";
 import { useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { HikeRow } from "./HikeRow.tsx";
 import { ListHead } from "./ListHead.tsx";
-import { FIRST_ZOOM } from "../zooms.ts";
 
 const Like = later(async () => (await import("./Like.tsx")).Like);
 
 /** Hikes rated at first, then each time that more are asked for. */
 const PAGE = 30;
-/** Shorter routes are links between signposts, not hikes. In meters. */
+/** Shortest route listed, in meters. Shorter ones only link signposts. */
 const SHORTEST = 1000;
 
 /** The list changes with each part of the map that comes, and must not work out the same hikes again. */
@@ -57,13 +57,12 @@ function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary
 
 /** Marked hikes with a part in view, from the center outward, the first ones being rated one after the other. */
 function useRatedHikes(count: number) {
-  const { hikes: known, area, zoom } = useParts("hikes", "area", "zoom");
+  const { hikes: known, area, center, zoom } = useParts("hikes", "area", "center", "zoom");
   const [ratings, setRatings] = useState<ReadonlyMap<number, Rated>>(new Map());
   const hikes = useMemo(() => {
-    if (zoom < FIRST_ZOOM) return [];
-    const middle = centerOf(boundsOf(area));
-    return known?.filter((hike) => isSeen(hike, area)).map((hike) => ({ hike, away: distanceTo(hike, middle) })).sort((a, b) => a.away - b.away).map(({ hike }) => hike) ?? null;
-  }, [known, area, zoom]);
+    if (!isShown(zoom) || !center) return [];
+    return known?.filter((hike) => isSeen(hike, area)).map((hike) => ({ hike, away: distanceTo(hike, center) })).sort((a, b) => a.away - b.away).map(({ hike }) => hike) ?? null;
+  }, [known, area, center, zoom]);
   const wanted = useMemo(() => hikes?.slice(0, count), [hikes, count]);
   useEffect(() => {
     let current = true;
@@ -96,7 +95,7 @@ export function Hikes() {
   const waiting = wanted?.filter(({ id }) => !ratings.has(id)) ?? [];
   const pending = !wanted || waiting.length > 0;
 
-  const far = zoom < FIRST_ZOOM;
+  const far = !isShown(zoom);
   const title = far ? t.zoomForHikes : pending && !matching.length ? t.loadingHikes : t.hikesWithin(matching.length);
   return (
     <>

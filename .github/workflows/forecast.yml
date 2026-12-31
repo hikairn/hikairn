@@ -1,7 +1,7 @@
 name: Forecast
 
 # Cuts the forecast of the whole world into the small files that the site reads, keeps them in a release, then sends the site with them.
-# Its code does not change. A run that fails is no harm, as each forecast holds for two days at least.
+# Its code does not change. If a run fails, the last forecast stays, and covers at least two days.
 on:
   workflow_dispatch:
   schedule:
@@ -19,9 +19,7 @@ permissions:
 jobs:
   cut:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -29,9 +27,13 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libeccodes-tools
       - run: npm run cut -w @hikairn/forecast
       - run: tar --create --gzip --file=forecast.tar.gz --directory=apps/web/public forecast
-      - run: |
-          gh release view forecast || gh release create forecast --title Forecast --latest=false --notes "Rain, gusts and snow of the forecast of ECMWF, cut for the site. CC BY 4.0."
-          gh release upload forecast forecast.tar.gz --clobber
+      - uses: ./.github/actions/keep
+        with:
+          release: forecast
+          title: Forecast
+          notes: Rain, gusts and snow of the forecast of ECMWF, cut for the site. CC BY 4.0.
+          files: forecast.tar.gz
+          token: ${{ github.token }}
 
   send:
     needs: cut

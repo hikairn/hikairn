@@ -25,19 +25,24 @@ export interface Saved {
 /** Where they are kept, which is only loaded when it is used. */
 export const openSaved = async () => (await import("./database.ts")).saved;
 
-/** Leaves out the points that say nothing, then writes the others in a short text. */
-export function packLine(points: Track["points"]) {
+/** Removes the points that do not change the shape. */
+export function thin(points: Track["points"]) {
   const { kx, ky } = rulerAt(points[0]);
-  const kept = simplify(points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })), TOLERANCE, true);
-  return encode(kept.map(({ x, y }) => [y / ky, x / kx]));
+  return simplify(points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })), TOLERANCE, true).map(({ x, y }): LonLat => [x / kx, y / ky]);
 }
+/** Encodes these points as text. */
+const packLine = (points: Track["points"]) => encode(thin(points).map(([lon, lat]) => [lat, lon]));
 export const unpackLine = (line: string) => decode(line).map(([lat, lon]): LonLat => [lon, lat]);
+
+/** Asks the browser never to drop what is kept here when it lacks room. */
+export const protect = () => void navigator.storage.persist();
 
 /** Keeps a hike or a route on this device, or removes it when it is there. */
 export async function toggleSaved(id: string, name: string, track: Track, stops: LonLat[] = []) {
   const saved = await openSaved();
   if (await saved.get(id)) await saved.delete(id);
   else await saved.add({ id, name, made: Date.now(), ...describe(track, stops) });
+  protect();
 }
 
 /** What is written of a hike. */

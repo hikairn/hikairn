@@ -1,4 +1,4 @@
-import { insist, isAway, type Outing, progressOf } from "@hikairn/engine";
+import { isAway, type Outing, progressOf } from "@hikairn/engine";
 import { Pause, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { askPhone } from "../data/phone.ts";
@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { useStore } from "../store.ts";
 import { FigureGrid } from "./Figures.tsx";
 import { SendPlace } from "../SendPlace.tsx";
+import { useAnswer } from "../useAnswer.ts";
 import { lineOf } from "../useOuting.ts";
 
 /** Points added between two readings of the climb. */
@@ -31,16 +32,10 @@ function useClock({ state, parts }: Outing, walked: number) {
 export function OutingSheet({ outing }: { outing: Outing }) {
   const { t, format } = useI18n();
   const away = useStore((state) => state.away);
-  const [{ ascent }, setClimb] = useState({ ascent: 0, descent: 0 });
   const progress = useMemo(() => progressOf(outing.parts), [outing]);
   const line = useMemo(() => lineOf(outing), [outing]);
   const seconds = useClock(outing, progress.seconds);
-  const turn = Math.floor(line.length / OFTEN);
-  useEffect(() => {
-    let current = line.length > 1;
-    insist(() => rating.climb(line), () => current).then((climb) => { if (climb && current) setClimb(climb); });
-    return () => { current = false; };
-  }, [outing.id, turn]);
+  const ascent = useAnswer(line.length > 1 && (() => rating.climb(line)), [outing.id, Math.floor(line.length / OFTEN)], { keep: true }) ?? 0;
 
   const recording = outing.state === "recording";
   const discard = () => askPhone({ type: "forget", id: outing.id });

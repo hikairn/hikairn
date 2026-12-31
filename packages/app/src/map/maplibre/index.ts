@@ -5,7 +5,7 @@ import { askAgain, keepCoarser } from "./tiles.ts";
 
 export { keepDetail } from "./detail.ts";
 
-/** Puts a control in a place of ours, rather than in a corner of the map, which knows nothing of the rest of the screen. */
+/** Puts a control in an element of the app. MapLibre can only put it in a corner of the map. */
 export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
   const element = control.onAdd(map);
   place.append(element);

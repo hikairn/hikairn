@@ -2,7 +2,7 @@ import type { LonLat } from "@hikairn/engine";
 import { SITE } from "../site.ts";
 
 /** Digits of a place, to about a meter. */
-const DIGITS = 5;
+export const DIGITS = 5;
 
 /** A place that is sent, with the moment when someone was there if it is their own position, in milliseconds. */
 export interface Sent {

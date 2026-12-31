@@ -1,6 +1,7 @@
 import type { Point } from "@hikairn/engine";
 import { hourOf } from "@hikairn/forecast";
-import { getJson, once } from "./fetch.ts";
+import { getJson } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { FORECASTS } from "./sources.ts";
 
 const FORECAST = [
@@ -14,10 +15,10 @@ export type Hourly = Record<(typeof FORECAST)[number], (number | null)[]> & { ti
 
 /** Model of the whole world that is asked for the snow too. */
 const SECOND_OPINION = "ecmwf_ifs";
-/** Depth that it gives to glaciers, in meters, which says nothing of the snow. */
+/** Fixed depth that it gives to glaciers, in meters. It is ignored. */
 const GLACIER = 10;
 
-/** The deepest of two estimates of the snow. The models of a region can miss what lies there, and none at all would look like good news. */
+/** The deepest of two estimates of the snow. Regional models can miss snow on the ground. */
 export const deepest = (one: number | null, other: number | null) => {
   const known = [one, other].filter((depth) => depth !== null && depth < GLACIER) as number[];
   return known.length ? Math.max(...known) : null;

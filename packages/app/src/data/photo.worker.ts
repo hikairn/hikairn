@@ -1,7 +1,9 @@
 import { mixFour, squareOf } from "@hikairn/engine";
-import { pixels, toneOf } from "@hikairn/pixels";
+import { toneOf } from "@hikairn/pixels";
 import { expose, transfer } from "comlink";
-import { findBitmap, once } from "./fetch.ts";
+import { pixels } from "./pixels.ts";
+import { findBitmap } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { PHOTO_TILES, tileUrl } from "./sources.ts";
 
 /** Tones read across a picture, in each direction. */
@@ -77,7 +79,7 @@ const api = {
     const own = await changeFrom(read(picture, CELLS * 2).data, z, x, y);
     own?.forEach((change, i) => { changes[i] += change; });
     const image = read(picture, picture.width);
-    (await pixels).changeTones(image.data, changes);
+    (await pixels()).changeTones(image.data, changes);
     const photo = await createImageBitmap(image);
     return transfer(photo, [photo]);
   },

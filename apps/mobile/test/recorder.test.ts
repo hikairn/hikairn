@@ -30,7 +30,6 @@ vi.mock("expo-notifications", () => ({
   requestPermissionsAsync: async () => {},
   scheduleNotificationAsync: async () => void phone.warnings++,
 }));
-vi.mock("expo-crypto", () => ({ randomUUID: () => "walk" }));
 vi.mock("expo-sqlite", () => ({
   openDatabaseSync: () => ({
     execSync: (sql: string) => phone.database.exec(sql),
@@ -78,7 +77,7 @@ describe("recording on the phone", () => {
     await walk([0, 60], [0, 80]);
 
     recorder = await open();
-    expect(told()).toMatchObject({ id: "walk", name: "Tour", state: "recording", line: route.line });
+    expect(told()).toMatchObject({ name: "Tour", state: "recording", line: route.line });
     expect(told()!.parts.map((part) => part.length)).toEqual([2, 2]);
 
     phone.following = false;
@@ -97,7 +96,7 @@ describe("recording on the phone", () => {
     expect(told()).toMatchObject({ state: "finished" });
     recorder.forget("another");
     expect(told()).not.toBeNull();
-    recorder.forget("walk");
+    recorder.forget(told()!.id);
     expect(told()).toBeNull();
     await open();
     expect(told()).toBeNull();

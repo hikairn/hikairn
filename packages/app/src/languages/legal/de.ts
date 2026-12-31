@@ -8,10 +8,10 @@ export default {
   host: "Hoster",
 
   privacy: "Deine Daten",
-  nothing: "Kein Konto, keine Cookies, keine Werbung, kein Tracking. Hikairn speichert nichts von dem, was du damit machst.",
+  nothing: "Hikairn funktioniert ohne Konto, Cookies, Werbung und Tracking. Wir speichern nichts von dem, was du damit machst.",
   device: "Deine Einstellungen samt Gewicht, deine Touren und deine Aufzeichnungen bleiben auf deinem Gerät, ebenso die Teile der Karte, die du gesehen hast. Eine Tour kannst du in der App entfernen. Um alles zu löschen, lösche die Daten der Website oder deinstalliere die App.",
   position: "Beim Öffnen fragt die Karte nach deinem Standort, um dort zu beginnen. Wenn du ablehnst, zeigt sie die ganze Erde, und alles andere funktioniert. Dein Standort wird nur auf deinem Gerät benutzt. Niemand bekommt ihn, außer du sendest ihn selbst. Um ihn zu finden, kann dein Telefon oder dein Browser je nach Einstellung einen Dienst seines Herstellers fragen.",
-  recording: "Die Android-App zeichnet eine Tour nur auf, wenn du es verlangst. Dann liest sie deinen Standort auch bei ausgeschaltetem Bildschirm oder geschlossener App, bis du pausierst oder beendest, und eine Benachrichtigung zeigt es an. Die Tour bleibt auf dem Telefon.",
+  recording: "Die Android-App zeichnet eine Tour nur auf, wenn du es verlangst. Dann liest sie deinen Standort auch bei ausgeschaltetem Bildschirm oder geschlossener App, bis du pausierst oder beendest. Während der Aufzeichnung wird eine Benachrichtigung angezeigt. Die Tour bleibt auf dem Telefon.",
   asked: "Um die Karte zu zeigen, fragt dein Gerät diese Dienste direkt. Jeder sieht deine IP-Adresse, die Art deines Geräts oder Browsers und welchen Teil der Karte du ansiehst. Wenn die Karte bei dir beginnt oder dir folgt, liegt dieser Teil um dich herum.",
   services: {
     cloudflare: "Liefert die Website, die App, das Wetter auf der Karte, die Antennen und die Liste der Webcams. Zählt, wie viele Besucher jeden Tag kommen, und wir behalten nur diese Zahl.",
@@ -22,9 +22,9 @@ export default {
     photon: "Findet Orte. Sieht deine Suchwörter beim Tippen, deine Sprache und ungefähr, wo die Karte steht.",
     openMeteo: "Liefert das Wetter. Sieht den höchsten Punkt der Touren, die du öffnest.",
   },
-  kept: "Jeder Dienst entscheidet, wie lange er das aufbewahrt. Sein Name führt zu dem, was er dazu sagt.",
+  kept: "Jeder Dienst entscheidet, wie lange er das aufbewahrt. Mehr dazu erfährst du über den Link auf seinem Namen.",
   abroad: "Einige sind außerhalb der Europäischen Union. Die Europäische Kommission erkennt an, dass die Schweiz deine Daten gut schützt, ebenso die amerikanischen Firmen, die ihrem Abkommen mit den USA beigetreten sind, wie Cloudflare. Für OpenStreetMap US kennen wir keine solche Garantie. Es sagt, dass es keine IP-Adressen speichert.",
-  basis: "Das dient nur dazu, dir die Karte zu zeigen, die du verlangst, und ohne das gibt es keine Karte. Das Gesetz nennt es ein berechtigtes Interesse (DSGVO, Artikel 6 Absatz 1 Buchstabe f).",
+  basis: "Das dient nur dazu, dir die gewünschte Karte zu zeigen, die sonst nicht geladen werden kann. Das Gesetz nennt es ein berechtigtes Interesse (DSGVO, Artikel 6 Absatz 1 Buchstabe f).",
   mail: "Wenn du uns schreibst, geht deine Nachricht über Cloudflare und unser Postfach, und unsere Antwort über Brevo. Sie dient nur dazu, dir zu antworten, und wird nicht länger aufbewahrt, als es dafür nötig ist.",
   rights: "Du kannst von uns verlangen, das zu sehen, zu berichtigen oder zu löschen, was dich betrifft, seine Nutzung einzuschränken oder zu beenden. Für das, was ein Dienst oben aufbewahrt, kannst du auch ihn direkt fragen. Bist du nicht zufrieden, kannst du dich bei der Datenschutzbehörde deines Landes beschweren oder bei [der französischen].",
 

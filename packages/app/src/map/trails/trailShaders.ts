@@ -243,7 +243,7 @@ in vec3 v_along;
 flat in vec4 v_color;
 
 uniform vec4 u_clip;
-/** Whether it fades from its middle to its sides, rather than on its last pixel. */
+/** Whether it fades from its middle to its sides. Otherwise only its last pixel fades. */
 uniform bool u_glow;
 
 out vec4 color;

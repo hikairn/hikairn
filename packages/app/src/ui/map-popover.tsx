@@ -28,7 +28,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** The map, and the buttons that move it rather than open something. */
+/** The map, and its buttons that open nothing. */
 const MOVING = ".maplibregl-map, .maplibregl-ctrl button:not([aria-haspopup])";
 /** Lets the map move under what is open, which anything else closes, so that two panels never cover each other. */
 const stayOver = (event: Event) => { if ((event.target as Element).closest(MOVING)) event.preventDefault(); };

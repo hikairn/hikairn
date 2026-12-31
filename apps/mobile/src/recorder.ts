@@ -1,6 +1,5 @@
-import { AWAY, isStep, type Outing, STEP, stray, type Straying } from "@hikairn/engine";
+import { isStep, type Outing, STEP, stray, type Straying } from "@hikairn/engine";
 import type { FromPhone } from "@hikairn/app/messages";
-import { randomUUID } from "expo-crypto";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
@@ -68,7 +67,7 @@ export async function carryOn() {
   if (outing?.state === "recording") await follow(outing);
 }
 
-export async function start({ name, line, away = AWAY, texts }: Pick<Outing, "name" | "line" | "away" | "texts">) {
+export async function start({ name, line, away, texts }: Pick<Outing, "name" | "line" | "away" | "texts">) {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return tell({ type: "refused" });
   // Without this one, the walk is still recorded.
@@ -78,7 +77,7 @@ export async function start({ name, line, away = AWAY, texts }: Pick<Outing, "na
   await Notifications.requestPermissionsAsync();
   // Two touches ask for two walks.
   if (outing) return;
-  outing = { id: randomUUID(), name, line, away, texts, state: "recording", parts: [[]] };
+  outing = { id: `walk-${Date.now()}`, name, line, away, texts, state: "recording", parts: [[]] };
   straying = undefined;
   storage.create(outing);
   tell({ type: "outing", outing });

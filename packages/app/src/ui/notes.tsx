@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n.ts";
 
-/** What explains an answer, folded so that the answer stands alone. */
+/** Explanation of an answer, folded by default. */
 export function Notes({ children }: { children: ReactNode[] }) {
   const { t } = useI18n();
   const notes = children.filter(Boolean);

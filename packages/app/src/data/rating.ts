@@ -10,4 +10,7 @@ export const rating = wrap<Api>(new Worker(new URL("./rating.worker.ts", import.
  * that is opened goes first, then the tiles in view, then what a list shows.
  */
 export const hikeQueue = new PQueue({ concurrency: 6 });
-export const [OPENED, LISTED] = [1, -1000];
+export const LISTED = -1000;
+let opened = 0;
+/** For a hike that is opened, before those that were opened earlier. */
+export const askFirst = <T>(work: () => Promise<T>) => hikeQueue.add(work, { priority: ++opened });

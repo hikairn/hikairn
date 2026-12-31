@@ -5,7 +5,7 @@
 @source ".";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* The only place where the look is defined. The interface is black and white: color belongs to the map and to the logo. Pages and components use these names. */
+/* The look is defined here, and pages and components use these names. The interface is black and white, with colors only on the map and the logo. */
 :root {
   color-scheme: light;
   --background: #ffffff;

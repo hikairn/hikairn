@@ -11,6 +11,10 @@ const FADE = 1.5;
 /** How much shows at a zoom of what is there from one zoom to another, up to 1. */
 export const strengthAt = (zoom: number, first = FIRST_ZOOM, last = Infinity) => clamp(Math.min(zoom - first, last - zoom) / FADING);
 
+/** Whether anything shows of what comes in at the first zoom, and where all of it does. */
+export const isShown = (zoom: number) => strengthAt(zoom) > 0;
+export const ALL_SHOWN = FIRST_ZOOM + FADING;
+
 /**
  * The same, with where it starts to fade and where it is gone, or `null` when nothing shows. The relief gets coarser with the distance, by a zoom
  * each time that it doubles, and this goes no further than where it is fine enough.

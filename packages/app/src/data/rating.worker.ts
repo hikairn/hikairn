@@ -27,9 +27,9 @@ const api = {
     return (_, middle) => trails.describe(middle);
   }),
 
-  /** What a walk climbs and goes down, from the relief rather than from the phone, which is often wrong by tens of meters. */
+  /** What a walk climbs, from the relief. The altitude of the phone is often wrong by tens of meters. */
   async climb(line: LonLat[]) {
-    return climbs(line.map((await relief.near(line)).elevation));
+    return climbs(line.map((await relief.near(line)).elevation)).ascent;
   },
 
   async measure(point: LonLat) {

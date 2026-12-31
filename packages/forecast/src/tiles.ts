@@ -2,13 +2,16 @@ import { clamp } from "@hikairn/engine";
 
 /**
  * Files of the forecast, one for each layer, step of time and tile of the map. They are sent with the site of the last tag, so the address must change
- * with this format, as that of the antennas does. That site then says that it does not know, rather than wrong numbers.
+ * with this format, as that of the antennas does. An older site then finds no file and shows no forecast.
  */
 export const FORECAST = "/forecast/{layer}/{step}/{z}/{x}/{y}.bin";
 /** Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the model about 10 km. Finer ones err as much. */
 export const FORECAST_ZOOM = 3;
 /** Samples across a tile. Those of its sides are also in the next tiles, so that nothing shows between two of them. */
 export const SAMPLES = 257;
+
+/** Depth from which the ground counts as under snow, in meters. */
+export const SNOW_COVER = 0.05;
 
 /** What a byte can say: the most, in how many steps, which are the finest close to nothing when the power is over 1. */
 interface Scale {
@@ -36,9 +39,9 @@ const layers = {
   /** Depth in meters. */
   snow: { hours: 24, steps: 8, value: { most: 5, steps: 127, power: 2 }, gain: { most: 0.01, steps: 127, power: 2 }, altitude: [0, 32], left: 0.1 },
   /** Water that falls, in mm, with the altitude from which it falls as snow. */
-  rain: { hours: 3, steps: 24, value: { most: 100, steps: 40, power: 2 }, altitude: [-400, 200], left: Infinity, reach: 0 },
+  rain: { hours: 3, steps: 48, value: { most: 100, steps: 40, power: 2 }, altitude: [-400, 200], left: Infinity, reach: 0 },
   /** Strongest gusts, in km/h. */
-  gusts: { hours: 3, steps: 24, value: { most: 400, steps: 80, power: 1 }, gain: { most: 0.4, steps: 40, power: 1 }, altitude: [0, 128], left: Infinity, reach: 1000 },
+  gusts: { hours: 3, steps: 48, value: { most: 400, steps: 80, power: 1 }, gain: { most: 0.4, steps: 40, power: 1 }, altitude: [0, 128], left: Infinity, reach: 1000 },
 } satisfies Record<string, Layer>;
 export type LayerName = keyof typeof layers;
 export const LAYERS: Record<LayerName, Layer> = layers;

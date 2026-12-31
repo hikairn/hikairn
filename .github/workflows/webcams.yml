@@ -1,7 +1,7 @@
 name: Webcams
 
 # Asks OpenStreetMap once a month for the webcams of the whole world, keeps them in a release as the file that the site reads, then sends the
-# site with it. A month that fails is no harm, as the last file stays.
+# site with it. If a run fails, the last file stays.
 on:
   workflow_dispatch:
   schedule:
@@ -27,15 +27,18 @@ jobs:
       # The public server of Overpass, which answers this in about 20 seconds.
       SOURCE: https://overpass-api.de/api/interpreter
       QUERY: '[out:json][timeout:180];(nwr["contact:webcam"];nwr[surveillance=webcam];);out tags center;'
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       # The server asks to know who calls.
       - run: curl --fail --silent --show-error --compressed --retry 5 --retry-delay 60 --user-agent hikairn.com --data-urlencode "data=$QUERY" "$SOURCE" | node packages/app/webcams.ts
-      - run: |
-          gh release view webcams || gh release create webcams --title Webcams --latest=false --notes "Webcams of OpenStreetMap, cut for the site. © OpenStreetMap contributors, ODbL."
-          gh release upload webcams apps/web/public/webcams.json --clobber
+      - uses: ./.github/actions/keep
+        with:
+          release: webcams
+          title: Webcams
+          notes: Webcams of OpenStreetMap, cut for the site. © OpenStreetMap contributors, ODbL.
+          files: apps/web/public/webcams.json
+          token: ${{ github.token }}
 
   send:
     needs: cut

@@ -6,7 +6,7 @@ import { measuresOf, type Units } from "../../units.ts";
 import { FIRST_ZOOM, PARKS_ZOOM, PHOTO_TILES_ZOOM, PLACES_ZOOM } from "../../zooms.ts";
 import { CONTOUR_HEIGHTS } from "../contours.ts";
 import { placedBetween } from "../fading.ts";
-import { PHOTOS } from "../pictures.ts";
+import { PHOTOS } from "../photos.ts";
 import { groundOf } from "./ground.ts";
 import { thicknessAt, waysOver } from "./lines.ts";
 import { type Palette, palettes } from "./palettes.ts";

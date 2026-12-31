@@ -6,7 +6,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { ROOM } from "../data/fetch.ts";
+import { ROOM } from "../data/memory.ts";
 import type { Sent } from "../data/link.ts";
 import { RELIEF_TILES } from "../data/sources.ts";
 import { INK, OWN_COLOR, PAPER } from "../colors.ts";
@@ -15,7 +15,7 @@ import { measuresOf, type Units } from "../units.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
-import { drawPhoto } from "./pictures.ts";
+import { drawPhoto } from "./photos.ts";
 import { thicknessAt } from "./style/index.ts";
 import { MAX_PITCH } from "./useLevel.ts";
 
@@ -67,16 +67,15 @@ interface Settings {
   shown: Promise<void>;
   /** Told where the user is, each time that this changes. */
   onFound: (position: Sent) => void;
-  /** Place to start from. Without any, nor one in the address, the map starts where the user is. */
-  center?: LonLat;
-  zoom?: number;
+  /** View to start from, if someone sent one. Without any, nor one in the address, the map starts where the user is. */
+  start: { center: LonLat; zoom: number } | null;
 }
 
 /** The map with its controls and gestures, and what makes it follow the user. It knows nothing of the rest of the interface. */
-export function createMap({ container, tools, credits, style, layers, buttons, scale, help, legal, shown, onFound, center, zoom }: Settings) {
-  const placed = !!center || !!location.hash;
+export function createMap({ container, tools, credits, style, layers, buttons, scale, help, legal, shown, onFound, start }: Settings) {
+  const placed = !!location.hash;
   const map = new MapLibre({
-    container, style, ...EARTH, ...(center && { center, zoom }), minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
+    container, style, ...EARTH, ...start, minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
     attributionControl: false, locale: help, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,

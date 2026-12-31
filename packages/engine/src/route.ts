@@ -2,9 +2,9 @@ import type CheapRuler from "cheap-ruler";
 import KDBush from "kdbush";
 import createGraph from "ngraph.graph";
 import { aStar } from "ngraph.path";
-import type { Mapped } from "./analyze.ts";
+import { type Mapped, SPACING } from "./analyze.ts";
 import { rulerAt } from "./ruler.ts";
-import { exposureAt, join, type LonLat, segmentAt, slice, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
+import { exposureAt, join, levelIn, type LonLat, segmentAt, slice, type Track, type Trail, YES } from "./track.ts";
 
 export interface Limits {
   grade: number;
@@ -27,8 +27,8 @@ export type RouteResult =
 const FORBIDDEN = 1000;
 /** The same for a stretch that nobody graded, which may be harder than what is wanted: how many times longer a graded way can be before this one is taken. */
 const UNGRADED = 3;
-/** Trails that end this close to another one are connected to it, in meters. A little over half the spacing of points. */
-const SAME_PLACE = 7;
+/** Trails that end this close to another one are connected to it, in meters. Points are further apart, so it takes a little over half of that. */
+const SAME_PLACE = SPACING / 2 + 1;
 /** Furthest that a line can be from the trail that describes it, in meters. */
 export const BESIDE = 25;
 
@@ -71,7 +71,7 @@ export class TrailIndex {
     return this.around(point, within)[0]?.stop;
   }
 
-  /** The closest trail from which one can go further than this distance, rather than one cut off from the others. If all are, the closest. */
+  /** The closest trail from which one can go further than this distance, or the closest one if there is none. */
   nearestWayOut(point: LonLat, within: number): Stop | undefined {
     const stops = this.around(point, within).map(({ stop }) => stop);
     return stops.find(({ trail }) => this.leaves(trail, point, within)) ?? stops[0];
@@ -114,8 +114,8 @@ export class TrailIndex {
     const segment = segmentAt(trail, stop.index);
     return {
       kind: trail.kind,
-      grade: trail.grade[segment] === UNKNOWN ? undefined : +trail.grade[segment],
-      visibility: trail.visibility[segment] === UNKNOWN ? undefined : +trail.visibility[segment],
+      grade: levelIn(trail.grade, segment) ?? undefined,
+      visibility: levelIn(trail.visibility, segment) ?? undefined,
       equipped: trail.equipped[segment] === YES,
     };
   }
@@ -180,8 +180,9 @@ class Network {
       const [[lonA, latA], [lonB, latB]] = [trail.points[segment], trail.points[segment + 1]];
       const length = this.ruler.distance([lonA, latA], [lonB, latB]);
       link.length += length;
-      if (trail.grade[segment] === UNKNOWN) link.ungraded += length;
-      else link.grade = Math.max(link.grade, +trail.grade[segment]);
+      const grade = levelIn(trail.grade, segment);
+      if (grade === null) link.ungraded += length;
+      else link.grade = Math.max(link.grade, grade);
       link.exposure = Math.max(link.exposure, exposureAt(trail, segment) ?? 0);
     }
     this.graph.addLink(start, nodeOf({ trail, index: to }), link);
@@ -205,10 +206,10 @@ function networkOf(index: TrailIndex) {
   return network;
 }
 
-/** Shortest route through the stops that stays within the limits. */
-export function findRoute(index: TrailIndex, stops: Stop[], limits: Limits): RouteResult {
+/** Shortest way from a stop to another that stays within the limits. */
+export function findRoute(index: TrailIndex, from: Stop, to: Stop, limits: Limits): RouteResult {
   const network = networkOf(index);
-  for (const stop of stops) network.cut(stop);
+  for (const stop of [from, to]) network.cut(stop);
   const { graph } = network;
   const cost = (link: Link | null) => {
     if (!link) return SAME_PLACE;
@@ -219,20 +220,17 @@ export function findRoute(index: TrailIndex, stops: Stop[], limits: Limits): Rou
 
   const needs = { ...limits };
   const pieces: Track[] = [];
-  for (let i = 1; i < stops.length; i++) {
-    const nodes = finder.find(nodeOf(stops[i - 1]), nodeOf(stops[i])).reverse();
-    if (!nodes.length) return { status: "unreachable" };
-    for (let n = 1; n < nodes.length; n++) {
-      const [from, to] = [nodes[n - 1].id, nodes[n].id];
-      const links: (Link | null)[] = [];
-      graph.forEachLinkedNode(from, (node, { data }) => { if (node.id === to) links.push(data); }, false);
-      const link = links.reduce((best, other) => (cost(other) < cost(best) ? other : best));
-      if (!link) continue;
-      const { trail } = link;
-      pieces.push(link.start === from ? slice(trail, link.from, link.to) : slice(trail, link.to, link.from));
-      needs.grade = Math.max(needs.grade, link.grade);
-      needs.exposure = Math.max(needs.exposure, link.exposure);
-    }
+  const nodes = finder.find(nodeOf(from), nodeOf(to)).reverse();
+  for (let n = 1; n < nodes.length; n++) {
+    const [start, end] = [nodes[n - 1].id, nodes[n].id];
+    const links: (Link | null)[] = [];
+    graph.forEachLinkedNode(start, (node, { data }) => { if (node.id === end) links.push(data); }, false);
+    const link = links.reduce((best, other) => (cost(other) < cost(best) ? other : best));
+    if (!link) continue;
+    const { trail } = link;
+    pieces.push(link.start === start ? slice(trail, link.from, link.to) : slice(trail, link.to, link.from));
+    needs.grade = Math.max(needs.grade, link.grade);
+    needs.exposure = Math.max(needs.exposure, link.exposure);
   }
   if (!pieces.length) return { status: "unreachable" };
   const track = join(pieces);

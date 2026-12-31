@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
-import pLimit from "p-limit";
+import PQueue from "p-queue";
 import { fillIn, fromTile, squareOf } from "@hikairn/engine";
 import { readField } from "./grib.ts";
 import { aloft, depthOf, Model, mostOf, speedOf, type Step } from "./model.ts";
@@ -29,7 +29,7 @@ const LEVELS = [925, 850, 700, 600, 500, 400];
 const USUAL = { snow: [0.03, 0.7], rain: [0.05, 0.4] } as const;
 
 /** Fields loaded and unpacked at the same time. */
-const atOnce = pLimit(8);
+const queue = new PQueue({ concurrency: 8 });
 
 const work = mkdtempSync(join(tmpdir(), "forecast-"));
 const run = promisify(execFile);
@@ -45,7 +45,7 @@ function addressOf(start: number, hours: number, kind: "sfc" | "pl" = "sfc") {
 async function openHour(...about: Parameters<typeof addressOf>) {
   const name = addressOf(...about);
   const fields = (await curl("--fail", `${name}.index`)).trim().split("\n").map((line) => JSON.parse(line));
-  return (wanted: string, level?: number) => atOnce(async () => {
+  return (wanted: string, level?: number) => queue.add(async () => {
     const { _offset: from, _length: length } = fields.find(({ param, levelist }) => param === wanted && (!level || +levelist === level));
     const [packed, plain] = ["packed", "plain"].map((state) => join(work, `${about.join("-")}-${wanted}-${level}-${state}`));
     await curl("--fail", "--range", `${from}-${from + length - 1}`, "--output", packed, `${name}.grib2`);
@@ -109,6 +109,8 @@ for (let step = 0; step < LAYERS.snow.steps; step++) {
   depths = after;
 }
 
+/** Hours that a forecast tells one by one. Further, its gusts are those of three hours, under another name. */
+const HOURLY = 90;
 /** What makes the rain and the gusts at an hour. */
 async function readAir(hours: number) {
   const [read, over] = await Promise.all([openHour(starts.air, hours), openHour(starts.air, hours, "pl")]);
@@ -116,7 +118,7 @@ async function readAir(hours: number) {
     const [heights, east, north] = await Promise.all([over("gh", level), over("u", level), over("v", level)]);
     return { heights, values: speedOf(east, north) };
   });
-  const [fallen, temperature, gusts] = await Promise.all([read("tp"), read("2t"), read("10fg")]);
+  const [fallen, temperature, gusts] = await Promise.all([read("tp"), read("2t"), read(hours > HOURLY ? "10fg3" : "10fg")]);
   return { fallen, temperature, gusts, wind: aloft(model.free, await Promise.all(levels)) };
 }
 let air = await readAir(0);

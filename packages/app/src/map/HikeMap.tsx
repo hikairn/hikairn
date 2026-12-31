@@ -3,6 +3,7 @@ import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { isPanelOpen } from "../back.ts";
+import { isSign } from "../colors.ts";
 import { createPortal } from "react-dom";
 import { addressIn, useI18n } from "../i18n.ts";
 import { readLink } from "../data/link.ts";
@@ -71,14 +72,15 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { painted, networks, hidden, layer, steep, hikes, selection, focus, moment, outing, units } = useParts(
-    "painted", "networks", "hidden", "layer", "steep", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { painted, networks, hidden, layer, steep, selection, focus, moment, outing, units } = useParts(
+    "painted", "networks", "hidden", "layer", "steep", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
   const palette = usePalette();
-  const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level, hidden });
+  const signs = hidden.filter(isSign);
+  const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level, hidden: signs });
 
   const walking = !!useWalk();
   /** Whether the touch that starts closes a panel. It then does nothing else. */
@@ -88,9 +90,9 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     if (walking || closing.current || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
     const state = useStore.getState();
-    const { addStop, route, position } = state;
+    const { addStop, route } = state;
     const planning = isPlanning(state);
-    const hit = targetAt(target, point, trails, hikes ?? [], planning ? route?.stops ?? [] : [], position, locale) ?? { at: lngLat.toArray(), hikes: [] };
+    const hit = targetAt(target, point, trails, state, locale) ?? { at: lngLat.toArray(), hikes: [] };
     if (planning) {
       const leg = hit.stop ? -1 : legAt(target, point, route?.legs ?? []);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
@@ -106,7 +108,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
         "GeolocateControl.FindMyLocation": t.findMe, "GeolocateControl.LocationNotAvailable": t.findMe, "AttributionControl.ToggleAttribution": t.sources,
       },
       legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`, shown,
-      onFound: (position) => useStore.setState({ position }), ...(sent && { center: sent.at, zoom: CLOSEST }),
+      onFound: (position) => useStore.setState({ position }), start: sent && { center: sent.at, zoom: CLOSEST },
     });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     drawIcons(instance);
@@ -131,7 +133,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
     // At once, as our layers for a mode cannot be drawn in the other one.
     tools?.arrange();
-  }, [map, palette, locale, units, level, hidden]);
+  }, [map, palette, locale, units, level, signs.join()]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
   const [parks, webcams] = ["park", "webcam"].map((name) => !hidden.includes(name));
   useEffect(() => ground.setCover(PARKS, parks ? parksOf(palette) : null), [ground, palette, parks]);

@@ -2,7 +2,7 @@ import { boundsOf, densify, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, j
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
-import { once } from "./fetch.ts";
+import { once } from "./memory.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, linesOf, ratedLine, UNRATED } from "./lines.ts";
 import { relief, reliefUnder } from "./relief.ts";
@@ -47,7 +47,7 @@ const isTrail = ({ tags }: Way) => readTags(tags).kind !== "road";
 
 /** Weight in bytes of a line or of a point, about, with what goes with it. */
 const [LINE_WEIGHT, POINT_WEIGHT] = [300, 80];
-const weightOf = (lines: { length: number }[]) => lines.reduce((sum, { length }) => sum + LINE_WEIGHT + POINT_WEIGHT * length, 0);
+const weightOf = (lines: { length: number }[]) => lines.reduce((sum, { length }) => sum + LINE_WEIGHT + POINT_WEIGHT * length, 1);
 const weightOfWays = (ways: Way[]) => weightOf(ways.map(({ line }) => line));
 export const weightOfTrails = (trails: Trail[]) => weightOf(trails.map(({ points }) => points));
 
@@ -118,7 +118,7 @@ async function giveWay() {
   since = performance.now();
 }
 
-/** Rates ways from some relief, at points as far apart as their zoom is coarse. Without relief, only the map speaks. */
+/** Rates ways from some relief, at points as far apart as their zoom is coarse. Without relief, only the map is used. */
 async function rate(ways: Way[], relief: Relief | null, zoom: number): Promise<Trail[]> {
   const lines = ways.map(({ line }) => densify(line, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom)));
   const heights = relief && await relief.near(lines.flatMap(({ points }) => points), EXPOSURE_MARGIN);

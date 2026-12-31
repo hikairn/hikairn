@@ -8,10 +8,10 @@ export default {
   host: "Hosting",
 
   privacy: "Je gegevens",
-  nothing: "Geen account, geen cookies, geen reclame en geen tracking. Hikairn bewaart niets van wat je ermee doet.",
+  nothing: "Hikairn werkt zonder account, cookies, reclame of tracking. We bewaren niets van wat je ermee doet.",
   device: "Je instellingen, met je gewicht, je tochten en je opgenomen wandelingen blijven op je apparaat, net als de delen van de kaart die je hebt gezien. Een tocht kun je in de app verwijderen. Om alles te wissen, wis je de gegevens van de site of verwijder je de app.",
   position: "Bij het openen vraagt de kaart je positie om daar te beginnen. Als je weigert, opent ze op de hele aarde en werkt al het andere gewoon. Je positie wordt alleen op je apparaat gebruikt. Ze gaat naar niemand, tenzij je haar zelf verstuurt. Om haar te vinden kan je telefoon of browser een dienst van de maker raadplegen, afhankelijk van je instellingen.",
-  recording: "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt, en een melding laat dat zien. De tocht blijft op de telefoon.",
+  recording: "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt. Tijdens het opnemen wordt een melding getoond. De tocht blijft op de telefoon.",
   asked: "Om de kaart te tonen, vraagt je apparaat gegevens rechtstreeks aan deze diensten. Elke dienst ziet je IP-adres, wat voor apparaat of browser je hebt en welk deel van de kaart je bekijkt. Als de kaart begint waar je bent of je volgt, ligt dat deel om je heen.",
   services: {
     cloudflare: "Levert de site, de app, het weer op de kaart, de antennes en de lijst met webcams. Telt hoeveel bezoekers er elke dag komen, en wij bewaren alleen dat aantal.",
@@ -22,9 +22,9 @@ export default {
     photon: "Zoekt plaatsen. Ziet je zoekwoorden terwijl je typt, je taal en ongeveer waar de kaart staat.",
     openMeteo: "Levert het weer. Ziet het hoogste punt van de tochten die je opent.",
   },
-  kept: "Elke dienst beslist hoe lang hij dit bewaart. Zijn naam leidt naar wat hij erover zegt.",
+  kept: "Elke dienst beslist hoe lang hij dit bewaart. Voor meer informatie volg je de link op zijn naam.",
   abroad: "Sommige zitten buiten de Europese Unie. De Europese Commissie erkent dat Zwitserland je gegevens goed beschermt, net als de Amerikaanse bedrijven die zich bij haar akkoord met de Verenigde Staten hebben aangesloten, zoals Cloudflare. Voor OpenStreetMap US kennen we zo'n garantie niet. Het zegt dat het geen IP-adressen opslaat.",
-  basis: "Dit dient alleen om je de kaart te tonen waar je om vraagt, en zonder dit is er geen kaart. De wet noemt dat een gerechtvaardigd belang (AVG, artikel 6.1.f).",
+  basis: "Dit dient alleen om je de kaart te tonen waar je om vraagt, die anders niet kan laden. De wet noemt dat een gerechtvaardigd belang (AVG, artikel 6.1.f).",
   mail: "Als je ons schrijft, gaat je bericht via Cloudflare en onze mailbox, en ons antwoord via Brevo. Het dient alleen om je te antwoorden en wordt niet langer bewaard dan daarvoor nodig is.",
   rights: "Je kunt ons vragen om in te zien, te verbeteren of te wissen wat over jou gaat, het gebruik ervan te beperken of ermee te stoppen. Voor wat een dienst hierboven bewaart, kun je die ook rechtstreeks vragen. Ben je niet tevreden, dan kun je een klacht indienen bij de privacyautoriteit van je land of bij [die van Frankrijk].",
 

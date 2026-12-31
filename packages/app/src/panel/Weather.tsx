@@ -4,7 +4,7 @@ import {
 import { Fragment } from "react";
 import type { Hourly } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
-import { cloudAt, datesOf, daytime, FIRST_HOUR, type Hazard, hourIn, type judge, LAST_HOUR, type Sky, skyOf, valuesOf } from "../conditions.ts";
+import { cloudAt, datesOf, daytime, FIRST_HOUR, type Hazard, hourIn, type judgeDay, LAST_HOUR, type Sky, skyOf, valuesOf } from "./conditions.ts";
 import { SOURCES } from "../legal.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
@@ -15,7 +15,7 @@ interface Props {
   /** Forecast at the highest point, then its altitude. */
   forecast: Hourly;
   highest: number;
-  reasons: ReturnType<typeof judge>["reasons"];
+  reasons: ReturnType<typeof judgeDay>["reasons"];
   day: number;
   onDay: (day: number) => void;
 }

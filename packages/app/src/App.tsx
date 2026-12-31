@@ -17,6 +17,7 @@ import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
 import { Result } from "./panel/Result.tsx";
+import { RoutePanel } from "./panel/RoutePanel.tsx";
 import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
 import { Sheet } from "./panel/Sheet.tsx";
@@ -27,7 +28,6 @@ import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
-const RoutePanel = later(async () => (await import("./panel/RoutePanel.tsx")).RoutePanel);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 
 /** Opens the lists and the route, and starts a walk on the phone. Over the map on wide screens, and in a bar under it on phones, where thumbs are. */
@@ -61,7 +61,7 @@ function Loading() {
   );
 }
 
-/** What the user must know now. It pushes nothing when it comes or goes. */
+/** A message for the user. Nothing else moves when it comes or goes. */
 function Status() {
   const { t } = useI18n();
   const notice = useStore((state) => state.notice ?? (state.late.some((useful) => useful()) ? "failing" : null));
@@ -84,7 +84,7 @@ function Panel() {
   return <Sheet key={String(low)} name={selection ? "result" : list!} low={low}>{selection ? <Result {...selection} /> : <Suspense><List /></Suspense>}</Sheet>;
 }
 
-/** A map with everything else floating over it, in a single grid. On phones, what one does most is under it. A walk being recorded leaves nothing else. */
+/** A map with everything else floating over it, in a single grid. On phones, the main buttons are under it. While a walk is recorded, the panels are hidden. */
 function Everything({ locale, strings }: { locale: Locale; strings: Promise<Strings> }) {
   const t = use(strings);
   useOuting();

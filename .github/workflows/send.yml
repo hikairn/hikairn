@@ -1,7 +1,7 @@
 name: Send
 
 # Puts the site together and sends it to Cloudflare Pages. The code is that of the last tag, whichever workflow asks. A run that fails leaves the
-# site as it was. This is the only place that holds the token, so nothing of the repository runs here.
+# site as it was. Only this workflow gets the token, and it runs no code of the repository.
 on:
   workflow_call:
     secrets:
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   send:
-    # The site has one writer at a time, and none of those that wait is dropped.
+    # One run at a time sends the site. The others wait for their turn.
     concurrency:
       group: send
       queue: max

@@ -33,8 +33,8 @@ class Kept extends Strategy {
   private added = 0;
   private patience: number;
 
-  /** A tile that does not exist is an answer too, unless it can come later. */
-  constructor(name: string, statuses: readonly number[] = [200, 404], patience = 0) {
+  /** A tile that is empty or does not exist is an answer too, unless it can come later. */
+  constructor(name: string, statuses: readonly number[] = [200, 204, 404], patience = 0) {
     super({ cacheName: name, plugins: [{
       // Each edition of the map has its own address, but the same places.
       cacheKeyWillBeUsed: async ({ request }) => request.url.replace(/(openfreemap\.org\/planet\/)[^/]+\//, "$1"),
@@ -66,7 +66,7 @@ class Kept extends Strategy {
     if (this.added++ % CLEAN_EVERY === 0) handler.waitUntil(this.entries.expireEntries());
     const asked = handler.fetchAndCachePut(request);
     if (!kept) return asked;
-    const best = asked.then((answer) => (answer.status < 500 ? answer : kept), () => kept);
+    const best = asked.then((answer) => (answer.ok || answer.status === 404 ? answer : kept), () => kept);
     handler.waitUntil(best);
     return Promise.race([best, new Promise<Response>((resolve) => { setTimeout(resolve, this.patience, kept); })]);
   }

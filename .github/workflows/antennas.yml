@@ -24,16 +24,19 @@ jobs:
     env:
       # OpenCelliD as it was in February 2021, with every antenna reported since its beginning. Its own site only gives the last 18 months.
       SOURCE: https://datasets.clickhouse.com/cell_towers.csv.xz
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       # The technology, the country, the network, the longitude and the latitude.
       - run: curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout | cut --delimiter=, --fields=1,2,3,7,8 | npm run cut -w @hikairn/coverage
       - run: tar --create --gzip --file=antennas.tar.gz --directory=apps/web/public antennas
-      - run: |
-          gh release view antennas || gh release create antennas --title Antennas --notes "Antennas of OpenCelliD, cut for the site. CC BY-SA 4.0."
-          gh release upload antennas antennas.tar.gz --clobber
+      - uses: ./.github/actions/keep
+        with:
+          release: antennas
+          title: Antennas
+          notes: Antennas of OpenCelliD, cut for the site. CC BY-SA 4.0.
+          files: antennas.tar.gz
+          token: ${{ github.token }}
 
   send:
     needs: cut

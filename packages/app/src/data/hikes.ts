@@ -1,5 +1,6 @@
 import { analyze, analyzeLong, type Bounds, boundsOf, fromTile, lengthOf, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
-import { find, getJson, once } from "./fetch.ts";
+import { find, getJson } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
 import { HIKES } from "./sources.ts";
 import { HIKE_TILES_ZOOM } from "../zooms.ts";

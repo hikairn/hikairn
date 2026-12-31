@@ -1,5 +1,6 @@
 import type { LonLat } from "@hikairn/engine";
-import { getJson, once } from "./fetch.ts";
+import { getJson } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { PLACES } from "./sources.ts";
 
 export interface Town {

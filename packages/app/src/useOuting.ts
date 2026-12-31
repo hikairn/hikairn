@@ -2,7 +2,7 @@ import { insist, type LonLat, type Outing, progressOf, type Track } from "@hikai
 import { useEffect } from "react";
 import { askPhone, onPhone } from "./data/phone.ts";
 import { rating } from "./data/rating.ts";
-import { describe, openSaved, packLine, unpackLine } from "./data/saved.ts";
+import { describe, openSaved, protect, thin } from "./data/saved.ts";
 import { useI18n } from "./i18n.ts";
 import type { FromPhone } from "./messages.ts";
 import { useStore } from "./store.ts";
@@ -18,6 +18,7 @@ async function keep(outing: Outing) {
       const track = await rating.rateLine(line);
       const about = describe(track, []);
       await (await openSaved()).put({ id, name, made: parts.flat()[0].time, outing: true, ...about, summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 } });
+      protect();
       return track;
     };
     const track = insist(save, () => true, () => useStore.setState({ notice: "outingWaiting" })) as Promise<Track>;
@@ -67,7 +68,7 @@ export function useRecord() {
     }
     askPhone({
       type: "start", name: route?.name ?? t.outingOn(format.moment(Date.now(), "day")),
-      line: route ? unpackLine(packLine(route.track.points)) : null, away, texts: { recording: t.recording, strayed: t.strayed },
+      line: route ? thin(route.track.points) : null, away, texts: { recording: t.recording, strayed: t.strayed },
     });
   };
 }

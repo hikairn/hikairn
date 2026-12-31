@@ -14,7 +14,7 @@ const [NOTHING, UNKNOWN] = [-1, -2];
 
 /**
  * Lays a layer of the forecast on what the map paints. What it says goes along a line with the altitude, so each pixel gets that of its own ground.
- * Some of it can have other colors: snow on the slopes that are steep enough for avalanches, or what falls as snow rather than as rain.
+ * Some of it can have other colors: snow on the slopes that are steep enough for avalanches, or what falls as snow.
  */
 export const forecastShader = `
 /** For each sample: the value at the level of the sea, what each meter of altitude adds, the least value, then 1 where all this is known. */

@@ -1,5 +1,6 @@
 import { SITE } from "@hikairn/app/site";
 import { FILE_TYPES, type FileFormat, type FromPhone, type ToPhone } from "@hikairn/app/messages";
+import { OPENING } from "@hikairn/app/stones";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
@@ -15,9 +16,6 @@ import { Unreachable } from "./Unreachable.tsx";
 /** The site keeps itself on the phone the first time, then opens without a network. What the user saves belongs to this address. */
 const HOME = `${SITE}/`;
 
-/** Longest that the page stays hidden once it has loaded, in milliseconds. Before that, it has nothing else to show than the same logo. */
-const LONGEST = 5000;
-
 async function share(name: string, format: FileFormat, content: string) {
   const file = new File(Paths.cache, `${name.replace(/[/\\:*?"<>|]/g, " ").trim()}.${format}`);
   if (file.exists) file.delete();
@@ -26,7 +24,7 @@ async function share(name: string, format: FileFormat, content: string) {
   await shareAsync(file.uri, { mimeType: FILE_TYPES[format] });
 }
 
-/** The site is the whole interface. The app only adds what a page cannot do. */
+/** Shows the site, and adds what a page cannot do. */
 export function App() {
   const page = useRef<WebView<object>>(null);
   /** Whether something is open in the page, which the back button then closes instead of leaving. */
@@ -75,7 +73,7 @@ export function App() {
             onLoadStart={() => { open.current = false; }}
             onLoadEnd={() => {
               clearTimeout(timer.current);
-              timer.current = setTimeout(() => setReady(true), LONGEST);
+              timer.current = setTimeout(() => setReady(true), OPENING.longest);
             }}
             onMessage={({ nativeEvent }) => void receive(JSON.parse(nativeEvent.data))}
             onShouldStartLoadWithRequest={({ url }) => {

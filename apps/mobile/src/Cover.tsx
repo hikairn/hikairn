@@ -11,7 +11,7 @@ const FADE = 200;
 SplashScreen.setOptions({ duration: 0 });
 SplashScreen.preventAutoHideAsync();
 
-/** Hides the page until it is ready, with the logo where the page shows its own. The logo thus stacks once for the whole opening, and always to the end. */
+/** Hides the page until it is ready, with the logo where the page shows its own. The logo stacks only once, and always finishes. */
 export function Cover({ theme, ready }: { theme: Theme; ready: boolean }) {
   const [opacity] = useState(() => new Animated.Value(1));
   const [stacked, setStacked] = useState(false);

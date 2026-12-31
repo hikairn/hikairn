@@ -1,7 +1,7 @@
 import type { Place } from "@hikairn/engine";
 import { Tiles } from "@hikairn/engine/scene";
-import type { Hike } from "./hikes.ts";
-import { hikeQueue, rating } from "./rating.ts";
+import type { Hike } from "../data/hikes.ts";
+import { hikeQueue, rating } from "../data/rating.ts";
 import { during } from "../loading.ts";
 import { tellLate, useStore } from "../store.ts";
 import { hikeTilesOf } from "../zooms.ts";

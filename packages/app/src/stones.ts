@@ -3,6 +3,9 @@ import { ramp } from "./colors.ts";
 /** How each stone comes on the one under it: it shows while it falls, from a height in the square of the drawing. Times are in milliseconds. */
 export const FALL = { every: 100, duration: 250, height: 8, easing: [0.25, 0.1, 0.25, 1] } as const;
 
+/** Longest that the logo hides the app when the map does not come, in milliseconds: from the first picture on the site, and once the page has loaded in the phone app. Then how long it takes to leave. */
+export const OPENING = { longest: 6000, leaves: 250 } as const;
+
 /** Side of the logo when it stands alone, in pixels of the page or of the phone. */
 export const LOGO_SIZE = 96;
 

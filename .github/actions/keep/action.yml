@@ -1,0 +1,30 @@
+name: Keep
+description: Puts files in a release of their own, in the place of the last ones.
+
+inputs:
+  release:
+    description: Tag of the release.
+    required: true
+  title:
+    required: true
+  notes:
+    required: true
+  files:
+    description: Paths of the files, apart from each other by spaces.
+    required: true
+  token:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - run: |
+        gh release view "$RELEASE" > /dev/null || gh release create "$RELEASE" --title "$TITLE" --notes "$NOTES" --latest=false
+        gh release upload "$RELEASE" $FILES --clobber
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        RELEASE: ${{ inputs.release }}
+        TITLE: ${{ inputs.title }}
+        NOTES: ${{ inputs.notes }}
+        FILES: ${{ inputs.files }}

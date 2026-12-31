@@ -8,10 +8,10 @@ export default {
   host: "Hébergeur",
 
   privacy: "Tes données",
-  nothing: "Pas de compte, pas de cookies, pas de publicité, pas de suivi. Hikairn ne garde rien de ce que tu y fais.",
+  nothing: "Hikairn fonctionne sans compte, cookies, publicité ni suivi. Nous ne gardons rien de ce que tu y fais.",
   device: "Tes réglages, dont ton poids, tes randos et tes sorties enregistrées restent sur ton appareil, comme les parties de la carte que tu as vues. Tu peux retirer une rando dans l'app. Pour tout effacer, supprime les données du site ou désinstalle l'app.",
   position: "À l'ouverture, la carte demande ta position pour partir de là. Si tu refuses, elle s'ouvre sur la Terre entière et tout le reste marche. Ta position ne sert que sur ton appareil. Elle ne va à personne, sauf si tu l'envoies toi-même. Pour la trouver, ton téléphone ou ton navigateur peut interroger un service de son fabricant, selon tes réglages.",
-  recording: "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines, et une notification le signale. La sortie reste sur le téléphone.",
+  recording: "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines. Une notification s'affiche pendant l'enregistrement. La sortie reste sur le téléphone.",
   asked: "Pour afficher la carte, ton appareil interroge directement ces services. Chacun voit ton adresse IP, le type de ton appareil ou de ton navigateur, et la partie de la carte que tu regardes. Quand la carte part de là où tu es ou te suit, cette partie est autour de toi.",
   services: {
     cloudflare: "Fournit le site, l'app, la météo de la carte, les antennes et la liste des webcams. Compte combien de visiteurs viennent chaque jour, et nous ne gardons que ce nombre.",
@@ -22,9 +22,9 @@ export default {
     photon: "Cherche les lieux. Voit les mots à mesure que tu les tapes, ta langue et à peu près où se trouve la carte.",
     openMeteo: "Fournit la météo. Voit le point le plus haut des randos que tu ouvres.",
   },
-  kept: "Chaque service décide combien de temps il garde ces informations. Son nom mène à ce qu'il en dit.",
+  kept: "Chaque service décide combien de temps il garde ces informations. Pour en savoir plus, suis le lien sur son nom.",
   abroad: "Certains sont hors de l'Union européenne. La Commission européenne reconnaît que la Suisse protège bien tes données, tout comme les entreprises américaines qui ont rejoint son accord avec les États-Unis, ce qu'a fait Cloudflare. Nous ne connaissons pas de garantie de ce genre pour OpenStreetMap US, qui dit ne pas conserver les adresses IP.",
-  basis: "Tout cela ne sert qu'à te montrer la carte que tu demandes, et il n'y a pas de carte sans cela. La loi appelle cela un intérêt légitime (RGPD, article 6.1.f).",
+  basis: "Tout cela ne sert qu'à te montrer la carte que tu demandes, qui ne peut pas se charger autrement. La loi appelle cela un intérêt légitime (RGPD, article 6.1.f).",
   mail: "Si tu nous écris, ton message passe par Cloudflare et par notre messagerie, et notre réponse par Brevo. Il ne sert qu'à te répondre et n'est pas gardé plus longtemps qu'il ne le faut pour cela.",
   rights: "Tu peux nous demander de voir, corriger ou effacer ce qui te concerne, d'en limiter l'usage ou d'y mettre fin. Pour ce que garde un des services ci-dessus, tu peux aussi t'adresser directement à lui. Si la réponse ne te convient pas, tu peux te plaindre à l'autorité de protection des données de ton pays, [la CNIL en France].",
 

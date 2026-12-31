@@ -161,41 +161,40 @@ describe("routing", () => {
   const direct = trail("direct", [at(0, 0), at(0, 50), at(0, 100)], 4);
   const detour = trail("detour", [at(0, 100), at(100, 50), at(0, 0)], 2);
   const trails = new TrailIndex([direct, detour]);
-  const stops = [{ trail: direct, index: 0 }, { trail: direct, index: 2 }];
+  const [start, end] = [{ trail: direct, index: 0 }, { trail: direct, index: 2 }];
   const anything = { grade: 6, exposure: 4 };
 
   it("takes the short way when allowed and the detour otherwise", () => {
-    expect(found(findRoute(trails, stops, anything)).grade).toBe("44");
-    expect(found(findRoute(trails, stops, { grade: 2, exposure: 4 })).grade).toBe("22");
+    expect(found(findRoute(trails, start, end, anything)).grade).toBe("44");
+    expect(found(findRoute(trails, start, end, { grade: 2, exposure: 4 })).grade).toBe("22");
   });
 
   it("prefers a graded way to one that nobody graded, unless it is far longer", () => {
     const unknown = trail("unknown", [at(0, 0), at(0, 100)], "?");
-    const between = (graded: Trail) => found(findRoute(new TrailIndex([unknown, graded]), [{ trail: unknown, index: 0 }, { trail: unknown, index: 1 }], anything)).grade;
+    const between = (graded: Trail) => found(findRoute(new TrailIndex([unknown, graded]), { trail: unknown, index: 0 }, { trail: unknown, index: 1 }, anything)).grade;
     expect(between(detour)).toBe("22");
     expect(between(trail("far", [at(0, 100), at(250, 50), at(0, 0)], 2))).toBe("?");
   });
 
   it("swaps sides when a trail is walked backwards", () => {
-    expect(found(findRoute(trails, stops, { grade: 2, exposure: 4 }))).toMatchObject({ left: "00", right: "11" });
+    expect(found(findRoute(trails, start, end, { grade: 2, exposure: 4 }))).toMatchObject({ left: "00", right: "11" });
     expect(slice(slice(direct, 2, 0), 2, 0)).toEqual(slice(direct, 0, 2));
   });
 
-  it("starts in the middle of a trail and passes through every stop", () => {
-    const { points } = found(findRoute(trails, [{ trail: direct, index: 1 }, { trail: detour, index: 1 }, stops[0]], anything));
+  it("starts and ends in the middle of trails", () => {
+    const { points } = found(findRoute(trails, { trail: direct, index: 1 }, { trail: detour, index: 1 }, anything));
     expect(points[0]).toEqual(direct.points[1]);
-    expect(points).toContainEqual(detour.points[1]);
-    expect(points.at(-1)).toEqual(direct.points[0]);
+    expect(points.at(-1)).toEqual(detour.points[1]);
   });
 
   it("says which limit is in the way", () => {
-    const result = findRoute(trails, stops, { grade: 1, exposure: 4 });
+    const result = findRoute(trails, start, end, { grade: 1, exposure: 4 });
     expect(result).toMatchObject({ status: "blocked", needs: { grade: 2, exposure: 4 } });
   });
 
   it("joins a trail that ends beside another one, as at the edge of a map tile", () => {
     const side = trail("side", [at(80, 52), at(3, 52)], 1);
-    const { points } = found(findRoute(new TrailIndex([direct, side]), [{ trail: side, index: 0 }, stops[0]], anything));
+    const { points } = found(findRoute(new TrailIndex([direct, side]), { trail: side, index: 0 }, start, anything));
     expect(points[0]).toEqual(side.points[0]);
     expect(points.at(-1)).toEqual(direct.points[0]);
   });
@@ -212,7 +211,7 @@ describe("routing", () => {
 
   it("reports trails that are not connected", () => {
     const island = trail("island", [at(900, 0), at(900, 50)], 1);
-    const result = findRoute(new TrailIndex([direct, detour, island]), [stops[0], { trail: island, index: 0 }], anything);
+    const result = findRoute(new TrailIndex([direct, detour, island]), start, { trail: island, index: 0 }, anything);
     expect(result.status).toBe("unreachable");
   });
 });

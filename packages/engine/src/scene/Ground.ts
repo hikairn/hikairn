@@ -121,7 +121,9 @@ export class Ground implements Known {
     this.gl = gl;
     this.wait();
     gl.getExtension("EXT_color_buffer_float");
-    this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
+    const pieces = this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
+    // Another map may follow, and share the queue.
+    map.once("remove", () => pieces.want([]));
     this.lighting = new Lighting(gl, this.pieces);
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);

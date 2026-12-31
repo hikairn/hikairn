@@ -1,6 +1,7 @@
 import { VectorTile, type VectorTileFeature, type VectorTileLayer } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
-import { find, getJson, once } from "./fetch.ts";
+import { find, getJson } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { MAP_TILES, tileUrl } from "./sources.ts";
 
 /** Address of the tiles of the base map, which changes with each of its versions. */

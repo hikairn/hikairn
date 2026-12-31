@@ -1,10 +1,11 @@
 import { isSame, type LonLat, radians, rulerAt, type Track } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
-import type { Sent } from "../data/link.ts";
 import type { Webcam } from "../data/webcams.ts";
 import type { Strings } from "../i18n.ts";
-import { shownAt } from "./fading.ts";
+import { isPlanning } from "../planning.ts";
+import type { State } from "../store.ts";
+import { isShown } from "./fading.ts";
 import { kindOf, PLACE_LAYERS } from "./style/index.ts";
 import type { TrailLayer } from "./trails/TrailLayer.ts";
 
@@ -64,9 +65,11 @@ export function legAt(map: MapLibre, pointer: Pointer, legs: (Track | null)[]) {
  * What the pointer holds on to, for all that points at the map or touches it. The rule is the same for everything: it attracts from as far
  * around what is drawn, to its own exact point. What is drawn above comes first: stops, then the position of the user, then places, then ways.
  */
-export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, known: Hike[], stops: LonLat[], own: Sent | null, locale: string): Target | null {
+export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, state: State, locale: string): Target | null {
+  const { hikes: known, route, position: own } = state;
+  const stops = isPlanning(state) ? route?.stops ?? [] : [];
   // Those seen last are still known from afar, where the map no longer shows them.
-  const hikes = shownAt(map.getZoom()) ? known : [];
+  const hikes = (isShown(map.getZoom()) && known) || [];
   // The route is already at its last stop.
   const away = awayFrom(map, { x, y });
   const stop = stopAt(map, { x, y }, stops.filter((stop) => !isSame(stop, stops.at(-1)!)));

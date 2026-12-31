@@ -14,7 +14,7 @@ export function Flyout({ label, button, open, onOpenChange, children, className 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild aria-label={label} title={label}>{button}</PopoverTrigger>
-      {children && <PopoverContent className={className} aria-label={label} {...content}>{children}</PopoverContent>}
+      <PopoverContent className={className} aria-label={label} {...content}>{children}</PopoverContent>
     </Popover>
   );
 }

@@ -3,7 +3,7 @@ import { Ban, CircleCheck, CircleHelp, CloudSun, Navigation, TriangleAlert } fro
 import { type ReactNode, useMemo, useState } from "react";
 import { onPhone } from "../data/phone.ts";
 import { loadForecast } from "../data/weather.ts";
-import { datesOf, judge } from "../conditions.ts";
+import { datesOf, judgeDay } from "./conditions.ts";
 import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { isOver, limitsOf } from "../limits.ts";
@@ -53,7 +53,7 @@ export function Details({ name, track, rough, needs }: { name: string; track: Tr
   const passageButton = (passage: Passage) =>
     <Button variant="link" className="min-h-0 p-0" onClick={() => showPassage(passage)}>{t.showPassage}</Button>;
   const gradeName = `T${grade.level}`;
-  const conditions = forecast && judge(forecast, day, summary.highest, t, format);
+  const conditions = forecast && judgeDay(forecast, day, summary.highest, t, format);
 
   const conditionsAnswer = forecast
     ? t.verdictOn(format.day(datesOf(forecast)[day]), t.verdicts[conditions!.verdict])

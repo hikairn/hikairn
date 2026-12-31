@@ -1,4 +1,3 @@
-import { type Bounds, centerOf } from "@hikairn/engine";
 import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { findPlaces, type Town } from "../data/places.ts";
@@ -13,14 +12,12 @@ import { useAnswer } from "../useAnswer.ts";
 const VIEW = 0.025;
 /** Letters from which places are searched, once nothing was typed for some milliseconds. */
 const [LEAST, PAUSE] = [3, 400];
-/** Where to look from until the map is there. */
-const NOWHERE: Bounds = [0, 0, 0, 0];
 
 export function Search() {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const wanted = query.trim();
-  const places = useAnswer(wanted.length >= LEAST && (() => findPlaces(wanted, centerOf(useStore.getState().bounds ?? NOWHERE), locale)), [wanted, locale], { pause: PAUSE, once: true });
+  const places = useAnswer(wanted.length >= LEAST && (() => findPlaces(wanted, useStore.getState().center ?? [0, 0], locale)), [wanted, locale], { pause: PAUSE, once: true });
 
   const open = ({ position: [lon, lat] }: Town) => {
     useStore.setState({ focus: { bounds: [lon - VIEW, lat - VIEW, lon + VIEW, lat + VIEW] } });

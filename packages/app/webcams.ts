@@ -3,14 +3,13 @@ import { writeFileSync } from "node:fs";
 import { json } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import type { Feature } from "geojson";
-import pLimit from "p-limit";
+import PQueue from "p-queue";
+import { DIGITS } from "./src/data/link.ts";
 import { WEBCAMS } from "./src/data/sources.ts";
 import { webcamsOf } from "./src/data/webcams.ts";
 
 /** Where the site finds them. */
 const PUBLIC = fileURLToPath(new URL("../../apps/web/public", import.meta.url));
-/** Digits after the point of a degree, which tell places a meter apart. */
-const DIGITS = 5;
 /** Fewer webcams than this mean a broken answer, which must not empty the map. */
 const FEWEST = 5000;
 /** Names of sites looked up at the same time. */
@@ -29,10 +28,10 @@ if (found.length < FEWEST) throw new Error(`Only ${found.length} webcams.`);
 
 /** Sites whose name is no longer used. Nothing is asked of the others. */
 const gone = new Set<string>();
-const [resolver, limit] = [new Resolver(), pLimit(AT_ONCE)];
-await Promise.all([...new Set(found.map(({ url }) => new URL(url).hostname))].map((site) => limit(() => resolver.resolve4(site).catch(({ code }) => {
+const [resolver, queue] = [new Resolver(), new PQueue({ concurrency: AT_ONCE })];
+await queue.addAll([...new Set(found.map(({ url }) => new URL(url).hostname))].map((site) => () => resolver.resolve4(site).catch(({ code }) => {
   if (code === NOTFOUND) gone.add(site);
-}))));
+})));
 
 const features = found.filter(({ url }) => !gone.has(new URL(url).hostname))
   .map(({ at, name, url }): Feature => ({ type: "Feature", properties: { class: "webcam", name, url }, geometry: { type: "Point", coordinates: at } }));

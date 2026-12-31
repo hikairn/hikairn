@@ -13,9 +13,7 @@ function Popover({ open, onOpenChange, ...props }: React.ComponentProps<typeof P
   return <PopoverPrimitive.Root open={isOpen} onOpenChange={setOpen} {...props} />
 }
 
-function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger {...props} />
-}
+const PopoverTrigger = PopoverPrimitive.Trigger
 
 /** Closes the panel that it is in, once its button has done its work. */
 const PopoverClose = PopoverPrimitive.Close
@@ -24,13 +22,12 @@ const PopoverClose = PopoverPrimitive.Close
 function Panel({
   className,
   align = "start",
-  sideOffset = APART,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Content
       align={align}
-      sideOffset={sideOffset}
+      sideOffset={APART}
       collisionBoundary={document.getElementById(STAGE)}
       collisionPadding={SIDE}
       className={cn(

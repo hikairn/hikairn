@@ -1,11 +1,16 @@
-import type { Hourly } from "./data/weather.ts";
-import type { formatter, Strings } from "./i18n.ts";
+import { SNOW_COVER } from "@hikairn/forecast";
+import type { Hourly } from "../data/weather.ts";
+import type { formatter, Strings } from "../i18n.ts";
 
 /** Hours of the day that count. */
 export const [FIRST_HOUR, LAST_HOUR] = [6, 20];
 
-/** Starting values, in the units of the forecast. */
-const rules = { gusts: 60, strongGusts: 80, snow: 0.05, deepSnow: 0.3, cloud: 60, storm: 95 };
+/** Gusts that make it hard to walk upright on a ridge, then those that can throw one down, in km/h. */
+const [GUSTS, STRONG_GUSTS] = [60, 80];
+/** Snow that one sinks into at each step, in meters. */
+const DEEP_SNOW = 0.3;
+/** Share of the sky from which clouds hide what is around, in percent. */
+const CLOUDY = 60;
 /** Rough ceiling of low cloud and of middle cloud, in meters. */
 const [LOW_CLOUD, MIDDLE_CLOUD] = [2500, 6000];
 /** Layer of cloud that wraps a place at some altitude. */
@@ -33,8 +38,8 @@ export const valuesOf = (forecast: Hourly, day: number, key: Exclude<keyof Hourl
 /** What can make a day worse. */
 export type Hazard = "storm" | "snow" | "gusts" | "frost" | "cloud";
 
-/** Judges a day at the highest point. Missing data never counts as good news. */
-export function judge(forecast: Hourly, day: number, altitude: number, t: Strings, format: ReturnType<typeof formatter>) {
+/** Judges a day at the highest point. A day with missing data is never "clear". */
+export function judgeDay(forecast: Hourly, day: number, altitude: number, t: Strings, format: ReturnType<typeof formatter>) {
   const extreme = (key: Exclude<keyof Hourly, "time">, pick: (...values: number[]) => number) => {
     const values = valuesOf(forecast, day, key);
     return values.length ? pick(...values) : null;
@@ -46,16 +51,16 @@ export function judge(forecast: Hourly, day: number, altitude: number, t: String
   const cloud = extreme(cloudAt(altitude), Math.max);
 
   const cautions: [Hazard, string | false][] = [
-    ["storm", storm !== null && storm >= rules.storm && t.storm],
-    ["snow", snow !== null && snow >= rules.snow && t.snow(format.measure("snow", snow))],
-    ["gusts", gusts !== null && gusts >= rules.gusts && t.wind(format.measure("speed", gusts))],
+    ["storm", storm !== null && skyOf(storm) === "storm" && t.storm],
+    ["snow", snow !== null && snow >= SNOW_COVER && t.snow(format.measure("snow", snow))],
+    ["gusts", gusts !== null && gusts >= GUSTS && t.wind(format.measure("speed", gusts))],
     ["frost", freezing !== null && freezing < altitude && t.frost(format.height(freezing))],
-    ["cloud", cloud !== null && cloud >= rules.cloud && t.summitCloud],
+    ["cloud", cloud !== null && cloud >= CLOUDY && t.summitCloud],
   ];
   const gaps: [Hazard, string | false][] = [["snow", snow === null && t.snowUnknown], ["frost", freezing === null && t.frostUnknown]];
   const known = (reasons: typeof gaps) => reasons.filter((reason): reason is [Hazard, string] => reason[1] !== false);
 
-  const against = (storm ?? 0) >= rules.storm || (gusts ?? 0) >= rules.strongGusts || (snow ?? 0) >= rules.deepSnow;
+  const against = skyOf(storm ?? 0) === "storm" || (gusts ?? 0) >= STRONG_GUSTS || (snow ?? 0) >= DEEP_SNOW;
   const incomplete = [storm, gusts, snow, freezing, cloud].includes(null);
   const verdict = against ? "against" : known(cautions).length ? "caution" : incomplete ? "unknown" : "clear";
   return { verdict, reasons: known([...cautions, ...gaps]) } as const;

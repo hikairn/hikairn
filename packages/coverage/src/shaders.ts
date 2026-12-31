@@ -128,7 +128,7 @@ void main() {
   vec2 sum = vec2(0.0);
   for (int row = -around; row <= around; row++) {
     for (int column = -around; column <= around; column++) {
-      // Signals are those of the first pixel of relief of each, not of its middle.
+      // The signal of each one is that of its first pixel of relief.
       vec2 way = vec2(column, row) - ${float((1 - 1 / COARSE) / 2)};
       float weight = exp(-dot(way, way) / (2.0 * unsure * unsure));
       sum += weight * vec2(texelFetch(u_known, here + ivec2(column, row), 0).r, 1.0);

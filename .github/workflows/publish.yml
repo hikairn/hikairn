@@ -10,9 +10,6 @@ concurrency: build
 permissions:
   contents: write
 
-env:
-  GH_TOKEN: ${{ github.token }}
-
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -34,13 +31,15 @@ jobs:
           built=$(gh release view app --json body --jq .body || true)
           npx tsc --listFilesOnly -p apps/mobile | grep --invert-match node_modules > read.txt
           xargs git diff --quiet "${built:-none}" HEAD -- apps/mobile packages/app/src/theme.css < read.txt || echo "changed=true" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - if: steps.app.outputs.changed
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
-      # Gradle signs with this key rather than with the one for tests, which everyone has.
+      # Gradle signs the app with this key. Its default test key is public.
       - if: steps.app.outputs.changed
         run: |
           base64 --decode <<< "$KEY" > "$RUNNER_TEMP/hikairn.jks"
@@ -58,18 +57,33 @@ jobs:
         run: |
           npm run apk
           mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk hikairn.apk
-          gh release view app || gh release create app --title App --notes ""
-          gh release upload app hikairn.apk apps/web/public/android-licenses.txt --clobber
-          gh release edit app --notes "$GITHUB_SHA"
+      - if: steps.app.outputs.changed
+        uses: ./.github/actions/keep
+        with:
+          release: app
+          title: App
+          notes: ""
+          files: hikairn.apk apps/web/public/android-licenses.txt
+          token: ${{ github.token }}
+      - if: steps.app.outputs.changed
+        run: gh release edit app --notes "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - run: gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
       # Any failure above stops here, so the site keeps its last version.
       - run: npm run build
       # The site is sent from this release, now and with any new data, until the next tag.
       - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
-      - run: |
-          gh release view build || gh release create build --title Build --latest=false --notes "Site of the last version, without the forecast, the antennas and the webcams."
-          gh release upload build site.tar.gz --clobber
+      - uses: ./.github/actions/keep
+        with:
+          release: build
+          title: Build
+          notes: Site of the last version, without the forecast, the antennas and the webcams.
+          files: site.tar.gz
+          token: ${{ github.token }}
 
   send:
     needs: publish

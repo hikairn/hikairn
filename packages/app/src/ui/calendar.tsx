@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { use } from "react";
 import { type DateLib, DayPicker, type DayPickerLocale, type DropdownProps } from "react-day-picker";
-import { once } from "../data/fetch.ts";
+import { once } from "../data/memory.ts";
 import type { Locale } from "../i18n.ts";
 import { buttonVariants } from "./button.tsx";
 import { Picker } from "./picker.tsx";
@@ -23,7 +23,7 @@ const textsOf = once((locale: Locale): Promise<DayPickerLocale> => texts[locale]
 const YEARS = 5;
 const ARROWS = { left: ChevronLeft, right: ChevronRight, up: ChevronDown, down: ChevronDown };
 
-/** The month or the year, in the menu of the app rather than in that of the system. */
+/** The month or the year, chosen in the menu of the app. */
 const Menu = ({ options = [], value, onChange, "aria-label": label = "" }: DropdownProps) => (
   <Picker
     small label={label} value={String(value)} options={options.map(({ value, label }) => ({ value: String(value), label }))}

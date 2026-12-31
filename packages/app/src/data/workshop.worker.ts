@@ -1,14 +1,16 @@
-import { type LonLat, tileAt } from "@hikairn/engine";
+import { type LonLat, TILE_SIZE, tileAt } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import { FORECAST_ZOOM, type LayerName, valueIn } from "@hikairn/forecast";
 import { expose, type Remote, transfer, wrap } from "comlink";
 import { loadBuildings } from "./buildings.ts";
-import { once } from "./fetch.ts";
+import { once } from "./memory.ts";
 import { loadStart, loadTile } from "./forecast.ts";
 import { loadGround } from "./groundTile.ts";
-import { paintParks } from "./parks.ts";
+import { openMap } from "./paint.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
+import { PARK_CLASS, PARK_LAYER } from "./sources.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
+import { PARK_TILES_ZOOM } from "../zooms.ts";
 
 let rating: Remote<RatingApi>;
 const listHikes = once((x: number, y: number) => rating.listHikes(x, y));
@@ -31,7 +33,7 @@ const api = {
   },
 
   async parks(x: number, y: number) {
-    const picture = await paintParks(x, y);
+    const picture = (await openMap(PARK_TILES_ZOOM, x, y))(PARK_LAYER, (tags) => tags.class === PARK_CLASS, TILE_SIZE);
     return picture && transfer(picture, [picture.buffer]);
   },
 

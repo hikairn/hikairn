@@ -41,7 +41,6 @@ export default defineConfig({
       globPatterns: ["**/*.{html,js,mjs,css,wasm,woff2}"], globIgnores: ["404.html", "licenses/**"],
     },
   })],
-  prefetch: { prefetchAll: true },
   security: {
     csp: {
       directives: [

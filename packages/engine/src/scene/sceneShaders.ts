@@ -5,11 +5,14 @@ import { contourShader } from "./contourShader.ts";
 import { coverShader } from "./Cover.ts";
 import { forecastShader } from "./Forecast.ts";
 import { pieceShader, receivedInShader, sunShader } from "./groundShaders.ts";
-import { pixelNoiseShader } from "./random.ts";
 import { SQUARES } from "./MapRelief.ts";
 import { BORDER } from "./Surface.ts";
 import { toneShader } from "./tone.ts";
 import { placeShader, projectShader } from "./view.ts";
+
+/** Noise that changes from a pixel of the screen to the next, and averages out over a few of them. It is as much as a step between two shades, which it hides. */
+const pixelNoiseShader = `
+float pixelNoise() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }`;
 
 /** Corners across the mesh of a tile: those of its squares, and one more on each side for what hangs from it. */
 export const CORNERS = SQUARES + 3;

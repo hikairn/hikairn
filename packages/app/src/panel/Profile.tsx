@@ -1,6 +1,6 @@
 import { clamp, distancesOf, exposureAt, segmentAt, type Track, UNKNOWN } from "@hikairn/engine";
 import { type KeyboardEvent, type PointerEvent, useMemo } from "react";
-import { Elevation } from "../Elevation.tsx";
+import { Elevation } from "./Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
 import { Steady } from "../ui/steady.tsx";

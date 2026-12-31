@@ -95,7 +95,7 @@ export function MapOptions() {
       <Basemap className="w-fit max-md:hidden" />
       <ColorBy />
       <Flyout
-        label={t.mapOptions} side="top" className="grid w-88 max-w-[calc(100vw-1.5rem)] gap-3"
+        label={t.mapOptions} side="top" className="grid w-88 gap-3"
         button={<Button variant="ghost" size="small" className="min-w-0 shrink gap-1.5 px-1.5 max-md:flex-1"><Layers /><Levels /></Button>}
       >
         <Basemap className="md:hidden" /><Legend />

@@ -1,8 +1,7 @@
 import type { LonLat } from "@hikairn/engine";
 import { GeolocateControl, type Map as MapLibre, Marker } from "maplibre-gl";
 import type { Sent } from "../data/link.ts";
-import { FIRST_ZOOM } from "../zooms.ts";
-import { FADING } from "./fading.ts";
+import { ALL_SHOWN } from "./fading.ts";
 import { watchHeading } from "./heading.ts";
 import { hang } from "./maplibre/index.ts";
 
@@ -12,7 +11,7 @@ const TURN = 200;
 const OURS = { geolocateSource: true };
 
 /** Zoom that shows the hikes around the user, once they have come in. */
-const AROUND = FIRST_ZOOM + FADING;
+const AROUND = ALL_SHOWN;
 
 /**
  * Shows where the user is as long as the map is open, wherever it looks, and the button that goes there. A first touch follows the user, a second
