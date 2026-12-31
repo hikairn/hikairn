@@ -3,6 +3,7 @@ import { type KeyboardEvent, type PointerEvent, useMemo } from "react";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { useParts, useStore } from "../store.ts";
+import { Steady } from "../ui/steady.tsx";
 
 /** Touches of an arrow key from one end to the other. */
 const STEPS = 100;
@@ -12,6 +13,7 @@ export function Profile({ track }: { track: Track }) {
   const { t, format } = useI18n();
   const { color, cursor } = useParts("color", "cursor");
   const distances = useMemo(() => distancesOf(track), [track]);
+  const highest = useMemo(() => track.points.reduce((most, [, , altitude]) => Math.max(most, altitude), 0), [track]);
   const last = track.points.length - 1;
 
   const move = (event: PointerEvent) => {
@@ -29,24 +31,23 @@ export function Profile({ track }: { track: Track }) {
   };
 
   const segment = segmentAt(track, cursor ?? 0);
-  const reading = cursor === null ? t.profileHint : [
-    format.mark(distances[cursor]),
-    format.height(track.points[cursor][2]),
-    `T${track.grade[segment]}`,
-    `E${exposureAt(track, segment) ?? UNKNOWN}`,
-  ].join(", ");
+  const readings = cursor === null ? [] : [
+    format.mark(distances[cursor]), format.height(track.points[cursor][2]), `T${track.grade[segment]}`, `E${exposureAt(track, segment) ?? UNKNOWN}`,
+  ];
+  /** The longest that the first ones can be. */
+  const longest = [format.mark(distances[last]), format.height(highest)];
 
   return (
     <section className="grid gap-2">
       <div
         className="h-24 cursor-crosshair touch-pan-y"
         role="slider" tabIndex={0} aria-label={t.profile}
-        aria-valuemin={0} aria-valuemax={last} aria-valuenow={cursor ?? 0} aria-valuetext={reading}
+        aria-valuemin={0} aria-valuemax={last} aria-valuenow={cursor ?? 0} aria-valuetext={readings.join(", ") || t.profileHint}
         onPointerDown={move} onPointerMove={move} onKeyDown={step}
       >
         <Elevation track={track} color={color} cursor={cursor} />
       </div>
-      <p className="caption tabular-nums">{reading}</p>
+      <p className="flex gap-4 caption">{readings.length ? readings.map((text, i) => <Steady key={i} widest={longest.slice(i, i + 1)}>{text}</Steady>) : t.profileHint}</p>
     </section>
   );
 }

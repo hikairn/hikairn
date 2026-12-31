@@ -45,16 +45,20 @@ export function Settings() {
         <Choice<Units> label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />
       </Field>
       <Pace />
-      <Field label={t.weight} note={t.weightUse}>
-        <span className="flex items-center gap-2">
-          <Input
-            key={units} type="number" inputMode="numeric" aria-label={`${t.weight}, ${unit}`}
-            min={Math.ceil(LIGHTEST / size)} max={Math.floor(HEAVIEST / size)} defaultValue={Math.round(weight / size)}
-            onChange={({ target }) => { if (target.value && target.validity.valid) useStore.setState({ weight: target.valueAsNumber * size }); }}
-          />
-          {unit}
-        </span>
-      </Field>
+      <Field
+        label={t.weight} note={t.weightUse}
+        chosen={(
+          <>
+            {/* As wide as its three digits. */}
+            <Input
+              key={units} type="number" inputMode="numeric" aria-label={`${t.weight}, ${unit}`} className="w-20 text-right text-foreground"
+              min={Math.ceil(LIGHTEST / size)} max={Math.floor(HEAVIEST / size)} defaultValue={Math.round(weight / size)}
+              onChange={({ target }) => { if (target.value && target.validity.valid) useStore.setState({ weight: target.valueAsNumber * size }); }}
+            />
+            {unit}
+          </>
+        )}
+      />
       <Warnings />
       <Suspense fallback={<Skeleton className="h-32" />}><Backup /></Suspense>
       <AppField />

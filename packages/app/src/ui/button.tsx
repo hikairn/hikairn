@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all focus-ring focus-visible:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium transition-all focus-ring focus-visible:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         floating: "floating hover:bg-accent aria-pressed:bg-selected data-[state=open]:bg-selected",
       },
-      size: { default: "h-10 px-4 py-2 has-[>svg]:px-3", icon: "size-10", small: "h-8 px-2.5 pointer-coarse:h-10", large: "h-12 px-4", row: "h-auto w-full justify-start px-2 py-2 text-left whitespace-normal" },
+      size: { default: "min-h-10 px-4 py-2 leading-snug has-[>svg]:px-3", icon: "size-10", small: "h-8 px-2.5 whitespace-nowrap pointer-coarse:h-10", large: "min-h-12 px-4 leading-snug", row: "w-full justify-start px-2 py-2 text-left" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },

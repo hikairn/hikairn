@@ -33,7 +33,7 @@ function Places({ bar }: { bar?: boolean }) {
   const { t } = useI18n();
   const { list, selection, toggleList } = useParts("list", "selection", "toggleList");
   const record = useRecord();
-  const look = bar ? { variant: "ghost", className: "h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight whitespace-normal aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating" } as const;
+  const look = bar ? { variant: "ghost", className: "h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating" } as const;
   const place = (name: NonNullable<State["list"]>, label: string, icon: ReactNode) =>
     <Button {...look} aria-pressed={list === name && !selection} onClick={() => toggleList(name)}>{icon}{label}</Button>;
   return (

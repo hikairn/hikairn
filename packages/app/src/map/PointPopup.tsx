@@ -74,11 +74,11 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
         <ul className="grid max-h-48 gap-2 overflow-y-auto [scrollbar-width:thin]">
           {webcams.map(({ name, url }) => (
             <li key={url}>
-              <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-10 w-full")}>
+              <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "w-full")}>
                 <ExternalLink />
                 <span className="grid min-w-0">
                   {name && name !== title && <span className="truncate">{name}</span>}
-                  <span className="wrap-anywhere whitespace-normal">{t.webcamOn(siteOf(url))}</span>
+                  <span className="wrap-anywhere">{t.webcamOn(siteOf(url))}</span>
                 </span>
               </a>
             </li>

@@ -21,7 +21,7 @@ function useWritten() {
   const { size, unit } = format.measures.distance;
   return (scale: Scale, [least, most]: Range[Scale]) => {
     const write = (before: string, by: number, after: string, digits = 0) =>
-      before + [...new Set([least, most].map((end) => format.number(end / by, digits)))].join("–") + after;
+      before + [...new Set([least, most].map((end) => format.number(end / by, digits, digits)))].join("–") + after;
     const beyond = most === EVERYTHING[scale][1] ? "+" : "";
     switch (scale) {
       case "grade": return write("T", 1, "");

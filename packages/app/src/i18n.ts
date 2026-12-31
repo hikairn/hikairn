@@ -31,9 +31,10 @@ export function nameOf(locale: Locale) {
 
 export function formatter(locale: Locale, units: Units) {
   const measures = measuresOf(units);
-  const number = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits, signDisplay: "negative" });
+  const number = (value: number, digits = 0, least = 0) => value.toLocaleString(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, signDisplay: "negative" });
   type Kind = "height" | "distance" | "speed" | "rain" | "snow";
-  const measure = (kind: Kind, value: number, digits?: number) => `${number(value / measures[kind].size, digits)} ${measures[kind].unit}`;
+  /** With as many decimals whatever the value, so that nothing moves when it changes. */
+  const measure = (kind: Kind, value: number, digits = 0) => `${number(value / measures[kind].size, digits, digits)} ${measures[kind].unit}`;
   const height = (meters: number) => measure("height", meters);
   return {
     number,
@@ -46,7 +47,7 @@ export function formatter(locale: Locale, units: Units) {
       return meters < measures.short ? height(Math.max(1, Math.round(meters / step)) * step) : measure("distance", meters, 1);
     },
     /** A place along a way. */
-    mark: (meters: number) => `${measures.distance.unit} ${number(meters / measures.distance.size, 1)}`,
+    mark: (meters: number) => `${measures.distance.unit} ${number(meters / measures.distance.size, 1, 1)}`,
     /** Rounded to 10 kcal, as it is an estimate. */
     energy: (kilocalories: number) => `≈ ${number(Math.round(kilocalories / 10) * 10)} kcal`,
     hours: (hours: number) => {

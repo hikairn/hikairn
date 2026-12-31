@@ -20,7 +20,7 @@ const { map } = await loadStrings(locale);
   <main class="mx-auto grid max-w-2xl gap-8 p-edge [&_:is(section,li,p)_a]:underline [&_a]:underline-offset-4">
     <header class="grid gap-4">
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5"><Logo width={40} height={40} /><Name className="h-6 w-auto" /></div>
+        <a href={addressIn(locale)} aria-label={`Hikairn, ${map}`} class="flex items-center gap-2.5"><Logo width={40} height={40} /><Name className="h-6 w-auto" /></a>
         <a href={addressIn(locale)} class={buttonVariants({ variant: "outline" })}><Map />{map}</a>
       </div>
       <h1 class="text-xl font-semibold">{title}</h1>

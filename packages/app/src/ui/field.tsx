@@ -11,7 +11,7 @@ interface Props {
   /** For what can leave nothing out: whether it does, then what a button does to ask for it. */
   all?: [on: boolean, onAll: () => void];
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** Something to choose in a panel, under its name. */

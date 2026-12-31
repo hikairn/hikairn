@@ -94,7 +94,7 @@ function Details({ name, track, rough, needs }: { name: string; track: Track; ro
   const at = ({ from }: Passage) => format.mark(distances[from]);
   const showPassage = ({ from, to }: Passage) => useStore.setState({ focus: { bounds: boundsOf(track.points.slice(from, to + 1)) }, cursor: from });
   const passageButton = (passage: Passage) =>
-    <Button variant="link" className="h-auto p-0" onClick={() => showPassage(passage)}>{t.showPassage}</Button>;
+    <Button variant="link" className="min-h-0 p-0" onClick={() => showPassage(passage)}>{t.showPassage}</Button>;
   const gradeName = `T${grade.level}`;
   const conditions = forecast && judge(forecast, day, summary.highest, t, format);
 
