@@ -28,7 +28,10 @@ uniform float u_meters;
 uniform sampler2D u_known;
 
 /** Signal on flat open ground, in the same way. Close to the antenna, it is over 1. */
-float wholeSignal(float away) { return (${float(AT_ONE_METER - WORST)} - ${float(FADING)} * log(max(away, 1.0))) / ${float(BEST - WORST)}; }
+float wholeSignal(float away) {
+  return (${float(AT_ONE_METER - WORST)} - ${float(FADING)} * log(max(away, 1.0)))
+    / ${float(BEST - WORST)};
+}
 /** Whether a signal is better than the known one, by enough to be told. */
 bool better(float signal, float known) { return signal > known + ${float(TOLD)}; }`;
 
@@ -41,7 +44,9 @@ flat out vec2 v_antenna;
 
 void main() {
   v_antenna = antenna + ${float(PAD * COARSE)};
-  gl_Position = vec4((v_antenna + corner * ${float(REACH)} / u_meters) / ${float(WHOLE * COARSE)} * 2.0 - 1.0, 0.0, 1.0);
+  gl_Position = vec4(
+    (v_antenna + corner * ${float(REACH)} / u_meters) / ${float(WHOLE * COARSE)} * 2.0 - 1.0,
+    0.0, 1.0);
 }`;
 
 /**
@@ -59,7 +64,9 @@ flat in vec2 v_antenna;
 out vec4 signal;
 
 ${terrariumShader}
-float heightAt(vec2 pixel) { return heightOf(texelFetch(u_relief, ivec2(floor(pixel + u_corner + 0.5)), 0)); }
+float heightAt(vec2 pixel) {
+  return heightOf(texelFetch(u_relief, ivec2(floor(pixel + u_corner + 0.5)), 0));
+}
 
 /**
  * Decibels lost over a crest, by how far it stands into the way. The numbers are those of the
@@ -81,7 +88,9 @@ float intoFor(float loss) {
  */
 float flatInto(float bulge) {
   float ratio = ${float(MAST / HAND)};
-  for (int i = 0; i < 3; i++) ratio = (${float(MAST)} + bulge * ratio * (1.0 - ratio) / ((1.0 + ratio) * (1.0 + ratio))) / ${float(HAND)};
+  for (int i = 0; i < 3; i++)
+    ratio = (${float(MAST)} + bulge * ratio * (1.0 - ratio) / ((1.0 + ratio) * (1.0 + ratio)))
+      / ${float(HAND)};
   return (bulge * ratio / (1.0 + ratio) - ${float(MAST)} - ${float(HAND)} * ratio) / sqrt(ratio);
 }
 
@@ -112,7 +121,8 @@ void main() {
   for (int i = steps - 1; i > 0; i--) {
     float part = float(i) / float(steps);
     float both = part * (1.0 - part);
-    float over = heightAt(v_antenna + way * part) - ground + bulge * both - mix(${float(MAST)}, hand, part);
+    float over = heightAt(v_antenna + way * part) - ground + bulge * both
+      - mix(${float(MAST)}, hand, part);
     float share = inversesqrt(both);
     into = max(into, over * share);
     steepest = max(steepest, over * share * share * vec2(1.0 - part, part));
@@ -134,7 +144,8 @@ out vec4 weakest;
 void main() {
   ivec2 start = ivec2(gl_FragCoord.xy) * ${BLOCK};
   float level = 1.0;
-  for (int i = 0; i < ${BLOCK * BLOCK}; i++) level = min(level, texelFetch(u_known, start + ivec2(i % ${BLOCK}, i / ${BLOCK}), 0).r);
+  for (int i = 0; i < ${BLOCK * BLOCK}; i++)
+    level = min(level, texelFetch(u_known, start + ivec2(i % ${BLOCK}, i / ${BLOCK}), 0).r);
   weakest = vec4(level);
 }`;
 

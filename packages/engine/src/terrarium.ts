@@ -12,10 +12,13 @@ const [RED, GREEN, BLUE, UNDER] = TERRARIUM.map(float);
 
 export const terrariumShader = `
 /** Height in meters written in a color. */
-float heightOf(vec4 color) { return dot(color.rgb * 255.0, vec3(${RED}, ${GREEN}, ${BLUE})) - ${UNDER}; }
+float heightOf(vec4 color) {
+  return dot(color.rgb * 255.0, vec3(${RED}, ${GREEN}, ${BLUE})) - ${UNDER};
+}
 
 /** Color that a height is written as. */
 vec4 colorOf(float height) {
   height += ${UNDER};
-  return vec4(floor(height / ${RED}), mod(floor(height), ${RED}), floor(fract(height) / ${BLUE}), 255.0) / 255.0;
+  return vec4(floor(height / ${RED}), mod(floor(height), ${RED}), floor(fract(height) / ${BLUE}),
+    255.0) / 255.0;
 }`;

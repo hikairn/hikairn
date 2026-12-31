@@ -42,5 +42,7 @@ float contourAt(float height, vec3 way, float distance) {
   // The distance of the center of the view, over that of this place, then half as wide on ground
   // seen from its side as from above.
   float width = min(u_reach * u_meters / distance, 1.0) * (0.5 - 0.5 * way.z / distance);
-  return u_contours.z * max(STRENGTHS.x * lineAt(height, change, u_contours.x, WIDTHS.x * width), STRENGTHS.y * lineAt(height, change, u_contours.y, WIDTHS.y * width));
+  return u_contours.z
+    * max(STRENGTHS.x * lineAt(height, change, u_contours.x, WIDTHS.x * width),
+      STRENGTHS.y * lineAt(height, change, u_contours.y, WIDTHS.y * width));
 }`;

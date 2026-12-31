@@ -27,7 +27,9 @@ float heightIn(vec2 pixel, int layer) {
   pixel -= 0.5;
   ivec2 corner = ivec2(floor(pixel));
   vec4 around;
-  for (int i = 0; i < 4; i++) around[i] = texelFetch(u_heights, ivec3(clamp(corner + ivec2(i % 2, i / 2), 0, ACROSS - 1), layer), 0).r;
+  for (int i = 0; i < 4; i++)
+    around[i] = texelFetch(
+      u_heights, ivec3(clamp(corner + ivec2(i % 2, i / 2), 0, ACROSS - 1), layer), 0).r;
   vec2 part = fract(pixel);
   vec2 rows = mix(around.xz, around.yw, part.x);
   return mix(rows.x, rows.y, part.y);
@@ -71,7 +73,9 @@ vec3 onLevel(vec2 place, int level) {
   vec2 pixel = pixelOf(place, level);
   return vec3(fract(pixel / float(ACROSS)), layerOf(ivec2(pixel), level));
 }
-bool within(vec2 pixel) { return all(greaterThan(pixel, vec2(2.0))) && all(lessThan(pixel, vec2(SIZE - 2))); }
+bool within(vec2 pixel) {
+  return all(greaterThan(pixel, vec2(2.0))) && all(lessThan(pixel, vec2(SIZE - 2)));
+}
 float pixelHeight(ivec2 pixel, int level) {
   int layer = layerOf(pixel, level);
   return layer < 0 ? UNKNOWN : texelFetch(u_heights, ivec3(pixel % ACROSS, layer), 0).r;
@@ -96,13 +100,16 @@ float heightOn(vec2 place, int level) {
   if (!within(pixel)) return UNKNOWN;
   // Only seams need samples from more than one texture layer.
   vec2 local = mod(pixel, float(ACROSS));
-  if (all(greaterThanEqual(local, vec2(0.5))) && all(lessThanEqual(local, vec2(float(ACROSS) - 0.5)))) {
+  if (all(greaterThanEqual(local, vec2(0.5)))
+    && all(lessThanEqual(local, vec2(float(ACROSS) - 0.5)))) {
     int layer = layerOf(ivec2(pixel), level);
     return layer < 0 ? UNKNOWN : heightIn(local, layer);
   }
   pixel -= 0.5;
   ivec2 corner = ivec2(floor(pixel));
-  vec4 around = vec4(pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level), pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
+  vec4 around = vec4(
+    pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level),
+    pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
   vec2 part = fract(pixel);
   float own = around[(part.x >= 0.5 ? 1 : 0) + (part.y >= 0.5 ? 2 : 0)];
   if (!known(own)) return own;
@@ -197,4 +204,6 @@ uniform vec3 u_sunward;
 uniform vec3 u_usualSun;
 
 /** Direction of the sun at a place: east, south and up. */
-vec3 sunAt(vec2 place) { return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun; }`;
+vec3 sunAt(vec2 place) {
+  return u_usualSun == vec3(0.0) ? u_sunward * axesAt(place) : u_usualSun;
+}`;

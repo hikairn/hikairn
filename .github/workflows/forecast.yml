@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   cut:
+    # For a push that changes how the code is written and nothing of what it gives.
+    if: ${{ !contains(github.event.head_commit.message, '[same data]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

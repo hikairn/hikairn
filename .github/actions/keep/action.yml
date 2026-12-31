@@ -19,7 +19,8 @@ runs:
   using: composite
   steps:
     - run: |
-        gh release view "$RELEASE" > /dev/null || gh release create "$RELEASE" --title "$TITLE" --notes "$NOTES" --latest=false
+        gh release view "$RELEASE" > /dev/null ||
+          gh release create "$RELEASE" --title "$TITLE" --notes "$NOTES" --latest=false
         gh release upload "$RELEASE" $FILES --clobber
       shell: bash
       env:

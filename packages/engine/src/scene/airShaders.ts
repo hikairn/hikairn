@@ -68,7 +68,8 @@ float horizonAt(float height) { return -toHorizon(height) / (EARTH_RADIUS + heig
 
 float toTop(float height, float rise) {
   float along = (EARTH_RADIUS + height) * rise;
-  return sqrt(max(along * along + (TOP - height) * (2.0 * EARTH_RADIUS + TOP + height), 0.0)) - along;
+  return sqrt(max(along * along + (TOP - height) * (2.0 * EARTH_RADIUS + TOP + height), 0.0))
+    - along;
 }
 
 vec2 clearPlace(float height, float rise) {
@@ -83,19 +84,26 @@ vec3 sunThrough(float height, float rise) {
   float inside = clamp(height, 0.0, TOP);
   float horizon = horizonAt(inside);
   // The sun is a disc, which the Earth hides little by little.
-  return smoothstep(-SUN_EDGE, SUN_EDGE, rise - horizon) * textureLod(u_clearTable, inTable(clearPlace(inside, max(rise, horizon)), vec2(${CLEAR})), 0.0).rgb;
+  return smoothstep(-SUN_EDGE, SUN_EDGE, rise - horizon)
+    * textureLod(
+      u_clearTable, inTable(clearPlace(inside, max(rise, horizon)), vec2(${CLEAR})), 0.0).rgb;
 }
 
 /** Light that has already been scattered several times. */
-vec3 glowAt(float height, float rise) { return textureLod(u_glowTable, inTable(vec2(rise * 0.5 + 0.5, height / TOP), vec2(${GLOW})), 0.0).rgb; }
+vec3 glowAt(float height, float rise) {
+  return textureLod(
+    u_glowTable, inTable(vec2(rise * 0.5 + 0.5, height / TOP), vec2(${GLOW})), 0.0).rgb;
+}
 
 /** Light of the sun on a slope that faces it, 1 being open flat ground in the usual light. */
 vec3 sunLight(float height, vec3 sun) { return u_sunOutside * sunThrough(height, sun.z); }
 
 /** Light of the whole sky on flat ground. */
 vec3 skyLight(float height, vec3 sun) {
-  float altitude = (degrees(asin(clamp(sun.z, -1.0, 1.0))) - ${float(LOWEST)}) / ${float(HIGHEST - LOWEST)};
-  vec2 place = inTable(vec2(altitude, clamp(height, 0.0, ${float(SUMMIT)}) / ${float(SUMMIT)}), vec2(${SKY_LIGHT[0]}, ${SKY_LIGHT[1] / 2}));
+  float altitude =
+    (degrees(asin(clamp(sun.z, -1.0, 1.0))) - ${float(LOWEST)}) / ${float(HIGHEST - LOWEST)};
+  vec2 place = inTable(vec2(altitude, clamp(height, 0.0, ${float(SUMMIT)}) / ${float(SUMMIT)}),
+    vec2(${SKY_LIGHT[0]}, ${SKY_LIGHT[1] / 2}));
   vec3 light = u_sunOutside * textureLod(u_skyLightTable, vec2(place.x, place.y * 0.5), 0.0).rgb;
   return mix(vec3(dot(light, vec3(${LUMINANCE}))), light, KEPT_BLUE) + MOONLIGHT;
 }`;
@@ -135,11 +143,13 @@ struct Medium {
 Medium airBetween(float from, float to) {
   vec2 amounts = vec2(density(from, to, THINNING.x), density(from, to, THINNING.y));
   float ozone = max(1.0 - abs(0.5 * (from + to) - OZONE_LAYER.x) / OZONE_LAYER.y, 0.0);
-  return Medium(amounts, MOLECULES * amounts.x + HAZE * amounts.y, MOLECULES * amounts.x + HAZE_LOST * amounts.y + OZONE * ozone);
+  return Medium(amounts, MOLECULES * amounts.x + HAZE * amounts.y,
+    MOLECULES * amounts.x + HAZE_LOST * amounts.y + OZONE * ozone);
 }
 
 /** \`toward\` is the cosine of the angle with the sun, and \`share\` how much of the air counts. */
-Air airAlong(float height, float rise, float from, float to, int steps, float share, float toward, vec3 sun) {
+Air airAlong(float height, float rise, float from, float to, int steps, float share, float toward,
+  vec3 sun) {
   // How much haze sends light forward, from 0 for evenly to 1.
   const float SPREAD = 0.8;
   float molecules = 3.0 / (16.0 * PI) * (1.0 + toward * toward);
@@ -155,7 +165,9 @@ Air airAlong(float height, float rise, float from, float to, int steps, float sh
     Medium medium = airBetween(before, after);
     before = after;
     float sunRise = ((EARTH_RADIUS + height) * sun.z + middle * toward) / (EARTH_RADIUS + at);
-    vec3 light = sunInAir(middle, at) * sunThrough(at, sunRise) * (MOLECULES * medium.amounts.x * molecules + HAZE * medium.amounts.y * haze) + glowAt(at, sunRise) * medium.scattered;
+    vec3 light = sunInAir(middle, at) * sunThrough(at, sunRise)
+      * (MOLECULES * medium.amounts.x * molecules + HAZE * medium.amounts.y * haze)
+      + glowAt(at, sunRise) * medium.scattered;
     vec3 clear = exp(-medium.lost * size * share);
     air.light += air.clear * light * (1.0 - clear) / medium.lost;
     air.clear *= clear;
@@ -175,7 +187,9 @@ const int SIDES = 8;
 float turnOf(int i) { return 2.0 * PI * (float(i % SIDES) + 0.5) / float(SIDES); }
 /** Place of a direction among those from the first to the last height, from 0 to 1. */
 float shareOf(int i) { return (float(i / SIDES) + 0.5) / float(SIDES); }
-vec3 rayTo(float turn, float rise) { return vec3(vec2(cos(turn), sin(turn)) * sqrt(1.0 - rise * rise), rise); }`;
+vec3 rayTo(float turn, float rise) {
+  return vec3(vec2(cos(turn), sin(turn)) * sqrt(1.0 - rise * rise), rise);
+}`;
 
 /** What is left of the light that crosses the air up to space. */
 export const clearShader = `${target}
@@ -189,11 +203,17 @@ void main() {
   vec2 place = (gl_FragCoord.xy - 0.5) / (vec2(${CLEAR}) - 1.0);
   float longest = toHorizon(TOP);
   float horizon = place.y * longest;
-  float height = horizon * horizon / (sqrt(EARTH_RADIUS * EARTH_RADIUS + horizon * horizon) + EARTH_RADIUS);
+  float height =
+    horizon * horizon / (sqrt(EARTH_RADIUS * EARTH_RADIUS + horizon * horizon) + EARTH_RADIUS);
   float shortest = TOP - height;
   float distance = shortest + place.x * (horizon + longest - shortest);
-  float rise = distance == 0.0 ? 1.0 : clamp((longest * longest - horizon * horizon - distance * distance) / (2.0 * (EARTH_RADIUS + height) * distance), -1.0, 1.0);
-  color = vec4(airAlong(height, rise, 0.0, distance, STEPS, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
+  float rise = distance == 0.0 ? 1.0
+    : clamp(
+      (longest * longest - horizon * horizon - distance * distance)
+        / (2.0 * (EARTH_RADIUS + height) * distance),
+      -1.0, 1.0);
+  color = vec4(
+    airAlong(height, rise, 0.0, distance, STEPS, 1.0, 0.0, vec3(0.0, 0.0, 1.0)).clear, 1.0);
 }`;
 
 /**
@@ -224,7 +244,10 @@ void main() {
     float toward = dot(ray, sun);
     float radius = EARTH_RADIUS + height;
     bool down = rise < horizonAt(height);
-    float end = down ? -radius * rise - sqrt(max(radius * radius * rise * rise - height * (2.0 * EARTH_RADIUS + height), 0.0)) : toTop(height, rise);
+    float end = down
+      ? -radius * rise
+        - sqrt(max(radius * radius * rise * rise - height * (2.0 * EARTH_RADIUS + height), 0.0))
+      : toTop(height, rise);
     float size = end / float(STEPS);
     vec3 clear = vec3(1.0);
     float before = height;
@@ -236,7 +259,8 @@ void main() {
       before = after;
       vec3 through = exp(-medium.lost * size);
       vec3 gathered = clear * medium.scattered * (1.0 - through) / medium.lost;
-      once += gathered * sunThrough(at, (radius * sunRise + middle * toward) / (EARTH_RADIUS + at)) / (4.0 * PI);
+      once += gathered * sunThrough(at, (radius * sunRise + middle * toward) / (EARTH_RADIUS + at))
+        / (4.0 * PI);
       kept += gathered;
       clear *= through;
     }
@@ -261,7 +285,8 @@ void main() {
   const int STEPS = 16;
   ivec2 pixel = ivec2(gl_FragCoord.xy);
   const int ROWS = ${SKY_LIGHT[1] / 2};
-  float altitude = radians(${float(LOWEST)} + float(pixel.x) / ${float(SKY_LIGHT[0] - 1)} * ${float(HIGHEST - LOWEST)});
+  float altitude = radians(
+    ${float(LOWEST)} + float(pixel.x) / ${float(SKY_LIGHT[0] - 1)} * ${float(HIGHEST - LOWEST)});
   float height = float(pixel.y % ROWS) / float(ROWS - 1) * ${float(SUMMIT)};
   vec3 sun = vec3(cos(altitude), 0.0, sin(altitude));
   vec3 light = vec3(0.0);
@@ -345,11 +370,13 @@ vec3 skySeen(vec3 ray, vec3 sun, bool fromEye) {
   vec2 ends = skyEnds(max(fromEye ? u_eyeHeight : u_groundHeight, 0.0));
   float up = sqrt(clamp((asin(clamp(ray.z, -1.0, 1.0)) - ends.x) / (ends.y - ends.x), 0.0, 1.0));
   vec2 sides = vec2(length(ray.xy), length(sun.xy));
-  float facing = min(sides.x, sides.y) < 0.0001 ? 0.0 : clamp(dot(ray.xy, sun.xy) / sides.x / sides.y, -1.0, 1.0);
+  float facing = min(sides.x, sides.y) < 0.0001 ? 0.0
+    : clamp(dot(ray.xy, sun.xy) / sides.x / sides.y, -1.0, 1.0);
   vec2 place = inTable(vec2(sqrt(0.5 - 0.5 * facing), up), vec2(${SKY[0]}, ${SKY[1] / 2}));
   // Beyond the air, there is nothing.
   float inside = ray.z > sin(ends.y) && ends.y < 0.0 ? 0.0 : 1.0;
-  vec3 light = textureLod(u_sky, vec2(place.x, (place.y + (fromEye ? 0.0 : 1.0)) * 0.5), 0.0).rgb * u_sunOutside * PI;
+  vec3 light = textureLod(u_sky, vec2(place.x, (place.y + (fromEye ? 0.0 : 1.0)) * 0.5), 0.0).rgb
+    * u_sunOutside * PI;
   // Up in space, the moon has no air to light.
   return (light + MOONLIGHT * exp(-u_eyeHeight / THINNING.x)) * inside * u_airShown;
 }

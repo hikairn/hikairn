@@ -39,12 +39,15 @@ const float SENT_BACK = 0.1;
  */
 vec2 receivedByWall(vec2 ground, vec3 normal, vec3 sun) {
   float reached = min(ground.x / max(sun.z, 0.1), 1.0);
-  return vec2(reached * max(dot(normal, sun), 0.0) + SENT_BACK * ground.x * (1.0 - normal.z), ground.y * (0.5 + 0.5 * normal.z));
+  return vec2(reached * max(dot(normal, sun), 0.0) + SENT_BACK * ground.x * (1.0 - normal.z),
+    ground.y * (0.5 + 0.5 * normal.z));
 }
 
 void main() {
   vec4 places = u_tile.xyxy + a_place / ${float(BUILDINGS_GRID)} * u_tile.z;
-  float shown = 1.0 - smoothstep(SINKING, 1.0, length((pointAt(places.zw, 0.0) - u_eye).xy) / ${float(BUILDINGS_FAR)});
+  float shown =
+    1.0 - smoothstep(SINKING, 1.0,
+      length((pointAt(places.zw, 0.0) - u_eye).xy) / ${float(BUILDINGS_FAR)});
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   if (shown == 0.0) return;
   float ground = groundHeight(places.xy, 0);

@@ -69,11 +69,13 @@ float drawnHeight(vec2 place, ivec3 tile, vec2 part, inout int level) {
     vec2 rest = inside - min(floor(inside), ${float(SQUARES - 1)});
     // The squares are cut from their north east to their south west.
     bool south = rest.x + rest.y > 1.0;
-    vec3 shares = south ? vec3(1.0 - rest.y, 1.0 - rest.x, rest.x + rest.y - 1.0) : vec3(rest, 1.0 - rest.x - rest.y);
+    vec3 shares = south ? vec3(1.0 - rest.y, 1.0 - rest.x, rest.x + rest.y - 1.0)
+      : vec3(rest, 1.0 - rest.x - rest.y);
     float height = 0.0;
     for (int corner = 0; corner < 3; corner++) {
       vec2 at = corner == 0 ? vec2(1.0, 0.0) : corner == 1 ? vec2(0.0, 1.0) : vec2(south);
-      height += shares[corner] * groundHeight(place + (at - rest) / ${float(SQUARES)} * exp2(-float(drawn.z)), level);
+      height += shares[corner]
+        * groundHeight(place + (at - rest) / ${float(SQUARES)} * exp2(-float(drawn.z)), level);
     }
     return height;
   }

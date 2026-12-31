@@ -26,9 +26,14 @@ ${sunShader}
  * Part of the piece where a pixel is. The first and the last ones are on its sides, so two pieces
  * get the same light where they meet. They still belong to this one.
  */
-vec2 insideOf(float pixels) { return clamp((gl_FragCoord.xy - 0.5) / (pixels - 1.0), 0.0001, 0.9999); }
+vec2 insideOf(float pixels) {
+  return clamp((gl_FragCoord.xy - 0.5) / (pixels - 1.0), 0.0001, 0.9999);
+}
 
-vec3 sunHere(vec2 place) { return u_usualSun == vec3(0.0) ? sunAt(place) : normalize(mix(u_usualSun, u_southernSun, (place.y - u_tile.y) / u_tile.z)); }
+vec3 sunHere(vec2 place) {
+  return u_usualSun == vec3(0.0) ? sunAt(place)
+    : normalize(mix(u_usualSun, u_southernSun, (place.y - u_tile.y) / u_tile.z));
+}
 
 /** Highest ground around, in meters. */
 uniform float u_highest;
@@ -85,7 +90,8 @@ float outOfHollows(vec2 place, float height) {
   /** How dark they are. */
   const float DEPTH = 0.65;
   float pixel = pixelMeters(place, u_ownLevel);
-  return 1.0 / (1.0 + DEPTH * max(groundHeight(place, u_ownLevel + 2) - height, 0.0) * raised(pixel) / pixel);
+  return 1.0 / (1.0
+    + DEPTH * max(groundHeight(place, u_ownLevel + 2) - height, 0.0) * raised(pixel) / pixel);
 }
 
 void main() {

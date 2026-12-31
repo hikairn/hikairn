@@ -14,7 +14,10 @@ import { placeShader, projectShader } from "./view.ts";
  * It is as much as a step between two shades, which it hides.
  */
 const pixelNoiseShader = `
-float pixelNoise() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }`;
+float pixelNoise() {
+  return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)
+    / 255.0;
+}`;
 
 /**
  * Corners across the mesh of a tile: those of its squares, and one more on each side for what hangs
@@ -79,7 +82,9 @@ const vec2 POLE = vec2(3.0, 9.0);
 const float MIRROR = 0.02;
 
 void main() {
-  ivec2 corner = ivec2(gl_VertexID % ${CORNERS}, gl_VertexID / ${CORNERS}) + ivec2(gl_InstanceID % 2, gl_InstanceID / 2) * ${HALF} - 1;
+  ivec2 corner =
+    ivec2(gl_VertexID % ${CORNERS}, gl_VertexID / ${CORNERS})
+      + ivec2(gl_InstanceID % 2, gl_InstanceID / 2) * ${HALF} - 1;
   // To a pole, all that the last row holds is stretched.
   v_piece = u_pieces[u_pole == 0.0 ? gl_InstanceID : gl_InstanceID % 2 + int(u_pole + 1.0)];
   ivec2 inside = clamp(corner, 0, ${SQUARES});
@@ -93,7 +98,8 @@ void main() {
   }
   float height = heightOf(texelFetch(u_ground, inside + ${BORDER}, 0));
   vec3 point = pointAt(place, height);
-  gl_Position = screenOf(corner == inside || u_pole != 0.0 ? point : pointAt(place, height - u_hanging));
+  gl_Position =
+    screenOf(corner == inside || u_pole != 0.0 ? point : pointAt(place, height - u_hanging));
 
   vec3 sun = sunAt(place);
   vec3 way = wayTo(point, place);
@@ -107,7 +113,8 @@ void main() {
   v_clear = air.clear;
   // Lakes and seas are still: they keep the color of the map, and mirror the sky as much as they
   // are seen from the side.
-  v_mirrored = vec4(skySeen(vec3(ray.xy, max(-ray.z, 0.01)), sun, false), MIRROR + (1.0 - MIRROR) * pow(1.0 - clamp(-ray.z, 0.0, 1.0), 5.0));
+  v_mirrored = vec4(skySeen(vec3(ray.xy, max(-ray.z, 0.01)), sun, false),
+    MIRROR + (1.0 - MIRROR) * pow(1.0 - clamp(-ray.z, 0.0, 1.0), 5.0));
 }`;
 
 /**
@@ -132,7 +139,8 @@ void main() {
   v_piece = u_pieces[gl_InstanceID];
   vec2 part = 0.5 * vec2(gl_InstanceID % 2 + gl_VertexID % 2, gl_InstanceID / 2 + gl_VertexID / 2);
   vec2 place = u_tile.xy + part * u_tile.z;
-  float height = v_piece.w < 0.0 ? 0.0 : heightIn((v_piece.xy + part * v_piece.z) * float(ACROSS), int(v_piece.w));
+  float height = v_piece.w < 0.0 ? 0.0
+    : heightIn((v_piece.xy + part * v_piece.z) * float(ACROSS), int(v_piece.w));
   vec3 sun = sunAt(place);
   gl_Position = u_toScreen * vec4(place, 0.0, 1.0);
   v_place = vec4(part, place);
@@ -175,16 +183,20 @@ void main() {
   vec2 inside = v_piece.xy + v_place.xy * v_piece.z;
   bool lit = v_piece.w >= 0.0;
   // The first and the last pixels of a light are on the sides of its piece.
-  vec2 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0))).rg;
+  vec2 light = texture(u_lights,
+    vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0))).rg;
   vec2 received = lit ? receivedIn(light) : vec2(v_sun.a, 1.0);
   float water = texture(u_waters, vec3(inside, max(v_piece.w, 0.0))).r;
   // Nothing is laid on ground that is not there yet.
   if (!lit) water = 1.0;
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
-  float height = lit && (u_contours.z > 0.0 || u_forecastPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
+  float height = lit && (u_contours.z > 0.0 || u_forecastPlace.w >= 0.0)
+    ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
   float hidden;
-  vec3 own = lightIn(covered(forecastOn(painted, v_place.xy, inside, v_piece, height, water, hidden), v_place.zw, distance));
-  if (lit && u_contours.z > 0.0) own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - water));
+  vec3 own = lightIn(covered(
+    forecastOn(painted, v_place.xy, inside, v_piece, height, water, hidden), v_place.zw, distance));
+  if (lit && u_contours.z > 0.0)
+    own = mix(own, lightIn(u_contour), contourAt(height, v_way.xyz, distance) * (1.0 - water));
   vec3 around = v_sun.rgb * received.x + v_sky * received.y;
   // The colors of the forecast shine by themselves at night.
   around = mix(around, max(around, vec3(SHINES)), hidden);
@@ -219,6 +231,7 @@ void main() {
   vec3 sun = sunAt(u_eyePlace);
   // From space, a pixel can be larger than the sun.
   float inside = 1.0 - smoothstep(SUN_ANGLE, SUN_ANGLE + 1.5 * u_pixelAngle, length(ray - sun));
-  vec3 light = SPACE + sunThrough(u_eyeHeight, ray.z) * inside * SUN_LIGHT * u_airShown + skySeen(ray, sun, true);
+  vec3 light = SPACE + sunThrough(u_eyeHeight, ray.z) * inside * SUN_LIGHT * u_airShown
+    + skySeen(ray, sun, true);
   color = vec4(colorsOf(light) + pixelNoise(), 1.0);
 }`;

@@ -43,10 +43,13 @@ vec3 coveredBy(Cover cover, sampler2D pictures, vec3 color, vec2 place, float di
   // The limit is halfway between inside and outside. It is drawn on the screen, so it stays as thin
   // at any zoom.
   float change = max(length(vec2(dFdx(inside), dFdy(inside))), 1e-4);
-  float share = max(inside * cover.shown.x, cover.shown.y * strokeAt(abs(inside - 0.5) / change, LIMIT * u_pixelRatio));
+  float share = max(
+    inside * cover.shown.x,
+    cover.shown.y * strokeAt(abs(inside - 0.5) / change, LIMIT * u_pixelRatio));
   vec2 away = abs(place - cover.eye) / cover.place.z;
   share *= 1.0 - smoothstep(0.9 * HELD, HELD, max(away.x, away.y));
-  return mix(color, cover.color, share * (1.0 - smoothstep(cover.reach.x, cover.reach.y, distance)));
+  return mix(color, cover.color,
+    share * (1.0 - smoothstep(cover.reach.x, cover.reach.y, distance)));
 }
 
 vec3 covered(vec3 color, vec2 place, float distance) {

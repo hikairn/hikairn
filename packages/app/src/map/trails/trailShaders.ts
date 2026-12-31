@@ -86,7 +86,8 @@ const float VEIL = 0.4;
 float forward(vec2 place, float height, float distance, vec3 normal, float width) {
   vec3 ray = normalize(vec3((place - u_eyePlace) * metersAt(place), height - u_eyeHeight));
   float facing = -dot(ray, normal);
-  float error = pixelMeters(place, 0) * exp2(floor(levelFrom(distance))) + 0.5 * width * distance / u_eyeReach;
+  float error =
+    pixelMeters(place, 0) * exp2(floor(levelFrom(distance))) + 0.5 * width * distance / u_eyeReach;
   float hidden = error * normal.z / max(facing, 0.05) * smoothstep(-0.05, 0.02, facing);
   return clamp(hidden / distance, 0.01, 0.3);
 }
@@ -97,16 +98,20 @@ vec4 onScreen(vec2 place, float height) { return screenOf(pointAt(place, height)
 void settle(vec2 place, float share, float away, float width) {
   float distance = max(away * u_reach * u_meters, 1.0);
   vec4 ground = mix(a_groundFrom, a_groundTo, share);
-  v_light = mix(vec3(1.0), lightOf(mix(a_receivedFrom, a_receivedTo, share), ground.x, sunAt(place)), SHADE);
+  v_light = mix(vec3(1.0),
+    lightOf(mix(a_receivedFrom, a_receivedTo, share), ground.x, sunAt(place)), SHADE);
   Air air = airBefore(pointAt(place, ground.x));
   v_clear = mix(vec3(1.0), air.clear, VEIL);
   v_added = air.light * VEIL;
-  gl_Position.z += u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw), width)) - 1.0);
+  gl_Position.z +=
+    u_depth * (1.0 / (1.0 - forward(place, ground.x, distance, normalize(ground.yzw), width))
+      - 1.0);
 }`;
 
 /** The same on the flat map, where everything is at the same height and in the same light. */
 const onFlat = `
-const vec4 a_groundBefore = vec4(0.0), a_groundFrom = vec4(0.0), a_groundTo = vec4(0.0), a_groundAfter = vec4(0.0);
+const vec4 a_groundBefore = vec4(0.0), a_groundFrom = vec4(0.0), a_groundTo = vec4(0.0),
+  a_groundAfter = vec4(0.0);
 const vec2 a_receivedFrom = vec2(1.0), a_receivedTo = vec2(1.0);
 uniform mat4 u_toScreen;
 vec4 onScreen(vec2 place, float height) { return u_toScreen * vec4(place, 0.0, 1.0); }
@@ -212,7 +217,9 @@ void main() {
   vec4 position = atEnd ? last : first;
   float away = position.w / u_eyeReach;
   float known = band || level > 0 ? 1.0 : 0.0;
-  float width = u_width * clamp(pow(away, THINNING_POWER), THINNEST_WIDEST.x, THINNEST_WIDEST.y) * mix(UNKNOWN_WIDTH, 1.0, known);
+  float width =
+    u_width * clamp(pow(away, THINNING_POWER), THINNEST_WIDEST.x, THINNEST_WIDEST.y)
+      * mix(UNKNOWN_WIDTH, 1.0, known);
   float reached = width * 0.5 + 1.0;
   // The other ends are round.
   float beyond = shared ? 0.0 : reached;
@@ -230,7 +237,8 @@ void main() {
   vec3 own = band ? u_ink : u_ramp[level].rgb;
   // The edge is a darker shade of the trail. From afar it would only blur the map.
   bool closed = !band && level == CLOSED;
-  vec4 edge = closed ? vec4(vec3(CLOSED_LOOK.x), CLOSED_LOOK.y) : vec4(own * EDGE_LOOK.x, EDGE_LOOK.y);
+  vec4 edge = closed ? vec4(vec3(CLOSED_LOOK.x), CLOSED_LOOK.y)
+    : vec4(own * EDGE_LOOK.x, EDGE_LOOK.y);
   v_color = u_edge ? vec4(edge.rgb, edge.a * known * opacity) : vec4(own, opacity);
 }`;
 
@@ -243,7 +251,9 @@ ${toneShader}
  * In the light and the air of the ground. The exposure is taken back, for the colors to stay those
  * of the legend.
  */
-vec3 seen(vec3 color) { return colorsOf(lightIn(color) / u_exposed * v_light * v_clear + v_added); }`;
+vec3 seen(vec3 color) {
+  return colorsOf(lightIn(color) / u_exposed * v_light * v_clear + v_added);
+}`;
 
 const asInTheLegend = `
 vec3 seen(vec3 color) { return color; }`;
@@ -275,6 +285,7 @@ void main() {
   vec2 across = v_across.xy / v_across.z;
   vec2 along = v_along.xy / v_along.z;
   float outside = length(vec2(across.x, max(max(-along.x, along.x - along.y), 0.0)));
-  float opacity = v_color.a * smoothstep(0.0, u_glow ? across.y + 0.5 : 1.0, across.y + 0.5 - outside);
+  float opacity =
+    v_color.a * smoothstep(0.0, u_glow ? across.y + 0.5 : 1.0, across.y + 0.5 - outside);
   color = vec4(u_glow ? vec3(0.0) : seen(v_color.rgb), 1.0) * opacity;
 }`;

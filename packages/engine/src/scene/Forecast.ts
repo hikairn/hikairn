@@ -85,11 +85,18 @@ float slopeIn(vec2 pixel, int layer, float meters) {
  * Nothing changes where there is water. It also tells how much of the ground is hidden, as these
  * colors must be read at night too.
  */
-vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water, out float hidden) {
+vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water,
+  out float hidden) {
   hidden = 0.0;
   if (u_forecastPlace.w == ${NOTHING}.0) return painted;
   vec2 samples = vec2(textureSize(u_forecast, 0));
-  vec4 cell = u_forecastPlace.w < 0.0 ? vec4(0.0) : textureLod(u_forecast, vec3(((u_forecastPlace.xy + part * u_forecastPlace.z) * (samples - 1.0) + 0.5) / samples, u_forecastPlace.w), 0.0);
+  vec4 cell = u_forecastPlace.w < 0.0 ? vec4(0.0)
+    : textureLod(
+      u_forecast,
+      vec3(
+        ((u_forecastPlace.xy + part * u_forecastPlace.z) * (samples - 1.0) + 0.5) / samples,
+        u_forecastPlace.w),
+      0.0);
   float land = 1.0 - water;
   hidden = land * HIDES.y;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
@@ -99,19 +106,24 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   value /= cell.a;
   land *= smoothstep(0.85, 1.15, value / u_forecastEnds.x);
   // Twice as much is the same change, whether there is little or a lot.
-  float share = clamp(log(value / u_forecastEnds.x) / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
+  float share =
+    clamp(log(value / u_forecastEnds.x) / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
   vec3 ink = inkAt(u_forecastInks, share);
-  if (u_others == FROZEN) ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
+  if (u_others == FROZEN)
+    ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
   // On a dark map, the colors are darker too.
   hidden = land * mix(HIDDEN.x, HIDDEN.y, share);
   if (hidden == 0.0) return painted;
   vec3 color = mix(painted, u_snowColor * ink, hidden);
   if (u_others != STEEP || piece.w < 0.0) return color;
-  float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
+  float slope =
+    slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
   // Each color holds until a degree before the next one.
   float step = 3.0 * (slope - u_slopes.x) / (u_slopes.y - u_slopes.x);
-  vec3 steep = u_snowColor * inkAt(u_otherInks, (floor(step) + smoothstep(0.8, 1.0, fract(step))) / 3.0);
-  return mix(color, mix(painted, steep, HIDES.x), land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
+  vec3 steep = u_snowColor
+    * inkAt(u_otherInks, (floor(step) + smoothstep(0.8, 1.0, fract(step))) / 3.0);
+  return mix(color, mix(painted, steep, HIDES.x),
+    land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
 }`;
 
 /** Forecast of a tile, then its picture once it is on the graphics card. */

@@ -70,7 +70,9 @@ vec4 screenOf(vec3 point) { return u_toScreen * vec4(point, 1.0); }
 vec3 wayTo(vec3 point, vec2 there) { return (axesAt(vec2(0.0)) * (point - u_eye)) * axesAt(there); }
 
 /** Level of the relief that suits a distance in meters. Its pixels are about two on the screen. */
-float levelFrom(float distance) { return max(u_level + log2(distance / u_meters / u_reach), 0.0); }`;
+float levelFrom(float distance) {
+  return max(u_level + log2(distance / u_meters / u_reach), 0.0);
+}`;
 
 const { m4, v3 } = twgl;
 /**

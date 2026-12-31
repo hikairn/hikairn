@@ -32,7 +32,8 @@ jobs:
         run: |
           built=$(gh release view app --json body --jq .body || true)
           npx tsc --listFilesOnly -p apps/mobile | grep --invert-match node_modules > read.txt
-          xargs git diff --quiet "${built:-none}" HEAD -- apps/mobile packages/app/src/theme.css < read.txt || echo "changed=true" >> "$GITHUB_OUTPUT"
+          xargs git diff --quiet "${built:-none}" HEAD -- \
+            apps/mobile packages/app/src/theme.css < read.txt || echo "changed=true" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
       - if: steps.app.outputs.changed
@@ -72,7 +73,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - run: gh release download app --pattern hikairn.apk --pattern android-licenses.txt --dir apps/web/public --clobber
+      - run: gh release download app --pattern hikairn.apk --pattern android-licenses.txt
+          --dir apps/web/public --clobber
         env:
           GH_TOKEN: ${{ github.token }}
       # Any failure above stops here, so the site keeps its last version.

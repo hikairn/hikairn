@@ -64,7 +64,9 @@ function tileOf(column: i32, row: i32): usize {
 
 // @ts-ignore: decorator
 @inline
-function placeIn(column: i32, row: i32): usize { return <usize>((row & (TILE - 1)) << TILE_BITS | (column & (TILE - 1))); }
+function placeIn(column: i32, row: i32): usize {
+  return <usize>((row & (TILE - 1)) << TILE_BITS | (column & (TILE - 1)));
+}
 
 /** Height in meters, or NaN where the relief is not known. */
 // @ts-ignore: decorator
@@ -137,7 +139,9 @@ function follow(column: i32, row: i32, pixel: f32): i32 {
   return levelOf(hardest);
 }
 
-function levelOf(energy: f32): i32 { return i32(energy >= first) + i32(energy >= second) + i32(energy >= third) + i32(energy >= last); }
+function levelOf(energy: f32): i32 {
+  return i32(energy >= first) + i32(energy >= second) + i32(energy >= third) + i32(energy >= last);
+}
 
 /**
  * The worst levels of the last segment: on its left, on its right and on the very line, then
@@ -161,11 +165,13 @@ export function look(fromX: f64, fromY: f64, toX: f64, toY: f64, reach: f64, pix
     const share = (<f64>i + 0.5) / <f64>points;
     const x = fromX + alongX * share, y = fromY + alongY * share;
     const lastRow = <i32>Math.floor(y + reach), lastColumn = <i32>Math.floor(x + reach);
-    for (let row = <i32>Math.floor(y - reach); row <= lastRow; row++) for (let column = <i32>Math.floor(x - reach); column <= lastColumn; column++) {
-      const isLine = column == <i32>Math.floor(x) && row == <i32>Math.floor(y);
-      const awayX = <f64>column + 0.5 - x, awayY = <f64>row + 0.5 - y;
-      if (isLine || awayX * awayX + awayY * awayY <= reach * reach) fallFrom(column, row, pixel, isLine, alongX, alongY);
-    }
+    for (let row = <i32>Math.floor(y - reach); row <= lastRow; row++)
+      for (let column = <i32>Math.floor(x - reach); column <= lastColumn; column++) {
+        const isLine = column == <i32>Math.floor(x) && row == <i32>Math.floor(y);
+        const awayX = <f64>column + 0.5 - x, awayY = <f64>row + 0.5 - y;
+        if (isLine || awayX * awayX + awayY * awayY <= reach * reach)
+          fallFrom(column, row, pixel, isLine, alongX, alongY);
+      }
   }
 }
 
