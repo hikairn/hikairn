@@ -26,6 +26,8 @@ export class Buildings {
     this.zoom = source.buildingsZoom;
     this.tiles = new Tiles<Shape>({
       turn: "buildings",
+      // A town shows without them.
+      standsIn: () => true,
       load: async ({ x, y }) => {
         const shapes = await source.buildings(x, y);
         return shapes && { shapes, buffers: [], count: 0 };

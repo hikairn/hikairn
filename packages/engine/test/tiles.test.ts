@@ -1,6 +1,6 @@
 import PQueue from "p-queue";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { letIn, Tiles } from "../src/scene/Tiles.ts";
+import { hold, letIn, Tiles } from "../src/scene/Tiles.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -99,4 +99,23 @@ test("the ground goes before the trails, even when it is asked for later", async
   create("ground").want(places.slice(0, 2));
   await seconds(0);
   expect(made.slice(6)).toEqual(["ground0", "ground1", "rated6", "rated7"]);
+});
+
+test("while a hand moves the map, only what nothing stands in for is loaded, and the rest comes after", async () => {
+  const asked: string[] = [];
+  const tiles = new Tiles<string>({
+    turn: new PQueue({ concurrency: 6 }), widest: 1, ready: () => {},
+    load: async ({ zoom, x }) => { asked.push(`${zoom}/${x}`); return `${zoom}/${x}`; },
+  });
+  tiles.want([{ zoom: 3, x: 0, y: 0 }]);
+  await seconds(0);
+  expect(asked).toEqual(["3/0", "1/0"]);
+  hold(true);
+  tiles.want([{ zoom: 3, x: 1, y: 0 }, { zoom: 3, x: 4, y: 0 }]);
+  await seconds(0);
+  expect(asked.slice(2)).toEqual(["3/4", "1/1"]);
+  expect(tiles.holding({ zoom: 3, x: 1, y: 0 })?.value).toBe("1/0");
+  hold(false);
+  await seconds(0);
+  expect(asked.slice(4)).toEqual(["3/1"]);
 });

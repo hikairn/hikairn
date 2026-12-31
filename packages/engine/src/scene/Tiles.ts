@@ -1,4 +1,4 @@
-import { insist, modulo, numberOf, type Place } from "@hikairn/engine";
+import { allHeldBy, heldBy, insist, modulo, numberOf, type Place } from "@hikairn/engine";
 import PQueue from "p-queue";
 
 /** What one worker makes for the map, the first ones to make first. */
@@ -10,17 +10,21 @@ const [groundQueue, mapQueue] = [new PQueue({ concurrency: 6 }), new PQueue({ co
 /** Phone reception takes long and has its own worker, so it holds nothing else back. The next picture loads what it needs while one is worked out. */
 const receptionQueue = new PQueue({ concurrency: 2 });
 const queueOf = (turn: (typeof TURNS)[number]) => (turn === "ground" ? groundQueue : turn === "reception" ? receptionQueue : mapQueue);
-let held = false;
-/** The ground goes first. Without the pieces around it, a piece has no light. */
+/** The ground goes first, as all the rest lies on it. */
 function takeTurns() {
-  const wait = held || groundQueue.size + groundQueue.pending > 0;
-  for (const queue of [mapQueue, receptionQueue]) if (wait) queue.pause(); else queue.start();
+  for (const queue of [mapQueue, receptionQueue]) if (groundQueue.size + groundQueue.pending) queue.pause(); else queue.start();
 }
 for (const change of ["add", "idle"] as const) groundQueue.addEventListener(change, takeTurns);
-/** Makes all that lies on the ground wait while a hand moves the map, as a phone then needs its processor to draw, or no longer. */
+
+/** Whether a hand moves the map. A phone then needs its processor to draw, so only what nothing stands in for is loaded. */
+let busy = false;
+/** What to do once the hand lets go. */
+const later = new Set<() => void>();
 export function hold(wait: boolean) {
-  held = wait;
-  takeTurns();
+  busy = wait;
+  if (wait) return;
+  for (const resume of later) resume();
+  later.clear();
 }
 /** What has come for the map and waits to be let in, with its place in `TURNS`. */
 const arrivals: { turn: number; enter: () => void }[] = [];
@@ -44,6 +48,10 @@ interface Settings<T> {
   ready: (value?: T | null) => void;
   free?: (value: T) => void;
   turn: Turn;
+  /** Zoom of the wide tiles that are always kept around the view, for something to be there wherever it goes. */
+  widest?: number;
+  /** Whether something shows at a place meanwhile. Without it, that is one of these tiles that holds the place. */
+  standsIn?: (place: Place) => boolean;
   /** Most tiles kept. Those of a view that has more are left out, the last ones first. Without it, as many stay out of view as there are in view. */
   room?: number;
 }
@@ -98,11 +106,20 @@ export class Tiles<T> {
     return [...this.wanted.keys()].map((key) => this.held.get(key)).filter((value) => value !== undefined && value !== null);
   }
 
+  /** The closest tile that is there for a place, its own or a coarser one that holds it, up to the `widest` ones. */
+  holding(place: Place): (Place & { value: T }) | undefined {
+    for (let { zoom } = place; zoom >= (this.settings.widest ?? 0); zoom--) {
+      const holder = heldBy(place, zoom);
+      const value = this.get(holder);
+      if (value) return { ...holder, value };
+    }
+  }
+
   /** Says which tiles are in view, the first ones to load first. */
   want(places: Place[]) {
-    const { room = Infinity } = this.settings;
+    const { room = Infinity, widest } = this.settings;
     const wanted = new Map<number, Place>();
-    for (const place of places) if (wanted.size < room) wanted.set(numberOf(place), place);
+    for (const place of widest === undefined ? places : [...places, ...allHeldBy(places, widest)]) if (wanted.size < room) wanted.set(numberOf(place), place);
     const last = [...this.wanted.keys()];
     if (wanted.size === last.length && [...wanted].every(([key, place], i) => key === last[i] && !this.outdated(key, place))) return;
     this.wanted = wanted;
@@ -122,7 +139,14 @@ export class Tiles<T> {
   private priorityOf = (key: number) => -this.turn * MANY - [...this.wanted.keys()].indexOf(key);
   private detailOf = (place: Place) => this.settings.detail?.(place) ?? 0;
   private outdated = (key: number, place: Place) => this.held.has(key) && this.made.get(key)! < this.detailOf(place);
-  private lacks = (key: number, place: Place) => this.wanted.has(key) && (!this.held.has(key) || this.outdated(key, place));
+  private lacks = (key: number, place: Place) => this.wanted.has(key) && (!this.held.has(key) || this.outdated(key, place)) && !this.canWait(place);
+  /** Whether a tile is left for when the hand lets go. */
+  private canWait(place: Place) {
+    if (!busy || !(this.settings.standsIn?.(place) ?? this.holding(place))) return false;
+    later.add(this.resume);
+    return true;
+  }
+  private resume = () => { for (const [key, place] of this.wanted) if (this.lacks(key, place)) this.load(key, place); };
 
   clear() {
     this.wanted.clear();

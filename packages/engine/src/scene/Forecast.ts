@@ -123,7 +123,7 @@ class Sheets {
     this.source = source;
     this.texture = createStack(gl, source.samples, ROOM);
     this.tiles = new Tiles<Sheet>({
-      turn: "forecast", room: ROOM, ready,
+      turn: "forecast", room: ROOM, widest: 0, ready,
       load: async ({ zoom, x, y }) => {
         const numbers = await source.tile(zoom, x, y);
         return numbers && { numbers };
@@ -141,18 +141,15 @@ class Sheets {
   want(tiles: Place[]) {
     this.finest = this.source.finest;
     let wanted = allHeldBy(tiles, this.finest);
-    while (wanted.length > ROOM) wanted = allHeldBy(tiles, --this.finest);
+    while (wanted.length >= ROOM) wanted = allHeldBy(tiles, --this.finest);
     this.tiles.want(wanted);
   }
 
   /** The finest forecast that is there for a tile of the map, with its picture. */
   at(tile: Place) {
     const own = heldBy(tile, this.finest);
-    for (let { zoom } = own; zoom >= 0; zoom--) {
-      const place = heldBy(own, zoom);
-      const sheet = this.tiles.get(place);
-      if (sheet) return { ...place, layer: sheet.layer ?? this.put(sheet) };
-    }
+    const found = this.tiles.holding(own);
+    if (found) return { ...found, layer: found.value.layer ?? this.put(found.value) };
     return { ...tile, layer: this.tiles.awaits(own) ? NOTHING : UNKNOWN };
   }
 
