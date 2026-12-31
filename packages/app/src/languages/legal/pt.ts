@@ -3,7 +3,7 @@ import type { Legal } from "./en.ts";
 export default {
   changed: (date) => `Última alteração: ${date}.`,
   publisher: "Quem publica a Hikairn",
-  who: "A Hikairn é gratuita e publicada por um particular, que não ganha nada com ela. A lei francesa permite-lhe manter o anonimato, desde que seja indicado quem aloja o site.",
+  who: "A Hikairn é gratuita e publicada por um particular, que não ganha nada com ela.",
   contact: "Contacto",
   host: "Alojamento",
 

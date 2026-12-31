@@ -3,7 +3,7 @@ import type { Legal } from "./en.ts";
 export default {
   changed: (date) => `Laatst gewijzigd op ${date}.`,
   publisher: "Wie Hikairn uitgeeft",
-  who: "Hikairn is gratis en wordt uitgegeven door een privépersoon, die er niets aan verdient. Volgens de Franse wet mag die anoniem blijven, zolang de hostingprovider wordt genoemd.",
+  who: "Hikairn is gratis en wordt uitgegeven door een privépersoon, die er niets aan verdient.",
   contact: "Contact",
   host: "Hosting",
 

@@ -2,7 +2,7 @@
 const en = {
   changed: (date: string) => `Last changed on ${date}.`,
   publisher: "Who publishes Hikairn",
-  who: "Hikairn is free, and published by a private person who earns nothing from it. French law lets such a publisher stay anonymous, as long as the host is named.",
+  who: "Hikairn is free, and published by a private person who earns nothing from it.",
   contact: "Contact",
   host: "Host",
 
