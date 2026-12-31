@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hikairn-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "hikairn.com/api/*", "zone_name": "hikairn.com" }],
+  // Accounts, and all of a hike but its trace. The identifier comes once the database is made.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hikairn",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // The traces, which nobody can read but through this server.
+  "r2_buckets": [{ "binding": "TRACES", "bucket_name": "hikairn-traces" }],
+  "vars": {
+    // Who signs the sessions, and the sites that they are for. None of it is secret.
+    "ISSUER": "https://clerk.hikairn.com",
+    "SITES": "https://hikairn.com",
+  },
+}

@@ -19,3 +19,4 @@ apps/mobile/ios/
 
 # Drawn from the logo when the app is built.
 apps/mobile/assets/
+.wrangler/

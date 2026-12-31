@@ -68,6 +68,7 @@ A push that changes the code of the antennas, the forecast or the webcams comput
 | `packages/wasm` | The heaviest work, in WebAssembly: pictures, relief and falls from the trails |
 | `packages/app` | The interface, in React and [MapLibre](https://maplibre.org) |
 | `apps/web` | The site, in Astro |
+| `apps/api` | The server of the accounts, a Cloudflare Worker with its database and its store of traces |
 | `apps/mobile` | The phone app, in Expo, which shows the site and records walks |
 
 The principles of the project and its next steps are in [PRODUCT.md](PRODUCT.md), which is worth reading before you change the code.

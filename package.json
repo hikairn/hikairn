@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "npm run dev -w @hikairn/web",
     "build": "npm run build -w @hikairn/web",
-    "check": "tsc --noEmit -p packages && npm run check -w @hikairn/web && npm run check -w @hikairn/mobile",
+    "check": "tsc --noEmit -p packages && npm run check -w @hikairn/web && npm run check -w @hikairn/mobile && npm run check -w @hikairn/api",
     "lint": "oxlint && oxfmt --check",
     "format": "oxfmt",
     "test": "vitest run",
