@@ -6,6 +6,7 @@ export default {
   language: "Língua",
   settings: "Definições",
   theme: "Tema",
+  system: "Sistema",
   light: "Claro",
   dark: "Escuro",
   units: "Unidades",

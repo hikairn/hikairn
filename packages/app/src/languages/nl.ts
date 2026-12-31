@@ -6,6 +6,7 @@ export default {
   language: "Taal",
   settings: "Instellingen",
   theme: "Thema",
+  system: "Systeem",
   light: "Licht",
   dark: "Donker",
   units: "Eenheden",

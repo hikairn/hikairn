@@ -4,6 +4,7 @@ const en = {
   language: "Language",
   settings: "Settings",
   theme: "Theme",
+  system: "System",
   light: "Light",
   dark: "Dark",
   units: "Units",

@@ -1,10 +1,10 @@
-import { Moon, Settings as Gear, Sun } from "lucide-react";
+import { Settings as Gear } from "lucide-react";
 import { Suspense } from "react";
 import { addressIn, type Locale, locales, nameOf, useI18n } from "../i18n.ts";
 import { later } from "../loading.ts";
 import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
-import { setTheme, type Theme, useTheme } from "../theme.ts";
+import { chooseTheme, type ThemeChoice, useThemeChoice } from "../theme.ts";
 import { Choice } from "../ui/choice.tsx";
 import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
@@ -32,12 +32,12 @@ function openIn(locale: Locale) {
 export function Settings() {
   const { locale, t } = useI18n();
   const { units, weight } = useParts("units", "weight");
-  const theme = useTheme();
+  const theme = useThemeChoice();
   const { unit, size } = measuresOf(units).weight;
   return (
     <Flyout label={t.settings} side="left" button={<MapButton icon={Gear} />}>
       <Field label={t.language} chosen={<Picker small label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} />} />
-      <Field label={t.theme} chosen={<Choice<Theme> small label={t.theme} value={theme} onChange={setTheme} options={[["light", <><Sun />{t.light}</>], ["dark", <><Moon />{t.dark}</>]]} />} />
+      <Field label={t.theme} chosen={<Choice<ThemeChoice> small label={t.theme} value={theme} onChange={chooseTheme} options={[["system", t.system], ["light", t.light], ["dark", t.dark]]} />} />
       <Field label={t.units} chosen={<Choice<Units> small label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />} />
       <Pace />
       <Field

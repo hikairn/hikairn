@@ -18,8 +18,11 @@ const { locale, title } = Astro.props;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <Font cssVariable="--font-body" preload />
     <script is:inline>
-      document.documentElement.dataset.theme =
-        localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const dark = matchMedia("(prefers-color-scheme: dark)");
+      const paint = () => { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? (dark.matches ? "dark" : "light"); };
+      paint();
+      dark.addEventListener("change", paint);
+      addEventListener("storage", paint);
     </script>
     <script>
       import { registerSW } from "virtual:pwa-register";
