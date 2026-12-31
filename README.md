@@ -24,7 +24,7 @@ A worldwide hiking map, on the web and as an Android app.</p>
 
 ## ✨ Features
 
-- **Every trail is rated** for technique (T1 to T6) and for exposure to a drop (E0 to E4). An estimate is shown as one, and what is not known as unknown.
+- **Trails are rated** for technique (T1 to T6), as mapped in OpenStreetMap, and for exposure to a drop (E0 to E4), worked out from the relief. What is not known reads as unknown.
 - **The mountains in 3D**, with their real light and shadows at any date and time, or a flat map.
 - **Routes and marked hikes** within the limits that you choose, with their profile, duration, weather and GPX files.
 - **Rain, gusts and snow** at the altitude of each place, with the slopes where avalanches can start.

@@ -1,6 +1,6 @@
 import type { Way } from "./effort.ts";
 import { distancesAlong } from "./ruler.ts";
-import { exposureAt, ORIGIN, type Track, UNKNOWN, YES } from "./track.ts";
+import { exposureAt, type Track, UNKNOWN, YES } from "./track.ts";
 
 /** Climbs smaller than this, in meters, are treated as noise. */
 const CLIMB_THRESHOLD = 5;
@@ -15,12 +15,12 @@ export interface Passage {
 export interface Summary extends Way {
   highest: number;
   grade: {
-    level: number;
+    /** The hardest one, or `null` when nobody graded any of the way. */
+    level: number | null;
     length: number;
     longest: Passage;
-    /** Part of the distance whose grade is a guess, from 0 to 1. */
-    estimated: number;
-    doubtful: number;
+    /** Part of the distance that nobody graded, from 0 to 1. */
+    unknown: number;
   };
   exposure: {
     /** `null` when the relief is too coarse everywhere. */
@@ -80,7 +80,7 @@ export function summarize(track: Track): Summary {
 
   const elevations = track.points.map((point) => point[2]);
   const { ascent, descent } = climbs(elevations);
-  const grade = highestOf(track.grade)!;
+  const grade = highestOf(track.grade);
   const exposure = [track.left, track.right].map(highestOf).reduce((a, b) => (a === null || b === null ? a ?? b : Math.max(a, b)));
   const exposed = (side: "left" | "right") => exposure !== null && exposure > 0 && track[side].includes(String(exposure));
 
@@ -93,8 +93,7 @@ export function summarize(track: Track): Summary {
       level: grade,
       length: lengthOf((i) => +track.grade[i] === grade),
       longest: longest((i) => +track.grade[i] === grade),
-      estimated: lengthOf((i) => track.source[i] === ORIGIN.estimated) / distance,
-      doubtful: lengthOf((i) => track.source[i] === ORIGIN.doubtful),
+      unknown: lengthOf((i) => track.grade[i] === UNKNOWN) / distance,
     },
     exposure: {
       level: exposure,

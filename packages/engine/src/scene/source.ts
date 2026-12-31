@@ -1,3 +1,5 @@
+import type { Turn } from "./Tiles.ts";
+
 /** The relief that the scene has under a tile: its zoom, and which of the nine tiles around are there, row by row. */
 export interface ReliefUnder {
   zoom: number;
@@ -27,6 +29,8 @@ export interface GroundTile {
 
 /** A color to lay on the ground, from pictures that say how much of it each place gets. */
 export interface CoverSource {
+  /** When its pictures are made. */
+  turn: Turn;
   /** Red, green and blue from 0 to 1. */
   color: readonly number[];
   /** Zoom of the pictures, and pixels across each of them. */

@@ -1,9 +1,8 @@
 import { boundsOf, centerOf, hoursOf, insist, type Summary, type Track, USUAL_PACE } from "@hikairn/engine";
-import pLimit from "p-limit";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { once } from "../data/fetch.ts";
 import type { Hike } from "../data/hikes.ts";
-import { rating } from "../data/rating.ts";
+import { hikeQueue, LISTED, rating } from "../data/rating.ts";
 import { Elevation } from "../Elevation.tsx";
 import { useI18n } from "../i18n.ts";
 import { suits } from "../limits.ts";
@@ -24,9 +23,6 @@ const PAGE = 30;
 /** Shorter routes are links between signposts, not hikes. In meters. */
 const SHORTEST = 1000;
 
-/** Hikes worked out at the same time, for the list never to hold back the one that is opened. */
-const AT_ONCE = 4;
-const turns = pLimit(AT_ONCE);
 /** The list changes with each part of the map that comes, and must not work out the same hikes again. */
 const sketch = once((id: number) => during(rating.sketchHike(id)));
 
@@ -36,7 +32,8 @@ type Rated = { track: Track; summary: Summary } | "failed";
 const byDuration = (a: Summary, b: Summary) => hoursOf(a, USUAL_PACE) - hoursOf(b, USUAL_PACE);
 
 const orders = {
-  difficulty: (a: Summary, b: Summary) => a.grade.level - b.grade.level || byDuration(a, b),
+  // Those that nobody graded come last.
+  difficulty: (a: Summary, b: Summary) => (a.grade.level ?? Infinity) - (b.grade.level ?? Infinity) || byDuration(a, b),
   duration: byDuration,
   distance: (a: Summary, b: Summary) => a.distance - b.distance,
 };
@@ -50,7 +47,7 @@ function RatedRow({ hike, track, summary }: { hike: Hike; track?: Track; summary
   const hide = () => useStore.setState({ preview: null });
   return (
     <HikeRow
-      action={<Suspense><Like hike={hike} track={track} /></Suspense>} heading={hike.name} walk={summary && { ...summary, level: summary.grade.level, estimated: summary.grade.estimated > 0 }} data-pointed={pointed || undefined}
+      action={<Suspense><Like hike={hike} track={track} /></Suspense>} heading={hike.name} walk={summary && { ...summary, level: summary.grade.level, estimated: summary.grade.unknown > 0 }} data-pointed={pointed || undefined}
       onClick={() => openHike(hike, track)} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
     >
       {track ? <span className="h-8"><Elevation track={track} color={color === "exposure" ? "grade" : color} /></span> : <Skeleton className="h-8" />}
@@ -70,10 +67,10 @@ function useRatedHikes(count: number) {
   const wanted = useMemo(() => hikes?.slice(0, count), [hikes, count]);
   useEffect(() => {
     let current = true;
-    for (const { id } of wanted ?? []) {
+    for (const [i, { id }] of (wanted ?? []).entries()) {
       if (typeof ratings.get(id) === "object") continue;
       const keep = (rated: Rated) => { if (current) setRatings((known) => new Map(known).set(id, rated)); };
-      insist(() => turns(async () => (current ? sketch(id) : undefined)), () => current, () => keep("failed")).then((rated) => { if (rated !== undefined) keep(rated ?? "failed"); });
+      insist(() => hikeQueue.add(async () => (current ? sketch(id) : undefined), { priority: LISTED - i }), () => current, () => keep("failed")).then((rated) => { if (rated !== undefined) keep(rated ?? "failed"); });
     }
     return () => { current = false; };
   }, [wanted]);

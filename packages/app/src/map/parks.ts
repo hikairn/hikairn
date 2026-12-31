@@ -7,6 +7,7 @@ import { type Palette, palettes } from "./style/index.ts";
 
 /** National parks, laid on the ground in the color of a palette. */
 export const parksOf = (palette: Palette): CoverSource => ({
+  turn: "parks",
   shownAt: (zoom) => shownAt(zoom, PARKS_ZOOM, FIRST_ZOOM),
   inside: 0.25,
   limit: 0.8,

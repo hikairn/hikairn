@@ -16,7 +16,7 @@
     "maplibre-gl": "6.23.1",
     "ngraph.graph": "^20.1.2",
     "ngraph.path": "^1.6.1",
-    "p-limit": "^7.3.3",
+    "p-queue": "^10.0.0",
     "suncalc": "^2.1.4",
     "twgl.js": "^7.0.6"
   }

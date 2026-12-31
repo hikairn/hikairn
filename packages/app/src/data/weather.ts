@@ -1,5 +1,6 @@
 import type { Point } from "@hikairn/engine";
-import { getJson } from "./fetch.ts";
+import { hourOf } from "@hikairn/forecast";
+import { getJson, once } from "./fetch.ts";
 import { FORECASTS } from "./sources.ts";
 
 const FORECAST = [
@@ -22,16 +23,19 @@ export const deepest = (one: number | null, other: number | null) => {
   return known.length ? Math.max(...known) : null;
 };
 
-/** Hourly forecast at the altitude of a point, for the next days. */
-export async function loadForecast([lon, lat, altitude]: Point): Promise<Hourly> {
+/** It is asked for again each hour, as those of the map. */
+const loadFor = once(async (_: number, latitude: string, longitude: string, elevation: string): Promise<Hourly> => {
   const ask = async (about: Record<string, string>) => (await getJson<{ hourly: Hourly }>(`${FORECASTS}?${new URLSearchParams({
-    latitude: lat.toFixed(4),
-    longitude: lon.toFixed(4),
-    elevation: altitude.toFixed(0),
+    latitude,
+    longitude,
+    elevation,
     timezone: "auto",
     forecast_days: String(DAYS),
     ...about,
   })}`)).hourly;
   const [forecast, second] = await Promise.all([ask({ hourly: FORECAST.join() }), ask({ hourly: "snow_depth", models: SECOND_OPINION })]);
   return { ...forecast, snow_depth: forecast.snow_depth.map((depth, i) => deepest(depth, second.snow_depth[i] ?? null)) };
-}
+});
+
+/** Hourly forecast at the altitude of a point, for the next days. */
+export const loadForecast = ([lon, lat, altitude]: Point) => loadFor(hourOf(Date.now()), lat.toFixed(4), lon.toFixed(4), altitude.toFixed(0));

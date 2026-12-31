@@ -7,7 +7,7 @@ import { Figures, type Walk } from "./Figures.tsx";
 interface Props extends ComponentProps<"button"> {
   heading: ReactNode;
   /** Its figures and its grade, once they are known. */
-  walk?: Walk & { level: number; estimated: boolean };
+  walk?: Walk & { level: number | null; estimated: boolean };
   /** A button of its own, beside its name. */
   action?: ReactNode;
 }

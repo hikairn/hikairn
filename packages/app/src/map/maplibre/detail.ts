@@ -58,8 +58,8 @@ export function keepDetail(map: MapLibre) {
   if (!pieces || pieces.tileSize === PIECE) return;
   const usual = pieces.update.bind(pieces);
   pieces.tileSize = PIECE;
-  // The scene gives the relief, so MapLibre loads none.
-  pieces.tileManager.update = () => {};
+  // The scene gives the relief, so MapLibre loads none and has none to wait for. Otherwise it would never rest, and place all names again at each picture.
+  Object.assign(pieces.tileManager, { update: () => {}, loaded: () => true });
   Object.assign(map.painter.renderToTexture, { rttSize: PIECE * map.terrain.qualityFactor });
 
   // MapLibre has no setting for the pieces. This is its own choice of them, with the rule of their source.

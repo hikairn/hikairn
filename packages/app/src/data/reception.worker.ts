@@ -2,6 +2,7 @@ import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, chanceAt, COARSE, generationOf,
 import { DISTANT_ZOOM, type LonLat, metersAcross, modulo, TILE_SIZE, tileAt } from "@hikairn/engine";
 import { pixels } from "@hikairn/pixels";
 import { expose } from "comlink";
+import PQueue from "p-queue";
 import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson, once } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
@@ -77,7 +78,7 @@ async function placesOf(antennas: Int32Array, least: number, operators: string[]
 
 let painter: Painter | undefined;
 /** The painter has a single canvas, so pictures wait for each other. */
-let last: Promise<unknown> = Promise.resolve();
+const painting = new PQueue({ concurrency: 1 });
 
 /** Its shaders take long to prepare, so it starts while the first tiles come. */
 function painterNow() {
@@ -96,9 +97,8 @@ const paint = once(async (x: number, y: number, least: number, ...operators: str
   const [antennas, relief] = await Promise.all([antennasAround(x, y).then((all) => placesOf(all, least, operators)), Promise.all(tiles)]);
   if (!antennas.length) return null;
   const corner = [across, down].map(({ start, first }) => start - first * TILE_SIZE) as [number, number];
-  const painted = last.then(() => painterNow().paint({ meters, relief, across: across.last - across.first + 1, corner }, antennas));
-  last = painted.catch(() => {});
-  return (await pixels).readRed(await painted);
+  const painted = await painting.add(() => painterNow().paint({ meters, relief, across: across.last - across.first + 1, corner }, antennas));
+  return (await pixels).readRed(painted);
 });
 
 const api = {

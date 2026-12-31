@@ -4,8 +4,6 @@ export type LonLat = [lon: number, lat: number];
 export type Point = [lon: number, lat: number, elevation: number];
 
 export const UNKNOWN = "?";
-/** Letters that tell where a grade comes from: the map, the map but doubtful, the width of a road or track, or the relief. */
-export const ORIGIN = { mapped: "o", doubtful: "d", wide: "r", estimated: "e" } as const;
 /** What a column says where something is true. */
 export const YES = "1";
 
@@ -15,10 +13,8 @@ export const YES = "1";
  */
 export interface Track {
   points: Point[];
-  /** SAC scale, 1 to 6. */
+  /** SAC scale, 1 to 6, or `UNKNOWN` where nobody graded the way. */
   grade: string;
-  /** Origin of the grade, one of `ORIGIN`. */
-  source: string;
   /** Worst plausible exposure on each side of the direction of travel, 0 to 4. */
   left: string;
   right: string;
@@ -60,7 +56,7 @@ export const middleOf = ([lonA, latA]: LonLat, [lonB, latB]: LonLat): LonLat => 
 /** Whether two places have the same numbers, as stops that come from the points of trails do. */
 export const isSame = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
 
-const columns = ["grade", "source", "left", "right", "mapped", "coarse", "visibility", "equipped"] as const;
+const columns = ["grade", "left", "right", "mapped", "coarse", "visibility", "equipped"] as const;
 
 const mapColumns = (value: (column: (typeof columns)[number]) => string) =>
   Object.fromEntries(columns.map((column) => [column, value(column)])) as unknown as Omit<Track, "points">;

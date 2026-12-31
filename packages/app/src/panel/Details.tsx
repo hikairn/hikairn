@@ -60,12 +60,12 @@ export function Details({ name, track, rough, needs }: { name: string; track: Tr
     : forecast === null && t.weatherFailed;
 
   const excess = [
-    grade.level > limits.grade && t.tooHard(gradeName, `T${limits.grade}`),
+    (grade.level ?? 0) > limits.grade && t.tooHard(gradeName, `T${limits.grade}`),
     (exposure.level ?? 0) > limits.exposure && t.tooExposed(`E${exposure.level}`, `E${limits.exposure}`),
     isOver(summary.distance, "distance", range) && t.tooFar(format.length(summary.distance), format.length(range.distance[1])),
     isOver(hours, "duration", range) && t.tooLong(format.hours(hours), format.hours(range.duration[1])),
   ].filter((reason) => reason !== false);
-  const uncertain = grade.estimated > 0 || exposure.unknown > 0 || exposure.atLeast;
+  const uncertain = grade.unknown > 0 || exposure.unknown > 0 || exposure.atLeast;
 
   return (
     <>
@@ -86,16 +86,15 @@ export function Details({ name, track, rough, needs }: { name: string; track: Tr
       {part === "difficulty" && (rough ? <WaitingRatings /> : <>
         <Card
           title={t.grade}
-          aside={<Rating>{t.grades[grade.level]}<Level scale="T" level={grade.level} atLeast={grade.estimated > 0} /></Rating>}
+          aside={<Rating>{grade.level === null ? t.unknown : t.grades[grade.level]}<Level scale="T" level={grade.level} atLeast={grade.unknown > 0} /></Rating>}
         >
-          <p>
+          {grade.level !== null && <p>
             {grade.length > summary.distance * ALL ? t.gradeAll(gradeName) : (
               <>{t.gradeReason(gradeName, format.length(grade.length), at(grade.longest))} {passageButton(grade.longest)}</>
             )}
-          </p>
-          {grade.doubtful > 0 && <p>{t.doubtful(format.length(grade.doubtful))}</p>}
+          </p>}
           {summary.equipped > 0 && <p>{t.equipped(format.length(summary.equipped))}</p>}
-          <Notes>{[grade.estimated >= TOLD && t.estimated(format.percent(grade.estimated))]}</Notes>
+          <Notes>{[grade.unknown >= TOLD && t.ungraded(format.percent(grade.unknown))]}</Notes>
         </Card>
 
         <Card

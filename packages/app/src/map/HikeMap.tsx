@@ -38,7 +38,6 @@ import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
 import { usePalette } from "./usePalette.ts";
 import { useTrails } from "./useTrails.ts";
-import { WebcamControl } from "./WebcamControl.tsx";
 
 /** Space around a route, for the markers at its ends, in pixels. */
 const AROUND = 24;
@@ -72,14 +71,14 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { painted, networks, webcams, layer, steep, hikes, selection, focus, moment, outing, units } = useParts(
-    "painted", "networks", "webcams", "layer", "steep", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { painted, networks, hidden, layer, steep, hikes, selection, focus, moment, outing, units } = useParts(
+    "painted", "networks", "hidden", "layer", "steep", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
   const palette = usePalette();
-  const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level });
+  const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level, hidden });
 
   const walking = !!useWalk();
   /** Whether the touch that starts closes a panel. It then does nothing else. */
@@ -132,9 +131,10 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     map?.setStyle(style(), { transformStyle: (previous, next) => withOverlay(next, previous) });
     // At once, as our layers for a mode cannot be drawn in the other one.
     tools?.arrange();
-  }, [map, palette, locale, units, level]);
+  }, [map, palette, locale, units, level, hidden]);
   useEffect(() => ground.set(moment, lookOf(palette, units)), [ground, moment, palette, units]);
-  useEffect(() => ground.setCover(PARKS, parksOf(palette)), [ground, palette]);
+  const [parks, webcams] = ["park", "webcam"].map((name) => !hidden.includes(name));
+  useEffect(() => ground.setCover(PARKS, parks ? parksOf(palette) : null), [ground, palette, parks]);
   useEffect(() => ground.setCover(RECEPTION, painted === "reception" ? receptionOf(networks) : null), [ground, painted, networks]);
   useEffect(() => showOverlay(map, "webcams", webcams ? WEBCAMS : collection()), [map, webcams]);
   const step = useStep(layer);
@@ -153,7 +153,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   return (
     <>
       <div className="absolute! inset-0 isolate" ref={container} onPointerDownCapture={() => { closing.current = isPanelOpen(); }} />
-      {createPortal(<><TimeControl /><ForecastControl /><ReceptionControl /><WebcamControl /></>, buttons)}
+      {createPortal(<><TimeControl /><ForecastControl /><ReceptionControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <ControlIcons tools={cells.tools} />}
       {map && <RouteMarkers map={map} />}

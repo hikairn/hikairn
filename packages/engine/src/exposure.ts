@@ -60,12 +60,14 @@ export function exposureAround(heights: Heights, point: LonLat, bearing: number)
 
   /** Some meters to the right of the point. */
   const aside = (meters: number) => [Math.cos(angle) * meters, -Math.sin(angle) * meters] as const;
-  const sideLevel = (shift: number, side: 1 | -1) => {
-    const edge = aside(shift + side * step);
-    return read(...edge) > read(...aside(shift)) ? 0 : stepOf(fallHeight(read, ...edge, step), FALLS);
+  const levelsAt = (shift: number) => {
+    const height = read(...aside(shift));
+    return [-1, 1].map((side) => {
+      const edge = aside(shift + side * step);
+      return read(...edge) > height ? 0 : stepOf(fallHeight(read, ...edge, step), FALLS);
+    });
   };
-  const shifts = step < trackError ? [0, -trackError, trackError] : [0];
-  const left = shifts.map((shift) => sideLevel(shift, -1));
-  const right = shifts.map((shift) => sideLevel(shift, 1));
+  const levels = (step < trackError ? [0, -trackError, trackError] : [0]).map(levelsAt);
+  const [left, right] = [0, 1].map((side) => levels.map((both) => both[side]));
   return { left: Math.max(...left), right: Math.max(...right), mapped: Math.max(left[0], right[0]) };
 }

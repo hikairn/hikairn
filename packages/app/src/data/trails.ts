@@ -1,10 +1,10 @@
-import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, partOf, readTags, type Relief, rulerAt, runs, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { boundsOf, densify, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, judge, type LonLat, middleOf, partOf, readTags, type Relief, rulerAt, runs, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
-import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
+import { FORBIDDEN, layOut, type Line, linesOf, ratedLine, UNRATED } from "./lines.ts";
 import { relief, reliefUnder } from "./relief.ts";
 import { TRAIL_TILES } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
@@ -45,7 +45,13 @@ const walkable = ({ tags }: Way) => !!tags.highway && !["no", "private"].include
 
 const isTrail = ({ tags }: Way) => readTags(tags).kind !== "road";
 
-const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y, TRAIL_SOURCE_ZOOM));
+/** Weight in bytes of a line or of a point, about, with what goes with it. */
+const [LINE_WEIGHT, POINT_WEIGHT] = [300, 80];
+const weightOf = (lines: { length: number }[]) => lines.reduce((sum, { length }) => sum + LINE_WEIGHT + POINT_WEIGHT * length, 0);
+const weightOfWays = (ways: Way[]) => weightOf(ways.map(({ line }) => line));
+export const weightOfTrails = (trails: Trail[]) => weightOf(trails.map(({ points }) => points));
+
+const readAll = once((zoom: number, x: number, y: number) => readTile(TRAIL_TILES, "trail", zoom, x, y, TRAIL_SOURCE_ZOOM), weightOfWays);
 const readTrails = async (zoom: number, x: number, y: number) => (await readAll(zoom, x, y)).filter(walkable);
 /** Dashes and the gaps between them, in pixels of a tile. */
 const [DASH, GAP] = [6, 6];
@@ -74,7 +80,7 @@ const readRest = once(async (x: number, y: number): Promise<Way[]> => {
     return !trails.some((trail) => distanceToLine(ruler, trail.line, middle) < SAME_WAY);
   });
   return [...tracks, ...ofClass(ROADS)];
-});
+}, weightOfWays);
 
 type ListHikes = (x: number, y: number) => Promise<Hike[]>;
 
@@ -93,8 +99,10 @@ async function readHikes(zoom: number, x: number, y: number, listHikes: ListHike
     const middle = middleOf(from, to);
     return !!index?.search(...middle, ...middle).some((i) => distanceToLine(ruler, shown[i].line, middle) < same);
   };
-  return waysOf(hikes.flat())
-    .flatMap((way) => clipPolyline(way.map((point) => { const [px, py] = toTile(point, zoom); return [px - x, py - y]; }), [0, 0, 1, 1]))
+  const [[west, north], [east, south]] = [fromTile([x, y], zoom), fromTile([x + 1, y + 1], zoom)];
+  return linesOf(hikes.flat())
+    .filter(({ bounds }) => bounds[0] <= east && bounds[1] <= north && bounds[2] >= west && bounds[3] >= south)
+    .flatMap(({ points }) => clipPolyline(points.map((point) => { const [px, py] = toTile(point, zoom); return [px - x, py - y]; }), [0, 0, 1, 1]))
     .map((way) => way.map(([px, py]) => fromTile([x + px, y + py], zoom)))
     .flatMap((way) => runs(way.length - 1, (i) => covered(way[i], way[i + 1])).filter(({ key }) => !key).map(({ from, to }) => way.slice(from, to + 1)))
     .map((line, i) => ({ id: `hike/${zoom}/${x}/${y}/${i}`, tags: { highway: "track" }, line }));
@@ -110,28 +118,24 @@ async function giveWay() {
   since = performance.now();
 }
 
-/** Rates ways from some relief, at points as far apart as their zoom is coarse. */
-async function rate(ways: Way[], relief: Relief, zoom: number): Promise<Trail[]> {
-  // All that the ways need is asked for together, then they are rated one after the other.
-  await relief.near(ways.flatMap(({ line }) => line), EXPOSURE_MARGIN);
+/** Rates ways from some relief, at points as far apart as their zoom is coarse. Without relief, only the map speaks. */
+async function rate(ways: Way[], relief: Relief | null, zoom: number): Promise<Trail[]> {
+  const lines = ways.map(({ line }) => densify(line, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom)));
+  const heights = relief && await relief.near(lines.flatMap(({ points }) => points), EXPOSURE_MARGIN);
   const trails: Trail[] = [];
-  for (const { id, tags, line } of ways) {
+  for (const [i, { id, tags }] of ways.entries()) {
     await giveWay();
     const mapped = readTags(tags);
-    const track = await analyze(line, relief, () => mapped, SPACING * 2 ** (TRAIL_TILES_ZOOM - zoom));
-    trails.push({ id, name: tags.name, kind: mapped.kind, ...track });
+    trails.push({ id, name: tags.name, kind: mapped.kind, ...judge(lines[i], heights, () => mapped) });
   }
   return trails;
 }
 
-const rateTrails = once(async (x: number, y: number) => rate((await readTrails(TRAIL_TILES_ZOOM, x, y)).filter(isTrail), relief, TRAIL_TILES_ZOOM));
-/** The map leaves these to its background, but routes follow them too. */
-const rateRest = once(async (x: number, y: number) => {
-  const roads = (await readTrails(TRAIL_TILES_ZOOM, x, y)).filter((way) => !isTrail(way));
-  return rate([...roads, ...await readRest(x, y)], relief, TRAIL_TILES_ZOOM);
-});
-
-export const rateTile = async (x: number, y: number) => (await Promise.all([rateTrails(x, y), rateRest(x, y)])).flat();
+/** All the ways of a tile that one can walk on, with those that the map leaves to its background: routes follow them too. */
+const readWays = async (x: number, y: number) => (await Promise.all([readTrails(TRAIL_TILES_ZOOM, x, y), readRest(x, y)])).flat();
+export const rateTile = once(async (x: number, y: number) => rate(await readWays(x, y), relief, TRAIL_TILES_ZOOM), weightOfTrails);
+/** The same with what the map says of them alone, which takes much less time. */
+export const describeTile = once(async (x: number, y: number) => rate(await readWays(x, y), null, TRAIL_TILES_ZOOM), weightOfTrails);
 
 /** A coarse relief shows the drops that it knows. It gets finer when the map comes closer. */
 const ratedLines = (trails: Trail[]) =>
@@ -148,17 +152,18 @@ const mappedLines = (ways: Way[]) =>
   });
 
 const sets = {
-  mapped: async (zoom: number, x: number, y: number) => mappedLines((await readTrails(zoom, x, y)).filter(isTrail)),
-  /** The same with their ratings, which take longer. */
-  rated: async (zoom: number, x: number, y: number, under: ReliefUnder) =>
-    ratedLines(await rate((await readTrails(zoom, x, y)).filter(isTrail), reliefUnder({ zoom, x, y }, under), zoom)),
-  closed: closedLines,
-  /** What marked hikes add to them. */
-  hikes: async (zoom: number, x: number, y: number, under: ReliefUnder, listHikes: ListHikes) =>
-    ratedLines(await rate(await readHikes(zoom, x, y, listHikes), reliefUnder({ zoom, x, y }, under), zoom)),
+  mapped: async (zoom: number, x: number, y: number) => [...await closedLines(zoom, x, y), ...mappedLines((await readTrails(zoom, x, y)).filter(isTrail))],
+  /** The same with what the relief says of them, which takes longer. */
+  rated: async (zoom: number, x: number, y: number, under?: ReliefUnder) =>
+    [...await closedLines(zoom, x, y), ...ratedLines(await rate((await readTrails(zoom, x, y)).filter(isTrail), reliefUnder({ zoom, x, y }, under!), zoom))],
+  /** What marked hikes add to them, with what the relief says when it is asked for. */
+  hikes: async (zoom: number, x: number, y: number, under: ReliefUnder | undefined, listHikes: ListHikes) => {
+    const ways = await readHikes(zoom, x, y, listHikes);
+    return under ? ratedLines(await rate(ways, reliefUnder({ zoom, x, y }, under), zoom)) : mappedLines(ways);
+  },
 };
 export type TrailSet = keyof typeof sets;
 
 /** Trails of a tile, ready to be drawn. Those that are rated read the relief that is under them. */
 export const trailLines = async (set: TrailSet, zoom: number, x: number, y: number, under: ReliefUnder | undefined, listHikes: ListHikes) =>
-  layOut(await sets[set](zoom, x, y, under!, listHikes), zoom, x, y);
+  layOut(await sets[set](zoom, x, y, under, listHikes), zoom, x, y);

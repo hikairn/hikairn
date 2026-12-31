@@ -2,15 +2,13 @@ import { allHeldBy, clamp, fromTile, heldBy, type LonLat, numberOf, partOf, type
 import { type Ground, Tiles } from "@hikairn/engine/scene";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import type { Map as MapLibre } from "maplibre-gl";
+import type { ColorMode } from "../../colors.ts";
 import { POINT_SIZE } from "../../data/lines.ts";
 import type { TrailSet } from "../../data/trails.ts";
 import { hasHikes, lookAt } from "../../data/around.ts";
 import { workshop } from "../../data/workshop.ts";
 import { FIRST_ZOOM, TRAIL_TILES_ZOOM } from "../../zooms.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, WHOLE } from "./TrailShapes.ts";
-
-/** Tiles loaded at the same time. */
-const ASKED = 8;
 
 /** How far a tile starts, or nothing where it is out of view. */
 type Distance = (tile: Place) => number | null;
@@ -19,33 +17,34 @@ type Distance = (tile: Place) => number | null;
 export class TrailTiles {
   private map: MapLibre;
   private ground: Ground;
-  /** The trails as they are mapped, and those where nobody may walk. */
+  /** The trails as they are mapped, with those where nobody may walk. */
   private mapped: Tiles<Shape>;
-  private closed: Tiles<Shape>;
-  /** The trails with their ratings, and the parts of marked hikes that none of them covers. */
+  /** The same with what the relief says of them, and the parts of marked hikes that none of them covers. */
   private rated: Tiles<Shape>;
   private hikes: Tiles<Shape>;
   /** The relief under each tile, for some version of the ground, and nothing where a finer one is on its way. */
   private reliefs = new Map<number, ReliefUnder | null>();
   private version = -1;
+  /** Whether the colors tell something of the relief. The grades come from the map, so nothing is worked out for them. */
+  private onRelief = false;
 
   constructor(map: MapLibre, gl: WebGL2RenderingContext, ground: Ground) {
     this.map = map;
     this.ground = ground;
-    const under = (place: Place) => this.reliefs.get(numberOf(place)) ?? undefined;
+    const under = (place: Place) => (this.onRelief && this.reliefs.get(numberOf(place))) || undefined;
     const create = (set: TrailSet, detail?: (place: Place) => number) => new Tiles<Shape>({
-      atOnce: ASKED,
+      turn: set,
       load: async (place) => shapeOf(await workshop.trailLines(set, place.zoom, place.x, place.y, detail && under(place))),
       detail,
       free: (shape) => freeShape(gl, shape),
       ready: () => map.triggerRepaint(),
     });
-    [this.mapped, this.closed] = [create("mapped"), create("closed")];
+    this.mapped = create("mapped");
     const finest = (place: Place) => under(place)?.zoom ?? 0;
     [this.rated, this.hikes] = [create("rated", finest), create("hikes", finest)];
   }
 
-  /** Asks for the ratings of the tiles whose relief is there. */
+  /** Asks for what the relief says, on the tiles where it is there. */
   private rate(tiles: Place[]) {
     const { ground, reliefs } = this;
     if (!ground.ready) return;
@@ -58,7 +57,7 @@ export class TrailTiles {
   }
 
   /** Restrict the search on the ground, then measure the distance on the screen. */
-  nearest(drawn: Drawn[], place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
+  nearest(drawn: Drawn[], shows: (levels: number) => boolean, place: LonLat, within: number, pointer: { x: number; y: number }, radius: number): LonLat | null {
     const reach = within / worldMeters(place[1]);
     let found: LonLat | null = null;
     for (const { zoom, x, y, clip, shape: { data: points } } of drawn) {
@@ -67,7 +66,7 @@ export class TrailTiles {
       if (Math.max(-left, left - 1, -top, top - 1) > margin) continue;
       for (let from = 0; from + POINT_SIZE < points.length; from += POINT_SIZE) {
         const to = from + POINT_SIZE;
-        if (points[from + 2] < 0 || points[from + 2] !== points[to + 2]) continue;
+        if (points[from + 2] < 0 || points[from + 2] !== points[to + 2] || !shows(points[from + 3])) continue;
         const ax = points[from], ay = points[from + 1], bx = points[to], by = points[to + 1];
         if (left < Math.min(ax, bx) - margin || left > Math.max(ax, bx) + margin ||
             top < Math.min(ay, by) - margin || top > Math.max(ay, by) + margin) continue;
@@ -90,7 +89,8 @@ export class TrailTiles {
    * Trails on the tiles of the ground, up to where they are gone. While some load, the closest ones that cover the same place stand in.
    * Ratings read the relief that the ground has, so they come after it and get finer with it.
    */
-  places(distance: Distance, gone: number): Drawn[] {
+  places(color: ColorMode, distance: Distance, gone: number): Drawn[] {
+    this.onRelief = color !== "grade";
     type Square = Place & { away: number };
     const split = (tile: Place): Square[] => {
       const away = distance(tile);
@@ -100,10 +100,11 @@ export class TrailTiles {
     const tiles = allHeldBy(this.ground.surface.tiles.filter(({ zoom }) => zoom >= FIRST_ZOOM - 1), TRAIL_TILES_ZOOM).flatMap(split);
     // Their service is run by volunteers, so it is only asked where the map comes to rest.
     if (!this.map.isMoving()) lookAt([...tiles].sort((a, b) => a.away - b.away));
-    this.rate(tiles);
-    this.closed.want(tiles);
+    if (this.onRelief) this.rate(tiles);
+    else this.hikes.want(tiles.filter(hasHikes));
+    const known = (tile: Place) => this.onRelief && !!this.rated.get(tile);
     // The widest ones reach far around the view, so there is something to show at once wherever it goes.
-    this.mapped.want([...tiles.filter((tile) => tile.zoom > FIRST_ZOOM && !this.rated.get(tile)), ...allHeldBy(tiles, FIRST_ZOOM)]);
+    this.mapped.want([...tiles.filter((tile) => tile.zoom > FIRST_ZOOM && !known(tile)), ...allHeldBy(tiles, FIRST_ZOOM)]);
     return tiles.flatMap(({ away, ...own }): Drawn[] => {
       const place = (from: Tiles<Shape>, tile: Place, clip = WHOLE): Drawn[] => {
         const shape = from.get(tile);
@@ -125,10 +126,10 @@ export class TrailTiles {
         const finer = children(from);
         return finer.every(({ length }) => length) ? finer.flat() : parent(from);
       };
-      const others = [this.closed, this.hikes].flatMap(closest);
+      const others = closest(this.hikes);
       // Ratings that are known stay until the next ones, rather than give way to trails without any.
-      const known = closest(this.rated);
-      if (known.length) return [...known, ...others];
+      const rated = this.onRelief ? closest(this.rated) : [];
+      if (rated.length) return [...rated, ...others];
       const mapped = place(this.mapped, own);
       if (mapped.length) return [...mapped, ...others];
       const coarser = parent(this.mapped);

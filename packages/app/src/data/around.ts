@@ -1,10 +1,9 @@
 import type { Place } from "@hikairn/engine";
 import { Tiles } from "@hikairn/engine/scene";
 import type { Hike } from "./hikes.ts";
-import { rating } from "./rating.ts";
+import { hikeQueue, rating } from "./rating.ts";
 import { during } from "../loading.ts";
 import { tellLate, useStore } from "../store.ts";
-import { HIKES_AT_ONCE } from "./sources.ts";
 import { hikeTilesOf } from "../zooms.ts";
 
 /** Tiles of hikes that the page keeps. */
@@ -12,7 +11,7 @@ const KEPT = 256;
 
 const tiles = new Tiles<Hike[]>({
   // A tile that is left behind before its turn is never asked for.
-  atOnce: HIKES_AT_ONCE,
+  turn: hikeQueue,
   room: KEPT,
   load: ({ x, y }) => during(rating.listHikes(x, y)),
   ready: show,

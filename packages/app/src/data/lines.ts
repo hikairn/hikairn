@@ -17,26 +17,8 @@ export interface Line {
   levels: (segment: number) => Levels;
 }
 
-/** The ways of some hikes. Many hikes share the same ones, which are given once. */
-export function waysOf(hikes: Hike[]): LonLat[][] {
-  const seen = new Set<string>();
-  const ways: LonLat[][] = [];
-  for (const { points } of hikes.flatMap(({ lines }) => lines)) {
-    let way: LonLat[] = [];
-    for (let i = 1; i < points.length; i++) {
-      const [from, to] = [points[i - 1], points[i]];
-      const key = from < to ? `${from}/${to}` : `${to}/${from}`;
-      if (seen.has(key)) {
-        way = [];
-        continue;
-      }
-      seen.add(key);
-      if (!way.length) ways.push(way = [from]);
-      way.push(to);
-    }
-  }
-  return ways;
-}
+/** The lines of some hikes. Many hikes share the same ones, which are given once. */
+export const linesOf = (hikes: Hike[]) => [...new Set(hikes.flatMap(({ lines }) => lines))];
 
 /** A line whose ratings are not known. */
 export const UNRATED: Levels = { grade: -1, exposure: -1, slope: -1 };
@@ -95,5 +77,6 @@ export function layOut(lines: Line[], zoom: number, x: number, y: number): Float
     const end = kept.at(-1)!;
     add(end.x, end.y, 0);
   });
-  return new Float32Array([...values, ...spare]);
+  values.push(...spare);
+  return new Float32Array(values);
 }

@@ -12,8 +12,6 @@ const LARGE = 600;
 const PHONE_ROOM = 80;
 /** Pieces kept on the graphics card, 2 MB each: all that the windows hold, or fewer on a phone. */
 const ROOM = Math.min(screen.width, screen.height) < LARGE ? PHONE_ROOM : LEVELS * SPAN * SPAN;
-/** Answers waited for at once. With few, the coarsest ground comes first and shows, rather than share the network with all the rest. */
-const ASKED = 6;
 /** Sizes of the light and of the water of a piece, each half as wide as the one before. */
 const SIZES = 4;
 
@@ -76,7 +74,7 @@ export class Pieces {
     this.target = gl.createFramebuffer();
     this.smaller = gl.createFramebuffer();
     this.tiles = new Tiles<Piece>({
-      atOnce: ASKED,
+      turn: "ground",
       room: ROOM,
       load: async (place) => {
         const ground = await source.ground(place.zoom, place.x, place.y);

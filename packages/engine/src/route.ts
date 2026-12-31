@@ -4,7 +4,7 @@ import createGraph from "ngraph.graph";
 import { aStar } from "ngraph.path";
 import type { Mapped } from "./analyze.ts";
 import { rulerAt } from "./ruler.ts";
-import { exposureAt, join, type LonLat, ORIGIN, segmentAt, slice, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
+import { exposureAt, join, type LonLat, segmentAt, slice, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
 export interface Limits {
   grade: number;
@@ -25,6 +25,8 @@ export type RouteResult =
 
 /** Cost multiplier that makes a forbidden stretch the last resort. */
 const FORBIDDEN = 1000;
+/** The same for a stretch that nobody graded, which may be harder than what is wanted: how many times longer a graded way can be before this one is taken. */
+const UNGRADED = 3;
 /** Trails that end this close to another one are connected to it, in meters. A little over half the spacing of points. */
 const SAME_PLACE = 7;
 /** Furthest that a line can be from the trail that describes it, in meters. */
@@ -112,7 +114,7 @@ export class TrailIndex {
     const segment = segmentAt(trail, stop.index);
     return {
       kind: trail.kind,
-      grade: trail.source[segment] === ORIGIN.mapped || trail.source[segment] === ORIGIN.doubtful ? +trail.grade[segment] : undefined,
+      grade: trail.grade[segment] === UNKNOWN ? undefined : +trail.grade[segment],
       visibility: trail.visibility[segment] === UNKNOWN ? undefined : +trail.visibility[segment],
       equipped: trail.equipped[segment] === YES,
     };
@@ -143,6 +145,8 @@ interface Link {
   from: number;
   to: number;
   length: number;
+  /** Length that nobody graded. */
+  ungraded: number;
   grade: number;
   exposure: number;
 }
@@ -171,11 +175,13 @@ class Network {
 
   private link(trail: Trail, from: number, to: number) {
     const start = nodeOf({ trail, index: from });
-    const link: Link = { trail, start, from, to, length: 0, grade: 0, exposure: 0 };
+    const link: Link = { trail, start, from, to, length: 0, ungraded: 0, grade: 0, exposure: 0 };
     for (let segment = from; segment < to; segment++) {
       const [[lonA, latA], [lonB, latB]] = [trail.points[segment], trail.points[segment + 1]];
-      link.length += this.ruler.distance([lonA, latA], [lonB, latB]);
-      link.grade = Math.max(link.grade, +trail.grade[segment]);
+      const length = this.ruler.distance([lonA, latA], [lonB, latB]);
+      link.length += length;
+      if (trail.grade[segment] === UNKNOWN) link.ungraded += length;
+      else link.grade = Math.max(link.grade, +trail.grade[segment]);
       link.exposure = Math.max(link.exposure, exposureAt(trail, segment) ?? 0);
     }
     this.graph.addLink(start, nodeOf({ trail, index: to }), link);
@@ -207,7 +213,7 @@ export function findRoute(index: TrailIndex, stops: Stop[], limits: Limits): Rou
   const cost = (link: Link | null) => {
     if (!link) return SAME_PLACE;
     const excess = Math.max(0, link.grade - limits.grade) + Math.max(0, link.exposure - limits.exposure);
-    return link.length * (excess ? FORBIDDEN * excess : 1);
+    return excess ? link.length * FORBIDDEN * excess : link.length + link.ungraded * (UNGRADED - 1);
   };
   const finder = aStar<undefined, Link | null>(graph, { distance: (_from, _to, link) => cost(link.data) });
 

@@ -2,8 +2,7 @@ import type { Track } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
-import { FIRST_ZOOM, WEBCAMS_ZOOM } from "../zooms.ts";
-import { placedBetween } from "./fading.ts";
+import { PLACES_ZOOM } from "../zooms.ts";
 import { ARROW, PLACE_ICON, PLACE_SIZE } from "./style/index.ts";
 
 export const collection = (features: Feature[] = []): FeatureCollection => ({ type: "FeatureCollection", features });
@@ -23,8 +22,6 @@ type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
 const visibilityOf = (data: Data) => (typeof data === "string" || data.features.length ? "visible" : "none");
 
-const webcams = placedBetween(WEBCAMS_ZOOM);
-
 /** Each one has the name of its source. */
 const overlayLayers: LayerSpecification[] = [
   {
@@ -38,12 +35,7 @@ const overlayLayers: LayerSpecification[] = [
       "circle-pitch-alignment": "map",
     },
   },
-  {
-    id: "webcams", type: "symbol", source: "webcams", ...webcams.zooms,
-    // From further away, they leave room for names and for each other.
-    layout: { "icon-image": `${PLACE_ICON}webcam`, "icon-size": PLACE_SIZE, "icon-overlap": ["step", ["zoom"], "never", FIRST_ZOOM, "always"] },
-    paint: { "icon-opacity": webcams.opacity },
-  },
+  { id: "webcams", type: "symbol", source: "webcams", minzoom: PLACES_ZOOM, layout: { "icon-image": `${PLACE_ICON}webcam`, "icon-size": PLACE_SIZE } },
 ];
 
 /** Shows points of the route, or the webcams, once the style is there. */

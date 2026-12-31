@@ -15,8 +15,8 @@ export function hikeTilesOf(tile: Place): Place[] {
 
 /** Zoom from which the map shows what is worked out for hikers: trails, hikes and the phone reception. */
 export const FIRST_ZOOM = 11;
-/** Zoom from which the map shows webcams. There are thousands of them, and each takes time to place, so none is from afar. */
-export const WEBCAMS_ZOOM = 7;
+/** Zoom from which the map shows places that serve hikers, and webcams. */
+export const PLACES_ZOOM = 12;
 /** Zoom from which the map shows parks, then that of the tiles they are read from. They are gone at `FIRST_ZOOM`, for the ground to be clear under what is worked out for hikers. */
 export const [PARKS_ZOOM, PARK_TILES_ZOOM] = [6, 7];
 /** Coarsest zoom for which the lines of the user are laid out. */

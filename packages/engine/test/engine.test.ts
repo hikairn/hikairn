@@ -34,9 +34,7 @@ const cliff = (drop: number, start: number, width: number) => (east: number) =>
 
 describe("exposure", () => {
   it("is nil on flat ground", async () => {
-    const { exposure, grade } = await summaryOf(() => 1000);
-    expect(exposure).toMatchObject({ level: 0, side: null });
-    expect(grade.level).toBe(1);
+    expect((await summaryOf(() => 1000)).exposure).toMatchObject({ level: 0, side: null });
   });
 
   it("sees a cliff and names its side", async () => {
@@ -105,7 +103,7 @@ describe("summary", () => {
     expect(descent).toBe(0);
   });
 
-  it("follows the hardest mapped passage and flags guesses", async () => {
+  it("follows the hardest mapped passage and tells what nobody graded", async () => {
     const line = [at(0, 0), at(0, 500), at(0, 600), at(0, 1000)];
     const track = await analyze(line, terrain(() => 1000), (segment) =>
       segment === 2 ? undefined : { kind: "path", grade: segment ? 3 : 1 });
@@ -113,18 +111,21 @@ describe("summary", () => {
     expect(grade.level).toBe(3);
     expect(grade.length).toBeCloseTo(100, 0);
     expect(grade.longest.length).toBeCloseTo(100, 0);
-    expect(grade.estimated).toBeCloseTo(0.4, 2);
+    expect(grade.unknown).toBeCloseTo(0.4, 2);
+  });
+
+  it("gives no grade to a way that nobody graded, however steep", async () => {
+    expect((await summaryOf((_, y) => 1000 + y)).grade).toMatchObject({ level: null, unknown: expect.closeTo(1) });
   });
 });
 
-function trail(id: string, line: LonLat[], grade: number): Trail {
+function trail(id: string, line: LonLat[], grade: number | "?"): Trail {
   const fill = (value: string) => value.repeat(line.length - 1);
   return {
     id,
     kind: "path",
     points: line.map(([lon, lat]) => [lon, lat, 1000]),
     grade: fill(String(grade)),
-    source: fill("o"),
     left: fill("1"),
     right: fill("0"),
     mapped: fill("0"), coarse: fill("0"),
@@ -148,6 +149,13 @@ describe("routing", () => {
   it("takes the short way when allowed and the detour otherwise", () => {
     expect(found(findRoute(trails, stops, anything)).grade).toBe("44");
     expect(found(findRoute(trails, stops, { grade: 2, exposure: 4 })).grade).toBe("22");
+  });
+
+  it("prefers a graded way to one that nobody graded, unless it is far longer", () => {
+    const unknown = trail("unknown", [at(0, 0), at(0, 100)], "?");
+    const between = (graded: Trail) => found(findRoute(new TrailIndex([unknown, graded]), [{ trail: unknown, index: 0 }, { trail: unknown, index: 1 }], anything)).grade;
+    expect(between(detour)).toBe("22");
+    expect(between(trail("far", [at(0, 100), at(250, 50), at(0, 0)], 2))).toBe("?");
   });
 
   it("swaps sides when a trail is walked backwards", () => {

@@ -1,22 +1,14 @@
 import type CheapRuler from "cheap-ruler";
 import { EXPOSURE_MARGIN, exposureAround } from "./exposure.ts";
-import { mix, stepOf } from "./numbers.ts";
-import type { Relief } from "./relief.ts";
+import { mix } from "./numbers.ts";
+import type { Heights, Relief } from "./relief.ts";
 import { distancesAlong, rulerAt } from "./ruler.ts";
-import { join, type LonLat, middleOf, ORIGIN, type Point, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
+import { join, type LonLat, middleOf, type Point, type Track, type Trail, UNKNOWN, YES } from "./track.ts";
 
 /** Longest segment kept, in meters, on the finest relief. */
 export const SPACING = 12;
 /** Elevations are averaged this far on both sides, in meters, to hide the noise of the relief. */
 const SMOOTHING = 20;
-/** Stretch over which the slope is measured, in meters. Shorter, it would mostly show the errors of the mapped line. */
-const SLOPE_SPAN = 60;
-/** The relief alone cannot tell T5 and T6 apart from T4. */
-const MAX_ESTIMATE = 4;
-/** Slopes from which a trail is likely T2, T3 and T4. */
-const GRADE_SLOPES = [0.3, 0.5, 0.75];
-/** Levels by which the relief must go over the grade of the map to make it doubtful. */
-const DOUBT = 2;
 
 /** What a map says about a stretch of trail. */
 export interface Mapped {
@@ -26,8 +18,17 @@ export interface Mapped {
   equipped?: boolean;
 }
 
-/** Splits long segments, and leaves out those without any length, which lead nowhere. `origin[i]` is the segment of `line` that new segment `i` comes from. */
-function densify(line: LonLat[], ruler: CheapRuler, spacing: number) {
+/** A line in segments short enough to be rated. */
+export interface Dense {
+  points: LonLat[];
+  /** The segment of the line that each one comes from. */
+  origin: number[];
+  ruler: CheapRuler;
+}
+
+/** Splits long segments, and leaves out those without any length, which lead nowhere. */
+export function densify(line: LonLat[], spacing = SPACING): Dense {
+  const ruler = rulerAt(line[0]);
   const points: LonLat[] = [line[0]];
   const origin: number[] = [];
   for (let i = 1; i < line.length; i++) {
@@ -42,7 +43,7 @@ function densify(line: LonLat[], ruler: CheapRuler, spacing: number) {
       origin.push(i - 1);
     }
   }
-  return { points, origin };
+  return { points, origin, ruler };
 }
 
 function smooth(values: number[], distances: number[]) {
@@ -56,48 +57,15 @@ function smooth(values: number[], distances: number[]) {
   });
 }
 
-/** Slope around every segment. */
-function slopesOf(elevations: number[], distances: number[]) {
-  let start = 0;
-  let end = 0;
-  return elevations.slice(1).map((_, i) => {
-    const middle = (distances[i] + distances[i + 1]) / 2;
-    while (start < i && distances[start + 1] <= middle - SLOPE_SPAN / 2) start++;
-    end = Math.max(end, i + 1);
-    while (end < distances.length - 1 && distances[end] < middle + SLOPE_SPAN / 2) end++;
-    return Math.abs(elevations[end] - elevations[start]) / (distances[end] - distances[start] || 1);
-  });
-}
-
-function estimateGrade(slope: number, exposure: number) {
-  return Math.min(MAX_ESTIMATE, 1 + Math.max(stepOf(slope, GRADE_SLOPES), exposure - 1));
-}
-
 /** Tells what the map says about a segment, from its number or from its middle. */
 type Describe = (segment: number, middle: LonLat) => Mapped | undefined;
 
-/**
- * Rates every stretch of a line from the relief and from what the map says about each segment.
- */
-export async function analyze(
-  line: LonLat[],
-  relief: Relief,
-  describe: Describe = () => undefined,
-  spacing = SPACING,
-): Promise<Track> {
-  const ruler = rulerAt(line[0]);
-  const { points, origin } = densify(line, ruler, spacing);
-  const heights = await relief.near(points, EXPOSURE_MARGIN);
-
-  const distances = distancesAlong(points);
-  const elevations = smooth(points.map(heights.elevation), distances);
-
-  const slopes = slopesOf(elevations, distances);
-
+/** Rates every stretch of a line from the relief and from what the map says about each segment. Without relief, only the map speaks. */
+export function judge({ points, origin, ruler }: Dense, heights: Heights | null, describe: Describe = () => undefined): Track {
+  const elevations = heights ? smooth(points.map(heights.elevation), distancesAlong(points)) : points.map(() => 0);
   const track: Track = {
     points: points.map(([lon, lat], i): Point => [lon, lat, elevations[i]]),
     grade: "",
-    source: "",
     left: "",
     right: "",
     mapped: "",
@@ -109,15 +77,13 @@ export async function analyze(
     const [from, to] = [points[i], points[i + 1]];
     const middle = middleOf(from, to);
     const { kind, grade, visibility, equipped }: Mapped = describe(segment, middle) ?? { kind: "path" };
-    const fine = heights.isFine(middle);
-    const exposure = exposureAround(heights, middle, ruler.bearing(from, to));
+    const fine = !!heights?.isFine(middle);
+    const exposure = heights ? exposureAround(heights, middle, ruler.bearing(from, to)) : { left: 0, right: 0, mapped: 0 };
     // A coarse relief can prove a drop, but never that there is none.
     const known = (level: number) => (fine || level ? level : UNKNOWN);
-    const estimate = estimateGrade(slopes[i], exposure.mapped);
     const wide = kind === "road" || kind === "track";
 
-    track.grade += grade ?? (wide ? 1 : estimate);
-    track.source += grade ? (estimate - grade >= DOUBT ? ORIGIN.doubtful : ORIGIN.mapped) : wide ? ORIGIN.wide : ORIGIN.estimated;
+    track.grade += grade ?? (wide ? 1 : UNKNOWN);
     track.left += known(exposure.left);
     track.right += known(exposure.right);
     track.mapped += known(exposure.mapped);
@@ -126,6 +92,12 @@ export async function analyze(
     track.equipped += equipped ? YES : 0;
   });
   return track;
+}
+
+/** The same with the relief around the line, which it loads. */
+export async function analyze(line: LonLat[], relief: Relief, describe?: Describe, spacing?: number): Promise<Track> {
+  const dense = densify(line, spacing);
+  return judge(dense, await relief.near(dense.points, EXPOSURE_MARGIN), describe);
 }
 
 /** Longest part of a line that is rated at once, in meters, so that the fine relief of a long walk is never in memory as a whole. */

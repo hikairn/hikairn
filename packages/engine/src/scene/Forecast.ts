@@ -121,7 +121,7 @@ class Sheets {
     this.source = source;
     this.texture = createStack(gl, source.samples, ROOM);
     this.tiles = new Tiles<Sheet>({
-      atOnce: 4, room: ROOM, ready,
+      turn: "forecast", room: ROOM, ready,
       load: async ({ zoom, x, y }) => {
         const numbers = await source.tile(zoom, x, y);
         return numbers && { numbers };

@@ -3,14 +3,14 @@ import type { ExpressionSpecification, SourceSpecification, StyleSpecification }
 import { MAP_FONTS, MAP_TILES, PARK_CLASS, PARK_LAYER, RELIEF_TILES } from "../../data/sources.ts";
 import type { Locale } from "../../i18n.ts";
 import { measuresOf, type Units } from "../../units.ts";
-import { FIRST_ZOOM, PARKS_ZOOM, PHOTO_TILES_ZOOM } from "../../zooms.ts";
+import { FIRST_ZOOM, PARKS_ZOOM, PHOTO_TILES_ZOOM, PLACES_ZOOM } from "../../zooms.ts";
 import { CONTOUR_HEIGHTS } from "../contours.ts";
 import { placedBetween } from "../fading.ts";
 import { PHOTOS } from "../pictures.ts";
 import { groundOf } from "./ground.ts";
 import { thicknessAt, waysOver } from "./lines.ts";
 import { type Palette, palettes } from "./palettes.ts";
-import { PLACE_ICON, services } from "./places.ts";
+import { PLACE_ICON, services, shownUnless, shows } from "./places.ts";
 
 export { ARROW, drawIcons } from "./icons.ts";
 export { thicknessAt } from "./lines.ts";
@@ -39,9 +39,10 @@ interface StyleOptions {
   pitch: number;
   /** Whether the map has no height. */
   flat: boolean;
+  hidden: string[];
 }
 
-export function createStyle({ palette, locale, units, contourTiles, pitch, flat }: StyleOptions): StyleSpecification {
+export function createStyle({ palette, locale, units, contourTiles, pitch, flat, hidden }: StyleOptions): StyleSpecification {
   const { bare, ink, halo, waterInk, parkInk } = palettes[palette];
   const base = { source: "map" } as const;
   const name: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], ["get", "name"]];
@@ -53,7 +54,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
     version: 8,
     // Colors change at once, like the light on them.
     transition: { duration: 0 },
-    state: { thickness: { default: thicknessAt(pitch) } },
+    state: { thickness: { default: thicknessAt(pitch) }, hidden: { default: hidden } },
     // In relief, a globe at any zoom, as a plane has another horizon.
     projection: { type: flat ? "mercator" : "vertical-perspective" },
     glyphs: MAP_FONTS,
@@ -91,7 +92,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
       },
       {
         ...base, id: "peak", type: "symbol", "source-layer": "mountain_peak", minzoom: 10,
-        filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["peak", "volcano", "saddle"]]]],
+        filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["peak", "volcano", "saddle"]]], shows(["get", "class"])],
         layout: {
           // Hikers go through cols, which the summits around would otherwise hide.
           "symbol-sort-key": ["-", ["get", "rank"], ["case", ["==", ["get", "class"], "saddle"], 3, 0]],
@@ -105,7 +106,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
         paint: label,
       },
       {
-        ...base, id: "poi", type: "symbol", "source-layer": "poi", minzoom: 12, filter: services.filter,
+        ...base, id: "poi", type: "symbol", "source-layer": "poi", minzoom: PLACES_ZOOM, filter: services.filter,
         layout: {
           "symbol-sort-key": services.order,
           "icon-image": services.icon, "icon-size": PLACE_SIZE,
@@ -130,7 +131,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
       {
         ...base, id: "park-name", type: "symbol", "source-layer": PARK_LAYER, ...parks.zooms,
         filter: ["all", ["==", ["get", "class"], PARK_CLASS], ["==", ["geometry-type"], "Point"]],
-        layout: { "symbol-sort-key": ["get", "rank"], "text-field": name, "text-font": BOLD, "text-size": 13, "text-max-width": 8 },
+        layout: { "symbol-sort-key": ["get", "rank"], "text-field": name, "text-font": BOLD, "text-size": 13, "text-max-width": 8, visibility: shownUnless("park") },
         paint: { ...label, "text-color": parkInk, "text-opacity": parks.opacity },
       },
       {

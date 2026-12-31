@@ -66,7 +66,7 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
         <LayerFigures point={point} altitude={altitude} />
         {way && (
           <>
-            <Figure label={t.grade}>{near && <Level scale="T" level={near.grade} atLeast={near.estimated} />}</Figure>
+            <Figure label={t.grade}>{near && <Level scale="T" level={near.grade} />}</Figure>
             <Figure label={t.exposure}>{near && <Level scale="E" level={near.exposure} atLeast={near.atLeast} />}</Figure>
           </>
         )}

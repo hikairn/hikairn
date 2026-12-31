@@ -53,10 +53,16 @@ export const placing = ({ plate }: PlaceLook) => ({ inset: plate ? ROOM : 0, sca
 export const kindOf = ({ class: group, subclass }: Record<string, string | undefined>) => (group === "aerialway" && subclass === "station" ? "lift" : subclass ?? group ?? "");
 const kind: ExpressionSpecification = ["case", ["all", ["==", ["get", "class"], "aerialway"], ["==", ["get", "subclass"], "station"]], "lift", ["to-string", ["get", "subclass"]]];
 
+const HIDDEN: ExpressionSpecification = ["global-state", "hidden"];
+/** Whether the map shows some places, by their kind. */
+export const shows = (kind: ExpressionSpecification): ExpressionSpecification => ["!", ["in", kind, HIDDEN]];
+/** The same for a whole layer. */
+export const shownUnless = (name: string) => ["case", ["in", name, HIDDEN], "none", "visible"] as unknown as "visible";
+
 const kinds = Object.keys(SERVICES);
 /** For the layer of these places: which ones, in which order, with which icon and which name. */
 export const services = {
-  filter: ["in", kind, ["literal", kinds]] as ExpressionSpecification,
+  filter: ["all", ["in", kind, ["literal", kinds]], shows(kind)] as ExpressionSpecification,
   order: ["index-of", kind, ["literal", kinds]] as ExpressionSpecification,
   icon: ["concat", PLACE_ICON, kind] as ExpressionSpecification,
   nameOr: (name: ExpressionSpecification): ExpressionSpecification => ["match", kind, kinds.filter((kind) => PLACES[kind].named), name, ""],

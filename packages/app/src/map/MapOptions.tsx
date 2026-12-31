@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { Layers, Map, Satellite } from "lucide-react";
 import { type ComponentProps, useState } from "react";
-import { CLOSED, type ColorMode, INK, SLOPE_LIMITS } from "../colors.ts";
+import { CLOSED, type ColorMode, INK, nameOfStep, SLOPE_LIMITS } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { Swatch } from "../Level.tsx";
 import { useStore } from "../store.ts";
@@ -9,6 +9,7 @@ import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Picker } from "../ui/picker.tsx";
+import { LEFT_OUT, LegendRow } from "./LegendRow.tsx";
 import { MapLegend } from "./MapLegend.tsx";
 import { palettes } from "./style/index.ts";
 
@@ -21,7 +22,8 @@ function useLevels() {
     exposure: t.exposures.map((name, i) => [`E${i}`, name]),
     slope: t.slopes(SLOPE_LIMITS.map((limit) => format.number(100 * limit))).map((range, i) => [format.percent([0, ...SLOPE_LIMITS][i]), range]),
   };
-  return [...levels[color].map(([label, meaning], step) => ({ step, label, meaning })), { step: CLOSED, label: "", meaning: t.closed }, { step: -1, label: "?", meaning: t.unknown }];
+  const steps = [...levels[color].map(([label, meaning], step) => ({ step, label, meaning })), { step: CLOSED, label: "", meaning: t.closed }, { step: -1, label: "?", meaning: t.unknown }];
+  return steps.map((step) => ({ ...step, name: nameOfStep(color, step.step) }));
 }
 
 /** Closed ways, as the map draws them: a dashed line on pale ground. */
@@ -35,18 +37,19 @@ const Step = (props: ComponentProps<typeof Swatch>) => (props.step === CLOSED ? 
 
 /** Keeps the same size whatever it explains, so that nothing around it moves. */
 function Levels() {
+  const hidden = useStore((state) => state.hidden);
   return (
     <span className="flex w-full min-w-0 overflow-hidden rounded-sm md:w-64">
-      {useLevels().map(({ label, meaning, step }) => <Step key={step} step={step} title={meaning} className="min-w-0 flex-1 rounded-none px-0">{label}</Step>)}
+      {useLevels().map(({ label, meaning, step, name }) => <Step key={step} step={step} title={meaning} className={cn("min-w-0 flex-1 rounded-none px-0", hidden.includes(name) && LEFT_OUT)}>{label}</Step>)}
     </span>
   );
 }
 
 function Meanings() {
   return (
-    <ul className="grid gap-1.5 text-sm">
-      {useLevels().map(({ label, meaning, step }) => (
-        <li key={step} className="flex items-center gap-2"><Step step={step} className="w-12">{label}</Step><span className="first-letter:uppercase">{meaning}</span></li>
+    <ul className="text-sm">
+      {useLevels().map(({ label, meaning, step, name }) => (
+        <LegendRow key={step} names={[name]} className="h-7.5"><Step step={step} className="w-12">{label}</Step><span className="first-letter:uppercase">{meaning}</span></LegendRow>
       ))}
     </ul>
   );

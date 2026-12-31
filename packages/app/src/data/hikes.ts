@@ -1,8 +1,7 @@
 import { analyze, analyzeLong, type Bounds, boundsOf, fromTile, lengthOf, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
-import pLimit from "p-limit";
 import { find, getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
-import { HIKES, HIKES_AT_ONCE } from "./sources.ts";
+import { HIKES } from "./sources.ts";
 import { HIKE_TILES_ZOOM } from "../zooms.ts";
 
 /** Width of the world for the service, which counts from its center. */
@@ -16,7 +15,6 @@ const GAP = 60;
 /** Walks of several days are outlined on a lighter relief, with points further apart. In meters. */
 const LONG = 50_000;
 const LONG_SPACING = 100;
-const queue = pLimit(HIKES_AT_ONCE);
 
 export interface Hike {
   id: number;
@@ -60,14 +58,14 @@ async function learn(ids: number[]) {
   const unknown = ids.filter((id) => !names.has(id));
   const groups = Array.from({ length: Math.ceil(unknown.length / TOGETHER) }, (_, i) => unknown.slice(i * TOGETHER, (i + 1) * TOGETHER));
   await Promise.all(groups.map(async (group) => {
-    const { results } = await queue(() => getJson<{ results: Name[] }>(`${HIKES}/list/by_ids?relations=${group}`));
+    const { results } = await getJson<{ results: Name[] }>(`${HIKES}/list/by_ids?relations=${group}`);
     for (const name of results) names.set(name.id, name);
   }));
 }
 
 /** Marked hikes of a tile, with their outlines there. */
 export const listHikes = once(async (x: number, y: number): Promise<Hike[]> => {
-  const { features = [] } = await queue(() => getJson<Partial<Tile>>(`${HIKES}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`));
+  const { features = [] } = await getJson<Partial<Tile>>(`${HIKES}/tiles/${HIKE_TILES_ZOOM}/${x}/${y}.json`);
   const hikes = new Map<number, Hike["lines"]>();
   for (const { geometry, properties: { type, top_relations: ids = [] } } of features) {
     if (type !== "way") continue;
@@ -114,7 +112,7 @@ const flatten = (part: RoutePart): Way[] =>
   (isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten));
 
 const loadLine = once(async (id: number) => {
-  const answer = await queue(() => find(`${HIKES}/details/relation/${id}`));
+  const answer = await find(`${HIKES}/details/relation/${id}`);
   if (!answer) return null;
   const { route }: { route: Part & { length: number } } = await answer.json();
   return { ...follow(flatten(route)), long: route.length > LONG };

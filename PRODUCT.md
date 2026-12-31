@@ -60,7 +60,7 @@ A new use is one more line in this table, not one more way to load tiles.
 
 ## Ratings
 
-A hike is rated by its hardest passage. Technique follows the scale of the Swiss Alpine Club, T1 to T6. It comes from OpenStreetMap, or else from an estimate capped at T4. Exposure tells what a fall would do, not how hard the walking is:
+A hike is rated by its hardest passage. Technique follows the scale of the Swiss Alpine Club, T1 to T6. It comes from OpenStreetMap, where people judged it. Nothing works it out, so a way that nobody graded reads "?". Exposure tells what a fall would do, not how hard the walking is:
 
 | Level | Drop | Likely height of the fall |
 |---|---|---|

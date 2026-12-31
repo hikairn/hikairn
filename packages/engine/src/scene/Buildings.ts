@@ -6,9 +6,6 @@ import { CORNER_SIZE, type BuildingShapes, type GroundSource } from "./source.ts
 import { Tiles } from "./Tiles.ts";
 import { sightOf, type View } from "./view.ts";
 
-/** Tiles asked for at once. */
-const ASKED = 8;
-
 interface Shape {
   vertices: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
@@ -26,7 +23,7 @@ export class Buildings {
     this.gl = gl;
     this.zoom = source.buildingsZoom;
     this.tiles = new Tiles<Shape>({
-      atOnce: ASKED,
+      turn: "buildings",
       load: async ({ x, y }) => {
         const shapes = await source.buildings(x, y);
         return shapes && this.upload(shapes);

@@ -1,3 +1,4 @@
+import PQueue from "p-queue";
 import { expect, test } from "vitest";
 import { fromTile, Relief, TILE_SIZE } from "../src/index.ts";
 import { Tiles } from "../src/scene/Tiles.ts";
@@ -21,7 +22,7 @@ test("a tile is made again once it can be finer, and stays until then", async ()
   const place = { zoom: 3, x: 1, y: 2 };
   const freed: number[] = [];
   let detail = 10;
-  const tiles = new Tiles<number>({ atOnce: 1, detail: () => detail, load: async () => detail, ready: () => {}, free: (value) => freed.push(value) });
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), detail: () => detail, load: async () => detail, ready: () => {}, free: (value) => freed.push(value) });
   const look = async () => {
     tiles.want([place]);
     const shown = tiles.get(place);
@@ -40,7 +41,7 @@ test("a tile that waits for its turn is left alone when nothing finer is there a
   const places = [1, 2].map((x) => ({ zoom: 3, x, y: 2 }));
   let detail = 1;
   const made: number[] = [];
-  const tiles = new Tiles<number>({ atOnce: 1, detail: () => detail, load: async ({ x }) => { made.push(x); detail = 0; return x; }, ready: () => {} });
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), detail: () => detail, load: async ({ x }) => { made.push(x); detail = 0; return x; }, ready: () => {} });
   tiles.want(places);
   await new Promise((resolve) => setTimeout(resolve, 5));
   detail = 2;
@@ -48,4 +49,24 @@ test("a tile that waits for its turn is left alone when nothing finer is there a
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(made).toEqual([1, 2, 1]);
   expect(tiles.inView).toEqual([1, 2]);
+});
+
+test("tiles that wait follow the order of the last view", async () => {
+  const [a, b, c, d] = [1, 2, 3, 4].map((x) => ({ zoom: 3, x, y: 2 }));
+  const made: number[] = [];
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), load: async ({ x }) => { made.push(x); return x; }, ready: () => {} });
+  tiles.want([a, b, c]);
+  tiles.want([d, c, a]);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(made).toEqual([1, 4, 3]);
+});
+
+test("the ground goes before the trails, even when it is asked for later", async () => {
+  const made: string[] = [];
+  const create = (turn: "ground" | "rated") => new Tiles<string>({ turn, load: async ({ x }) => { made.push(turn + x); return turn; }, ready: () => {} });
+  const places = Array.from({ length: 8 }, (_, x) => ({ zoom: 5, x, y: 2 }));
+  create("rated").want(places);
+  create("ground").want(places.slice(0, 2));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(made.slice(6)).toEqual(["ground0", "ground1", "rated6", "rated7"]);
 });

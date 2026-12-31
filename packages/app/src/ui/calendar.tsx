@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { use } from "react";
 import { type DateLib, DayPicker, type DayPickerLocale, type DropdownProps } from "react-day-picker";
+import { once } from "../data/fetch.ts";
 import type { Locale } from "../i18n.ts";
 import { buttonVariants } from "./button.tsx";
 import { Picker } from "./picker.tsx";
@@ -16,11 +17,7 @@ const texts = {
   nl: () => import("react-day-picker/locale/nl").then(({ nl }) => nl),
   pt: () => import("react-day-picker/locale/pt").then(({ pt }) => pt),
 } satisfies Record<Locale, () => Promise<DayPickerLocale>>;
-const loaded = new Map<Locale, Promise<DayPickerLocale>>();
-function textsOf(locale: Locale) {
-  if (!loaded.has(locale)) loaded.set(locale, texts[locale]());
-  return loaded.get(locale)!;
-}
+const textsOf = once((locale: Locale): Promise<DayPickerLocale> => texts[locale]());
 
 /** Years to choose from on each side of the present one. */
 const YEARS = 5;

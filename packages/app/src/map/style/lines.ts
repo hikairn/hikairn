@@ -1,6 +1,7 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "maplibre-gl";
 import { INK, PAPER } from "../../colors.ts";
 import type { palettes } from "./palettes.ts";
+import { shownUnless } from "./places.ts";
 
 /** Degrees from which lines get thinner, then those of each step, as all is painted again then, and what each one takes away. */
 const [THINNER_FROM, THINNER_STEP, THINNER_BY] = [40, 10, 1 / 8];
@@ -28,6 +29,8 @@ export const BANDS = {
   railway: { base: PAPER, edge: INK, mark: INK, dashes: [2.5, 2.5], line: 1, marks: 1 },
   lift: { base: INK, edge: PAPER, mark: INK, dashes: [0.18, 2.2], line: 0.4, marks: 2 },
 } as const;
+/** Name of these lines among what the map leaves out, as a lift is also a place. */
+export const nameOfLine = (kind: keyof typeof BANDS) => `line/${kind}`;
 /** Zooms over which trails and these lines get wider, then their widths at both ends, in points, with their edges and without them. */
 export const GROWING = [10, 15] as const;
 export const WAY_WIDTHS = { edge: [1.4, 4.7], line: [0.7, 2.6] } as const;
@@ -53,10 +56,11 @@ const edged = (id: string, lines: ReturnType<typeof linesOf>, color: string, edg
 const band = (kind: keyof typeof BANDS, lines: ReturnType<typeof linesOf>): LayerSpecification[] => {
   const { base, edge, mark, dashes, line, marks } = BANDS[kind];
   const times = (by: number) => growing((end) => WAY_WIDTHS.line[end] * by);
-  return [
+  const layers: LayerSpecification[] = [
     ...edged(kind, lines, base, edge, times(line), growing((end) => (WAY_WIDTHS.edge[end] - WAY_WIDTHS.line[end]) / 2)),
     { ...lines, id: `${kind}-marks`, paint: { "line-color": mark, "line-width": times(marks), "line-dasharray": [...dashes] } },
   ];
+  return layers.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility: shownUnless(nameOfLine(kind)) } }) as LayerSpecification);
 };
 
 /** Rivers, which go on in the pipes that lead them through mountains. */

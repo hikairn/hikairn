@@ -122,7 +122,8 @@ uniform bool u_glow;
 /** Distances where trails start to fade, then are gone, the center of the view being at 1. */
 uniform vec2 u_fades;
 uniform float u_opacity;
-uniform vec3 u_ramp[${COLORS.length}];
+/** Colors of the levels, whose opacity is 0 for those that are hidden. */
+uniform vec4 u_ramp[${COLORS.length}];
 uniform vec3 u_ink;
 
 out vec2 v_place;
@@ -154,6 +155,9 @@ vec2 toScreen(vec4 point) { return point.xy / point.w * 0.5 * u_viewport; }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   int levels = int(a_levels);
+  bool band = (levels & ${BAND_BIT}) != 0;
+  int level = (levels >> u_shift) & ${LEVEL_BITS};
+  if (!band && u_ramp[level].a == 0.0) return;
   if (a_from.z != a_to.z || min(a_receivedFrom.x, a_receivedTo.x) < 0.0) return;
   vec4 from = seenAt(a_from, a_groundFrom);
   vec4 to = seenAt(a_to, a_groundTo);
@@ -187,8 +191,6 @@ void main() {
     }
   }
 
-  bool band = (levels & ${BAND_BIT}) != 0;
-  int level = (levels >> u_shift) & ${LEVEL_BITS};
   vec4 position = atEnd ? last : first;
   float away = position.w / u_eyeReach;
   float known = band || level > 0 ? 1.0 : 0.0;
@@ -207,7 +209,7 @@ void main() {
   settle(placeOf(mix(a_from, a_to, share)), share, away, width);
 
   float opacity = u_opacity * (1.0 - smoothstep(u_fades.x, u_fades.y, away));
-  vec3 own = band ? u_ink : mix(u_ramp[0], u_ramp[level], known);
+  vec3 own = band ? u_ink : u_ramp[level].rgb;
   // The edge is a darker shade of the trail. From afar it would only blur the map.
   bool closed = !band && level == CLOSED;
   vec4 edge = closed ? vec4(vec3(CLOSED_LOOK.x), CLOSED_LOOK.y) : vec4(own * EDGE_LOOK.x, EDGE_LOOK.y);

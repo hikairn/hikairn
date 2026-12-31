@@ -11,7 +11,7 @@ import { Field } from "../ui/field.tsx";
 import { Gradient } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { PaintPopover } from "./LayerPopover.tsx";
+import { PaintPopover } from "./PaintPopover.tsx";
 import { listOperators } from "./reception.ts";
 
 /** Generations from which antennas can count. */

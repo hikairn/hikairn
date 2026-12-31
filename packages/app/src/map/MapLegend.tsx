@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { PAPER } from "../colors.ts";
 import { type Strings, useI18n } from "../i18n.ts";
+import { LegendRow } from "./LegendRow.tsx";
 import { palettes } from "./style/index.ts";
-import { BANDS } from "./style/lines.ts";
+import { BANDS, nameOfLine } from "./style/lines.ts";
 import { CORNER, EDGE, PLACES, placing, SIZE } from "./style/places.ts";
 
 /** Side of the drawings, then the width of a line and how much shorter its dashes are than on the map, to show several of them. */
@@ -43,16 +44,21 @@ function LineSign({ kind }: { kind: keyof typeof BANDS }) {
 export function MapLegend() {
   const { t } = useI18n();
   const { park } = palettes.light;
-  const signs: Record<string, ReactNode> = {
-    ...Object.fromEntries(Object.keys(PLACES).map((kind) => [t.places[kind as keyof Strings["places"]], <PlaceSign key={kind} kind={kind} />])),
-    ...Object.fromEntries((Object.keys(BANDS) as (keyof typeof BANDS)[]).map((kind) => [t.lines[kind], <LineSign key={kind} kind={kind} />])),
-    [t.nationalPark]: (
+  const signs = [
+    ...Object.keys(PLACES).map((kind) => ({ name: t.places[kind as keyof Strings["places"]], kind, sign: <PlaceSign kind={kind} /> })),
+    ...(Object.keys(BANDS) as (keyof typeof BANDS)[]).map((kind) => ({ name: t.lines[kind], kind: nameOfLine(kind), sign: <LineSign kind={kind} /> })),
+    { name: t.nationalPark, kind: "park", sign: (
       <Sign>
         <rect width={SIZE} height={SIZE} rx={CORNER} fill={PAPER} stroke={PAPER} strokeWidth={2 * EDGE} />
         <rect x="1" y="1" width={SIZE - 2} height={SIZE - 2} rx={CORNER - 1} fill={park} fillOpacity={0.3} stroke={park} strokeWidth="2" />
       </Sign>
-    ),
-  };
+    ) },
+  ];
+  const rows = Map.groupBy(signs, ({ name }) => name);
   // Every row has room for two lines, as some names take them in most languages.
-  return <ul className="grid auto-rows-[2.5rem] grid-cols-2 gap-x-2 text-sm/4">{Object.entries(signs).map(([name, sign]) => <li key={name} className="flex items-center gap-2">{sign}{name}</li>)}</ul>;
+  return (
+    <ul className="grid grid-cols-2 gap-x-2 text-sm/4">
+      {[...rows].map(([name, same]) => <LegendRow key={name} names={same.map(({ kind }) => kind)} className="h-9">{same[0].sign}{name}</LegendRow>)}
+    </ul>
+  );
 }

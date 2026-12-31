@@ -66,8 +66,7 @@ class Pictures {
     this.source = source;
     // Each picture has its part of the texture, wherever the eye goes, so it goes on from one side to the other.
     this.texture = createTexture(gl, [SPAN * source.size, SPAN * source.size], { format: gl.R8, wrap: gl.REPEAT });
-    // The next one loads what it needs while one is worked out.
-    this.tiles = new Tiles({ atOnce: 2, load: ({ x, y }) => source.picture(x, y), ready });
+    this.tiles = new Tiles({ turn: source.turn, load: ({ x, y }) => source.picture(x, y), ready });
   }
 
   get waits() {

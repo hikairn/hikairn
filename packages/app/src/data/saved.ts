@@ -18,7 +18,8 @@ export interface Saved {
   outing?: boolean;
   /** Points of a route, which can then be changed again. */
   stops: LonLat[];
-  summary: { distance: number; ascent: number; descent: number; hours?: number; grade: number; estimated: boolean };
+  /** Its grade is `null` when nobody graded any of it, and `estimated` when a part has none. */
+  summary: { distance: number; ascent: number; descent: number; hours?: number; grade: number | null; estimated: boolean };
 }
 
 /** Where they are kept, which is only loaded when it is used. */
@@ -42,5 +43,5 @@ export async function toggleSaved(id: string, name: string, track: Track, stops:
 /** What is written of a hike. */
 export function describe(track: Track, stops: LonLat[]): Pick<Saved, "line" | "stops" | "summary"> {
   const { distance, ascent, descent, grade } = summarize(track);
-  return { line: packLine(track.points), stops, summary: { distance, ascent, descent, grade: grade.level, estimated: grade.estimated > 0 } };
+  return { line: packLine(track.points), stops, summary: { distance, ascent, descent, grade: grade.level, estimated: grade.unknown > 0 } };
 }

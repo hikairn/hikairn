@@ -6,7 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { ColorMode } from "./colors.ts";
 import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
-import { rating } from "./data/rating.ts";
+import { hikeQueue, OPENED, rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
 import { openSaved, type Saved, toggleSaved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
@@ -48,8 +48,8 @@ export interface State {
   /** What is painted on the ground: the forecast, or where phones find a network. One at a time, as colors laid on others say nothing. */
   painted: "forecast" | "reception" | null;
   networks: Networks;
-  /** Whether the map shows where there is a webcam. */
-  webcams: boolean;
+  /** What the map leaves out, of all that its legend explains. */
+  hidden: string[];
   /** Which part of the forecast is painted. */
   layer: LayerName;
   /** Whether the snow comes with the slopes where avalanches can start. */
@@ -107,6 +107,8 @@ export interface State {
   setRange: (range: Partial<Range>) => void;
   point: (hikes: Hike[]) => void;
   setLog: (log: Partial<State["log"]>) => void;
+  /** Hides some things of the legend, or shows them again. */
+  toggleShown: (names: string[]) => void;
   /** Opens a list, leaving the hike being looked at, or closes it. */
   toggleList: (list: NonNullable<State["list"]>) => void;
   moveTo: (area: LonLat[], zoom: number) => void;
@@ -183,10 +185,11 @@ export const useStore = create<State>()(
 
       return {
         basemap: "map",
-        flat: false,
+        flat: true,
         painted: null,
         networks: USUAL_NETWORKS,
-        webcams: false,
+        // There are thousands of them.
+        hidden: ["webcam"],
         layer: "rain",
         steep: false,
         color: "grade",
@@ -226,6 +229,12 @@ export const useStore = create<State>()(
           if (pointed.map(({ id }) => id).join() !== get().pointed.map(({ id }) => id).join()) set({ pointed });
         },
 
+        toggleShown: (names) => {
+          const { hidden } = get();
+          const others = hidden.filter((name) => !names.includes(name));
+          set({ hidden: others.length < hidden.length ? others : [...hidden, ...names] });
+        },
+
         toggleList: (wanted) => {
           const { selection, list, close } = get();
           if (selection) close();
@@ -240,7 +249,8 @@ export const useStore = create<State>()(
         show,
 
         openHike: async ({ id, name, lines }, sketch) => {
-          const opened = show({ id, name }, lines.map(({ points }) => points), () => rating.rateHike(id), sketch ? Promise.resolve({ track: sketch }) : rating.sketchHike(id));
+          const first = { priority: OPENED };
+          const opened = show({ id, name }, lines.map(({ points }) => points), () => hikeQueue.add(() => rating.rateHike(id), first), sketch ? Promise.resolve({ track: sketch }) : hikeQueue.add(() => rating.sketchHike(id), first));
           const known = await (await openSaved()).get(String(id));
           const { selection } = get();
           if (known && selection?.id === id) set({ selection: { ...selection, name: known.name, saved: known.id } });
@@ -281,8 +291,8 @@ export const useStore = create<State>()(
     },
     {
       name: "hikairn",
-      partialize: ({ basemap, flat, painted, networks, webcams, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
-        basemap, flat, painted, networks, webcams, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
+      partialize: ({ basemap, flat, painted, networks, hidden, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
+        basemap, flat, painted, networks, hidden, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
         // The app always opens on the map.
         list: list === "nearby" || list === "saved" ? list : null,
       }),

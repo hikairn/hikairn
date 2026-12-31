@@ -20,6 +20,6 @@ const isWithin = (value: number, scale: Scale, range: Range) =>
   !isOver(value, scale, range) && (range[scale][0] === EVERYTHING[scale][0] || value >= range[scale][0]);
 export const isEverything = (scale: Scale, range: Range) => range[scale].every((end, i) => end === EVERYTHING[scale][i]);
 
-/** Whether a hike suits the user, as far as its sketch tells: its exposure is only known once it is opened. */
+/** Whether a hike suits the user, as far as its sketch tells: its exposure is only known once it is opened. One without any grade is left to the user. */
 export const suits = (summary: Summary, range: Range, pace: number) =>
-  isWithin(summary.grade.level, "grade", range) && isWithin(summary.distance, "distance", range) && isWithin(hoursOf(summary, pace), "duration", range);
+  (summary.grade.level === null || isWithin(summary.grade.level, "grade", range)) && isWithin(summary.distance, "distance", range) && isWithin(hoursOf(summary, pace), "duration", range);
