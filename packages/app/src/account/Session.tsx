@@ -70,16 +70,12 @@ function Keeper() {
 
   useEffect(() => {
     if (!userId) return;
-    let [timer, isBusy, isLate]: [ReturnType<typeof setTimeout> | undefined, boolean, boolean] = [
-      undefined,
-      false,
-      false,
-    ];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /** Ends with what runs already, as two at once would send the same hikes. */
+    let last = Promise.resolve();
     const run = async () => {
       const account = accountOf(useStore.getState());
       if (account?.id !== userId) return;
-      if (isBusy) return void (isLate = true);
-      isBusy = true;
       try {
         const { heart } = await follow(locale);
         changeAccount({ heart });
@@ -88,13 +84,10 @@ function Keeper() {
         // Without a network, or when the server does not answer, all stays here and goes later.
         plan(LATER);
       }
-      isBusy = false;
-      if (isLate) plan(SOON);
-      isLate = false;
     };
     const plan = (delay: number) => {
       clearTimeout(timer);
-      timer = setTimeout(run, delay);
+      timer = setTimeout(() => (last = last.then(run)), delay);
     };
     const back = () => {
       if (!document.hidden) plan(0);
