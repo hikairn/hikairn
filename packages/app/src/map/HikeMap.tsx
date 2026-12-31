@@ -16,6 +16,7 @@ import { useWalk } from "../useOuting.ts";
 import { useStep } from "../useStep.ts";
 import { areaOf } from "./area.ts";
 import { BLOCK, type Cells, clearance } from "./cells.ts";
+import { ControlIcons } from "./ControlIcons.tsx";
 import { contourTiles, createMap } from "./createMap.ts";
 import { forecastOf } from "./forecast.ts";
 import { ForecastControl } from "./ForecastControl.tsx";
@@ -147,6 +148,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       <div className="absolute! inset-0 isolate" ref={container} />
       {createPortal(<><TimeControl /><ForecastControl /><ReceptionControl /><WebcamControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
+      {map && <ControlIcons tools={cells.tools} />}
       {map && <RouteMarkers map={map} />}
       {map && sent && <Pin map={map} at={sent.at}><button type="button" className={PIN} aria-label={t.sentPlace} title={t.sentPlace} onClick={() => setTouched({ ...sent, hikes: [] })}><span><MapPin /></span></button></Pin>}
       {map && !touched && HOVERS && <MapPointer map={map} trails={trails} />}
