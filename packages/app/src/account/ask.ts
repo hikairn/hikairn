@@ -1,21 +1,4 @@
-import type { useClerk } from "@clerk/react";
-import type { Ask } from "../data/sync.ts";
-
-declare global {
-  interface Window {
-    /** There once the user wants an account. */
-    Clerk?: ReturnType<typeof useClerk>;
-  }
-}
-
-/** What the server refuses, and why, as the number of the answer. */
-export class Refusal extends Error {
-  status: number;
-  constructor(status: number) {
-    super(`The server of the accounts answered ${status}.`);
-    this.status = status;
-  }
-}
+import { type Ask, Refusal } from "../data/sync.ts";
 
 /** Asks the server of the accounts, as the one that a session is for. */
 export async function askWith<Answer>(
@@ -27,8 +10,11 @@ export async function askWith<Answer>(
     headers: { Authorization: `Bearer ${session}`, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
-  if (!response.ok) throw new Refusal(response.status);
-  return response.json();
+  if (response.ok) return response.json();
+  const { status } = response;
+  // Without a good session, all is refused, and it can work later.
+  const isRefused = status >= 400 && status < 500 && status !== 401;
+  throw new (isRefused ? Refusal : Error)(`${method} ${path}: ${status}`);
 }
 
 /** Asks the server of the accounts, as the one who is signed in. */

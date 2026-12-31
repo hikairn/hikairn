@@ -1,3 +1,4 @@
+import { CONTACT } from "../site.ts";
 import type { Strings } from "./en.ts";
 
 export default {
@@ -139,8 +140,7 @@ export default {
   showMore: "Meer tochten tonen",
   importGpx: "GPX importeren",
   sendHike: "Deze tocht versturen",
-  eraseFailed:
-    "Onze server kon je tochten niet wissen. Schrijf naar contact@hikairn.com en wij doen het.",
+  eraseFailed: `Onze server kon je tochten niet wissen. Schrijf naar ${CONTACT} en wij doen het.`,
   linkFailed: "Deze link is beschadigd. Vraag hem opnieuw.",
   exportGpx: "GPX downloaden",
   gpxFailed: "Dit bestand bevat geen leesbare track.",

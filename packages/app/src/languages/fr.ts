@@ -1,3 +1,4 @@
+import { CONTACT } from "../site.ts";
 import type { Strings } from "./en.ts";
 
 export default {
@@ -139,8 +140,7 @@ export default {
   showMore: "Afficher plus de randos",
   importGpx: "Importer un GPX",
   sendHike: "Envoyer cette rando",
-  eraseFailed:
-    "Notre serveur n'a pas pu effacer tes randos. Écris à contact@hikairn.com et nous le ferons.",
+  eraseFailed: `Notre serveur n'a pas pu effacer tes randos. Écris à ${CONTACT} et nous le ferons.`,
   linkFailed: "Ce lien est abîmé. Redemande-le.",
   exportGpx: "Télécharger le GPX",
   gpxFailed: "Ce fichier ne contient pas de tracé lisible.",

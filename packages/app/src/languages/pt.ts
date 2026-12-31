@@ -1,3 +1,4 @@
+import { CONTACT } from "../site.ts";
 import type { Strings } from "./en.ts";
 
 export default {
@@ -139,8 +140,7 @@ export default {
   showMore: "Mostrar mais caminhadas",
   importGpx: "Importar um GPX",
   sendHike: "Enviar esta caminhada",
-  eraseFailed:
-    "O nosso servidor não conseguiu apagar as tuas caminhadas. Escreve para contact@hikairn.com e nós tratamos disso.",
+  eraseFailed: `O nosso servidor não conseguiu apagar as tuas caminhadas. Escreve para ${CONTACT} e nós tratamos disso.`,
   linkFailed: "Esta ligação está danificada. Pede-a outra vez.",
   exportGpx: "Descarregar o GPX",
   gpxFailed: "Este ficheiro não contém nenhum percurso legível.",

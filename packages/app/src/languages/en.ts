@@ -1,3 +1,4 @@
+import { CONTACT } from "../site.ts";
 const en = {
   site: "Trail map",
   description:
@@ -139,7 +140,7 @@ const en = {
   showMore: "Show more hikes",
   importGpx: "Import a GPX file",
   sendHike: "Send this hike",
-  eraseFailed: "Our server could not erase your hikes. Write to contact@hikairn.com and we will.",
+  eraseFailed: `Our server could not erase your hikes. Write to ${CONTACT} and we will.`,
   linkFailed: "This link is damaged. Ask for it again.",
   exportGpx: "Download GPX",
   gpxFailed: "This file has no readable track.",
@@ -264,7 +265,7 @@ const en = {
   code: "Code",
   codeSent: (address: string) => `We sent a code to ${address}.`,
   password: "Password",
-  passwordUse: "The other devices will sign in again.",
+  passwordUse: "Changing it signs out your other devices.",
   noPassword: "You sign in with a code by email or with Google.",
   currentPassword: "Current password",
   newPassword: "New password",

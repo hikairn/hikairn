@@ -1,8 +1,8 @@
-import type { LonLat } from "@hikairn/engine";
+import type { LonLat, Track } from "@hikairn/engine";
 import { encode } from "gpx-codec";
 import { SITE } from "../site.ts";
 import { thin } from "./saved.ts";
-import { type Trace, unpack } from "./trace.ts";
+import { textOf, type Trace, traceIn } from "./trace.ts";
 
 /** Digits of a place, to about a meter. */
 export const DIGITS = 5;
@@ -47,14 +47,13 @@ const LONGEST = 1500;
  * Opens a hike, which the link holds whole: no server keeps it, or learns of it. It has no times,
  * and the longest ones are drawn with fewer points.
  */
-export function linkToHike(name: string, lines: Parameters<typeof thin>[0][]) {
-  let letters = "";
-  for (let tolerance = CLOSE; !letters || letters.length > LONGEST; tolerance *= 1.5) {
-    const parts = lines.map((line) => thin(line, tolerance).map(([lon, lat]) => ({ lat, lon })));
-    const trace = encode(parts, { place: tolerance / 2 });
-    letters = btoa(String.fromCharCode(...trace));
+export function linkToHike(name: string, points: Track["points"]) {
+  let text = "";
+  for (let tolerance = CLOSE; !text || text.length > LONGEST; tolerance *= 1.5) {
+    const line = thin(points, tolerance).map(([lon, lat]) => ({ lat, lon }));
+    text = textOf(encode([line], { place: tolerance / 2 }));
   }
-  const safe = letters.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  const safe = text.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
   return `${SITE}/#hike=${safe},${encodeURIComponent(name)}`;
 }
 
@@ -63,12 +62,10 @@ export function linkToHike(name: string, lines: Parameters<typeof thin>[0][]) {
  * lost.
  */
 export function readHikeLink(hash: string): { name: string; trace: Trace } | "damaged" | null {
-  const [, letters, name] = hash.match(/^#hike=([^,]*),?(.*)$/) ?? [];
-  if (letters === undefined) return null;
+  const [, text, name] = hash.match(/^#hike=([^,]*),?(.*)$/) ?? [];
+  if (text === undefined) return null;
   try {
-    const text = atob(letters.replaceAll("-", "+").replaceAll("_", "/"));
-    const trace = Uint8Array.from(text, (letter) => letter.charCodeAt(0));
-    unpack(trace);
+    const trace = traceIn(text.replaceAll("-", "+").replaceAll("_", "/"));
     return { name: decodeURIComponent(name), trace };
   } catch {
     return "damaged";

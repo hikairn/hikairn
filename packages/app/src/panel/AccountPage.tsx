@@ -10,7 +10,10 @@ export function AccountPage() {
   return (
     <>
       <PanelHead title={t.myAccount} />
-      <div ref={setRoom} className="p-edge" />
+      <div ref={setRoom} className="peer p-edge empty:hidden" />
+      <p className="hidden animate-in p-edge text-muted-foreground fade-in delay-1000 fill-mode-backwards peer-empty:block">
+        {t.accountFailed}
+      </p>
     </>
   );
 }

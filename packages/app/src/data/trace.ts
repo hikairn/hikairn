@@ -9,6 +9,16 @@ export const pack = (parts: Point[][]): Trace => encode(parts);
 /** Fails when anything is damaged. */
 export const unpack = (trace: Trace) => decode(trace);
 
+/** A trace as text, for a file, a link or the server. */
+export const textOf = (trace: Trace) =>
+  btoa(Array.from(trace, (byte) => String.fromCharCode(byte)).join(""));
+/** Fails when the trace is damaged, so that nothing broken is ever kept. */
+export function traceIn(text: string): Trace {
+  const trace = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+  unpack(trace);
+  return trace;
+}
+
 const placeOf = ({ lon, lat }: Point): LonLat => [lon, lat];
 export const linesOf = (parts: Point[][]) => parts.map((part) => part.map(placeOf));
 

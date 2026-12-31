@@ -1,5 +1,8 @@
-import type { LocalizationResource } from "@clerk/shared/types";
+import type { ClerkProvider } from "@clerk/react";
+import type { ComponentProps } from "react";
 import type { Locale } from "../i18n.ts";
+
+type LocalizationResource = NonNullable<ComponentProps<typeof ClerkProvider>["localization"]>;
 
 /** What Clerk tells, in its window as when it refuses something. */
 const texts = {

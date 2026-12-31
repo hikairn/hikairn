@@ -217,7 +217,7 @@ export const changeAccount = (about: Partial<Account>) => {
 
 /** Forgets the one who was signed in, and closes what was theirs. */
 export const forgetAccount = () =>
-  useStore.setState(({ list }) => ({
+  void useStore.setState(({ list }) => ({
     account: null,
     list: list === "account" ? null : list,
   }));
@@ -398,7 +398,9 @@ export const useStore = create<State>()(
 
         openSaved: async ({ id, name, trace, stops }) => {
           const lines = linesOf(unpack(trace));
-          await show({ name, saved: id, trace, ...(stops.length && { stops }) }, lines, () =>
+          const marked = Number(id);
+          const about = { ...(marked && { id: marked }), ...(stops.length && { stops }) };
+          await show({ name, saved: id, trace, ...about }, lines, () =>
             rating.rateLine(lines.flat()),
           );
           const { selection } = get();

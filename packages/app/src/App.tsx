@@ -126,7 +126,6 @@ const LISTS = {
   nearby: Hikes,
   route: RoutePanel,
   saved: Saved,
-
   account: AccountPage,
 };
 

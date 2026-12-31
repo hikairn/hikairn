@@ -35,8 +35,11 @@ export function RoutePanel() {
       <PanelHead
         title={saved ? <Name saved={saved}>{name}</Name> : t.itinerary}
         below={
-          summary ? (
-            <Figures summary={summary} />
+          route && summary ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <Figures summary={summary} />
+              <KeepButtons {...route} name={name} />
+            </div>
           ) : (
             <p className="text-muted-foreground">{stops.length ? t.nextStop : t.firstStop}</p>
           )
@@ -46,12 +49,9 @@ export function RoutePanel() {
           <Undo2 />
         </IconButton>
         {route && (
-          <>
-            <IconButton label={t.clear} onClick={clearRoute}>
-              <Trash2 />
-            </IconButton>
-            <KeepButtons {...route} name={name} />
-          </>
+          <IconButton label={t.clear} onClick={clearRoute}>
+            <Trash2 />
+          </IconButton>
         )}
       </PanelHead>
       <div className="grid gap-4 p-edge empty:hidden">

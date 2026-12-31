@@ -1,14 +1,14 @@
-import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
+import { ClerkProvider, useAuth, useUser } from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { askPhone } from "../data/phone.ts";
 import { syncPreferences } from "../data/preferences.ts";
-import { gone, saved } from "../data/database.ts";
-import { sync } from "../data/sync.ts";
+import { countWaiting, sync } from "../data/sync.ts";
 import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
+import { openSignIn } from "./clerk.ts";
 import { ACCOUNTS } from "./key.ts";
 import { look } from "./look.ts";
 import { Manage } from "./Manage.tsx";
@@ -44,14 +44,13 @@ async function follow(locale: Locale) {
 function Keeper() {
   const { isLoaded, userId } = useAuth();
   const { user } = useUser();
-  const { openSignIn } = useClerk();
   const isAsked = useStore(({ account }) => account === "asked");
   const { locale } = useI18n();
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const picture = user ? `${user.imageUrl}?width=120` : "";
 
   useEffect(() => {
-    if (isLoaded && !userId && isAsked) openSignIn({ withSignUp: true });
+    if (isLoaded && !userId && isAsked) openSignIn();
     // The session may have ended elsewhere.
     if (isLoaded && !userId && !isAsked) forgetAccount();
   }, [isLoaded, userId, isAsked]);
@@ -84,7 +83,7 @@ function Keeper() {
       try {
         const { heart } = await follow(locale);
         changeAccount({ heart });
-        changeAccount({ version: await sync(ask, account.version, heart) });
+        changeAccount({ version: await sync(ask, userId, account.version, heart) });
       } catch {
         // Without a network, or when the server does not answer, all stays here and goes later.
         plan(LATER);
@@ -101,9 +100,7 @@ function Keeper() {
       if (!document.hidden) plan(0);
     };
     // Tells when something waits to be sent.
-    const waiting = liveQuery(
-      async () => (await saved.filter(({ sent }) => !sent).count()) + (await gone.count()),
-    ).subscribe((count) => {
+    const waiting = liveQuery(() => countWaiting(userId)).subscribe((count) => {
       if (count) plan(SOON);
     });
     const unfollow = useStore.subscribe((now, before) => {

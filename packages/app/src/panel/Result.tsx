@@ -22,10 +22,9 @@ export function Result(hike: Selection) {
             <Name saved={saved}>{name}</Name>
           </span>
         }
+        below={<KeepButtons {...hike} name={name} />}
         onClose={close}
-      >
-        <KeepButtons {...hike} name={name} />
-      </PanelHead>
+      />
       <div className="grid gap-4 p-edge">
         {stops && (
           <Button variant="secondary" onClick={editRoute}>

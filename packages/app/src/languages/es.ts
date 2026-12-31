@@ -1,3 +1,4 @@
+import { CONTACT } from "../site.ts";
 import type { Strings } from "./en.ts";
 
 export default {
@@ -138,8 +139,7 @@ export default {
   showMore: "Mostrar más rutas",
   importGpx: "Importar un GPX",
   sendHike: "Enviar esta ruta",
-  eraseFailed:
-    "Nuestro servidor no ha podido borrar tus rutas. Escribe a contact@hikairn.com y lo haremos.",
+  eraseFailed: `Nuestro servidor no ha podido borrar tus rutas. Escribe a ${CONTACT} y lo haremos.`,
   linkFailed: "Este enlace está dañado. Pídelo de nuevo.",
   exportGpx: "Descargar el GPX",
   gpxFailed: "Este archivo no contiene ningún recorrido legible.",

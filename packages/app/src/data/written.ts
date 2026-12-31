@@ -12,7 +12,7 @@ import {
   tuple,
 } from "zod/mini";
 import type { Saved } from "./saved.ts";
-import { unpack } from "./trace.ts";
+import { textOf, traceIn } from "./trace.ts";
 
 /** Letters of a name, and of a trace: more than a walk of a week takes. */
 const [NAME, TRACE] = [200, 2 ** 20];
@@ -36,22 +36,20 @@ export const Written = object({
 });
 export type Written = Infer<typeof Written>;
 
-/** What a file of all the hikes holds. It changes with the way that they are kept. */
+/** It changes with the way that hikes are kept. */
+export const VERSION = 2;
+/** What a file of all the hikes holds. */
 export const Backup = object({
   app: literal("hikairn"),
-  version: literal(2),
+  version: literal(VERSION),
   hikes: array(Written),
 });
 export type Backup = Infer<typeof Backup>;
 
 export const write = (hike: Saved): Written => ({
   ...hike,
-  trace: btoa(Array.from(hike.trace, (byte) => String.fromCharCode(byte)).join("")),
+  // A file can give a name of any length.
+  name: hike.name.slice(0, NAME),
+  trace: textOf(hike.trace),
 });
-
-/** Fails when the trace is damaged, so that nothing broken is ever kept. */
-export function read(written: Written): Saved {
-  const trace = Uint8Array.from(atob(written.trace), (letter) => letter.charCodeAt(0));
-  unpack(trace);
-  return { ...written, trace };
-}
+export const read = (written: Written): Saved => ({ ...written, trace: traceIn(written.trace) });

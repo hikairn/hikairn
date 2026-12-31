@@ -181,6 +181,13 @@ test("the preferences follow someone, the last change winning", async () => {
   expect((await put(NOW + 5, { language: "../" })).status).toBe(400);
 });
 
+test("the same change sent twice at once keeps its trace", async () => {
+  const uma = await person("uma");
+  const put = () => uma("PUT", "/hikes/u", { changed: NOW, hike: hikeOf("u") });
+  await Promise.all([put(), put()]);
+  expect((await uma("GET", "/hikes/u")).status).toBe(200);
+});
+
 test("someone who leaves takes everything away", async () => {
   const gus = await person("gus");
   for (const id of ["1", "2/../3", "é"])

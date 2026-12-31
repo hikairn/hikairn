@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { readBackup, writeBackup } from "../src/data/backup.ts";
 import type { Saved } from "../src/data/saved.ts";
-import { pack, type Trace } from "../src/data/trace.ts";
+import { linesOf, pack, type Trace, unpack } from "../src/data/trace.ts";
 
 const summary = {
   distance: 12_000,
@@ -38,6 +38,22 @@ const hikes: Saved[] = [
 
 test("all that is kept comes back the same", () =>
   expect(readBackup(writeBackup(hikes))).toEqual(hikes));
+
+test("a name of any length does not spoil the file", () => {
+  const [{ name }] = readBackup(writeBackup([{ ...hikes[0], name: "a".repeat(300) }]));
+  expect(name).toBe("a".repeat(200));
+});
+
+test("the files of the first versions, which held lines, still open", () => {
+  const { trace: _, ...hike } = hikes[0];
+  const old = { app: "hikairn", version: 1, hikes: [{ ...hike, line: "_p~iF~ps|U_ulLnnqC" }] };
+  const [{ trace, ...about }] = readBackup(JSON.stringify(old));
+  expect(about).toEqual(hike);
+  expect(linesOf(unpack(trace))[0][0]).toEqual([
+    expect.closeTo(-120.2, 5),
+    expect.closeTo(38.5, 5),
+  ]);
+});
 
 test("another file is refused", () => {
   for (const content of [

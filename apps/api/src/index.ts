@@ -218,9 +218,15 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
         hours,
         stops: hike.stops.length ? hike.stops : null,
       });
-      const old = isKept ? before && nameOf(owner, id, before.changed) : trace;
-      if (old && (isKept ? old !== trace : before?.changed !== changed))
-        await c.env.TRACES.delete(old);
+      // Only the trace that the hike has now stays. The same change may come twice at once.
+      const now = await db
+        .select({ changed: hikes.changed })
+        .from(hikes)
+        .where(and(eq(hikes.owner, owner), eq(hikes.id, id)))
+        .get();
+      const useless = [before?.changed, changed].filter((moment) => moment !== now?.changed);
+      for (const moment of useless)
+        if (moment !== undefined) await c.env.TRACES.delete(nameOf(owner, id, moment));
       return c.json({ kept: isKept });
     })
 
@@ -283,6 +289,3 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
       return c.json({ kept: true });
     });
 };
-
-/** What the app needs to know to talk with this server. */
-export type Api = ReturnType<typeof createApp>;

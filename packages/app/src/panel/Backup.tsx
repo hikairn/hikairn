@@ -10,7 +10,7 @@ import { FileButton } from "../ui/file-button.tsx";
 /** What reads and writes the file is only loaded when it is used. */
 const loadBackup = () => import("../data/backup.ts");
 
-/** Puts all the hikes in one file, or takes back those of a file, as they are only on this device. */
+/** Puts all the hikes in one file, or takes back those of a file. */
 export function Backup() {
   const { t } = useI18n();
   const [result, setResult] = useState("");

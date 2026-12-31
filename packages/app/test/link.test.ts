@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LonLat } from "@hikairn/engine";
+import type { Track } from "@hikairn/engine";
 import { linkTo, linkToHike, readHikeLink, readLink } from "../src/data/link.ts";
 import { linesOf, unpack } from "../src/data/trace.ts";
 
@@ -31,27 +31,26 @@ describe("a place that is sent", () => {
 
 describe("a hike that is sent", () => {
   /** A line that turns often, for as many points as wanted. */
-  const lineOf = (points: number): LonLat[] =>
-    Array.from({ length: points }, (_, i) => [8 + i * 1e-4, 46 + Math.sin(i / 3) * 4e-4]);
+  const lineOf = (points: number): Track["points"] =>
+    Array.from({ length: points }, (_, i) => [8 + i * 1e-4, 46 + Math.sin(i / 3) * 4e-4, 1500]);
 
-  it("comes back from its link with its name and its parts", () => {
-    const link = linkToHike("Crête (été), 2 jours & retour", [lineOf(40), lineOf(9)]);
+  it("comes back from its link with its name and its line", () => {
+    const link = linkToHike("Crête (été), 2 jours & retour", lineOf(40));
     expect(link).toMatch(/^[\w:/.#=,%\-!'()*~]+$/);
     const hike = readHikeLink(hashOf(link));
     if (!hike || hike === "damaged") throw new Error("not read");
     expect(hike.name).toBe("Crête (été), 2 jours & retour");
-    const lines = linesOf(unpack(hike.trace));
-    expect(lines).toHaveLength(2);
-    expect(lines[0][0][0]).toBeCloseTo(8, 4);
-    expect(lines[0].at(-1)![0]).toBeCloseTo(8.0039, 4);
+    const [line] = linesOf(unpack(hike.trace));
+    expect(line[0][0]).toBeCloseTo(8, 4);
+    expect(line.at(-1)![0]).toBeCloseTo(8.0039, 4);
   });
 
   it("keeps a link short, however long the hike is", () => {
-    expect(linkToHike("Long", [lineOf(60_000)]).length).toBeLessThan(1600);
+    expect(linkToHike("Long", lineOf(60_000)).length).toBeLessThan(1600);
   });
 
   it("is told apart from a link that lost its end, and from any other one", () => {
-    const hash = hashOf(linkToHike("", [lineOf(40)]));
+    const hash = hashOf(linkToHike("", lineOf(40)));
     expect(readHikeLink(hash.slice(0, -9))).toBe("damaged");
     expect(readHikeLink("#hike=")).toBe("damaged");
     expect(readHikeLink("#hike=!!,a")).toBe("damaged");

@@ -17,7 +17,9 @@ export interface Saved {
   made: number;
   /** When it was last changed here, in milliseconds. */
   changed?: number;
-  /** Whether the account has it as it is. */
+  /** The account that it goes to, once it was there. It never goes to the one of someone else. */
+  owner?: string;
+  /** Whether this account has it as it is. */
   sent?: boolean;
   trace: Trace;
   /**
@@ -42,7 +44,7 @@ export interface Saved {
 export const openSaved = async () => (await import("./database.ts")).saved;
 
 /** Removes the points that do not change the shape. */
-export function thin(points: (LonLat | Track["points"][number])[], tolerance = TOLERANCE) {
+export function thin(points: Track["points"], tolerance = TOLERANCE) {
   const { kx, ky } = rulerAt(points[0]);
   return simplify(
     points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })),

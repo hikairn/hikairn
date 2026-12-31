@@ -2,8 +2,8 @@ import { useReverification, useUser } from "@clerk/react";
 import { isClerkAPIResponseError, isReverificationCancelledError } from "@clerk/react/errors";
 import { insist } from "@hikairn/engine";
 import { Camera } from "lucide-react";
-import { type ReactNode, use, useState } from "react";
-import { sync } from "../data/sync.ts";
+import { type ReactNode, use, useEffect, useState } from "react";
+import { release, sendAgain, sync } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -57,11 +57,10 @@ export function Manage() {
     if (heart && !confirm(t.heartAgree)) return;
     tell(async () => {
       // What only the server has must come first, to go back without it.
-      if (!heart) changeAccount({ version: await sync(ask, account!.version, true) });
+      if (!heart) changeAccount({ version: await sync(ask, account!.id, account!.version, true) });
       await ask("PUT", "/me", { heart });
-      const { saved } = await import("../data/database.ts");
-      // All of them go again, with their heart rate or without it.
-      await saved.toCollection().modify({ sent: false, changed: Date.now() });
+      // With their heart rate, or without it.
+      await sendAgain(account!.id);
       changeAccount({ heart });
     });
   };
@@ -74,13 +73,14 @@ export function Manage() {
       () => askWith(session, "DELETE", "/me"),
       () => Date.now() < end,
     );
+    await release(account!.id);
     forgetAccount();
     if (!erased) useStore.setState({ notice: "eraseFailed" });
   });
 
   if (!user || !account) return null;
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <Email picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
       <Password />
       <Field
@@ -145,9 +145,12 @@ function Email({ picture }: { picture: ReactNode }) {
     await user.update({ primaryEmailAddressId: next.id });
     await before?.destroy();
   });
+  // One that was never proved must not stay in the account, however this ends.
+  const drop = (address?: Address) => {
+    if (address && address.verification.status !== "verified") address.destroy().catch(() => {});
+  };
+  useEffect(() => () => drop(asked), [asked]);
   const open = (open: boolean) => {
-    // One that was never proved must not stay in the account.
-    if (asked) tryTo(() => asked.destroy());
     setAsked(undefined);
     setOpen(open);
   };
@@ -187,7 +190,12 @@ function Email({ picture }: { picture: ReactNode }) {
           onSend={({ email }) =>
             tryTo(async () => {
               const next = await add(email.trim());
-              await next.prepareVerification({ strategy: "email_code" });
+              try {
+                await next.prepareVerification({ strategy: "email_code" });
+              } catch (error) {
+                drop(next);
+                throw error;
+              }
               setAsked(next);
             })
           }

@@ -1,12 +1,12 @@
-import { decode } from "@googlemaps/polyline-codec";
 import Dexie, { type EntityTable } from "dexie";
 import type { Saved } from "./saved.ts";
-import { pack } from "./trace.ts";
+import { traceOfLine } from "./line.ts";
 
-/** A hike that was removed here, until the account knows. */
+/** A hike that was removed here, until the account that has it knows. */
 interface Gone {
   id: string;
   changed: number;
+  owner: string;
 }
 
 const database = new Dexie("hikairn") as Dexie & {
@@ -20,7 +20,7 @@ database.version(2).upgrade((change) =>
     .table("saved")
     .toCollection()
     .modify((hike) => {
-      hike.trace = pack([decode(hike.line).map(([lat, lon]) => ({ lat, lon }))]);
+      hike.trace = traceOfLine(hike.line);
       delete hike.line;
     }),
 );
@@ -31,18 +31,19 @@ export const { saved, gone } = database;
 saved.hook("creating", (_, hike) => {
   hike.changed ??= Date.now();
 });
-saved.hook("updating", (change) =>
-  // Opening a hike writes its ratings again, most often the same.
-  "sent" in change || !Object.keys(change).length
-    ? undefined
-    : { changed: Date.now(), sent: false },
-);
+saved.hook("updating", (change) => {
+  // What comes from the account or tells about it is no change of the user. Opening a hike writes
+  // its ratings again, most often the same.
+  const isUsers = !["changed", "sent", "owner"].some((name) => name in change);
+  if (isUsers && Object.keys(change).length) return { changed: Date.now(), sent: false };
+});
 
-/** Removes a hike, here and then from the account. */
+/** Removes a hike, here and then from the account that has it. */
 export const remove = (id: string) =>
   database.transaction("rw", saved, gone, async () => {
+    const owner = (await saved.get(id))?.owner;
     await saved.delete(id);
-    await gone.put({ id, changed: Date.now() });
+    if (owner) await gone.put({ id, changed: Date.now(), owner });
   });
 
 /**

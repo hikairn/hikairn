@@ -32,7 +32,7 @@ It shows how hard and how exposed the trails are, with the conditions of the day
 - Webcams around the world, with a link to the site of each one
 - Recording of your walks with the screen off, in the Android app
 
-Hikairn is free and works without an account, advertising or tracking. Your hikes and settings are stored on your device.
+Hikairn is free and works without an account, advertising or tracking. Your hikes and settings then stay on your device.
 
 The computed exposure has not been checked on the ground yet, so a good rating does not mean that a hike is safe.
 
