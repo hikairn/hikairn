@@ -23,6 +23,10 @@ export function useBack(isOpen: boolean, close: () => void) {
   }, [isOpen]);
 }
 
+/** How many menus and small panels are open. */
+let panels = 0;
+export const isPanelOpen = () => panels > 0;
+
 /** Whether a menu or a small panel is open, for one that opens by itself as for one that is told to. */
 export function useOpen(given?: boolean, onChange?: (open: boolean) => void) {
   const [own, setOwn] = useState(false);
@@ -32,5 +36,10 @@ export function useOpen(given?: boolean, onChange?: (open: boolean) => void) {
     onChange?.(value);
   };
   useBack(isOpen, () => change(false));
+  useEffect(() => {
+    if (!isOpen) return;
+    panels++;
+    return () => { panels--; };
+  }, [isOpen]);
   return [isOpen, change] as const;
 }

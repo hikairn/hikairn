@@ -8,6 +8,7 @@ import { isPlanning, placesOf } from "../planning.ts";
 import { shownOf, useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Flyout } from "../ui/flyout.tsx";
+import { PopoverClose } from "../ui/popover.tsx";
 import { stopAt } from "./targets.ts";
 
 /** A hike that ends this close to its start is a loop, in meters. */
@@ -46,8 +47,8 @@ export function RouteMarkers({ map }: { map: MapLibre }) {
     return places.map((stop, i) => (
       <Pin key={i} map={map} at={stop} onMove={(to) => moveStop(stop, to)} others={places.filter((other) => other !== stop)}>
         <Flyout label={t.stop(i + 1)} align="center" className="grid w-auto p-1 [&>button]:justify-start" button={<button type="button" className={PIN}><span>{i + 1}</span></button>}>
-          {!isSame(stop, stops.at(-1)!) && <Button variant="ghost" onClick={() => addStop(stop)}><CornerDownLeft />{t.comeBack}</Button>}
-          <Button variant="ghost" onClick={() => setStops(stops.filter((other) => !isSame(other, stop)))}><Trash2 />{t.removeStop}</Button>
+          {!isSame(stop, stops.at(-1)!) && <PopoverClose asChild><Button variant="ghost" onClick={() => addStop(stop)}><CornerDownLeft />{t.comeBack}</Button></PopoverClose>}
+          <PopoverClose asChild><Button variant="ghost" onClick={() => setStops(stops.filter((other) => !isSame(other, stop)))}><Trash2 />{t.removeStop}</Button></PopoverClose>
         </Flyout>
       </Pin>
     ));

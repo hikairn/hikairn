@@ -17,6 +17,9 @@ function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trig
   return <PopoverPrimitive.Trigger {...props} />
 }
 
+/** Closes the panel that it is in, once its button has done its work. */
+const PopoverClose = PopoverPrimitive.Close
+
 /** What opens. It only looks for the stage then, as the page is not there yet when a button first shows. */
 function Panel({
   className,
@@ -43,4 +46,4 @@ function PopoverContent(props: React.ComponentProps<typeof PopoverPrimitive.Cont
   return <PopoverPrimitive.Portal><Panel {...props} /></PopoverPrimitive.Portal>
 }
 
-export { Popover, PopoverContent, PopoverTrigger, STAGE }
+export { Popover, PopoverClose, PopoverContent, PopoverTrigger, STAGE }

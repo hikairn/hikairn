@@ -2,6 +2,7 @@ import { FlatScene, Ground, Scene } from "@hikairn/engine/scene";
 import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { isPanelOpen } from "../back.ts";
 import { createPortal } from "react-dom";
 import { addressIn, useI18n } from "../i18n.ts";
 import { readLink } from "../data/link.ts";
@@ -81,9 +82,11 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level });
 
   const walking = !!useWalk();
+  /** Whether the touch that starts closes a panel. It then does nothing else. */
+  const closing = useRef(false);
   const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
     // A touch in a pocket must not change what is followed.
-    if (walking || originalEvent.target !== target.getCanvas()) return;
+    if (walking || closing.current || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
     const state = useStore.getState();
     const { addStop, route, position } = state;
@@ -149,7 +152,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
 
   return (
     <>
-      <div className="absolute! inset-0 isolate" ref={container} />
+      <div className="absolute! inset-0 isolate" ref={container} onPointerDownCapture={() => { closing.current = isPanelOpen(); }} />
       {createPortal(<><TimeControl /><ForecastControl /><ReceptionControl /><WebcamControl /></>, buttons)}
       {map && createPortal(<Scale map={map} />, scale)}
       {map && <ControlIcons tools={cells.tools} />}
