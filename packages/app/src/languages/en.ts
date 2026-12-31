@@ -89,7 +89,7 @@ const en = {
   ],
   exposures: ["No drop", "Low", "Marked", "High", "Very high"],
   exposureMeanings: ([first, second, third, last]: string[]) => [
-    `A fall would likely stop within ${first}.`, `Likely fall of ${first} to ${second}.`, `Likely fall of ${second} to ${third}.`, `Likely fall of ${third} to ${last}.`, `Likely fall of more than ${last}.`,
+    "A slip would stop almost at once.", `Like a free fall of ${first} to ${second}.`, `Like a free fall of ${second} to ${third}. It can kill.`, `Like a free fall of ${third} to ${last}. It probably kills.`, `Like a free fall of more than ${last}. It kills.`,
   ],
   ratingLimits: "Technique follows the Swiss Alpine Club scale, on dry ground. Exposure is computed and has not been checked on the ground yet. Trees can hide a drop. The sign ≥ means that a part is not known: nobody graded it, or the relief is too coarse there. The way may be harder or more exposed. Glaciers are not counted. From afar, the map reads a coarser relief and can miss a drop: come closer or open a hike to see it.",
   slopes: ([first, second, third]: string[]) => [`Under ${first}%`, `${first} to ${second}%`, `${second} to ${third}%`, `Over ${third}%`],

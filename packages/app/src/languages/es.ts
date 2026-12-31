@@ -91,7 +91,7 @@ export default {
   ],
   exposures: ["Sin vacío", "Baja", "Marcada", "Alta", "Muy alta"],
   exposureMeanings: ([first, second, third, last]) => [
-    `Una caída se detendría probablemente en menos de ${first}.`, `Caída probable de ${first} a ${second}.`, `Caída probable de ${second} a ${third}.`, `Caída probable de ${third} a ${last}.`, `Caída probable de más de ${last}.`,
+    "Un resbalón se detendría casi enseguida.", `Como una caída libre de ${first} a ${second}.`, `Como una caída libre de ${second} a ${third}. Puede matar.`, `Como una caída libre de ${third} a ${last}. Probablemente mata.`, `Como una caída libre de más de ${last}. Mata.`,
   ],
   ratingLimits: "La técnica sigue la escala del Club Alpino Suizo, en terreno seco. La exposición está calculada y aún no se ha comprobado sobre el terreno. Los árboles pueden ocultar el vacío. El signo ≥ significa que una parte no se conoce: nadie la ha valorado, o el relieve es demasiado basto allí. El paso puede ser más difícil o más expuesto. Los glaciares no se tienen en cuenta. De lejos, el mapa lee un relieve más basto y puede no mostrar el vacío: acércate o abre una ruta para verlo.",
   slopes: ([first, second, third]) => [`Menos del ${first} %`, `Del ${first} al ${second} %`, `Del ${second} al ${third} %`, `Más del ${third} %`],

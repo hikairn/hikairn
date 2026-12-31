@@ -1,4 +1,4 @@
-import { boundsOf, distancesOf, READ_EVERY, type Limits, type Passage, summarize, type Track } from "@hikairn/engine";
+import { boundsOf, distancesOf, FINE, type Limits, type Passage, pixelMeters, summarize, type Track } from "@hikairn/engine";
 import { Ban, CircleCheck, CircleHelp, CloudSun, Navigation, TriangleAlert } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { onPhone } from "../data/phone.ts";
@@ -113,7 +113,7 @@ export function Details({ name, track, rough, needs }: { name: string; track: Tr
           {exposure.level !== null && exposure.atLeast && <p>{t.exposureAtLeast}</p>}
           <Notes>{[
             exposure.mapped !== null && exposure.level !== exposure.mapped && t.exposureRange(`E${exposure.mapped}`),
-            exposure.level !== null && !exposure.atLeast && t.reliefPrecision(format.height(READ_EVERY)),
+            exposure.level !== null && !exposure.atLeast && t.reliefPrecision(format.height(pixelMeters(track.points[0][1], FINE))),
           ]}</Notes>
         </Card>
 

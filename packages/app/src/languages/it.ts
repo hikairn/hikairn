@@ -91,7 +91,7 @@ export default {
   ],
   exposures: ["Nessun vuoto", "Bassa", "Marcata", "Alta", "Molto alta"],
   exposureMeanings: ([first, second, third, last]) => [
-    `Una caduta si fermerebbe probabilmente entro ${first}.`, `Caduta probabile da ${first} a ${second}.`, `Caduta probabile da ${second} a ${third}.`, `Caduta probabile da ${third} a ${last}.`, `Caduta probabile di oltre ${last}.`,
+    "Una scivolata si fermerebbe quasi subito.", `Come una caduta libera da ${first} a ${second}.`, `Come una caduta libera da ${second} a ${third}. Può uccidere.`, `Come una caduta libera da ${third} a ${last}. Probabilmente uccide.`, `Come una caduta libera di oltre ${last}. Uccide.`,
   ],
   ratingLimits: "La tecnica segue la scala del Club Alpino Svizzero, su terreno asciutto. L'esposizione è calcolata e non è ancora stata verificata sul terreno. Gli alberi possono nascondere il vuoto. Il segno ≥ significa che una parte non è nota: nessuno l'ha valutata, o lì il rilievo è troppo grossolano. Il passaggio può essere più difficile o più esposto. I ghiacciai non sono considerati. Da lontano la mappa legge un rilievo più grossolano e può non mostrare il vuoto: avvicinati o apri un'escursione per vederlo.",
   slopes: ([first, second, third]) => [`Meno del ${first}%`, `Dal ${first} al ${second}%`, `Dal ${second} al ${third}%`, `Oltre il ${third}%`],

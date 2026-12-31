@@ -60,15 +60,15 @@ A new use is one more line in this table, not one more way to load tiles.
 
 ## Ratings
 
-A hike is rated by its hardest passage. Technique follows the scale of the Swiss Alpine Club, T1 to T6. It comes from OpenStreetMap, where people judged it. Nothing works it out, so a way that nobody graded reads "?". Exposure tells what a fall would do, not how hard the walking is:
+A hike is rated by its hardest passage. Technique follows the scale of the Swiss Alpine Club, T1 to T6. It comes from OpenStreetMap, where people judged it. Nothing works it out, so a way that nobody graded reads "?". Exposure tells what a fall would do, not how hard the walking is. From each pixel of the relief where the trail can be, a fall goes down the steepest way. It gains the height that it loses, friction takes 0.6 m for each meter crossed, as [for rocks on grass](https://www.rocscience.com/help/rocfall/documentation/slope/materials/reference-tables/dynamic-friction-and-rolling-friction-coefficients-table), and the most that it reaches is told as the height of a free fall:
 
-| Level | Drop | Likely height of the fall |
+| Level | Drop | Like a free fall of |
 |---|---|---|
 | E0 | None | Under 2 m |
 | E1 | Low | 2 to 5 m |
-| E2 | Marked, unpleasant with a fear of heights | 5 to 15 m |
-| E3 | High, a fall is serious | 15 to 50 m |
-| E4 | Very high, a fall is probably fatal | Over 50 m |
+| E2 | Marked, it can kill | 5 to 15 m |
+| E3 | High, it probably kills: [half of those who fall from 12 to 20 m die](https://journals.sagepub.com/doi/abs/10.1177/1460408616689807) | 15 to 50 m |
+| E4 | Very high, it kills | Over 50 m |
 
 The relief shows neither the width of a trail, nor a handrail, nor an overhang, and the app says so.
 

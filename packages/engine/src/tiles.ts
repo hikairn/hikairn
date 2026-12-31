@@ -16,6 +16,12 @@ export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
 /** Meters on the ground for the width of the world, at a latitude. */
 export const worldMeters = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos(radians(latitude));
 
+/** Meters on the ground for a pixel of a zoom, at a latitude. */
+export const pixelMeters = (latitude: number, zoom: number) => worldMeters(latitude) / 2 ** zoom / TILE_SIZE;
+
+/** Column or row of the tile that holds a pixel. */
+export const tileOf = (pixel: number) => Math.floor(pixel / TILE_SIZE);
+
 /** Latitude of a place on a flat map, from 0 in the north to 1 in the south, in radians. */
 export const latitudeAt = (y: number) => Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));
 

@@ -1,5 +1,5 @@
 import { clamp, mixFour, radians } from "./numbers.ts";
-import { EARTH_CIRCUMFERENCE, TILE_SIZE, toTile, worldMeters } from "./tiles.ts";
+import { EARTH_CIRCUMFERENCE, TILE_SIZE, tileOf, toTile, worldMeters } from "./tiles.ts";
 import type { LonLat } from "./track.ts";
 import { FINE, WORLD_ZOOM } from "./zooms.ts";
 
@@ -10,29 +10,51 @@ interface Tile { x: number; y: number }
 /** Half a pixel, in tiles. */
 const EDGE = 0.5 / TILE_SIZE;
 
+/** Pixels of the relief of a zoom, by their column and row across the world. */
+export class Grid {
+  readonly zoom: number;
+  private tiles: Map<number, Float32Array>;
+  private last = { column: NaN, row: NaN, tile: undefined as Float32Array | undefined };
+
+  constructor(zoom: number, tiles: Map<number, Float32Array>) {
+    this.zoom = zoom;
+    this.tiles = tiles;
+  }
+
+  /** A tile, if it is there. Most are asked for several times in a row. */
+  tileAt(column: number, row: number) {
+    const { last } = this;
+    if (column !== last.column || row !== last.row) [last.column, last.row, last.tile] = [column, row, this.tiles.get(keyOf(this.zoom, column, row))];
+    return last.tile;
+  }
+
+  height(column: number, row: number): number | undefined {
+    const [x, y] = [tileOf(column), tileOf(row)];
+    return this.tileAt(x, y)?.[(row - y * TILE_SIZE) * TILE_SIZE + column - x * TILE_SIZE];
+  }
+}
+
 /** Heights around some points, read without waiting. Positions are counted in tiles of the finest zoom. */
 export class Heights {
-  /** Tiles of each zoom, finest first, by their column and row. */
-  private levels: { zoom: number; scale: number; tiles: Map<number, Float32Array>; column: number; row: number; tile?: Float32Array }[];
+  /** The relief of each zoom, finest first, and how many of its tiles are in one of the finest. */
+  private levels: { grid: Grid; scale: number }[];
 
   /** The tile beyond which nothing is known, unless one beside it is there. */
   private home?: Tile;
 
   constructor(levels: { zoom: number; tiles: Map<number, Float32Array> }[], home?: Tile) {
     this.home = home;
-    this.levels = levels.map((level) => ({ ...level, scale: 2 ** (level.zoom - levels[0].zoom), column: NaN, row: NaN }));
+    this.levels = levels.map(({ zoom, tiles }) => ({ grid: new Grid(zoom, tiles), scale: 2 ** (zoom - levels[0].zoom) }));
   }
 
-  /** How many times as wide as on the finest relief a pixel is here. */
-  get coarseness() {
-    return 2 ** (FINE - this.levels[0].zoom);
+  /** The finest relief that is there at a point. */
+  gridAt(point: LonLat) {
+    const [x, y] = this.locate(point);
+    return this.levels.find(({ grid, scale }) => grid.tileAt(Math.floor(x * scale), Math.floor(y * scale)))?.grid;
   }
 
   /** Whether the relief is fine enough here to judge exposure. */
-  isFine(point: LonLat) {
-    const [x, y] = this.locate(point);
-    return this.levels.find((level) => this.tileAt(level, Math.floor(x * level.scale), Math.floor(y * level.scale)))?.zoom === FINE;
-  }
+  isFine = (point: LonLat) => this.gridAt(point)?.zoom === FINE;
 
   /** Elevation in meters, interpolated between pixels. Tiles of open sea do not exist, so nothing means sea level. */
   elevation = (point: LonLat) => this.read(...this.locate(point));
@@ -40,25 +62,19 @@ export class Heights {
   /** Reads elevations some meters east and north of a point, close enough for the ground to be flat on a map. */
   around(point: LonLat) {
     const [x, y] = this.locate(point);
-    const tiles = 2 ** this.levels[0].zoom / worldMeters(point[1]);
+    const tiles = 2 ** this.levels[0].grid.zoom / worldMeters(point[1]);
     return (east: number, north: number) => this.read(x + east * tiles, y - north * tiles);
   }
 
-  private locate = (point: LonLat) => toTile(point, this.levels[0].zoom);
-
-  /** Elevations are mostly read in the same tile as the one before. */
-  private tileAt(level: Heights["levels"][number], column: number, row: number) {
-    if (column !== level.column || row !== level.row) Object.assign(level, { column, row, tile: level.tiles.get(keyOf(level.zoom, column, row)) });
-    return level.tile;
-  }
+  private locate = (point: LonLat) => toTile(point, this.levels[0].grid.zoom);
 
   private read(x: number, y: number): number {
-    for (const level of this.levels) {
-      const [column, row] = [Math.floor(x * level.scale), Math.floor(y * level.scale)];
-      const tile = this.tileAt(level, column, row);
+    for (const { grid, scale } of this.levels) {
+      const [column, row] = [Math.floor(x * scale), Math.floor(y * scale)];
+      const tile = grid.tileAt(column, row);
       if (!tile) continue;
-      const px = (x * level.scale - column) * TILE_SIZE - 0.5;
-      const py = (y * level.scale - row) * TILE_SIZE - 0.5;
+      const px = (x * scale - column) * TILE_SIZE - 0.5;
+      const py = (y * scale - row) * TILE_SIZE - 0.5;
       const [left, top] = [Math.floor(px), Math.floor(py)];
       // Nearly always, all four are in the tile. Ratings read millions of them.
       if (left >= 0 && top >= 0 && left < TILE_SIZE - 1 && top < TILE_SIZE - 1) {
@@ -67,11 +83,8 @@ export class Heights {
       }
       /** Past a missing neighbor, the edge is repeated. */
       const pixel = (across: number, down: number) => {
-        const [aside, below] = [Math.floor(across / TILE_SIZE), Math.floor(down / TILE_SIZE)];
-        const beside = aside || below ? level.tiles.get(keyOf(level.zoom, column + aside, row + below)) : tile;
-        if (beside) return beside[(down - below * TILE_SIZE) * TILE_SIZE + across - aside * TILE_SIZE];
         const inside = (place: number) => clamp(place, 0, TILE_SIZE - 1);
-        return tile[inside(down) * TILE_SIZE + inside(across)];
+        return grid.height(column * TILE_SIZE + across, row * TILE_SIZE + down) ?? tile[inside(down) * TILE_SIZE + inside(across)];
       };
       return mixFour(pixel(left, top), pixel(left + 1, top), pixel(left, top + 1), pixel(left + 1, top + 1), px - left, py - top);
     }

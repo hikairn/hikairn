@@ -91,7 +91,7 @@ export default {
   ],
   exposures: ["Pas de vide", "Faible", "Marquée", "Forte", "Très forte"],
   exposureMeanings: ([first, second, third, last]) => [
-    `Une chute s'arrêterait sans doute en moins de ${first}.`, `Chute probable de ${first} à ${second}.`, `Chute probable de ${second} à ${third}.`, `Chute probable de ${third} à ${last}.`, `Chute probable de plus de ${last}.`,
+    "Une glissade s'arrêterait presque aussitôt.", `Comme une chute libre de ${first} à ${second}.`, `Comme une chute libre de ${second} à ${third}. Elle peut tuer.`, `Comme une chute libre de ${third} à ${last}. Elle tue probablement.`, `Comme une chute libre de plus de ${last}. Elle tue.`,
   ],
   ratingLimits: "La technique suit l'échelle du Club alpin suisse, sur terrain sec. L'exposition est calculée et n'a pas encore été vérifiée sur le terrain. Les arbres peuvent cacher le vide. Le signe ≥ veut dire qu'une partie n'est pas connue : personne ne l'a cotée, ou le relief y est trop grossier. Le passage peut être plus dur ou plus exposé. Les glaciers ne sont pas comptés. De loin, la carte lit un relief plus grossier et peut manquer un vide : approche-toi ou ouvre une randonnée pour le voir.",
   slopes: ([first, second, third]) => [`Moins de ${first} %`, `${first} à ${second} %`, `${second} à ${third} %`, `Plus de ${third} %`],

@@ -20,7 +20,7 @@ export interface Track {
   right: string;
   /** Exposure of the line exactly as mapped, both sides combined. */
   mapped: string;
-  /** `YES` where the relief is coarse: it proves the exposure given, but may miss more. */
+  /** `YES` where the relief is coarse or ends: it proves the exposure given, but may miss more. */
   coarse: string;
   /** Trail visibility: 1 obvious, 2 needs attention, 3 hard to find. */
   visibility: string;

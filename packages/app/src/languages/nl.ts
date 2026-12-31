@@ -91,7 +91,7 @@ export default {
   ],
   exposures: ["Geen afgrond", "Laag", "Duidelijk", "Hoog", "Zeer hoog"],
   exposureMeanings: ([first, second, third, last]) => [
-    `Een val stopt waarschijnlijk binnen ${first}.`, `Waarschijnlijke val van ${first} tot ${second}.`, `Waarschijnlijke val van ${second} tot ${third}.`, `Waarschijnlijke val van ${third} tot ${last}.`, `Waarschijnlijke val van meer dan ${last}.`,
+    "Een uitglijder stopt vrijwel meteen.", `Als een vrije val van ${first} tot ${second}.`, `Als een vrije val van ${second} tot ${third}. Die kan dodelijk zijn.`, `Als een vrije val van ${third} tot ${last}. Die is waarschijnlijk dodelijk.`, `Als een vrije val van meer dan ${last}. Die is dodelijk.`,
   ],
   ratingLimits: "De techniek volgt de schaal van de Zwitserse Alpenclub, op droge grond. De blootstelling is berekend en nog niet in het terrein gecontroleerd. Bomen kunnen een afgrond verbergen. Het teken ≥ betekent dat een deel niet bekend is: niemand heeft het beoordeeld, of het reliëf is daar te grof. De weg kan moeilijker of meer blootgesteld zijn. Gletsjers tellen niet mee. Van veraf leest de kaart een grover reliëf en kan ze een afgrond missen: kom dichterbij of open een wandeling om die te zien.",
   slopes: ([first, second, third]) => [`Minder dan ${first}%`, `${first} tot ${second}%`, `${second} tot ${third}%`, `Meer dan ${third}%`],

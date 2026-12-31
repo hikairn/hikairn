@@ -1,4 +1,4 @@
-import { clamp, exposureAt, findRoute, fromTile, type LonLat, type RouteResult, rulerAt, segmentAt, TILE_SIZE, toTile, TrailIndex, UNKNOWN, worldMeters, YES } from "@hikairn/engine";
+import { clamp, exposureAt, findRoute, fromTile, type LonLat, pixelMeters, type RouteResult, rulerAt, segmentAt, toTile, TrailIndex, UNKNOWN, worldMeters, YES } from "@hikairn/engine";
 import PQueue from "p-queue";
 import { once } from "./fetch.ts";
 import { describeTile, rateTile, weightOfTrails } from "./trails.ts";
@@ -52,7 +52,7 @@ export async function wayNear(point: LonLat): Promise<LonLat | null> {
 
 /** What is known of the trail that the map draws at a point, if any. It can be off by a pixel of the widest tiles. */
 export async function describeTrail(point: LonLat) {
-  const within = worldMeters(point[1]) / 2 ** FIRST_ZOOM / TILE_SIZE;
+  const within = pixelMeters(point[1], FIRST_ZOOM);
   const stop = (await ratedNear([point], within)).nearest(point, within);
   if (!stop) return null;
   const { trail } = stop;

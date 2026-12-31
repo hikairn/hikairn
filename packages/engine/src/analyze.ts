@@ -1,5 +1,4 @@
-import type CheapRuler from "cheap-ruler";
-import { EXPOSURE_MARGIN, exposureAround } from "./exposure.ts";
+import { EXPOSURE_MARGIN, exposureAlong } from "./exposure.ts";
 import { mix } from "./numbers.ts";
 import type { Heights, Relief } from "./relief.ts";
 import { distancesAlong, rulerAt } from "./ruler.ts";
@@ -23,7 +22,6 @@ export interface Dense {
   points: LonLat[];
   /** The segment of the line that each one comes from. */
   origin: number[];
-  ruler: CheapRuler;
 }
 
 /** Splits long segments, and leaves out those without any length, which lead nowhere. */
@@ -43,7 +41,7 @@ export function densify(line: LonLat[], spacing = SPACING): Dense {
       origin.push(i - 1);
     }
   }
-  return { points, origin, ruler };
+  return { points, origin };
 }
 
 function smooth(values: number[], distances: number[]) {
@@ -61,7 +59,7 @@ function smooth(values: number[], distances: number[]) {
 type Describe = (segment: number, middle: LonLat) => Mapped | undefined;
 
 /** Rates every stretch of a line from the relief and from what the map says about each segment. Without relief, only the map speaks. */
-export function judge({ points, origin, ruler }: Dense, heights: Heights | null, describe: Describe = () => undefined): Track {
+export function judge({ points, origin }: Dense, heights: Heights | null, describe: Describe = () => undefined): Track {
   const elevations = heights ? smooth(points.map(heights.elevation), distancesAlong(points)) : points.map(() => 0);
   const track: Track = {
     points: points.map(([lon, lat], i): Point => [lon, lat, elevations[i]]),
@@ -77,9 +75,9 @@ export function judge({ points, origin, ruler }: Dense, heights: Heights | null,
     const [from, to] = [points[i], points[i + 1]];
     const middle = middleOf(from, to);
     const { kind, grade, visibility, equipped }: Mapped = describe(segment, middle) ?? { kind: "path" };
-    const fine = !!heights?.isFine(middle);
-    const exposure = heights ? exposureAround(heights, middle, ruler.bearing(from, to)) : { left: 0, right: 0, mapped: 0 };
-    // A coarse relief can prove a drop, but never that there is none.
+    const exposure = heights ? exposureAlong(heights, from, to) : { left: 0, right: 0, mapped: 0, whole: false };
+    const fine = exposure.whole && !!heights?.isFine(middle);
+    // A coarse relief, or a part of a fall, can prove a drop, but never that there is none.
     const known = (level: number) => (fine || level ? level : UNKNOWN);
     const wide = kind === "road" || kind === "track";
 

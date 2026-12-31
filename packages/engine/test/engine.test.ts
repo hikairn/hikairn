@@ -2,7 +2,7 @@ import CheapRuler from "cheap-ruler";
 import { DOMParser } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
-  analyze, analyzeLong, findRoute, lengthOf, type LonLat, parseGpx, Relief, type RouteResult, slice, summarize, TILE_SIZE, toGpx, type Trail, TrailIndex,
+  analyze, analyzeLong, densify, findRoute, FINE, fromTile, judge, lengthOf, type LonLat, parseGpx, Relief, type RouteResult, slice, summarize, TILE_SIZE, toGpx, toTile, type Trail, TrailIndex,
 } from "../src/index.ts";
 
 const origin: LonLat = [6.4, 44.9];
@@ -38,7 +38,7 @@ describe("exposure", () => {
   });
 
   it("sees a cliff and names its side", async () => {
-    expect((await summaryOf(cliff(80, 4, 20))).exposure).toMatchObject({ level: 4, mapped: 4, side: "right" });
+    expect((await summaryOf(cliff(80, 4, 20))).exposure).toMatchObject({ level: 4, side: "right" });
     const back = await summaryOf(cliff(80, 4, 20), [...north].reverse());
     expect(back.exposure).toMatchObject({ level: 4, side: "left" });
   });
@@ -51,12 +51,30 @@ describe("exposure", () => {
   });
 
   it("grows with the height of the drop", async () => {
-    expect((await summaryOf(cliff(11, 3, 8))).exposure.level).toBe(2);
+    expect((await summaryOf(cliff(16, 3, 8))).exposure.level).toBe(2);
     expect((await summaryOf(cliff(30, 3, 8))).exposure.level).toBe(3);
   });
 
-  it("separates the mapped line from the worst plausible one", async () => {
-    expect((await summaryOf(cliff(80, 17, 20))).exposure).toMatchObject({ level: 4, mapped: 0 });
+  it("separates the mapped line from the worst plausible one, and leaves out what is further", async () => {
+    expect((await summaryOf(cliff(80, 4, 20))).exposure).toMatchObject({ level: 4, mapped: 0 });
+    expect((await summaryOf(cliff(80, 17, 20))).exposure).toMatchObject({ level: 0, mapped: 0 });
+  });
+
+  it("goes on past a ledge that is too short to stop the fall", async () => {
+    const steps = (ledge: number) => (east: number) => cliff(18, 3, 8)(east) + cliff(18, 11 + ledge, 8)(east) - 1000;
+    expect((await summaryOf(cliff(18, 3, 8))).exposure.level).toBe(2);
+    expect((await summaryOf(steps(6))).exposure.level).toBe(3);
+    expect((await summaryOf(steps(60))).exposure.level).toBe(2);
+  });
+
+  it("tells at least what it knows where the relief ends", async () => {
+    const [x, y] = toTile(origin, FINE).map(Math.floor);
+    const slope = terrain((east, up) => 1000 - 0.8 * Math.hypot(east, up));
+    const heights = await slope.near([origin], 0);
+    const line = [0.5, 0.5].map((_, i): LonLat => fromTile([x + 1 - 2 / TILE_SIZE, y + 0.5 + i / 50], FINE));
+    expect(judge(densify(line), heights).coarse).toMatch(/^1+$/);
+    // The same tile, once those around it are there too.
+    expect(judge(densify(line), await slope.near([origin], 3000)).coarse).toMatch(/^0+$/);
   });
 
   it("counts a steep slope without a cliff, but not a gentle one", async () => {

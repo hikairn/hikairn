@@ -91,7 +91,7 @@ export default {
   ],
   exposures: ["Kein Abgrund", "Gering", "Deutlich", "Hoch", "Sehr hoch"],
   exposureMeanings: ([first, second, third, last]) => [
-    `Ein Sturz würde wohl nach weniger als ${first} enden.`, `Wahrscheinlicher Sturz von ${first} bis ${second}.`, `Wahrscheinlicher Sturz von ${second} bis ${third}.`, `Wahrscheinlicher Sturz von ${third} bis ${last}.`, `Wahrscheinlicher Sturz von mehr als ${last}.`,
+    "Ein Ausrutscher würde fast sofort enden.", `Wie ein freier Fall von ${first} bis ${second}.`, `Wie ein freier Fall von ${second} bis ${third}. Er kann tödlich sein.`, `Wie ein freier Fall von ${third} bis ${last}. Er ist wahrscheinlich tödlich.`, `Wie ein freier Fall von mehr als ${last}. Er ist tödlich.`,
   ],
   ratingLimits: "Die Technik folgt der Skala des Schweizer Alpen-Clubs, bei trockenem Boden. Die Ausgesetztheit ist berechnet und wurde noch nicht im Gelände geprüft. Bäume können einen Abgrund verdecken. Das Zeichen ≥ bedeutet, dass ein Teil unbekannt ist: Niemand hat ihn bewertet, oder das Relief ist dort zu grob. Der Weg kann schwieriger oder ausgesetzter sein. Gletscher sind nicht berücksichtigt. Von weitem liest die Karte ein gröberes Relief und kann einen Abgrund übersehen: Geh näher heran oder öffne eine Wanderung, um ihn zu sehen.",
   slopes: ([first, second, third]) => [`Unter ${first} %`, `${first} bis ${second} %`, `${second} bis ${third} %`, `Über ${third} %`],

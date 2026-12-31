@@ -1,4 +1,4 @@
-import { boundsOf, densify, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, judge, type LonLat, middleOf, partOf, readTags, type Relief, rulerAt, runs, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { boundsOf, densify, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, judge, type LonLat, middleOf, partOf, pixelMeters, readTags, type Relief, rulerAt, runs, SPACING, type Tags, toTile, type Trail } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
@@ -57,7 +57,7 @@ const readTrails = async (zoom: number, x: number, y: number) => (await readAll(
 const [DASH, GAP] = [6, 6];
 function dashesOf(line: LonLat[], zoom: number): LonLat[][] {
   const ruler = rulerAt(line[0]);
-  const pixel = worldMeters(line[0][1]) / 2 ** zoom / TILE_SIZE;
+  const pixel = pixelMeters(line[0][1], zoom);
   const [dash, step] = [DASH * pixel, (DASH + GAP) * pixel];
   return Array.from({ length: Math.ceil(ruler.lineDistance(line) / step) }, (_, i) => ruler.lineSliceAlong(i * step, i * step + dash, line));
 }

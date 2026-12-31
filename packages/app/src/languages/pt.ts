@@ -91,7 +91,7 @@ export default {
   ],
   exposures: ["Sem vazio", "Baixa", "Marcada", "Alta", "Muito alta"],
   exposureMeanings: ([first, second, third, last]) => [
-    `Uma queda pararia provavelmente em menos de ${first}.`, `Queda provável de ${first} a ${second}.`, `Queda provável de ${second} a ${third}.`, `Queda provável de ${third} a ${last}.`, `Queda provável de mais de ${last}.`,
+    "Um escorregão pararia quase logo.", `Como uma queda livre de ${first} a ${second}.`, `Como uma queda livre de ${second} a ${third}. Pode matar.`, `Como uma queda livre de ${third} a ${last}. Provavelmente mata.`, `Como uma queda livre de mais de ${last}. Mata.`,
   ],
   ratingLimits: "A técnica segue a escala do Clube Alpino Suíço, em terreno seco. A exposição é calculada e ainda não foi verificada no terreno. As árvores podem esconder o vazio. O sinal ≥ significa que uma parte não é conhecida: ninguém a avaliou, ou o relevo é demasiado grosseiro ali. A passagem pode ser mais difícil ou mais exposta. Os glaciares não são contados. De longe, o mapa lê um relevo mais grosseiro e pode não mostrar o vazio: aproxima-te ou abre uma caminhada para o ver.",
   slopes: ([first, second, third]) => [`Menos de ${first}%`, `${first} a ${second}%`, `${second} a ${third}%`, `Mais de ${third}%`],
