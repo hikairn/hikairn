@@ -104,7 +104,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     const { map: instance, ...tools } = createMap({
       container: container.current!, tools: cells.tools.current!, credits: cells.credits.current!, style: withOverlay(style()), layers: () => layers(), buttons, scale,
       help: {
-        "NavigationControl.ZoomIn": t.zoomIn, "NavigationControl.ZoomOut": t.zoomOut, "NavigationControl.ResetBearing": t.northUp,
+        "Map.Title": t.map, "NavigationControl.ZoomIn": t.zoomIn, "NavigationControl.ZoomOut": t.zoomOut, "NavigationControl.ResetBearing": t.northUp,
         "GeolocateControl.FindMyLocation": t.findMe, "GeolocateControl.LocationNotAvailable": t.findMe, "AttributionControl.ToggleAttribution": t.sources,
       },
       legal: `<a href="${addressIn(locale, LEGAL)}">${t.legal}</a>`, shown,

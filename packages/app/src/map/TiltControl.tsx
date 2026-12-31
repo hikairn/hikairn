@@ -5,10 +5,10 @@ import { useStore } from "../store.ts";
 export function TiltControl() {
   const { t } = useI18n();
   const flat = useStore((state) => state.flat);
-  const label = flat ? t.fromAbove : t.tilted;
+  const [name, label] = flat ? ["2D", t.fromAbove] : ["3D", t.tilted];
   return (
-    <button type="button" className="text-sm font-semibold" aria-label={label} title={label} onClick={() => useStore.setState({ flat: !flat })}>
-      {flat ? "2D" : "3D"}
+    <button type="button" className="text-sm font-semibold" aria-label={`${name}, ${label}`} title={label} onClick={() => useStore.setState({ flat: !flat })}>
+      {name}
     </button>
   );
 }
