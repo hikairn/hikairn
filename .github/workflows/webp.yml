@@ -1,0 +1,33 @@
+name: WebP
+
+# Compiles the decoder of the relief and keeps it in a release, as its tools are too heavy to be installed with the packages. Its name
+# changes with its source, so an install never takes another one. Any branch can do it: push the change there first, then on main.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/webp.yml, "packages/wasm/webp/**"]
+
+concurrency: webp
+
+permissions:
+  contents: write
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm --volume "$PWD:/src" emscripten/emsdk:7.0.5 packages/wasm/webp/build.sh
+      - id: name
+        run: |
+          name=$(node packages/wasm/webp.ts name)
+          sudo mv packages/wasm/dist/webp.wasm "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/keep
+        with:
+          release: webp
+          title: WebP
+          notes: Decoder of the relief, from libwebp. Copyright Google, BSD 3-Clause.
+          files: ${{ steps.name.outputs.name }}
+          token: ${{ github.token }}
