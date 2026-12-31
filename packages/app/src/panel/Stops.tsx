@@ -59,7 +59,7 @@ export function Stops({ stops, legs }: Route) {
               <GripVertical className="size-4" />
             </button>
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{number}</span>
-            <span className="mx-3 min-w-0 flex-1 truncate">{i ? t.stop(number) : t.start}</span>
+            <span className="mx-2 min-w-0 flex-1 truncate">{i ? t.stop(number) : t.start}</span>
             <span className="flex gap-3 caption whitespace-nowrap tabular-nums">
               {leg === null ? <strong className="font-semibold text-foreground">{t.notLinked}</strong> : linked && leg && <span>{format.mark(marks[i])}</span>}
               {altitude !== undefined && <span>{format.height(altitude)}</span>}

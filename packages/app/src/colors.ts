@@ -20,8 +20,8 @@ export const FLAKE_INKS = ["#f1dcf6", "#d093de", "#9a4db5", "#582078"] as const;
 export const GUST_INKS = ["#d5f2dc", "#69c6a4", "#1b8584", "#123f5c"] as const;
 /** Color of the phone reception, whose strength alone changes. */
 export const RECEPTION_COLOR = "#4678eb";
-/** Colors of steep slopes, from the least to the most, as on the maps of the French and Swiss services. */
-export const SLOPE_INKS = ["#ffe14d", "#ff9a2e", "#e5383b", "#8e3fa8"] as const;
+/** Colors of steep slopes, each from an angle of the French and Swiss maps. Each is much darker than the one before, for all eyes. */
+export const SLOPE_INKS = ["#ffe894", "#e6ab58", "#b8452c", "#641a18"] as const;
 /** Steps of the ramp that are too light for a white text. */
 const LIGHT_STEPS = 2;
 

@@ -21,7 +21,7 @@ export function Picker<Value extends string>({ label, value, options, onChange, 
         aria-label={label} title={label}
         className={cn(
           "flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 text-sm whitespace-nowrap transition-[color,box-shadow] focus-ring focus-visible:border-ring dark:bg-border/30 dark:hover:bg-border/50",
-          small ? "h-(--small) px-2.5" : "h-10", className,
+          small ? "h-(--small) px-2" : "h-10", className,
         )}
       >
         <Select.Value />
@@ -36,7 +36,7 @@ export function Picker<Value extends string>({ label, value, options, onChange, 
             {options.map((option) => (
               <Select.Item
                 key={option.value} value={option.value}
-                className="relative flex cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none focus:bg-muted focus:text-foreground"
+                className="relative flex cursor-default min-h-(--small) items-center rounded-sm pr-8 pl-2 text-sm outline-hidden select-none focus:bg-muted focus:text-foreground"
               >
                 <Select.ItemText>{option.label}</Select.ItemText>
                 <Select.ItemIndicator className="absolute right-2"><Check className="size-4 text-muted-foreground" /></Select.ItemIndicator>

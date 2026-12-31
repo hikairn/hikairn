@@ -19,8 +19,9 @@ export const worldMeters = (latitude: number) => EARTH_CIRCUMFERENCE * Math.cos(
 /** Meters on the ground for a pixel of a zoom, at a latitude. */
 export const pixelMeters = (latitude: number, zoom: number) => worldMeters(latitude) / 2 ** zoom / TILE_SIZE;
 
-/** Column or row of the tile that holds a pixel. */
-export const tileOf = (pixel: number) => Math.floor(pixel / TILE_SIZE);
+const TILE_BITS = Math.log2(TILE_SIZE);
+/** Column or row of the tile that holds a pixel, given by its own column or row. Falls ask for it millions of times, and a shift is much faster than a division. */
+export const tileOf = (pixel: number) => pixel >> TILE_BITS;
 
 /** Latitude of a place on a flat map, from 0 in the north to 1 in the south, in radians. */
 export const latitudeAt = (y: number) => Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI));

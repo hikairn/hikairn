@@ -5,8 +5,25 @@ import PQueue from "p-queue";
 const TURNS = ["ground", "forecast", "parks", "mapped", "rated", "hikes", "buildings"] as const;
 /** More tiles than any of these ever wants. */
 const MANY = 1000;
-/** Tiles of the map loaded at the same time. With few, the coarsest ground arrives and shows first. */
-const mapQueue = new PQueue({ concurrency: 6 });
+/** Tiles of the ground loaded at the same time, then those of all that lies on it. With few, the coarsest ones arrive and show first. */
+const [groundQueue, mapQueue] = [new PQueue({ concurrency: 6 }), new PQueue({ concurrency: 6 })];
+let held = false;
+/** The ground goes first. Without the pieces around it, a piece has no light. */
+const takeTurns = () => void (held || groundQueue.size + groundQueue.pending ? mapQueue.pause() : mapQueue.start());
+for (const change of ["add", "idle"] as const) groundQueue.addEventListener(change, takeTurns);
+/** Makes all that lies on the ground wait while a hand moves the map, as a phone then needs its processor to draw, or no longer. */
+export function hold(wait: boolean) {
+  held = wait;
+  takeTurns();
+}
+/** What has come for the map and waits to be let in, with its place in `TURNS`. */
+const arrivals: { turn: number; enter: () => void }[] = [];
+/** Lets in some of what has come, as the graphics card can only take so much for each picture. Says whether some is left. */
+export function letIn(take: (asked: number) => number) {
+  arrivals.sort((a, b) => a.turn - b.turn);
+  for (const { enter } of arrivals.splice(0, take(arrivals.length))) enter();
+  return arrivals.length > 0;
+}
 let instances = 0;
 
 /** What some tiles are for the map, or a queue of their own for what has its own worker or its own server. */
@@ -17,8 +34,8 @@ interface Settings<T> {
   load: (place: Place) => Promise<T | null>;
   /** How fine a tile can be made now. It is made again once it can be finer. */
   detail?: (place: Place) => number;
-  /** Called when something more is there. */
-  ready: () => void;
+  /** Called when something more is there, with it, or when something waits to be let in. */
+  ready: (value?: T | null) => void;
   free?: (value: T) => void;
   turn: Turn;
   /** Most tiles kept. Those of a view that has more are left out, the last ones first. Without it, as many stay out of view as there are in view. */
@@ -39,12 +56,15 @@ export class Tiles<T> {
   private name = instances++;
   private queue: PQueue;
   private turn: number;
+  /** Whether what comes is for the graphics card. */
+  private paced: boolean;
   private settings: Settings<T>;
 
   constructor(settings: Settings<T>) {
     this.settings = settings;
     const { turn } = settings;
-    [this.queue, this.turn] = typeof turn === "string" ? [mapQueue, TURNS.indexOf(turn)] : [turn, 0];
+    this.paced = typeof turn === "string";
+    [this.queue, this.turn] = typeof turn === "string" ? [turn === "ground" ? groundQueue : mapQueue, TURNS.indexOf(turn)] : [turn, 0];
   }
 
   /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */
@@ -139,13 +159,18 @@ export class Tiles<T> {
         this.settings.ready();
       });
       if (value === undefined) continue;
+      if (value && this.paced) {
+        const entered = new Promise<void>((enter) => arrivals.push({ turn: this.turn, enter }));
+        this.settings.ready();
+        await entered;
+      }
       this.failed.delete(key);
       const before = this.held.get(key);
       this.held.set(key, value);
       this.made.set(key, detail);
       if (before) this.settings.free?.(before);
       this.forget();
-      this.settings.ready();
+      this.settings.ready(value);
     }
     this.coming.delete(key);
     this.failed.delete(key);

@@ -1,6 +1,6 @@
 import PQueue from "p-queue";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Tiles } from "../src/scene/Tiles.ts";
+import { letIn, Tiles } from "../src/scene/Tiles.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -72,6 +72,23 @@ test("a tile that waits for its turn is left alone when nothing finer is there a
   await seconds(0);
   expect(made).toEqual([1, 2, 1]);
   expect(tiles.inView).toEqual([1, 2]);
+});
+
+test("what comes for the map is let in little by little, the ground first", async () => {
+  const [trails, ground] = (["rated", "ground"] as const).map((turn) => new Tiles<number>({ turn, load: async ({ x }) => x, ready: () => {} }));
+  const places = [1, 2].map((x) => ({ zoom: 4, x, y: 2 }));
+  trails.want(places);
+  ground.want(places);
+  await seconds(0);
+  expect([ground.inView, trails.inView]).toEqual([[], []]);
+  const picture = async (share: number) => {
+    const more = letIn((asked) => Math.min(asked, share));
+    await seconds(0);
+    return [ground.inView, trails.inView, more];
+  };
+  expect(await picture(0)).toEqual([[], [], true]);
+  expect(await picture(3)).toEqual([[1, 2], [1], true]);
+  expect(await picture(3)).toEqual([[1, 2], [1, 2], false]);
 });
 
 test("the ground goes before the trails, even when it is asked for later", async () => {

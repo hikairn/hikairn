@@ -62,7 +62,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
             const temperatures = valuesOf(forecast, i, "temperature_2m");
             return (
               <>
-                <SkyIcon className="my-2.5 size-5! text-foreground" code={Math.max(...valuesOf(forecast, i, "weather_code"))} />
+                <SkyIcon className="my-2 size-5! text-foreground" code={Math.max(...valuesOf(forecast, i, "weather_code"))} />
                 {temperatures.length > 0 && (
                   <>
                     <span className="font-semibold text-foreground">{temperature(Math.max(...temperatures))}°</span>
@@ -96,7 +96,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
           <tbody>
             {hours.map((i) => (
               <tr key={i} className="border-t">
-                <th scope="row" className="py-2.5 caption text-left font-normal whitespace-nowrap">{hourIn(forecast.time[i])} h</th>
+                <th scope="row" className="py-2 caption text-left font-normal whitespace-nowrap">{hourIn(forecast.time[i])} h</th>
                 <td><SkyIcon className="ml-auto size-5" code={forecast.weather_code[i]} /></td>
                 {columns.map(([, label, , values, write]) => (
                   <td key={label} className={values[i] ? "font-medium" : "text-muted-foreground"}>{values[i] === null ? "?" : write(values[i])}</td>

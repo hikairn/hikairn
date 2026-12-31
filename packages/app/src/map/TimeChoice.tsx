@@ -49,7 +49,7 @@ export function TimeChoice({ time, onChange, reset, layer }: Props) {
       {/* Another day first shows at noon. */}
       {layer && <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => onChange(day ? clock.toTime(dates[day], time === null ? DAY / 2 : clock.minutes) : null)}>{(day) => <span className="font-semibold text-foreground">{Number(dates[day].slice(-2))}</span>}</Days>}
       {!(layer && LAYERS[layer].hours * HOUR === DAY) && (
-        <div className="grid">
+        <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <strong className="text-xl font-semibold tabular-nums">{written(clock.minutes)}</strong>
             <span className="caption tabular-nums">

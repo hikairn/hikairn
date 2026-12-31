@@ -15,6 +15,7 @@ import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { type ReliefShown, Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
+import { hold, letIn } from "./Tiles.ts";
 
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
@@ -124,6 +125,8 @@ export class Ground implements Known {
     const pieces = this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
     // Another map may follow, and share the queue.
     map.once("remove", () => pieces.want([]));
+    map.on("movestart", ({ originalEvent }) => hold(!!originalEvent));
+    for (const end of ["moveend", "remove"] as const) map.on(end, () => hold(false));
     this.lighting = new Lighting(gl, this.pieces);
     this.pace = new Pace(map, gl);
     this.air = new Air(gl);
@@ -161,7 +164,8 @@ export class Ground implements Known {
     // Those who load what lies on the ground need it at once. The flat map shows no sky.
     if (map.terrain) this.view = viewOf(map, input);
     const moved = this.follow(pieces);
-    const received = pieces.receive(this.take);
+    if (letIn(this.take)) map.triggerRepaint();
+    const received = pieces.receive();
     if (received || moved) {
       tellRelief(map, received);
       this.stale = true;
@@ -229,13 +233,12 @@ export class Ground implements Known {
     this.surface.draw(this.relief);
   }
 
-  /** Lights some of what the view shows: what has no light first, then the oldest. A piece waits for all that its light looks at and that can be had. */
+  /** Lights some of what the view shows: what has no light first, then the oldest. A piece gets it from the ground that is there, then again once all that its light looks at has come. */
   private light(pieces: Pieces) {
     const { moment, windows: { finest } } = this;
-    const lookedAt = (piece: Placed) => [...this.windows.lookedAtFrom(this.windows.copyOf(piece))];
-    const lacks = (piece: Placed) => lookedAt(piece).some((place) => pieces.at(place) === undefined);
+    const lacks = (piece: Placed) => [...this.windows.lookedAtFrom(this.windows.copyOf(piece))].some((place) => pieces.at(place) === undefined);
     const queue = this.shown().found
-      .filter((piece) => (piece.lit?.moment !== moment ? !lookedAt(piece).some((place) => pieces.awaits(place)) : piece.lit!.partly && !lacks(piece)))
+      .filter((piece) => piece.lit?.moment !== moment || (piece.lit!.partly && !lacks(piece)))
       .sort((a, b) => (a.lit?.at ?? 0) - (b.lit?.at ?? 0) || b.zoom - a.zoom);
     const now = queue.slice(0, this.take(queue.length));
     for (const piece of now) {

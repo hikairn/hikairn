@@ -62,7 +62,7 @@ export function Sheet({ name, low, children }: { name: string; low: boolean; chi
       >
         <span className="h-1 w-10 rounded-full bg-muted-foreground/50" />
       </button>
-      <div key={name} className={cn("overscroll-contain [scrollbar-width:thin]", STOPS[stop] || pulled !== null ? "overflow-y-auto" : "overflow-hidden max-md:touch-none md:overflow-y-auto")}><div ref={content}>{children}</div></div>
+      <div key={name} className={cn("overscroll-contain", STOPS[stop] || pulled !== null ? "overflow-y-auto" : "overflow-hidden max-md:touch-none md:overflow-y-auto")}><div ref={content}>{children}</div></div>
     </aside>
   );
 }

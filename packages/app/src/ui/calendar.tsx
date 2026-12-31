@@ -47,7 +47,7 @@ export function Calendar({ locale, day, onChange }: { locale: Locale; day: strin
         months: "relative", nav: "absolute inset-x-0 top-0 flex justify-between", button_previous: ARROW, button_next: ARROW,
         month_caption: "mb-3 flex justify-center", dropdowns: "flex gap-1", month_grid: "w-full table-fixed",
         weekday: "pb-1 caption font-normal first-letter:uppercase", day: "p-0 text-center",
-        day_button: "h-9 w-full rounded-md tabular-nums hover:bg-muted focus-ring focus-visible:ring-inset",
+        day_button: "h-(--small) w-full rounded-md tabular-nums hover:bg-muted focus-ring focus-visible:ring-inset",
         today: "font-semibold underline underline-offset-4", outside: "text-muted-foreground/60",
         selected: "[&>button]:bg-primary! [&>button]:text-primary-foreground",
       }}

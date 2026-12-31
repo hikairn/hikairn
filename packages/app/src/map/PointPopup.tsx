@@ -72,7 +72,7 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
         )}
       </dl>
       {webcams.length > 0 && (
-        <ul className="grid max-h-48 gap-2 overflow-y-auto [scrollbar-width:thin]">
+        <ul className="grid max-h-48 gap-2 overflow-y-auto">
           {webcams.map(({ name, url }) => (
             <li key={url}>
               <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "w-full focus-visible:ring-inset")}>
@@ -89,7 +89,7 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
       {hikes.length > 0 && (
         <div className="grid gap-2 border-t pt-4">
           <h3 className="text-muted-foreground">{t.hikesHere}</h3>
-          <ul className="-mx-2 max-h-48 overflow-y-auto [scrollbar-width:thin]">
+          <ul className="-mx-2 max-h-48 overflow-y-auto">
             {hikes.map((hike) => (
               <li key={hike.id}>
                 <Button

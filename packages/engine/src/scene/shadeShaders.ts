@@ -1,8 +1,6 @@
 import { float, TILE_SIZE } from "@hikairn/engine";
 import { groundShader, MOST, sunShader, waterTableShader } from "./groundShaders.ts";
 
-/** Side of the picture of what is around a piece while it is lit. That light changes slowly from a place to the next. */
-export const AROUND_SIZE = 64;
 /** Pixels of a level that light crosses, at most, before it looks at the next one. This is how much ground has to be known around a place. */
 export const LOOKED = 24;
 
@@ -57,126 +55,13 @@ float sunReaching(vec2 place, float height, vec3 sun, int from) {
   return smoothstep(0.0, 1.0, reached);
 }`;
 
-/**
- * Looks all around for the light of the sky and of the slopes in view, which is what fills the shade: a slope in the sun or a glacier in front
- * of it makes it paler, a dark and closed valley does not.
- */
-export const aroundLightShader = `${tileShader}
-/** Two numbers in each, as a program that writes several pictures takes twice as long to prepare. */
-out uvec4 packed;
-
-/** Shares of the light that the ground and water send back. */
-const float GROUND = 0.2;
-const float WATER = 0.05;
-float sentBackBy(vec2 place, int from) { return mix(GROUND, WATER, waterIn(place, from)); }
-
-const int SIDES = 12;
-
-/** Even light between two heights over the horizon, in radians, in one direction out of SIDES: the sum of its directions, then how much there is. */
-vec4 between(vec2 direction, float low, float high) {
-  float flatPart = 0.5 * (high - low) + 0.25 * (sin(2.0 * high) - sin(2.0 * low));
-  float top = sin(high);
-  float bottom = sin(low);
-  return vec4(direction * flatPart, 0.5 * (top * top - bottom * bottom), top - bottom) * 2.0 / float(SIDES);
-}
-
-/** Looks around a place, from the ground at its feet up to the sky. \`reached\` is how much of the sun gets there. */
-void lookAround(vec2 place, float height, vec3 sun, float reached) {
-  /** Share of the light of the sky that ground gets on average. */
-  const float OPEN = 0.8;
-  /** Looks this many times, first at a distance in pixels, then each time further. */
-  const int LOOKS = 10;
-  const float FIRST = 4.0;
-  const float FURTHER = 1.8;
-  /** How much brighter a clear sky is on the side of the sun. */
-  const float SUNNY = 0.5;
-  float meters = metersAt(place);
-  float finest = pixelMeters(place, u_ownLevel);
-  float raise = raised(finest);
-  vec3 own = normalAt(place, u_ownLevel + 2);
-  float lit = reached * max(dot(own, sun), 0.0);
-  float feet = sentBackBy(place, u_ownLevel);
-  vec4 fromSky = vec4(0.0);
-  vec4 fromGround = vec4(0.0);
-  float paleness = 0.0;
-  for (int side = 0; side < SIDES; side++) {
-    float angle = (float(side) + 0.5) * 2.0 * PI / float(SIDES);
-    vec2 direction = vec2(cos(angle), sin(angle));
-    // The ground at its feet, then each slope in front above those before it.
-    float seen = atan(-dot(own.xy, direction), own.z);
-    vec4 below = feet * between(direction, -0.5 * PI, seen);
-    fromGround += lit * below;
-    fromSky += OPEN * below;
-    paleness += feet / float(SIDES);
-    float away = finest * FIRST;
-    vec2 before = vec2(0.0, height);
-    for (int i = 0; i < LOOKS; i++) {
-      int level = u_ownLevel + int(log2(away / finest / FIRST));
-      vec2 there = place + direction / meters * away;
-      float top = groundHeight(there, level);
-      float rise = atan((top - height) * raise, away);
-      vec2 slope = vec2((top - before.y) * raise, away - before.x);
-      before = vec2(away, top);
-      away *= FURTHER;
-      if (rise <= seen) continue;
-      vec4 light = sentBackBy(there, level) * between(direction, seen, rise);
-      vec2 normal = normalize(slope);
-      fromGround += max(dot(vec3(-direction * normal.x, normal.y), sun), 0.0) * light;
-      fromSky += OPEN * light;
-      seen = rise;
-    }
-    fromSky += (1.0 + SUNNY * dot(direction, sun.xy)) * between(direction, seen, 0.5 * PI);
-  }
-  // Light goes from slope to slope until it finds the sky, longer in a closed valley and over snow.
-  float closed = clamp(1.0 - 0.5 * fromSky.w, 0.0, 1.0);
-  fromGround /= 1.0 - paleness * closed;
-  packed = uvec4(packHalf2x16(fromSky.xy), packHalf2x16(fromSky.zw), packHalf2x16(fromGround.xy), packHalf2x16(fromGround.zw));
-}
-
-void main() {
-  vec2 place = u_tile.xy + insideOf(${float(AROUND_SIZE)}) * u_tile.z;
-  vec3 sun = sunHere(place);
-  float height = groundHeight(place, u_ownLevel);
-  lookAround(place, height, sun, sunReaching(place, height, sun, u_ownLevel + ${Math.log2(TILE_SIZE / AROUND_SIZE)}));
-}`;
-
-/**
- * Puts together all that the ground receives: the sun, unless something stands in front of it, then the sky and the light of the slopes around.
- * In the shade, each side of a rock gets what is in front of it: the open sky, or a slope in the sun.
- */
+/** Puts together all that the ground receives: the sun, unless something stands in front of it, then the sky. */
 export const receivingShader = `${tileShader}
-uniform highp usampler2D u_around;
 out vec2 light;
-
-/**
- * Light that comes to a place from all around: the sum of its directions, then how much there is. Light from a whole open sky is
- * (0, 0, 1, 2), and gives 1 to flat ground.
- */
-struct Around {
-  vec4 sky;
-  vec4 ground;
-};
-
-Around aroundHere(vec2 inside) {
-  vec2 place = inside * ${float(AROUND_SIZE - 1)};
-  ivec2 corner = ivec2(floor(place));
-  Around around = Around(vec4(0.0), vec4(0.0));
-  for (int i = 0; i < 4; i++) {
-    ivec2 step = ivec2(i % 2, i / 2);
-    vec2 share = mix(1.0 - fract(place), fract(place), vec2(step));
-    uvec4 found = texelFetch(u_around, corner + step, 0);
-    around.sky += share.x * share.y * vec4(unpackHalf2x16(found.x), unpackHalf2x16(found.y));
-    around.ground += share.x * share.y * vec4(unpackHalf2x16(found.z), unpackHalf2x16(found.w));
-  }
-  return around;
-}
-
-/** What a side gets of it. This is exact for an even light, from everywhere or from half of the directions. */
-float gotFrom(vec4 light, vec3 side) { return max(0.25 * light.w + 0.5 * dot(side, light.xyz), 0.0); }
 
 const ivec2 WAYS[8] = ivec2[8](ivec2(1, 0), ivec2(1, 1), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1));
 
-/** Share of the light from around that hollows leave, those too fine for what is known of the surroundings. */
+/** Share of the sky that hollows and valleys leave. */
 float outOfHollows(vec2 place, float height, vec3 normal) {
   /** Pixels up to which a hollow is looked for. */
   const int FURTHEST = 4;
@@ -215,8 +100,8 @@ void main() {
   normal = normalize(mix(normal, vec3(0.0, 0.0, 1.0), smoothstep(0.3, 0.7, water)));
   float facing = max(dot(normal, sun), 0.0);
   if (facing > 0.0) facing *= sunReaching(place, height, sun, u_ownLevel);
-  Around around = aroundHere(inside);
-  vec2 received = vec2(facing, 0.0) + open * vec2(gotFrom(around.ground, normal), gotFrom(around.sky, normal));
+  // A side sees less of the sky as it is steeper.
+  vec2 received = vec2(facing, open * (0.5 + 0.5 * normal.z));
   // As square roots, so that the shade keeps as many steps as the light.
   light = sqrt(received / ${float(MOST)});
 }`;

@@ -14,7 +14,7 @@ import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { HikeRow } from "./HikeRow.tsx";
-import { ListHead } from "./ListHead.tsx";
+import { PanelHead } from "./PanelHead.tsx";
 
 const Like = later(async () => (await import("./Like.tsx")).Like);
 
@@ -99,14 +99,14 @@ export function Hikes() {
   const title = far ? t.zoomForHikes : pending && !matching.length ? t.loadingHikes : t.hikesWithin(matching.length);
   return (
     <>
-      <ListHead title={title}>
+      <PanelHead title={title}>
         {!far && (
           <Picker
             label={t.sortBy} value={order} onChange={setOrder}
             options={(Object.keys(orders) as Order[]).map((value) => ({ value, label: t[value] }))}
           />
         )}
-      </ListHead>
+      </PanelHead>
       <ul>{[...matching, ...waiting.map((hike) => ({ hike }))].map((row) => <li key={row.hike.id}><RatedRow {...row} /></li>)}</ul>
       {!wanted && [0, 1, 2].map((i) => (
         <HikeRow key={i} disabled heading={<Skeleton className="h-6 w-48" />}><Skeleton className="h-8" /></HikeRow>

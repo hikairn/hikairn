@@ -11,7 +11,7 @@ import { Button, IconButton } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Card } from "./Card.tsx";
 import { AllFigures } from "./Figures.tsx";
-import { ListHead } from "./ListHead.tsx";
+import { PanelHead } from "./PanelHead.tsx";
 import { SavedRow } from "./SavedRow.tsx";
 
 /** Days between two marks under the days of a month. */
@@ -81,7 +81,7 @@ export function Activities() {
   const activities = useLiveQuery(() => listSaved(true));
   return (
     <section aria-label={t.activities} className="absolute inset-0 z-1 overflow-y-auto bg-background">
-      <ListHead title={t.activities} />
+      <PanelHead title={t.activities} />
       {activities && <Statistics activities={activities} />}
     </section>
   );

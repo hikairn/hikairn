@@ -37,7 +37,7 @@ export function Search() {
       <Logo className="pointer-events-none absolute top-2 left-2.5 size-6" />
       <Input type="search" className="border-0 pl-11 text-ellipsis" value={query} placeholder={t.search} aria-label={t.search} onChange={(event) => setQuery(event.target.value)} />
       {(message || !!places?.length) && (
-        <div className="floating absolute inset-x-0 top-11 z-2 border p-1">
+        <div className="floating absolute inset-x-0 top-12 z-2 border p-1">
           {message && <p className="p-2 text-muted-foreground">{message}</p>}
           {places?.map((place) => (
             <Button key={place.id} type="button" variant="ghost" size="row" onClick={() => open(place)}>

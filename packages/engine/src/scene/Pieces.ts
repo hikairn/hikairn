@@ -61,11 +61,9 @@ export class Pieces {
   private target: WebGLFramebuffer;
   private smaller: WebGLFramebuffer;
   private gl: WebGL2RenderingContext;
-  private repaint: () => void;
 
   constructor(gl: WebGL2RenderingContext, source: GroundSource, repaint: () => void) {
     this.gl = gl;
-    this.repaint = repaint;
     this.linearHeights = !!gl.getExtension("OES_texture_float_linear");
     const createStack = (settings: Parameters<typeof createTexture>[2]) => createTexture(gl, [TILE_SIZE, TILE_SIZE], { ...settings, layers: ROOM });
     this.heights = createStack({ format: gl.R32F, filter: this.linearHeights ? gl.LINEAR : gl.NEAREST });
@@ -79,15 +77,14 @@ export class Pieces {
       load: async (place) => {
         const ground = await source.ground(place.zoom, place.x, place.y);
         if (!ground) return null;
-        const piece = { ...place, ground, corners: cornersOf(ground.heights), low: ground.low, high: ground.high };
-        this.arrivals.push(piece);
-        return piece;
+        return { ...place, ground, corners: cornersOf(ground.heights), low: ground.low, high: ground.high };
       },
       free: (piece) => {
         if (piece.layer !== undefined) this.layers.push(piece.layer);
         else this.arrivals = this.arrivals.filter((other) => other !== piece);
       },
-      ready: () => {
+      ready: (piece) => {
+        if (piece) this.arrivals.push(piece);
         this.answered = true;
         repaint();
       },
@@ -115,10 +112,10 @@ export class Pieces {
     this.tiles.want(places);
   }
 
-  /** Puts some of the arrivals on the graphics card. Says whether anything new is known. */
-  receive(take: (asked: number) => number) {
+  /** Puts the arrivals on the graphics card. Says whether anything new is known. */
+  receive() {
     const { gl, arrivals, layers } = this;
-    const placed = arrivals.splice(0, take(Math.min(arrivals.length, layers.length)));
+    const placed = arrivals.splice(0, layers.length);
     for (const piece of placed) {
       const layer = layers.pop()!;
       sendLayer(gl, this.heights, layer, TILE_SIZE, gl.RED, piece.ground!.heights);
@@ -132,7 +129,6 @@ export class Pieces {
       gl.colorMask(true, true, true, true);
       gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
     }
-    if (arrivals.length && layers.length) this.repaint();
     const changed = this.answered || placed.length > 0;
     this.answered = false;
     return changed;

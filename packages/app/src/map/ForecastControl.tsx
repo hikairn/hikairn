@@ -19,7 +19,9 @@ import { palettes } from "./style/index.ts";
 import { TimeChoice } from "./TimeControl.tsx";
 import { usePalette } from "./usePalette.ts";
 
-const slopeAt = (share: number) => SLOPES[0] + share * (SLOPES[1] - SLOPES[0]);
+/** Slope from which each color shows, then where it starts in the legend. */
+const slopeAt = (step: number) => SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
+const partOf = (step: number) => step / SLOPE_INKS.length;
 
 /** Colors in a row, as they are on the map. */
 function useInks() {
@@ -53,7 +55,7 @@ function Steep() {
   return (
     <>
       <LabeledSwitch label={t.steepSnow(SLOPES[0])} checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />
-      {steep && <Gradient look={look(SLOPE_INKS)} marks={SLOPE_INKS.map((_, i) => i / (SLOPE_INKS.length - 1)).map((at) => ({ at, label: `${slopeAt(at)}°` }))} />}
+      {steep && <Gradient look={look(SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`))} marks={SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` }))} />}
     </>
   );
 }

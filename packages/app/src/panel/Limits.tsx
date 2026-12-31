@@ -46,7 +46,7 @@ function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; ch
   const { range, setRange } = useParts("range", "setRange");
   const [first, last] = EVERYTHING[scale];
   return (
-    <Field className="gap-0" label={t[scale]} chosen={children} all={[isEverything(scale, range), () => setRange({ [scale]: EVERYTHING[scale] })]}>
+    <Field label={t[scale]} chosen={children} all={[isEverything(scale, range), () => setRange({ [scale]: EVERYTHING[scale] })]}>
       <Slider
         aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={step} value={range[scale]}
         onValueChange={([least, most]) => setRange({ [scale]: [least, most] })}
@@ -64,9 +64,9 @@ export function Limits() {
   const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(FALLS.map(format.height)) };
   return (
     <Flyout
-      label={t.limits} className="grid gap-3"
+      label={t.limits} className="w-(--panel)"
       button={(
-        <Button variant="floating" className="tabular-nums max-md:gap-1.5 max-md:px-2! max-md:text-xs">
+        <Button variant="floating" className="tabular-nums">
           <SlidersHorizontal />
           {levels.map(([scale, letter]) => <Underlined key={scale} scale={letter} levels={range[scale]}>{written(scale, range[scale])}</Underlined>)}
           {measures.filter((scale) => !isEverything(scale, range)).map((scale) => <span key={scale}>{written(scale, range[scale])}</span>)}

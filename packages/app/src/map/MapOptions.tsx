@@ -28,7 +28,7 @@ function useLevels() {
 
 /** Closed ways, as the map draws them: a dashed line on pale ground. */
 const ClosedSwatch = ({ className, ...props }: ComponentProps<"span">) => (
-  <span className={cn("inline-flex h-6 min-w-8 items-center justify-center rounded-sm", className)} style={{ background: palettes.light.bare }} {...props}>
+  <span className={cn("inline-flex h-6 min-w-12 items-center justify-center rounded-sm", className)} style={{ background: palettes.light.bare }} {...props}>
     <svg className="size-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 8H16" stroke={INK} strokeWidth="2.5" strokeDasharray="4 2" /></svg>
   </span>
 );
@@ -47,9 +47,9 @@ function Levels() {
 
 function Meanings() {
   return (
-    <ul className="text-sm">
+    <ul className="-mx-2 text-sm">
       {useLevels().map(({ label, meaning, step, name }) => (
-        <LegendRow key={step} names={[name]} className="h-7.5"><Step step={step} className="w-12">{label}</Step><span className="first-letter:uppercase">{meaning}</span></LegendRow>
+        <LegendRow key={step} names={[name]} className="h-7.5"><Step step={step}>{label}</Step><span className="first-letter:uppercase">{meaning}</span></LegendRow>
       ))}
     </ul>
   );
@@ -91,12 +91,12 @@ function Legend() {
 export function MapOptions() {
   const { t } = useI18n();
   return (
-    <div className="floating flex min-w-0 items-center gap-1.5 p-1.5">
+    <div className="floating flex min-w-0 items-center gap-1 p-1">
       <Basemap className="w-fit max-md:hidden" />
       <ColorBy />
       <Flyout
-        label={t.mapOptions} side="top" className="grid w-88 gap-3"
-        button={<Button variant="ghost" size="small" className="min-w-0 shrink gap-1.5 px-1.5 max-md:flex-1"><Layers /><Levels /></Button>}
+        label={t.mapOptions} side="top" className="w-(--panel)"
+        button={<Button variant="ghost" size="small" className="min-w-0 shrink gap-2 px-1 max-md:flex-1"><Layers /><Levels /></Button>}
       >
         <Basemap className="md:hidden" /><Legend />
       </Flyout>

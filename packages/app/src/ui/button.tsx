@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         floating: "floating hover:bg-muted aria-pressed:bg-selected data-[state=open]:bg-selected",
       },
-      size: { default: "min-h-10 px-4 py-2 leading-snug has-[>svg]:px-3", icon: "size-10", small: "h-(--small) px-2.5 whitespace-nowrap", large: "min-h-12 px-4 leading-snug", row: "w-full justify-start px-2 py-2 text-left focus-visible:ring-inset" },
+      size: { default: "min-h-10 px-4 py-2 leading-snug has-[>svg]:px-3", icon: "size-10", small: "h-(--small) px-2 whitespace-nowrap", large: "min-h-12 px-4 leading-snug", row: "w-full justify-start px-2 py-2 text-left focus-visible:ring-inset" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },

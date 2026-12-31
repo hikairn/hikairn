@@ -1,10 +1,11 @@
 import { Slider as SliderPrimitive } from "radix-ui"
 import * as React from "react"
 
+/** Fingers have more room than it takes, over what is above and under it. */
 function Slider({ "aria-label": label, "aria-valuetext": text, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   return (
     <SliderPrimitive.Root
-      className="relative flex h-10 w-full cursor-pointer touch-none items-center select-none"
+      className="relative flex -my-2 h-10 w-full cursor-pointer touch-none items-center select-none"
       {...props}
     >
       <SliderPrimitive.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-muted">

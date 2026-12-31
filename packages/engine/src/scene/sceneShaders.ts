@@ -1,6 +1,5 @@
 import { float, terrariumShader } from "@hikairn/engine";
 import { airShader, skyAndAirShader } from "./airShaders.ts";
-import { cloudShader } from "./clouds.ts";
 import { contourShader } from "./contourShader.ts";
 import { coverShader } from "./Cover.ts";
 import { forecastShader } from "./Forecast.ts";
@@ -184,7 +183,6 @@ in vec2 v_place;
 /** Angle of a pixel of the screen. */
 uniform float u_pixelAngle;
 out vec4 color;
-${cloudShader}
 ${toneShader}
 ${pixelNoiseShader}
 
@@ -200,5 +198,5 @@ void main() {
   // From space, a pixel can be larger than the sun.
   float inside = 1.0 - smoothstep(SUN_ANGLE, SUN_ANGLE + 1.5 * u_pixelAngle, length(ray - sun));
   vec3 light = SPACE + sunThrough(u_eyeHeight, ray.z) * inside * SUN_LIGHT * u_airShown + skySeen(ray, sun, true);
-  color = vec4(colorsOf(throughClouds(light, u_eyePlace, u_eyeHeight, ray, sun)) + pixelNoise(), 1.0);
+  color = vec4(colorsOf(light) + pixelNoise(), 1.0);
 }`;

@@ -7,7 +7,7 @@ import { Button, IconButton } from "../ui/button.tsx";
 import { Details } from "./Details.tsx";
 import { Figures } from "./Figures.tsx";
 import { KeepButtons } from "./KeepButtons.tsx";
-import { ListHead } from "./ListHead.tsx";
+import { PanelHead } from "./PanelHead.tsx";
 import { Name } from "./Name.tsx";
 import { Stops } from "./Stops.tsx";
 
@@ -21,13 +21,13 @@ export function RoutePanel() {
   const open = stops.length > 1 && !isSame(stops[0], stops.at(-1)!);
   return (
     <>
-      <ListHead
+      <PanelHead
         title={saved ? <Name saved={saved}>{name}</Name> : t.itinerary}
         below={summary ? <Figures summary={summary} /> : <p className="text-muted-foreground">{stops.length ? t.nextStop : t.firstStop}</p>}
       >
         <IconButton label={t.undo} disabled={!past.length} onClick={undo}><Undo2 /></IconButton>
         {route && <><IconButton label={t.clear} onClick={clearRoute}><Trash2 /></IconButton><KeepButtons {...route} name={name} /></>}
-      </ListHead>
+      </PanelHead>
       <div className="grid gap-4 p-edge empty:hidden">
         {!route && position && <Button onClick={() => addStop(position.at)}><LocateFixed />{t.fromPosition}</Button>}
         {route && <div className="grid gap-1"><Stops {...route} /><p className="caption">{t.moveStop}</p></div>}

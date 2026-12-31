@@ -12,7 +12,7 @@ export function LegendRow({ names, className, children }: { names: string[]; cla
     <li>
       <button
         type="button" aria-pressed={shown} onClick={() => useStore.getState().toggleShown(names)}
-        className={cn("-mx-1.5 flex w-[calc(100%+.75rem)] rounded-md px-1.5 text-left focus-ring hover:bg-muted", className)}
+        className={cn("flex w-full rounded-md px-2 text-left focus-ring hover:bg-muted", className)}
       >
         <span className={cn("flex items-center gap-2", !shown && LEFT_OUT)}>{children}</span>
       </button>

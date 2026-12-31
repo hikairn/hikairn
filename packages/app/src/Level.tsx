@@ -6,7 +6,7 @@ import { colorOf, inkOn } from "./colors.ts";
 export function Swatch({ step, className, ...props }: ComponentProps<"span"> & { step: number }) {
   return (
     <span
-      className={cn("inline-block h-6 min-w-8 content-center rounded-sm px-2 text-center text-[.875rem] font-semibold whitespace-nowrap [text-box:trim-both_cap_alphabetic]", className)}
+      className={cn("inline-block h-6 min-w-12 content-center rounded-sm px-2 text-center text-xs font-semibold whitespace-nowrap [text-box:trim-both_cap_alphabetic]", className)}
       style={{ background: colorOf(step), color: inkOn(step) }} {...props}
     />
   );

@@ -46,7 +46,7 @@ export function RouteMarkers({ map }: { map: MapLibre }) {
     const places = placesOf(stops);
     return places.map((stop, i) => (
       <Pin key={i} map={map} at={stop} onMove={(to) => moveStop(stop, to)} others={places.filter((other) => other !== stop)}>
-        <Flyout label={t.stop(i + 1)} align="center" className="grid w-auto p-1 [&>button]:justify-start" button={<button type="button" className={PIN}><span>{i + 1}</span></button>}>
+        <Flyout label={t.stop(i + 1)} align="center" className="w-auto gap-0 p-1 [&>button]:justify-start" button={<button type="button" className={PIN}><span>{i + 1}</span></button>}>
           {!isSame(stop, stops.at(-1)!) && <PopoverClose asChild><Button variant="ghost" onClick={() => addStop(stop)}><CornerDownLeft />{t.comeBack}</Button></PopoverClose>}
           <PopoverClose asChild><Button variant="ghost" onClick={() => setStops(stops.filter((other) => !isSame(other, stop)))}><Trash2 />{t.removeStop}</Button></PopoverClose>
         </Flyout>

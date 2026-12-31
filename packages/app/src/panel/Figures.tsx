@@ -19,9 +19,9 @@ export function Figures({ summary }: { summary: Walk }) {
   const hours = useHours()(summary);
   const figures = [[Clock, t.hours, format.hours(hours)], [MoveHorizontal, t.distance, format.length(summary.distance)], [TrendingUp, t.climb, format.height(summary.ascent)]] as const;
   return (
-    <span className="flex flex-wrap gap-x-5 gap-y-1 caption tabular-nums">
+    <span className="flex flex-wrap gap-x-4 gap-y-1 caption tabular-nums">
       {figures.map(([Icon, label, value]) => (
-        <span key={label} title={label} className="flex items-center gap-1.5 whitespace-nowrap"><Icon role="img" aria-label={label} className="size-4" />{value}</span>
+        <span key={label} title={label} className="flex items-center gap-1 whitespace-nowrap"><Icon role="img" aria-label={label} className="size-4" />{value}</span>
       ))}
     </span>
   );
@@ -32,8 +32,8 @@ export function FigureGrid({ figures, large }: { figures: readonly (readonly [la
   return (
     <dl className="grid grid-cols-3 gap-x-3 gap-y-4 tabular-nums">
       {figures.map(([label, value, Icon]) => (
-        <div key={label} className="flex flex-col-reverse justify-end gap-0.5">
-          <dt className="flex items-center gap-1.5 caption">{Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}{label}</dt>
+        <div key={label} className="flex flex-col-reverse justify-end gap-1">
+          <dt className="flex items-center gap-1 caption">{Icon && <Icon className="size-4 shrink-0" aria-hidden />}{label}</dt>
           <dd className={cn("font-semibold whitespace-nowrap", large ? "text-xl" : "text-base")}>{value}</dd>
         </div>
       ))}

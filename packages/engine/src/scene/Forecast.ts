@@ -44,7 +44,7 @@ const float ASIDE = 10.0;
 /** How much of the ground is hidden, from the first value to the last. */
 const vec2 HIDDEN = vec2(0.5, 0.75);
 /** The same on steep slopes, then where nobody knows. */
-const vec2 HIDES = vec2(0.5, 0.55);
+const vec2 HIDES = vec2(0.65, 0.55);
 /** Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as much. */
 const float MIXED = 200.0;
 
@@ -94,7 +94,9 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   vec3 color = mix(painted, u_snowColor * ink, hidden);
   if (u_others != STEEP || piece.w < 0.0) return color;
   float slope = slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
-  vec3 steep = u_snowColor * inkAt(u_otherInks, (slope - u_slopes.x) / (u_slopes.y - u_slopes.x));
+  // Each color holds until a degree before the next one.
+  float step = 3.0 * (slope - u_slopes.x) / (u_slopes.y - u_slopes.x);
+  vec3 steep = u_snowColor * inkAt(u_otherInks, (floor(step) + smoothstep(0.8, 1.0, fract(step))) / 3.0);
   return mix(color, mix(painted, steep, HIDES.x), land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
 }`;
 

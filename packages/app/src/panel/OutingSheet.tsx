@@ -43,7 +43,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
   const strayed = outing.line && away && last && isAway(outing.line, last, away);
   const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.height(ascent)]] as const;
   return (
-    <section aria-label={outing.name} className="grid gap-5 p-edge">
+    <section aria-label={outing.name} className="grid gap-4 p-edge">
       {strayed && <p role="alert" className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground">{t.strayed}</p>}
       <FigureGrid figures={figures} large />
       <div className="grid grid-cols-2 gap-2">

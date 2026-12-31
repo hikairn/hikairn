@@ -7,7 +7,9 @@ import { Tiles } from "./Tiles.ts";
 import { sightOf, type View } from "./view.ts";
 
 interface Shape {
-  vertices: WebGLVertexArrayObject;
+  /** Until it is on the graphics card. */
+  shapes?: BuildingShapes;
+  vertices?: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
   count: number;
 }
@@ -26,13 +28,16 @@ export class Buildings {
       turn: "buildings",
       load: async ({ x, y }) => {
         const shapes = await source.buildings(x, y);
-        return shapes && this.upload(shapes);
+        return shapes && { shapes, buffers: [], count: 0 };
       },
       free: ({ vertices, buffers }) => {
-        gl.deleteVertexArray(vertices);
+        if (vertices) gl.deleteVertexArray(vertices);
         for (const buffer of buffers) gl.deleteBuffer(buffer);
       },
-      ready,
+      ready: (shape) => {
+        if (shape) this.upload(shape);
+        ready();
+      },
     });
     this.program = createProgram(gl, [buildingVertexShader, buildingFragmentShader]);
   }
@@ -55,14 +60,15 @@ export class Buildings {
       const shape = tiles.get(place);
       if (!shape) continue;
       twgl.setUniforms(this.program, { u_tile: cornerFrom(origin, place) });
-      gl.bindVertexArray(shape.vertices);
+      gl.bindVertexArray(shape.vertices!);
       gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
     }
     gl.bindVertexArray(null);
   }
 
-  private upload({ corners, triangles }: BuildingShapes) {
+  private upload(shape: Shape) {
     const { gl } = this;
+    const { corners, triangles } = shape.shapes!;
     const vertices = gl.createVertexArray();
     gl.bindVertexArray(vertices);
     const buffers = ([[gl.ARRAY_BUFFER, corners], [gl.ELEMENT_ARRAY_BUFFER, triangles]] as const).map(([target, content]) => {
@@ -78,6 +84,6 @@ export class Buildings {
     }
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    return { vertices, buffers, count: triangles.length };
+    Object.assign(shape, { shapes: undefined, vertices, buffers, count: triangles.length });
   }
 }

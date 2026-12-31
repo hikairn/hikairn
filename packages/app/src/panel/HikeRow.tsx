@@ -19,10 +19,10 @@ export function HikeRow({ heading, walk, action, children, ...props }: Props) {
       <button className="grid w-full gap-3 px-edge py-4 text-left outline-none hover:bg-muted focus-visible:bg-muted data-pointed:bg-muted" {...props}>
         <span className={cn("flex items-start justify-between gap-3", action && "pr-9")}>
           <span className="font-semibold wrap-anywhere">{heading}</span>
-          {walk ? <Level scale="T" level={walk.level} atLeast={walk.estimated} /> : <Skeleton className="h-6 w-8" />}
+          {walk ? <Level scale="T" level={walk.level} atLeast={walk.estimated} /> : <Skeleton className="h-6 w-12" />}
         </span>
         {children}
-        {walk ? <Figures summary={walk} /> : <Skeleton className="h-4 w-1/2" />}
+        {walk ? <Figures summary={walk} /> : <Skeleton className="caption h-lh w-1/2" />}
       </button>
       {action && <div className="absolute top-2 right-2">{action}</div>}
     </div>
