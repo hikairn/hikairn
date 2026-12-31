@@ -36,6 +36,19 @@ export function readRed(pixels: Bytes) {
 }
 
 /**
+ * Heights that the colors of a Terrarium picture stand for, in meters, with the lowest and the
+ * highest.
+ */
+export function readHeights(pixels: Bytes) {
+  const { length } = pixels;
+  const { code, first, memory } = hold(length);
+  new Uint8Array(memory).set(pixels, first);
+  code.heights(first, length / 4);
+  const heights = new Float32Array(memory, first, length / 4).slice();
+  return { heights, low: code.low.value, high: code.high.value };
+}
+
+/**
  * Adds to the tones of a square picture. The changes are for the three colors in each cell of a
  * grid laid over it.
  */

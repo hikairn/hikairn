@@ -5,6 +5,9 @@ interface Exports extends WebAssembly.Exports {
   memory: WebAssembly.Memory;
   start(): number;
   red(pixels: number, to: number, count: number): void;
+  heights(pixels: number, count: number): void;
+  low: WebAssembly.Global<"f32">;
+  high: WebAssembly.Global<"f32">;
   tones(
     pixels: number,
     gains: number,

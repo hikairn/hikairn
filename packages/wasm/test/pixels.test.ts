@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { changeTones, readRed, toneOf } from "../src/index.ts";
+import { changeTones, readHeights, readRed, toneOf } from "../src/index.ts";
 
 const SIZE = 64;
 let seed = 1;
@@ -14,6 +14,22 @@ test("the red of a picture is read as it is", () => {
   expect(readRed(colors)).toEqual(
     Uint8Array.from({ length: SIZE * SIZE }, (_, i) => colors[4 * i]),
   );
+});
+
+test("the colors of the relief are read as heights in meters", () => {
+  // From 50 m under the sea, up by 100 m to the east and by 7.5 m to the south for each pixel.
+  const side = 16;
+  const expected = Array.from(
+    { length: side ** 2 },
+    (_, i) => (i % side) * 100 + Math.floor(i / side) * 7.5 - 50,
+  );
+  const colors = expected.flatMap((height) => {
+    const steps = (height + 32768) * 256;
+    return [steps >> 16, (steps >> 8) & 255, steps & 255, 255];
+  });
+  const { heights, low, high } = readHeights(Uint8Array.from(colors));
+  expect([...heights]).toEqual(expected);
+  expect([low, high]).toEqual([-50, 1562.5]);
 });
 
 test("tones change by what is asked, even between cells, and the opacity stays", () => {

@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { locales } from "@hikairn/app/i18n";
 import { noticesOf } from "@hikairn/app/licenses";
 import figtree from "../figtree.txt?raw";
-import webp from "../../../../packages/wasm/webp/LICENSE?raw";
 import TextPage from "../components/TextPage.astro";
 
 // Licenses are not translated, so this page is the same in every language.
@@ -20,7 +19,6 @@ const parts = [
     ),
   ],
   ["Pinhead, the signs of the map", "https://pinhead.ink\nThese icons are in the public domain."],
-  ["libwebp, which reads the relief", webp],
   ["Figtree, the font of the site and of the logo", figtree],
   ["Android app", noticesOf(["@hikairn/mobile"])],
   ...(existsSync(ANDROID) ? [["Android libraries", readFileSync(ANDROID, "utf8")]] : []),

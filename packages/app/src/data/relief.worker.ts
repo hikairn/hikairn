@@ -1,18 +1,19 @@
-import { TILE_SIZE } from "@hikairn/engine";
-import { openHeights } from "@hikairn/wasm/webp";
+import { readHeights } from "@hikairn/wasm";
 import { expose, transfer } from "comlink";
+import { load } from "libwebp-simd";
+import url from "libwebp-simd/decoder.wasm?url";
 import { find } from "./fetch.ts";
 import { RELIEF_TILES, tileUrl } from "./sources.ts";
 
-const decoder = openHeights(TILE_SIZE ** 2);
+const decoder = load(url);
 
 /** Reads the relief beside its caller, which can go on meanwhile. */
 const api = {
   /** Heights of a tile with the lowest and the highest, or `null` where the relief is not that fine. */
   async read(z: number, x: number, y: number) {
-    const [read, response] = await Promise.all([decoder, find(tileUrl(RELIEF_TILES, z, x, y))]);
+    const [decode, response] = await Promise.all([decoder, find(tileUrl(RELIEF_TILES, z, x, y))]);
     if (!response) return null;
-    const tile = read(await response.arrayBuffer());
+    const tile = readHeights(decode(new Uint8Array(await response.arrayBuffer())).data);
     return transfer(tile, [tile.heights.buffer]);
   },
 };

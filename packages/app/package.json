@@ -33,6 +33,7 @@
     "dexie-react-hooks": "^4.4.0",
     "earcut": "^3.2.5",
     "flatbush": "^4.10.0",
+    "libwebp-simd": "https://github.com/hikairn/libwebp-simd/releases/download/v1.6.0/libwebp-simd.tgz",
     "lineclip": "^2.0.0",
     "lru-cache": "^11.6.8",
     "lucide-react": "^1.96.0",
