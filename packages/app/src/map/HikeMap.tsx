@@ -48,8 +48,6 @@ const createBox = (className = "") => Object.assign(document.createElement("div"
 const HOVERS = matchMedia("(hover: hover)").matches;
 /** Places of the colors laid on the ground, from the first one to the one above. */
 const [PARKS, RECEPTION] = [0, 1];
-/** Time for a second click to come, in milliseconds. */
-const DOUBLE = 300;
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
@@ -87,7 +85,10 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   const walking = !!useWalk();
   /** Whether the touch that starts closes a panel. It then does nothing else. */
   const closing = useRef(false);
-  const act = useEffectEvent(({ target, lngLat, point }: MapMouseEvent) => {
+  const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
+    // A touch in a pocket must not change what is followed.
+    if (walking || closing.current || originalEvent.target !== target.getCanvas()) return;
+    if (touched) return setTouched(null);
     const state = useStore.getState();
     const { addStop, route } = state;
     const planning = isPlanning(state);
@@ -97,15 +98,6 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       return void addStop(hit.at, leg < 0 ? undefined : leg);
     }
     setTouched({ ...hit, hikes: hit.hikes.filter(({ id }) => id !== selection?.id) });
-  });
-  /** What a click will do, unless a hand moves the map first: a double click only zooms. */
-  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const click = useEffectEvent((event: MapMouseEvent) => {
-    clearTimeout(waiting.current);
-    // A touch in a pocket must not change what is followed.
-    if (walking || closing.current || event.originalEvent.target !== event.target.getCanvas()) return;
-    if (touched) return setTouched(null);
-    waiting.current = setTimeout(() => act(event), DOUBLE);
   });
 
   useEffect(() => {
@@ -128,10 +120,8 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     instance.once("idle", loadRest);
     instance.on("moveend", report);
     instance.on("click", click);
-    instance.on("movestart", ({ originalEvent }) => { if (originalEvent) clearTimeout(waiting.current); });
     instance.on("webglcontextrestored", onRestored);
     return () => {
-      clearTimeout(waiting.current);
       // MapLibre takes its view out of the address, where the next map looks for it.
       const { href } = location;
       instance.remove();

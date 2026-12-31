@@ -77,12 +77,15 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   const map = new MapLibre({
     container, style, ...EARTH, ...start, minZoom: WHOLE, maxZoom: FINEST, maxPitch: MAX_PITCH, hash: true, maxTileCacheZoomLevels: KEPT,
     attributionControl: false, locale: help, pixelRatio: Math.min(devicePixelRatio, SHARPEST),
+    doubleClickZoom: false,
     // The ground gets its details all along a zoom, and not only at its end.
     cancelPendingTileRequestsWhileZooming: false,
     // Smoothing the edges takes a fifth of the time of the ground, and dense screens hardly show it.
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
   adapt(map);
+  // A click acts at once. The second one of a double click would touch what the first one has just brought.
+  map.getContainer().addEventListener("click", (event) => { if (event.detail > 1) event.stopPropagation(); }, true);
   // The colors of what is on the map, for the style sheets.
   for (const [name, color] of [["--ink", INK], ["--paper", PAPER], ["--own", OWN_COLOR]]) document.documentElement.style.setProperty(name, color);
 
