@@ -109,7 +109,7 @@ export function createMap({ container, tools, credits, style, layers, buttons, s
   map.once("style.load", thinLines);
   map.on("pitchend", thinLines);
 
-  const moving = hang(map, new NavigationControl({ visualizePitch: true }), tools);
+  const moving = hang(map, new NavigationControl(), tools);
   const follow = addLocate(map, moving, placed, onFound);
   tools.append(buttons);
   map.once("remove", () => buttons.remove());
