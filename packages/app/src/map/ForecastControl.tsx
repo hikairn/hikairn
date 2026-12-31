@@ -7,8 +7,8 @@ import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../ui/notes.tsx";
 import { useParts, useStore } from "../store.ts";
-import { Choice } from "../ui/choice.tsx";
 import { Gradient } from "../ui/gradient.tsx";
+import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
@@ -22,6 +22,8 @@ import { usePalette } from "./usePalette.ts";
 /** Slope from which each color shows, then where it starts in the legend. */
 const slopeAt = (step: number) => SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
 const partOf = (step: number) => step / SLOPE_INKS.length;
+
+const PERCENT = { size: 1, unit: "%", digits: 0 };
 
 /** Colors in a row, as they are on the map. */
 function useInks() {
@@ -41,7 +43,7 @@ function Legend({ layer }: { layer: LayerName }) {
     marks.map((value, i) => ({ at: Math.log(value / least) / Math.log(most / least), label: `${format.number((value * worth) / size, digits)}${i ? "" : ` ${unit}`}` }));
   return (
     <>
-      <Gradient label={t.legends[layer]} look={look(inks)} marks={written({ digits: 0, ...{ snow, rain, gusts: speed }[layer] })} />
+      <Gradient label={t.legends[layer]} look={look(inks)} marks={written({ digits: 0, ...{ snow, rain, gusts: speed, clouds: PERCENT }[layer] })} />
       {frozen && <Gradient label={t.legends.frozen} look={look(frozen)} marks={written({ ...snow, digits: 1 }, FRESH)} />}
     </>
   );
@@ -71,15 +73,15 @@ function Calculated({ layer }: { layer: LayerName }) {
   return <p className="caption min-h-lh">{start && t.calculated(format.when(timeOf(start)))}</p>;
 }
 
-/** Shows the rain, the gusts or the snow on the map, at a time that is chosen here. */
+/** Shows the rain, the gusts, the clouds or the snow on the map, at a time that is chosen here. */
 export function ForecastControl() {
   const { t } = useI18n();
   const { layer, forecastTime } = useParts("layer", "forecastTime");
   return (
     <PaintPopover icon={CloudSun} label={t.weather} paint="forecast">
-      <Choice
-        small label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
-        options={[["rain", t.skies.rain], ["gusts", t.gusts], ["snow", t.snowCover]]}
+      <Picker
+        small className="w-full" label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
+        options={Object.entries({ rain: t.skies.rain, clouds: t.clouds, gusts: t.gusts, snow: t.snowCover } satisfies Record<LayerName, string>).map(([value, label]) => ({ value: value as LayerName, label }))}
       />
       <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice time={forecastTime} onChange={(value) => useStore.setState({ forecastTime: value })} layer={layer} /></Suspense>
       <Legend layer={layer} />

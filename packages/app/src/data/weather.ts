@@ -5,7 +5,7 @@ import { once } from "./memory.ts";
 import { FORECASTS } from "./sources.ts";
 
 const FORECAST = [
-  "temperature_2m", "precipitation", "wind_gusts_10m", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high",
+  "temperature_2m", "precipitation", "wind_speed_10m", "wind_gusts_10m", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high",
   "snow_depth", "freezing_level_height", "weather_code",
 ] as const;
 

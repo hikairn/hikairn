@@ -1,5 +1,5 @@
 import {
-  Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, type LucideIcon, Snowflake, Sun, Thermometer, ThermometerSnowflake, Wind,
+  Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, type LucideIcon, Snowflake, Sun, Thermometer, ThermometerSnowflake, Wind, WindArrowDown,
 } from "lucide-react";
 import { Fragment } from "react";
 import type { Hourly } from "../data/weather.ts";
@@ -50,6 +50,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
   const columns = [
     [Thermometer, t.temperature, degrees, forecast.temperature_2m, temperature],
     [Droplets, t.rain, rain.unit, forecast.precipitation, (value: number) => format.number(value / rain.size, rain.digits)],
+    [WindArrowDown, t.steadyWind, speed.unit, forecast.wind_speed_10m, (value: number) => format.number(value / speed.size)],
     [Wind, t.gusts, speed.unit, forecast.wind_gusts_10m, (value: number) => format.number(value / speed.size)],
     [Cloud, t.cloudAround, "%", forecast[cloudAt(highest)], (value: number) => format.number(value)],
   ] as const;
@@ -108,11 +109,11 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
       </Card>
 
       <div className="grid gap-2">
-        <p className="caption [&_a]:underline [&_a]:underline-offset-4">
+        <p className="caption">
           {t.official}
           {Object.entries(OFFICIAL).map(([name, address]) => <Fragment key={name}> <a href={address} target="_blank" rel="noreferrer">{name}</a></Fragment>)}
         </p>
-        <p className="caption [&_a]:underline [&_a]:underline-offset-4"><Credit id="weather" /></p>
+        <p className="caption"><Credit id="weather" /></p>
         <Notes>{[t.computed(FIRST_HOUR, LAST_HOUR)]}</Notes>
       </div>
     </>

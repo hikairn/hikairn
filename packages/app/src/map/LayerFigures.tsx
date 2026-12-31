@@ -21,6 +21,7 @@ function ForecastFigure({ layer, point, altitude }: { layer: LayerName; point: L
   const about = (value: number, text: string) => `${value ? "≈ " : ""}${text}`;
   if (layer === "snow") return <Figure label={t.snowCover}>{found && about(found.value, format.measure("snow", found.value))}</Figure>;
   if (layer === "gusts") return <Figure label={t.gusts}>{found && about(found.value, format.measure("speed", found.value))}</Figure>;
+  if (layer === "clouds") return <Figure label={t.clouds}>{found && about(found.value, format.percent(found.value / 100))}</Figure>;
   if (found && found.over > 0) return <Figure label={t.legends.frozen}>{about(found.value, format.measure("snow", found.value * FRESH, digitsOf(found.value)))}</Figure>;
   return <Figure label={t.legends.rain}>{found && about(found.value, format.measure("rain", found.value, format.measures.rain.digits - 1 + digitsOf(found.value)))}</Figure>;
 }

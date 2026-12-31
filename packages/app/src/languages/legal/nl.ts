@@ -44,7 +44,7 @@ export default {
     search: "Zoeken, in OpenStreetMap.",
     relief: "Reliëf en foto's, uit veel open bronnen die op de pagina staan.",
     weather: "Verwachting, waaruit we ons advies over de omstandigheden berekenen.",
-    forecast: "Regen, windstoten en sneeuw op de kaart. We rekenen ze om naar de hoogte van elke plek.",
+    forecast: "Regen, bewolking, windstoten en sneeuw op de kaart. We rekenen ze om naar de hoogte van elke plek, behalve de bewolking.",
     antennas: "Antennes, zoals ze in 2021 waren. We verdelen ze in kleine bestanden, die onder dezelfde licentie vallen.",
     operators: "Namen van de telefoonnetwerken.",
   },

@@ -44,7 +44,7 @@ export default {
     search: "Pesquisa, no OpenStreetMap.",
     relief: "Relevo e fotografias, de muitas fontes abertas que a sua página enumera.",
     weather: "Previsão, da qual tiramos os nossos conselhos sobre as condições.",
-    forecast: "Chuva, rajadas e neve no mapa. Ajustamo-las à altitude de cada lugar.",
+    forecast: "Chuva, nuvens, rajadas e neve no mapa. Ajustamo-las à altitude de cada lugar, exceto as nuvens.",
     antennas: "Antenas, tal como eram em 2021. Dividimo-las em ficheiros pequenos, que têm a mesma licença.",
     operators: "Nomes das redes telefónicas.",
   },

@@ -43,7 +43,7 @@ const en = {
     search: "Search, in OpenStreetMap.",
     relief: "Relief and photos, from many open sources that its page lists.",
     weather: "Forecast, from which we work out our advice on the conditions.",
-    forecast: "Rain, gusts and snow on the map. We bring them to the altitude of each place.",
+    forecast: "Rain, clouds, gusts and snow on the map. We bring them to the altitude of each place, except the clouds.",
     antennas: "Antennas, as they were in 2021. We cut them into small files, which are under the same license.",
     operators: "Names of the phone networks.",
   },

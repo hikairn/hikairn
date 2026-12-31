@@ -18,6 +18,8 @@ export const RAIN_INKS = ["#c4ecf5", "#54b9dc", "#1c74bd", "#163a7d"] as const;
 export const FLAKE_INKS = ["#f1dcf6", "#d093de", "#9a4db5", "#582078"] as const;
 /** Colors of the gusts, far from those of the trails. */
 export const GUST_INKS = ["#d5f2dc", "#69c6a4", "#1b8584", "#123f5c"] as const;
+/** Colors of the clouds, from a few to a whole sky. */
+export const CLOUD_INKS = ["#eef0f3", "#c5cbd3", "#8f99a6", "#5a6573"] as const;
 /** Color of the phone reception, whose strength alone changes. */
 export const RECEPTION_COLOR = "#4678eb";
 /** Colors of steep slopes, each from an angle of the French and Swiss maps. Each is much darker than the one before, for all eyes. */

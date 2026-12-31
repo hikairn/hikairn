@@ -167,6 +167,12 @@ export class Model {
     };
   }
 
+  /** The clouds of a step, in percent of the sky, from the shares at its start and at its end. */
+  cloudsOf(before: Field, after: Field): Step {
+    const none = new Float32Array(before.length);
+    return { values: each(before.length, (i) => 50 * (before[i] + after[i])), gains: none, altitudes: none };
+  }
+
   /** Share of the land that has snow, each cell counting for its width. */
   shareUnder({ values }: Step) {
     let [all, white] = [0, 0];

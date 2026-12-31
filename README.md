@@ -27,7 +27,7 @@ A worldwide hiking map, on the web and as an Android app.</p>
 - **Trails are rated** for technique (T1 to T6), as mapped in OpenStreetMap, and for exposure to a drop (E0 to E4), worked out from the relief. Missing data is shown as unknown.
 - **The mountains in 3D**, with their real light and shadows at any date and time, or a flat map.
 - **Routes and marked hikes** within the limits that you choose, with their profile, duration, weather and GPX files.
-- **Rain, gusts and snow** at the altitude of each place, with the slopes where avalanches can start.
+- **Rain, clouds, gusts and snow**, at the altitude of each place, with the slopes where avalanches can start.
 - **Where phones find a network**, worked out from the antennas and the relief.
 - **Webcams** of the whole world, each with a link to the site that shows it.
 - **Walks recorded** with the screen off, in the app.
@@ -60,8 +60,8 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed. 
 |---|---|
 | `packages/engine` | Ratings, routes and GPX, and the landscape renderer |
 | `packages/coverage` | Phone reception |
-| `packages/forecast` | Rain, gusts and snow, from the forecast of ECMWF |
-| `packages/pixels` | Work on whole pictures, in WebAssembly |
+| `packages/forecast` | Rain, clouds, gusts and snow, from the forecast of ECMWF |
+| `packages/wasm` | What takes the most work, in WebAssembly: whole pictures, and falls from the trails |
 | `packages/app` | The interface, in React and [MapLibre](https://maplibre.org) |
 | `apps/web` | The site, in Astro |
 | `apps/mobile` | The phone app, in Expo, which shows the site and records walks |

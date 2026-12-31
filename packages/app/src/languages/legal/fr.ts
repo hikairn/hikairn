@@ -44,7 +44,7 @@ export default {
     search: "Recherche, dans OpenStreetMap.",
     relief: "Relief et photos, tirés de nombreuses sources ouvertes dont sa page donne la liste.",
     weather: "Prévision, dont nous tirons nos conseils sur les conditions.",
-    forecast: "Pluie, rafales et neige sur la carte. Nous les ramenons à l'altitude de chaque endroit.",
+    forecast: "Pluie, nuages, rafales et neige sur la carte. Nous les ramenons à l'altitude de chaque endroit, sauf les nuages.",
     antennas: "Antennes, telles qu'elles étaient en 2021. Nous les découpons en petits fichiers, qui sont sous la même licence.",
     operators: "Noms des réseaux de téléphone.",
   },

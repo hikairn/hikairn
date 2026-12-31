@@ -39,9 +39,11 @@ const layers = {
   /** Depth in meters. */
   snow: { hours: 24, steps: 8, value: { most: 5, steps: 127, power: 2 }, gain: { most: 0.01, steps: 127, power: 2 }, altitude: [0, 32], left: 0.1 },
   /** Water that falls, in mm, with the altitude from which it falls as snow. */
-  rain: { hours: 3, steps: 48, value: { most: 100, steps: 40, power: 2 }, altitude: [-400, 200], left: Infinity, reach: 0 },
+  rain: { hours: 3, steps: 32, value: { most: 100, steps: 40, power: 2 }, altitude: [-400, 200], left: Infinity, reach: 0 },
   /** Strongest gusts, in km/h. */
-  gusts: { hours: 3, steps: 48, value: { most: 400, steps: 80, power: 1 }, gain: { most: 0.4, steps: 40, power: 1 }, altitude: [0, 128], left: Infinity, reach: 1000 },
+  gusts: { hours: 3, steps: 32, value: { most: 400, steps: 80, power: 1 }, gain: { most: 0.4, steps: 40, power: 1 }, altitude: [0, 128], left: Infinity, reach: 1000 },
+  /** Share of the sky that clouds cover, in percent, at any altitude. */
+  clouds: { hours: 3, steps: 32, value: { most: 100, steps: 100, power: 1 }, altitude: [0, 1], left: Infinity, reach: 0 },
 } satisfies Record<string, Layer>;
 export type LayerName = keyof typeof layers;
 export const LAYERS: Record<LayerName, Layer> = layers;

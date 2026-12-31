@@ -26,7 +26,7 @@ This is the most important rule. Before a flaw is corrected, one looks for every
 | Reception | antennas, relief | the chance to find a network |
 | National parks | base map | a color and its limit |
 | Satellite | photos | pictures with even tones |
-| Forecast | rain, gusts, snow | colors at the altitude of the ground |
+| Forecast | rain, clouds, gusts, snow | colors at the altitude of the ground |
 
 A new use only adds a line to this table.
 

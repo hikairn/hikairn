@@ -44,7 +44,7 @@ export default {
     search: "Búsqueda, en OpenStreetMap.",
     relief: "Relieve y fotos, de muchas fuentes abiertas que enumera su página.",
     weather: "Previsión, de la que sacamos nuestros consejos sobre las condiciones.",
-    forecast: "Lluvia, rachas y nieve en el mapa. Las llevamos a la altitud de cada lugar.",
+    forecast: "Lluvia, nubes, rachas y nieve en el mapa. Las llevamos a la altitud de cada lugar, salvo las nubes.",
     antennas: "Antenas, tal como eran en 2021. Las dividimos en archivos pequeños, que tienen la misma licencia.",
     operators: "Nombres de las redes telefónicas.",
   },

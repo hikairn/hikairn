@@ -44,7 +44,7 @@ export default {
     search: "Suche, in OpenStreetMap.",
     relief: "Relief und Fotos, aus vielen offenen Quellen, die seine Seite aufzählt.",
     weather: "Vorhersage, aus der wir unsere Hinweise zu den Bedingungen berechnen.",
-    forecast: "Regen, Böen und Schnee auf der Karte. Wir rechnen sie auf die Höhenlage jedes Ortes um.",
+    forecast: "Regen, Wolken, Böen und Schnee auf der Karte. Wir rechnen sie auf die Höhenlage jedes Ortes um, außer den Wolken.",
     antennas: "Antennen, Stand 2021. Wir teilen sie in kleine Dateien auf, die unter derselben Lizenz stehen.",
     operators: "Namen der Handynetze.",
   },

@@ -31,7 +31,7 @@ jobs:
         with:
           release: forecast
           title: Forecast
-          notes: Rain, gusts and snow of the forecast of ECMWF, cut for the site. CC BY 4.0.
+          notes: Rain, clouds, gusts and snow of the forecast of ECMWF, cut for the site. CC BY 4.0.
           files: forecast.tar.gz
           token: ${{ github.token }}
 
