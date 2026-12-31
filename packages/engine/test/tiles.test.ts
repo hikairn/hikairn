@@ -1,0 +1,85 @@
+import PQueue from "p-queue";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { Tiles } from "../src/scene/Tiles.ts";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+const seconds = (count: number) => vi.advanceTimersByTimeAsync(count * 1000);
+
+test("a tile that fails holds none of the others back, and comes once its server answers", async () => {
+  let down = true;
+  const asked: number[] = [];
+  const load = async ({ x }: { x: number }) => {
+    asked.push(x);
+    if (x === 1 && down) throw new Error("down");
+    return x;
+  };
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), load, ready: () => {} });
+  tiles.want([1, 2, 3].map((x) => ({ zoom: 3, x, y: 2 })));
+  await seconds(0);
+  expect(tiles.inView).toEqual([2, 3]);
+  expect([tiles.failing, tiles.waiting]).toEqual([true, false]);
+  down = false;
+  await seconds(60);
+  expect(tiles.inView).toEqual([1, 2, 3]);
+  expect(tiles.failing).toBe(false);
+  expect(asked).toEqual([1, 2, 3, 1]);
+});
+
+test("tiles that already wait change places when the view does", async () => {
+  const asked: number[] = [];
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), load: async ({ x }) => { asked.push(x); return x; }, ready: () => {} });
+  const look = (...columns: number[]) => tiles.want(columns.map((x) => ({ zoom: 3, x, y: 2 })));
+  look(1, 2, 3, 4, 5);
+  look(5, 4, 2, 1);
+  look(4, 2, 5, 1);
+  await seconds(0);
+  expect(asked).toEqual([1, 4, 2, 5]);
+});
+
+test("a tile is made again once it can be finer, and stays until then", async () => {
+  const place = { zoom: 3, x: 1, y: 2 };
+  const freed: number[] = [];
+  let detail = 10;
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), detail: () => detail, load: async () => detail, ready: () => {}, free: (value) => freed.push(value) });
+  const look = async () => {
+    tiles.want([place]);
+    const shown = tiles.get(place);
+    await seconds(0);
+    return [shown, tiles.get(place)];
+  };
+  expect(await look()).toEqual([undefined, 10]);
+  detail = 12;
+  expect(await look()).toEqual([10, 12]);
+  detail = 11;
+  expect(await look()).toEqual([12, 12]);
+  expect(freed).toEqual([10]);
+});
+
+test("a tile that waits for its turn is left alone when nothing finer is there any more", async () => {
+  const places = [1, 2].map((x) => ({ zoom: 3, x, y: 2 }));
+  let detail = 1;
+  const made: number[] = [];
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 1 }), detail: () => detail, load: async ({ x }) => { made.push(x); detail = 0; return x; }, ready: () => {} });
+  tiles.want(places);
+  await seconds(0);
+  detail = 2;
+  tiles.want(places);
+  await seconds(0);
+  expect(made).toEqual([1, 2, 1]);
+  expect(tiles.inView).toEqual([1, 2]);
+});
+
+test("the ground goes before the trails, even when it is asked for later", async () => {
+  const made: string[] = [];
+  const create = (turn: "ground" | "rated") => new Tiles<string>({ turn, load: async ({ x }) => { made.push(turn + x); return turn; }, ready: () => {} });
+  const places = Array.from({ length: 8 }, (_, x) => ({ zoom: 5, x, y: 2 }));
+  create("rated").want(places);
+  create("ground").want(places.slice(0, 2));
+  await seconds(0);
+  expect(made.slice(6)).toEqual(["ground0", "ground1", "rated6", "rated7"]);
+});

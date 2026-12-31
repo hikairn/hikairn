@@ -77,7 +77,8 @@ export class Tiles<T> {
     const { room = Infinity } = this.settings;
     const wanted = new Map<number, Place>();
     for (const place of places) if (wanted.size < room) wanted.set(numberOf(place), place);
-    if (wanted.size === this.wanted.size && [...wanted].every(([key, place]) => this.wanted.has(key) && !this.outdated(key, place))) return;
+    const last = [...this.wanted.keys()];
+    if (wanted.size === last.length && [...wanted].every(([key, place], i) => key === last[i] && !this.outdated(key, place))) return;
     this.wanted = wanted;
     for (const key of this.inLine) if (wanted.has(key)) this.queue.setPriority(this.nameOf(key), this.priorityOf(key));
     for (const [key, place] of this.wanted) {

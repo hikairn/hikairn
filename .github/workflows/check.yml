@@ -1,0 +1,26 @@
+name: Check
+
+# Lint, types and tests, on what goes to main and on what is proposed. A newer push stops the run of the one before.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+      - run: npm run check
+      - run: npm test

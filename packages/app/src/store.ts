@@ -8,7 +8,7 @@ import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
 import { askFirst, rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
-import { openSaved, type Saved, toggleSaved, unpackLine } from "./data/saved.ts";
+import { describe, openSaved, type Saved, toggleSaved, unpackLine } from "./data/saved.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
@@ -266,6 +266,11 @@ export const useStore = create<State>()(
         openSaved: async ({ id, name, line, stops }) => {
           const points = unpackLine(line);
           await show({ name, saved: id, ...(stops.length && { stops }) }, [points], () => rating.rateLine(points));
+          const { selection } = get();
+          if (selection?.saved !== id || !selection.track || selection.rough) return;
+          // The trails may have been graded since.
+          const { grade, estimated } = describe(selection.track, stops).summary;
+          await (await openSaved()).update(id, { "summary.grade": grade, "summary.estimated": estimated });
         },
 
         toggleSaved: async (name) => {

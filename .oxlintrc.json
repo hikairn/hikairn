@@ -5,6 +5,8 @@
   "rules": {
     // Told, but they stop nothing: many effects here follow a part of what they read on purpose.
     "react-hooks/exhaustive-deps": "warn",
+    // Files that read each other start in an order that nobody chose.
+    "import/no-cycle": "error",
     // For the React compiler, which is not used.
     "react/refs": "off", "react/purity": "off", "react/set-state-in-effect": "off",
     // The corner of a table is empty.
