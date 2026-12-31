@@ -167,6 +167,20 @@ test("a heart rate is only kept for those who agreed, until they change their mi
   expect(await put()).toBe(403);
 });
 
+test("the preferences follow someone, the last change winning", async () => {
+  const [ines, jo] = [await person("ines"), await person("jo")];
+  const chosen = { language: "fr", units: "metric", weight: 62, pace: 4.5, away: null };
+  const put = (changed: number, about: object) =>
+    ines("PUT", "/me/preferences", { changed, preferences: { ...chosen, ...about } });
+  expect((await ines("GET", "/me")).body).toEqual({ heart: false, preferences: null, tuned: 0 });
+  await put(NOW, {});
+  await put(NOW - 5, { weight: 80 });
+  expect((await ines("GET", "/me")).body).toMatchObject({ preferences: chosen, tuned: NOW });
+  expect((await jo("GET", "/me")).body.preferences).toBeNull();
+  expect((await put(NOW + 5, { weight: -1 })).status).toBe(400);
+  expect((await put(NOW + 5, { language: "../" })).status).toBe(400);
+});
+
 test("someone who leaves takes everything away", async () => {
   const gus = await person("gus");
   for (const id of ["1", "2/../3", "é"])

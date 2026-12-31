@@ -1,6 +1,7 @@
+import { Preferences } from "@hikairn/app/preferences";
 import { unpack } from "@hikairn/app/trace";
 import { read, Written, write } from "@hikairn/app/written";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { type DrizzleD1Database, drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -227,6 +228,26 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
       const isKept = await change(db, owner, id, { changed, ...NOTHING });
       if (isKept) await c.env.TRACES.delete(nameOf(owner, id, before.changed));
       return c.json({ kept: isKept });
+    })
+
+    /** What someone chose for themselves, whatever the device. */
+    .get("/me", async (c) => {
+      const { heart, preferences, tuned } = (await c.var.db
+        .select()
+        .from(users)
+        .where(eq(users.id, c.var.owner))
+        .get())!;
+      return c.json({ heart: heart !== null, preferences, tuned });
+    })
+
+    /** Keeps the preferences of someone. */
+    .put("/me/preferences", checked(extend(Moment, { preferences: Preferences })), async (c) => {
+      const { changed: tuned, preferences } = c.req.valid("json");
+      await c.var.db
+        .update(users)
+        .set({ preferences, tuned })
+        .where(and(eq(users.id, c.var.owner), lt(users.tuned, tuned)));
+      return c.json({ kept: true });
     })
 
     /** Whether someone agrees to keep their heart rate here. */

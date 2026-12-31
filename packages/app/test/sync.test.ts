@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, expect, test } from "vitest";
 import { addMissing, gone, remove, saved } from "../src/data/database.ts";
+import { type Me, type Preferences, syncPreferences } from "../src/data/preferences.ts";
 import type { Saved } from "../src/data/saved.ts";
 import { type Ask, sync } from "../src/data/sync.ts";
 import { pack, unpack } from "../src/data/trace.ts";
@@ -117,4 +118,22 @@ test("what could not be sent stays to be sent", async () => {
   expect(await gone.count()).toBe(1);
   await sync(ask, 0, false);
   expect(kept.get("a")!.hike!.name).toBe("a");
+});
+
+test("the preferences go to an account without any, then the last change wins", async () => {
+  let me: Me = { heart: false, preferences: null, tuned: 0 };
+  const ask = (async (method, _, body: any) => {
+    if (method === "PUT") me = { ...me, preferences: body.preferences, tuned: body.changed };
+    return me;
+  }) as Ask;
+  const chosen = (weight: number): Preferences => ({ units: "metric", weight, pace: 4, away: 50 });
+
+  // A device that was never set sends nothing.
+  await syncPreferences(ask, chosen(70), 0, true);
+  expect(me.preferences).toBeNull();
+  const first = await syncPreferences(ask, chosen(62), 0, false);
+  expect(first.tuned).toBeGreaterThan(0);
+  expect((await syncPreferences(ask, chosen(80), 0, false)).preferences).toEqual(chosen(62));
+  await syncPreferences(ask, chosen(64), first.tuned + 1, false);
+  expect((await syncPreferences(ask, chosen(62), first.tuned, false)).preferences?.weight).toBe(64);
 });

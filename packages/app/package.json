@@ -16,6 +16,7 @@
     "./sources": "./src/data/sources.ts",
     "./stones": "./src/stones.ts",
     "./theme.css": "./src/theme.css",
+    "./preferences": "./src/data/preferences.ts",
     "./trace": "./src/data/trace.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./written": "./src/data/written.ts"

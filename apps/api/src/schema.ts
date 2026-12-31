@@ -1,3 +1,4 @@
+import type { Preferences } from "@hikairn/app/preferences";
 import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
@@ -7,6 +8,10 @@ export const users = sqliteTable("users", {
   clerk: text().notNull().unique(),
   /** When they agreed to keep their heart rate here, in milliseconds. It tells about health. */
   heart: integer(),
+  /** Their language, units, weight and so on, as JSON. */
+  preferences: text({ mode: "json" }).$type<Preferences>(),
+  /** When they last changed them, in milliseconds, or 0 for never. */
+  tuned: integer().notNull().default(0),
   /** Grows with each change of their hikes, for a device to only ask for those that it lacks. */
   version: integer().notNull().default(0),
 });

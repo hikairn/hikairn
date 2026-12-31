@@ -11,7 +11,7 @@ import { Switch } from "../ui/switch.tsx";
 const [CLOSEST, FURTHEST] = [20, 200];
 
 function set(away: number | null) {
-  useStore.setState({ away });
+  useStore.getState().tune({ away });
   // For a walk that is under way.
   askPhone({ type: "warn", away });
 }

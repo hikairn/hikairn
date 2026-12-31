@@ -28,7 +28,7 @@ export function Pace() {
   const step = format.measures.speed.size / 10;
   const [min, max] = [Math.ceil(SLOWEST / step) * step, Math.floor(FASTEST / step) * step];
   const real = walked && clamp(Math.round(walked / step) * step, min, max);
-  const set = (pace: number) => useStore.setState({ pace });
+  const set = (pace: number) => useStore.getState().tune({ pace });
   return (
     <Field
       label={t.pace}

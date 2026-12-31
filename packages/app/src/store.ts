@@ -61,6 +61,8 @@ export interface Selection {
 export interface Account {
   id: string;
   email: string;
+  /** Address of their picture, which Clerk keeps. */
+  picture: string;
   /** Version of the hikes of the account that is here already. */
   version: number;
   /** Whether the heart rate goes with the hikes, as the user agreed. */
@@ -108,6 +110,8 @@ export interface State {
   weight: number;
   /** How fast the user walks on the flat, in km/h, which tells how long hikes last. */
   pace: number;
+  /** When the user last changed one of their preferences, in milliseconds, or 0 for never. */
+  tuned: number;
   /** How far from a route the phone lets one go before it warns, in meters, or `null` for never. */
   away: number | null;
   /** Whether the site still offers the phone app over the map. */
@@ -151,6 +155,8 @@ export interface State {
 
   setRange: (range: Partial<Range>) => void;
   point: (hikes: Hike[]) => void;
+  /** Changes what follows the user on all their devices. */
+  tune: (change: Partial<Pick<State, "units" | "weight" | "pace" | "away">>) => void;
   setLog: (log: Partial<State["log"]>) => void;
   /** Hides some things of the legend, or shows them again. */
   toggleShown: (names: string[]) => void;
@@ -280,6 +286,7 @@ export const useStore = create<State>()(
         units: usualUnits(),
         weight: 70,
         pace: USUAL_PACE,
+        tuned: 0,
         away: AWAY,
         offersApp: true,
         knowsRecording: false,
@@ -419,6 +426,8 @@ export const useStore = create<State>()(
           });
         },
 
+        tune: (change) => set({ ...change, tuned: Date.now() }),
+
         setLog: (change) => set({ log: { ...get().log, ...change } }),
 
         close: () => set(CLOSED),
@@ -440,6 +449,7 @@ export const useStore = create<State>()(
         units,
         weight,
         pace,
+        tuned,
         away,
         offersApp,
         knowsRecording,
@@ -457,6 +467,7 @@ export const useStore = create<State>()(
         units,
         weight,
         pace,
+        tuned,
         away,
         offersApp,
         knowsRecording,

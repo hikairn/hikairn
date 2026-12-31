@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Dot } from "./dot.tsx";
 import { Flyout } from "./flyout.tsx";
 import { LabeledSwitch, Switch } from "./switch.tsx";
 
 interface ButtonProps extends ComponentProps<"button"> {
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   /** Whether what it sets is in use, which a dot tells. */
   on?: boolean;
 }

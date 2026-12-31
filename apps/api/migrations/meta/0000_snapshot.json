@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "af0d4e18-affc-4d1a-a585-d070a4aa6187",
+  "id": "fa708097-3b8d-4d82-a69d-fba7a632eed7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "hikes": {
@@ -171,6 +171,21 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "preferences": {
+          "name": "preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tuned": {
+          "name": "tuned",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         },
         "version": {
           "name": "version",

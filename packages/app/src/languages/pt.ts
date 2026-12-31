@@ -246,8 +246,10 @@ export default {
   restored: (count) => `Adicionadas: ${count}.`,
   backupFailed: "Este ficheiro não contém caminhadas do Hikairn.",
   account: "Conta",
-  accountUse: "Para encontrares as tuas caminhadas nos teus outros dispositivos.",
+  accountUse:
+    "Para encontrares as tuas caminhadas e as tuas definições nos teus outros dispositivos.",
   signIn: "Iniciar sessão",
+  myProfile: "O meu perfil",
   signOut: "Terminar sessão",
   sendHeart: "Enviar a minha frequência cardíaca",
   sendHeartUse: "Com as caminhadas do teu relógio, só para a tua conta.",

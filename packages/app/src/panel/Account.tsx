@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { ask } from "../account/ask.ts";
@@ -10,6 +11,22 @@ import { MapButton } from "../ui/map-popover.tsx";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { Switch } from "../ui/switch.tsx";
 
+/** The picture of the user, or a drawing while nobody is signed in or without a network. */
+function Face({ className }: { className?: string }) {
+  const account = useStore((state) => state.account);
+  const picture = account && account !== "asked" ? account.picture : "";
+  const [missing, setMissing] = useState("");
+  if (!picture || picture === missing) return <UserRound className={className} />;
+  return (
+    <img
+      src={picture}
+      alt=""
+      className={cn("rounded-full object-cover", className)}
+      onError={() => setMissing(picture)}
+    />
+  );
+}
+
 /**
  * A button of its own over the others, for the account. The app does all the rest without one,
  * which lets the hikes of the user follow them.
@@ -19,11 +36,7 @@ export function Account() {
   const account = useStore((state) => state.account);
   const known = account === "asked" ? null : account;
   return (
-    <Flyout
-      label={known ? t.account : t.signIn}
-      side="left"
-      button={<MapButton icon={UserRound} on={!!known} />}
-    >
+    <Flyout label={known ? t.account : t.signIn} side="left" button={<MapButton icon={Face} />}>
       {known ? <SignedIn account={known} /> : <SignedOut />}
     </Flyout>
   );
@@ -76,15 +89,21 @@ function SignedIn({ account }: { account: Known }) {
     });
   return (
     <>
-      <Field
-        label={t.account}
-        note={account.email}
-        chosen={
-          <Button variant="outline" size="small" onClick={signOut}>
-            {t.signOut}
+      <div className="flex items-center gap-3">
+        <Face className="size-10 shrink-0" />
+        <span className="min-w-0 wrap-anywhere">{account.email}</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {/* Clerk has a window to change the picture, the address and so on. */}
+        <PopoverClose asChild>
+          <Button variant="outline" size="small" onClick={() => window.Clerk?.openUserProfile()}>
+            {t.myProfile}
           </Button>
-        }
-      />
+        </PopoverClose>
+        <Button variant="outline" size="small" onClick={signOut}>
+          {t.signOut}
+        </Button>
+      </div>
       <Field
         label={t.sendHeart}
         note={t.sendHeartUse}

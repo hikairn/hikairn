@@ -23,6 +23,8 @@ CREATE TABLE `users` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`clerk` text NOT NULL,
 	`heart` integer,
+	`preferences` text,
+	`tuned` integer DEFAULT 0 NOT NULL,
 	`version` integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint

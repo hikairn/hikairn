@@ -25,6 +25,7 @@ const [LIGHTEST, HEAVIEST] = [30, 200];
 /** Each language has its own page, which opens at the same place of the map. */
 function openIn(locale: Locale) {
   localStorage.setItem("language", locale);
+  useStore.getState().tune({});
   location.assign(addressIn(locale) + location.hash);
 }
 
@@ -71,7 +72,7 @@ export function Settings() {
             small
             label={t.units}
             value={units}
-            onChange={(value) => useStore.setState({ units: value })}
+            onChange={(value) => useStore.getState().tune({ units: value })}
             options={[
               ["metric", t.metric],
               ["imperial", t.imperial],
@@ -97,7 +98,7 @@ export function Settings() {
               defaultValue={Math.round(weight / size)}
               onChange={({ target }) => {
                 if (target.value && target.validity.valid)
-                  useStore.setState({ weight: target.valueAsNumber * size });
+                  useStore.getState().tune({ weight: target.valueAsNumber * size });
               }}
             />
             {unit}

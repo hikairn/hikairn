@@ -1,11 +1,12 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
-import { onPhone } from "../data/phone.ts";
+import { askPhone, onPhone } from "../data/phone.ts";
+import { syncPreferences } from "../data/preferences.ts";
 import { gone, saved } from "../data/database.ts";
 import { sync } from "../data/sync.ts";
-import { type Locale, useI18n } from "../i18n.ts";
-import { type Account, useStore } from "../store.ts";
+import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
+import { type Account, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
 import { ACCOUNTS } from "./key.ts";
 
@@ -38,8 +39,13 @@ const variables = {
   borderRadius: "var(--radius)",
   fontFamily: "inherit",
 };
-/** Google refuses to open in a page that an app shows. */
-const elements = onPhone ? { socialButtons: "hidden", dividerRow: "hidden" } : {};
+const HIDDEN = { display: "none" };
+const elements = {
+  // Google refuses to open in a page that an app shows.
+  ...(onPhone && { socialButtons: HIDDEN, dividerRow: HIDDEN }),
+  // The app has its own way to leave, which also erases the hikes.
+  profileSection__danger: HIDDEN,
+};
 
 /** Pause after a change before it is sent, then between two tries, in milliseconds. */
 const [SOON, LATER] = [2000, 60_000];
@@ -49,14 +55,38 @@ const change = (about: Partial<Account>) => {
   if (account && account !== "asked") useStore.setState({ account: { ...account, ...about } });
 };
 
-/** Opens the window to sign in, then keeps the hikes of this device and of the account the same. */
+/** Makes the preferences of this device and of the account the same, and tells what it knows. */
+async function follow(locale: Locale) {
+  const chosen = ({ units, weight, pace, away }: State) => ({ units, weight, pace, away });
+  const { tuned, route } = useStore.getState();
+  const here = chosen(useStore.getState());
+  const language = localStorage.getItem("language") ?? undefined;
+  const areUsual =
+    !language && JSON.stringify(here) === JSON.stringify(chosen(useStore.getInitialState()));
+  const me = await syncPreferences(ask, { ...here, language }, tuned, areUsual);
+  // The user may have changed something meanwhile, which goes next.
+  if (!me.preferences || useStore.getState().tuned !== tuned) return me;
+  const { language: wanted, ...others } = me.preferences;
+  useStore.setState({ ...others, tuned: me.tuned });
+  if (others.away !== here.away) askPhone({ type: "warn", away: others.away });
+  const next = locales.find((known) => known === wanted);
+  if (next && next !== language) {
+    localStorage.setItem("language", next);
+    // Another language is another page, where a route being made would be lost.
+    if (next !== locale && !route) location.assign(addressIn(next) + location.hash);
+  }
+  return me;
+}
+
+/** Opens the window to sign in, then keeps this device and the account the same. */
 function Keeper() {
   const { isLoaded, userId } = useAuth();
   const { user } = useUser();
   const { openSignIn } = useClerk();
   const isAsked = useStore(({ account }) => account === "asked");
-  const heart = useStore(({ account }) => account !== "asked" && !!account?.heart);
+  const { locale } = useI18n();
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const picture = user ? `${user.imageUrl}?width=120` : "";
 
   useEffect(() => {
     if (isLoaded && !userId && isAsked) openSignIn({ withSignUp: true });
@@ -68,8 +98,14 @@ function Keeper() {
     if (!userId || !email) return;
     const { account } = useStore.getState();
     const isKnown = account && account !== "asked" && account.id === userId;
-    if (!isKnown) useStore.setState({ account: { id: userId, email, version: 0, heart: false } });
-  }, [userId, email]);
+    if (isKnown) change({ email, picture });
+    // What the account has already wins over what this device was set to before.
+    else
+      useStore.setState({
+        account: { id: userId, email, picture, version: 0, heart: false },
+        tuned: 0,
+      });
+  }, [userId, email, picture]);
 
   useEffect(() => {
     if (!userId) return;
@@ -84,7 +120,9 @@ function Keeper() {
       if (isBusy) return void (isLate = true);
       isBusy = true;
       try {
-        change({ version: await sync(ask, account.version, account.heart) });
+        const { heart } = await follow(locale);
+        change({ heart });
+        change({ version: await sync(ask, account.version, heart) });
       } catch {
         // Without a network, or when the server does not answer, all stays here and goes later.
         plan(LATER);
@@ -106,16 +144,20 @@ function Keeper() {
     ).subscribe((count) => {
       if (count) plan(SOON);
     });
+    const unfollow = useStore.subscribe((now, before) => {
+      if (now.tuned > before.tuned) plan(SOON);
+    });
     plan(0);
     document.addEventListener("visibilitychange", back);
     addEventListener("online", back);
     return () => {
       clearTimeout(timer);
       waiting.unsubscribe();
+      unfollow();
       document.removeEventListener("visibilitychange", back);
       removeEventListener("online", back);
     };
-  }, [userId, heart]);
+  }, [userId]);
   return null;
 }
 
