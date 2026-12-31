@@ -1,7 +1,7 @@
 import { cornerFrom } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { type Ground, UNLIT } from "./Ground.ts";
+import type { Ground } from "./Ground.ts";
 import { createProgram } from "./programs.ts";
 import { CORNERS, groundFragmentShader, groundVertexShader, HALF, QUARTERS } from "./sceneShaders.ts";
 import type { View } from "./view.ts";
@@ -11,8 +11,6 @@ const triangles = Uint16Array.from(Array.from({ length: HALF * HALF }, (_, i) =>
   const corner = Math.floor(i / HALF) * CORNERS + (i % HALF);
   return [corner, corner + CORNERS, corner + 1, corner + 1, corner + CORNERS, corner + CORNERS + 1];
 }).flat());
-/** The same for each quarter. */
-const UNLIT_TILE = Array(QUARTERS).fill(UNLIT).flat();
 
 /** Lays the map on the relief, already lit and seen through the air, so that no pixel is worked out twice. */
 export class Drape {
@@ -48,7 +46,7 @@ export class Drape {
       draw();
       for (const pole of [-1, 1]) {
         if (tile.y !== (pole < 0 ? 0 : 2 ** tile.zoom - 1)) continue;
-        twgl.setUniforms(program, { u_pieces: UNLIT_TILE, u_pole: pole });
+        twgl.setUniforms(program, { u_pole: pole });
         draw();
       }
     }

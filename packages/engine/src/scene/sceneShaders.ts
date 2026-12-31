@@ -65,7 +65,8 @@ const float MIRROR = 0.02;
 
 void main() {
   ivec2 corner = ivec2(gl_VertexID % ${CORNERS}, gl_VertexID / ${CORNERS}) + ivec2(gl_InstanceID % 2, gl_InstanceID / 2) * ${HALF} - 1;
-  v_piece = u_pieces[gl_InstanceID];
+  // To a pole, all that the last row holds is stretched.
+  v_piece = u_pieces[u_pole == 0.0 ? gl_InstanceID : gl_InstanceID % 2 + int(u_pole + 1.0)];
   ivec2 inside = clamp(corner, 0, ${SQUARES});
   vec2 part = vec2(inside) / ${float(SQUARES)};
   vec2 place = u_tile.xy + part * u_tile.z;
@@ -131,7 +132,6 @@ precision highp int;
 ${passed("in")}
 /** What the map paints. */
 uniform sampler2D u_painted;
-uniform float u_origin;
 uniform float u_meters;
 uniform float u_reach;
 out vec4 color;
@@ -156,8 +156,8 @@ void main() {
   vec2 light = texture(u_lights, vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0))).rg;
   vec2 received = lit ? receivedIn(light) : vec2(v_sun.a, 1.0);
   float water = texture(u_waters, vec3(inside, max(v_piece.w, 0.0))).r;
-  // Beyond the map, there is sea in the north and ice in the south.
-  if (!lit) water = u_origin + v_place.w < 0.0 ? 1.0 : 0.0;
+  // Nothing is laid on ground that is not there yet.
+  if (!lit) water = 1.0;
   vec3 painted = ${flat ? "texelFetch(u_painted, ivec2(gl_FragCoord.xy), 0)" : "texture(u_painted, vec2(v_place.x, 1.0 - v_place.y))"}.rgb;
   float height = lit && (u_contours.z > 0.0 || u_forecastPlace.w >= 0.0) ? heightIn(inside * float(ACROSS), int(v_piece.w)) : v_way.w;
   float hidden;

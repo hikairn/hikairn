@@ -1,4 +1,4 @@
-import { modulo, type Place, squareOf, TILE_SIZE } from "@hikairn/engine";
+import { clamp, modulo, type Place, squareOf, TILE_SIZE } from "@hikairn/engine";
 import { LEVELS, SPAN } from "./groundShaders.ts";
 import { LOOKED } from "./shadeShaders.ts";
 
@@ -12,8 +12,10 @@ export class Windows {
   readonly origins: [x: number, y: number][];
 
   /** From the ground at the center of the view and the one under the camera, the world being 1 wide. */
-  constructor(finest: number, center: number[], camera: number[]) {
+  constructor(finest: number, ...places: [center: number[], camera: number[]]) {
     this.finest = finest;
+    // A flat map ends before the poles.
+    const [center, camera] = places.map(([x, y]) => [x, clamp(y)]);
     this.origins = Array.from({ length: LEVELS }, (_, level) => {
       const tiles = 2 ** (finest - level);
       // The way to the center gets short on coarse levels, so there is always one that holds the ground under the camera.

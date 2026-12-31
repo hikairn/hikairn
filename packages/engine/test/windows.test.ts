@@ -14,3 +14,10 @@ test("the ground goes on across the 180th meridian", () => {
   expect([holds(windows, west), holds(windows, east)]).toEqual([true, true]);
   expect(windows.copyOf(east).x).toBe(west.x + 1);
 });
+
+test("the ground is there when the globe is seen from over a pole", () => {
+  for (const pole of [-0.4, 1.4]) {
+    const windows = new Windows(0, [0.5, pole], [0.5, pole]);
+    expect(holds(windows, { zoom: 0, x: 0, y: 0 })).toBe(true);
+  }
+});

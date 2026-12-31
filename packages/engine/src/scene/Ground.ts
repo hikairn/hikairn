@@ -22,7 +22,7 @@ const USED = [3, 10] as const;
 /** Zooms between which the ground is kept around the center of the view, then under the camera. */
 const CLOSE = [9, 10] as const;
 /** Where a tile is in the piece that lights it: its corner, its width, then the picture of the piece, or -1 where no light is worked out. */
-export const UNLIT = [0, 0, 1, -1];
+const UNLIT = [0, 0, 1, -1];
 
 /** What a tile shows of the ground. */
 interface Shows {
@@ -168,7 +168,8 @@ export class Ground implements Known {
     // From far away, the camera is above what it looks at.
     const close = this.between(...CLOSE);
     const camera = cameraGround(map).map((from, i) => center[i] + (from - center[i]) * close);
-    this.windows = new Windows(Math.min(FINEST, Math.ceil(map.getZoom())), center, camera);
+    // The zoom of a globe seen from over a pole goes under 0.
+    this.windows = new Windows(clamp(Math.ceil(map.getZoom()), 0, FINEST), center, camera);
     this.surface.look();
     // Those who load what lies on the ground need it at once. The flat map shows no sky.
     if (map.terrain) this.view = viewOf(map, input);
