@@ -13,6 +13,7 @@ import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
 import { TiltControl } from "./map/TiltControl.tsx";
 import { ZoomHint } from "./map/ZoomHint.tsx";
+import { Account } from "./panel/Account.tsx";
 import { AppOffer } from "./panel/GetApp.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
 import { Limits } from "./panel/Limits.tsx";
@@ -207,6 +208,11 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
               </div>
               <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]">
+                {ACCOUNTS && (
+                  <div className={BLOCK}>
+                    <Account />
+                  </div>
+                )}
                 <div className={BLOCK}>
                   <Settings />
                   <TiltControl />

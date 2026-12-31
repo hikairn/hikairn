@@ -1,32 +1,48 @@
+import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { ask } from "../account/ask.ts";
 import { useI18n } from "../i18n.ts";
 import { type Account as Known, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
+import { Flyout } from "../ui/flyout.tsx";
+import { MapButton } from "../ui/map-popover.tsx";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { Switch } from "../ui/switch.tsx";
 
-/** Lets the user sign in, for their hikes to follow them. The app does all the rest without it. */
+/**
+ * A button of its own over the others, for the account. The app does all the rest without one,
+ * which lets the hikes of the user follow them.
+ */
 export function Account() {
-  const account = useStore((state) => state.account);
   const { t } = useI18n();
-  if (account && account !== "asked") return <SignedIn account={account} />;
+  const account = useStore((state) => state.account);
+  const known = account === "asked" ? null : account;
+  return (
+    <Flyout
+      label={known ? t.account : t.signIn}
+      side="left"
+      button={<MapButton icon={UserRound} on={!!known} />}
+    >
+      {known ? <SignedIn account={known} /> : <SignedOut />}
+    </Flyout>
+  );
+}
+
+function SignedOut() {
+  const { t } = useI18n();
   const signIn = () => {
     // The window may have been closed.
-    if (account) window.Clerk?.openSignIn({ withSignUp: true });
+    if (useStore.getState().account) window.Clerk?.openSignIn({ withSignUp: true });
     else useStore.setState({ account: "asked" });
   };
   return (
-    <Field
-      label={t.account}
-      note={t.accountUse}
-      chosen={
-        <Button size="small" onClick={signIn}>
-          {t.signIn}
-        </Button>
-      }
-    />
+    <>
+      <p>{t.accountUse}</p>
+      <PopoverClose asChild>
+        <Button onClick={signIn}>{t.signIn}</Button>
+      </PopoverClose>
+    </>
   );
 }
 
