@@ -4,20 +4,23 @@ import type { Hike } from "./hikes.ts";
 import { rating } from "./rating.ts";
 import { during } from "../loading.ts";
 import { useStore } from "../store.ts";
+import { HIKES_AT_ONCE } from "./sources.ts";
 import { hikeTilesOf } from "../zooms.ts";
 
 /** Tiles of hikes that the page keeps. */
 const KEPT = 256;
 
 const tiles = new Tiles<Hike[]>({
-  // The worker already paces what it asks from the service.
-  atOnce: Infinity,
+  // A tile that is left behind before its turn is never asked for.
+  atOnce: HIKES_AT_ONCE,
   room: KEPT,
   load: ({ x, y }) => during(rating.listHikes(x, y)),
   ready: show,
 });
 /** Tiles that are looked at. */
 let seen: Place[] = [];
+/** Whether the app was told that some do not come. */
+let late = false;
 
 /** Joins the parts that a hike has in several tiles. */
 function join(tiles: Hike[][]) {
@@ -33,8 +36,13 @@ function show() {
   const hikes = join(hikeTiles);
   useStore.setState({ hikeTiles, hikes: hikes.length || hikeTiles.length === seen.length ? hikes : null });
   const { list, notice } = useStore.getState();
-  if (tiles.failing && list === "nearby") useStore.setState({ notice: "hikesFailed" });
-  else if (!tiles.failing && notice === "hikesFailed") useStore.setState({ notice: null });
+  if (tiles.failing && list === "nearby") {
+    late = true;
+    useStore.setState({ notice: "failing" });
+  } else if (!tiles.failing && late) {
+    late = false;
+    if (notice === "failing") useStore.setState({ notice: null });
+  }
 }
 
 const keyOf = (places: Place[]) => places.map(({ x, y }) => `${x}/${y}`).join();

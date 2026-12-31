@@ -2,7 +2,7 @@ import CheapRuler from "cheap-ruler";
 import { DOMParser } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
-  analyze, findRoute, type LonLat, parseGpx, Relief, type RouteResult, slice, summarize, TILE_SIZE, toGpx, type Trail, TrailIndex,
+  analyze, analyzeLong, findRoute, lengthOf, type LonLat, parseGpx, Relief, type RouteResult, slice, summarize, TILE_SIZE, toGpx, type Trail, TrailIndex,
 } from "../src/index.ts";
 
 const origin: LonLat = [6.4, 44.9];
@@ -45,6 +45,13 @@ describe("exposure", () => {
     expect(back.exposure).toMatchObject({ level: 4, side: "left" });
   });
 
+  it("keeps to its side where two ways meet, whose common point comes twice", async () => {
+    const twice = [at(0, 0), at(0, 100), at(0, 100), at(0, 200)];
+    expect((await summaryOf(cliff(80, 4, 20), twice)).exposure).toMatchObject({ level: 4, side: "right" });
+    const across = [at(0, 0), at(100, 0), at(100, 0), at(200, 0)];
+    expect((await summaryOf((_, north) => cliff(80, 4, 20)(-north), across)).exposure).toMatchObject({ level: 4, side: "right" });
+  });
+
   it("grows with the height of the drop", async () => {
     expect((await summaryOf(cliff(11, 3, 8))).exposure.level).toBe(2);
     expect((await summaryOf(cliff(30, 3, 8))).exposure.level).toBe(3);
@@ -64,6 +71,28 @@ describe("exposure", () => {
     const coarse = async (drop: number) => summarize(await analyze(north, terrain((east) => 1000 - drop * east, 12))).exposure;
     expect(await coarse(2)).toMatchObject({ level: 4, side: "right", unknown: 0, atLeast: true });
     expect(await coarse(0.1)).toMatchObject({ level: null, mapped: null, longest: null });
+  });
+});
+
+describe("long lines", () => {
+  const winding = Array.from({ length: 60 }, (_, i) => at(i * 400, (i % 2) * 300));
+  const hills = (east: number, north: number) => 1000 + 200 * Math.sin(east / 500) + 100 * Math.cos(north / 200);
+
+  it("are rated part by part as in one go", async () => {
+    const relief = terrain(hills, 12);
+    const told: number[] = [];
+    const [whole, parts] = [await analyze(winding, relief, (segment) => ({ kind: "path", grade: 1 + (segment % 5) })), await analyzeLong(winding, relief, (_, first) => {
+      told.push(first);
+      return (segment) => ({ kind: "path", grade: 1 + ((first + segment) % 5) });
+    })];
+    expect(told.length).toBeGreaterThan(2);
+    expect(parts.points.map(([lon, lat]) => [lon, lat])).toEqual(whole.points.map(([lon, lat]) => [lon, lat]));
+    expect(parts.grade).toBe(whole.grade);
+  });
+
+  it("are measured where each part is, as a degree gets narrower to the north", () => {
+    const degree = (lat: number) => lengthOf([[6, lat], [7, lat]]);
+    expect(lengthOf([[6, 40], [6, 50], [7, 50]]) - lengthOf([[6, 40], [6, 50]])).toBeCloseTo(degree(50), 0);
   });
 });
 

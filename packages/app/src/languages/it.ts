@@ -19,8 +19,7 @@ export default {
   searchFailed: "La ricerca non risponde. Riprova tra un momento.",
 
   loading: "Caricamento",
-  trailsFailed: "Non è stato possibile caricare i sentieri. Sposta la mappa per riprovare.",
-  hikesFailed: "Non è stato possibile caricare le escursioni. Sposta la mappa per riprovare.",
+  failing: "Alcuni dati non arrivano. L'app continua a riprovare.",
   firstOpening: "La prima volta la mappa ha bisogno di internet. Poi si apre anche senza rete.",
   broken: "Qualcosa è andato storto e la mappa si è fermata.",
   retry: "Riprova",
@@ -104,7 +103,6 @@ export default {
   importGpx: "Importa un GPX",
   exportGpx: "Scarica il GPX",
   gpxFailed: "Questo file non contiene una traccia leggibile.",
-  analysisFailed: "Non è stato possibile caricare il rilievo, quindi questo percorso non è valutato. Riprova tra un momento.",
 
   startHere: "Parti da qui",
   places: { alpine_hut: "Rifugio", wilderness_hut: "Bivacco", shelter: "Riparo", drinking_water: "Acqua potabile", parking: "Parcheggio", webcam: "Webcam" },

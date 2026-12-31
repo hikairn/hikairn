@@ -4,6 +4,7 @@ import type { Hike } from "../data/hikes.ts";
 import type { Sent } from "../data/link.ts";
 import type { Webcam } from "../data/webcams.ts";
 import type { Strings } from "../i18n.ts";
+import { shownAt } from "./fading.ts";
 import { PLACE_LAYERS } from "./style.ts";
 import type { TrailLayer } from "./trails/TrailLayer.ts";
 
@@ -63,7 +64,9 @@ export function legAt(map: MapLibre, pointer: Pointer, legs: Track[]) {
  * What the pointer holds on to, for all that points at the map or touches it. The rule is the same for everything: it attracts from as far
  * around what is drawn, to its own exact point. What is drawn above comes first: stops, then the position of the user, then places, then ways.
  */
-export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, hikes: Hike[], stops: LonLat[], own: Sent | null, locale: string): Target | null {
+export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, known: Hike[], stops: LonLat[], own: Sent | null, locale: string): Target | null {
+  // Those seen last are still known from afar, where the map no longer shows them.
+  const hikes = shownAt(map.getZoom()) ? known : [];
   // The route is already at its last stop.
   const stop = stopAt(map, { x, y }, stops.filter((stop) => !isSame(stop, stops.at(-1)!)));
   if (stop) return { at: stop, hikes: [], stop: true };

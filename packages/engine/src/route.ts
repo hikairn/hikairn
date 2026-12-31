@@ -28,7 +28,7 @@ const FORBIDDEN = 1000;
 /** Trails that end this close to another one are connected to it, in meters. A little over half the spacing of points. */
 export const SAME_PLACE = 7;
 /** Furthest that a line can be from the trail that describes it, in meters. */
-const BESIDE = 25;
+export const BESIDE = 25;
 
 /** Finds trails near a point, and where trails meet. */
 export class TrailIndex {
@@ -105,8 +105,8 @@ export class TrailIndex {
   }
 
   /** What the map says at a point, taken from the closest trail. */
-  describe(point: LonLat, within = BESIDE): Mapped | undefined {
-    const stop = this.nearest(point, within);
+  describe(point: LonLat): Mapped | undefined {
+    const stop = this.nearest(point, BESIDE);
     if (!stop) return;
     const { trail } = stop;
     const segment = segmentAt(trail, stop.index);

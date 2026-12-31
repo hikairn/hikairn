@@ -2,7 +2,6 @@ import { isSame, join, type LonLat } from "@hikairn/engine";
 import { rating } from "./data/rating.ts";
 import { describe, openSaved } from "./data/saved.ts";
 import { limitsOf } from "./limits.ts";
-import { during } from "./loading.ts";
 import type { State } from "./store.ts";
 
 /** Makes a route from stop to stop, as a part of the store. */
@@ -16,26 +15,17 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
     set({ stops, notice: null, cursor: null, selection: stops.length > 1 ? route ?? {} : null, legs: [] });
     if (stops.length < 2) return;
     const { grade, exposure } = limitsOf(range);
-    const change: Partial<State> = {};
-    try {
-      const results = await during(Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure))));
-      const found = results.filter((result) => result.status !== "unreachable");
-      if (found.length < results.length) Object.assign(change, { notice: "unreachable", selection: null });
-      else {
-        const blocked = found.filter((result) => result.status === "blocked").map(({ needs }) => needs);
-        const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
-        const legs = found.map(({ track }) => track);
-        change.legs = legs;
-        change.selection = { name: route?.name, saved: route?.saved, track: join(legs), needs };
-      }
-    } catch {
-      Object.assign(change, { notice: "trailsFailed", selection: null });
-    }
-    // The stops may have changed again since.
-    if (get().stops !== stops) return;
-    set(change);
-    const { saved: id, track } = change.selection ?? {};
-    if (id && track) await (await openSaved()).update(id, describe(track, stops));
+    // The stops may change again meanwhile.
+    const results = await get().ask(() => Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure))), () => get().stops === stops);
+    if (!results || get().stops !== stops) return;
+    const found = results.filter((result) => result.status !== "unreachable");
+    if (found.length < results.length) return set({ notice: "unreachable", selection: null });
+    const blocked = found.filter((result) => result.status === "blocked").map(({ needs }) => needs);
+    const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
+    const legs = found.map(({ track }) => track);
+    const track = join(legs);
+    set({ legs, selection: { name: route?.name, saved: route?.saved, track, needs } });
+    if (route?.saved) await (await openSaved()).update(route.saved, describe(track, stops));
   };
 
   const change = (stops: LonLat[]) => {
@@ -43,17 +33,17 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
     return plan(stops);
   };
 
-  /** The point of a trail for a touched place. */
+  /** Place that was touched last. */
+  let touched: LonLat | undefined;
+  /** The point of a trail for a touched place. Another touch, or another route, takes its place. */
   const snap = async (point: LonLat) => {
-    if (get().stops.some((stop) => isSame(stop, point))) return point;
+    const { stops, selection } = get();
+    if (stops.some((stop) => isSame(stop, point))) return point;
+    touched = point;
     set({ notice: null });
-    try {
-      const found = await during(rating.wayNear(point));
-      set({ notice: found ? null : "noTrailNear" });
-      return found;
-    } catch {
-      set({ notice: "trailsFailed" });
-    }
+    const found = await get().ask(() => rating.wayNear(point), () => touched === point && get().stops === stops && get().selection === selection);
+    if (found === null) set({ notice: "noTrailNear" });
+    return found;
   };
 
   const actions = {

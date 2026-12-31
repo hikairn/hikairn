@@ -22,7 +22,6 @@ import { ForecastControl } from "./ForecastControl.tsx";
 import { lookOf } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
-import { reducedMotion } from "./motion.ts";
 import { collection, drawArrow, showOverlay, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionOf } from "./reception.ts";
@@ -49,7 +48,8 @@ const [PARKS, RECEPTION] = [0, 1];
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
-export function HikeMap({ cells }: { cells: Cells }) {
+/** The map and all that shows on it. It is made again, by `onRestored`, when the graphics card has forgotten everything, as phones ask it to in the background. */
+export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () => void }) {
   const { locale, t } = useI18n();
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
@@ -109,6 +109,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
     instance.once("idle", loadRest);
     instance.on("moveend", report);
     instance.on("click", click);
+    instance.on("webglcontextrestored", onRestored);
     return () => instance.remove();
   }, []);
 
@@ -127,7 +128,7 @@ export function HikeMap({ cells }: { cells: Cells }) {
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
 
   useEffect(() => {
-    if (map && focus) map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch(), animate: !reducedMotion() });
+    if (map && focus) map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch() });
   }, [map, focus]);
 
   return (

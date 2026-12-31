@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChartColumn, Disc, Heart, List, Trash2, Undo2 } from "lucide-react";
-import { type ReactNode, Suspense, use, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useBack } from "./back.ts";
 import { Broken } from "./Broken.tsx";
@@ -103,6 +103,8 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const units = useStore((state) => state.units);
   const open = useStore(({ list, selection }) => !!list || !!selection);
   const paged = useStore(({ list, selection }) => list === "walked" && !selection) && !walk;
+  /** How many maps were made. */
+  const [maps, anotherMap] = useReducer((made: number) => made + 1, 0);
   const cells: Cells = { tools: useRef(null), credits: useRef(null), view: useRef(null), panel: useRef(null) };
   const i18n = useMemo(() => ({ locale, t, format: formatter(locale, units) }), [locale, t, units]);
   return (
@@ -110,7 +112,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
       <div className="flex h-dvh flex-col overflow-hidden">
         <div id={STAGE} className="relative min-h-0 flex-1">
           <div className="contents" inert={paged}>
-            <HikeMap cells={cells} />
+            <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
             <div
               className="pointer-events-none absolute inset-0 z-1 grid gap-2 p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']"
             >

@@ -1,8 +1,8 @@
-import { analyze, type Bounds, boundsOf, fromTile, join, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
+import { analyze, analyzeLong, type Bounds, boundsOf, fromTile, lengthOf, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
 import pLimit from "p-limit";
 import { getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
-import { HIKES } from "./sources.ts";
+import { HIKES, HIKES_AT_ONCE } from "./sources.ts";
 import { HIKE_TILES_ZOOM } from "../zooms.ts";
 
 /** Width of the world for the service, which counts from its center. */
@@ -16,11 +16,7 @@ const GAP = 60;
 /** Walks of several days are outlined on a lighter relief, with points further apart. In meters. */
 const LONG = 50_000;
 const LONG_SPACING = 100;
-/** Points rated at once, so that the fine relief of a long walk is never in memory as a whole. */
-const STRETCH = 1000;
-/** Requests at the same time, to stay light on a volunteer service. */
-const AT_ONCE = 6;
-const queue = pLimit(AT_ONCE);
+const queue = pLimit(HIKES_AT_ONCE);
 
 export interface Hike {
   id: number;
@@ -110,14 +106,14 @@ function follow(ways: Way[]) {
     part.line.push(...line);
     part.mapped.push(mapped[0], ...mapped);
   }
-  return parts.reduce((longest, part) => (part.line.length > longest.line.length ? part : longest), { line: [], mapped: [], ways: 0 });
+  return parts.sort((a, b) => lengthOf(b.line) - lengthOf(a.line)).at(0) ?? { line: [], mapped: [] };
 }
 
 const flatten = (part: RoutePart): Way[] =>
   (isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten));
 
 const loadLine = once(async (id: number) => {
-  const { route } = await getJson<{ route: Part & { length: number } }>(`${HIKES}/details/relation/${id}`);
+  const { route } = await queue(() => getJson<{ route: Part & { length: number } }>(`${HIKES}/details/relation/${id}`));
   return { ...follow(flatten(route)), long: route.length > LONG };
 });
 
@@ -126,9 +122,5 @@ export async function loadHike(id: number, outline: boolean): Promise<Track> {
   const { line, mapped, long } = await loadLine(id);
   if (line.length < 2) throw new Error(`Hike ${id} has no line`);
   if (outline) return analyze(line, long ? distantRelief : roughRelief, (segment) => mapped[segment], long ? LONG_SPACING : SPACING);
-  const stretches: Track[] = [];
-  for (let from = 0; from < line.length - 1; from += STRETCH) {
-    stretches.push(await analyze(line.slice(from, from + STRETCH + 1), relief, (segment) => mapped[from + segment]));
-  }
-  return join(stretches);
+  return analyzeLong(line, relief, (_, first) => (segment) => mapped[first + segment]);
 }

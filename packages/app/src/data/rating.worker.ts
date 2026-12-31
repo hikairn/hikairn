@@ -1,9 +1,8 @@
-import { analyze, climbs, degrees, type LonLat, type Mapped, summarize, TrailIndex } from "@hikairn/engine";
+import { analyzeLong, BESIDE, climbs, degrees, type LonLat, summarize } from "@hikairn/engine";
 import { expose } from "comlink";
 import { listHikes, loadHike } from "./hikes.ts";
 import { relief } from "./relief.ts";
-import { describeTrail, findLeg, wayNear } from "./planner.ts";
-import { rateAlong } from "./trails.ts";
+import { describeTrail, findLeg, trailsNear, wayNear } from "./planner.ts";
 
 /** Distance between the points compared to get the slope, in meters. */
 const SPAN = 10;
@@ -23,10 +22,10 @@ const api = {
 
   rateHike: (id: number) => loadHike(id, false),
 
-  async rateLine(line: LonLat[]) {
-    const trails = new TrailIndex(await rateAlong(line));
-    return analyze(line, relief, (_, middle): Mapped | undefined => trails.describe(middle));
-  },
+  rateLine: (line: LonLat[]) => analyzeLong(line, relief, async (part) => {
+    const trails = await trailsNear(part, BESIDE);
+    return (_, middle) => trails.describe(middle);
+  }),
 
   /** What a walk climbs and goes down, from the relief rather than from the phone, which is often wrong by tens of meters. */
   async climb(line: LonLat[]) {

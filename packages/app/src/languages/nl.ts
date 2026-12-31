@@ -19,8 +19,7 @@ export default {
   searchFailed: "Het zoeken antwoordt niet. Probeer het zo opnieuw.",
 
   loading: "Laden",
-  trailsFailed: "De paden konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
-  hikesFailed: "De tochten konden niet worden geladen. Verschuif de kaart om het opnieuw te proberen.",
+  failing: "Sommige gegevens komen niet binnen. De app blijft het proberen.",
   firstOpening: "De eerste keer heeft de kaart internet nodig. Daarna opent hij ook zonder netwerk.",
   broken: "Er ging iets mis en de kaart is gestopt.",
   retry: "Opnieuw proberen",
@@ -104,7 +103,6 @@ export default {
   importGpx: "GPX importeren",
   exportGpx: "GPX downloaden",
   gpxFailed: "Dit bestand bevat geen leesbare track.",
-  analysisFailed: "Het reliëf kon niet worden geladen, dus deze route is niet beoordeeld. Probeer het zo opnieuw.",
 
   startHere: "Begin hier een route",
   places: { alpine_hut: "Berghut", wilderness_hut: "Onbemande hut", shelter: "Schuilplaats", drinking_water: "Drinkwater", parking: "Parkeerplaats", webcam: "Webcam" },

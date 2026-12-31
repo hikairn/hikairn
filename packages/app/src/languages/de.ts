@@ -19,8 +19,7 @@ export default {
   searchFailed: "Die Suche antwortet nicht. Versuch es gleich noch einmal.",
 
   loading: "Wird geladen",
-  trailsFailed: "Die Wege konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
-  hikesFailed: "Die Touren konnten nicht geladen werden. Verschiebe die Karte, um es erneut zu versuchen.",
+  failing: "Einige Daten kommen nicht an. Die App versucht es weiter.",
   firstOpening: "Beim ersten Mal braucht die Karte Internet. Danach öffnet sie sich auch ohne Netz.",
   broken: "Etwas ist schiefgelaufen, und die Karte wurde angehalten.",
   retry: "Erneut versuchen",
@@ -104,7 +103,6 @@ export default {
   importGpx: "GPX importieren",
   exportGpx: "GPX herunterladen",
   gpxFailed: "Diese Datei enthält keinen lesbaren Track.",
-  analysisFailed: "Das Relief konnte nicht geladen werden, daher ist diese Route nicht bewertet. Versuch es gleich noch einmal.",
 
   startHere: "Route hier beginnen",
   places: { alpine_hut: "Berghütte", wilderness_hut: "Unbewirtschaftete Hütte", shelter: "Unterstand", drinking_water: "Trinkwasser", parking: "Parkplatz", webcam: "Webcam" },

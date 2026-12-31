@@ -1,4 +1,4 @@
-import { distanceToLine, rulerAt } from "./ruler.ts";
+import { distanceToLine, lengthOf, rulerAt } from "./ruler.ts";
 import type { LonLat } from "./track.ts";
 
 /** Positions less exact than this say nothing useful, in meters. */
@@ -93,7 +93,7 @@ export function progressOf(parts: Fix[][]) {
   let [distance, seconds] = [0, 0];
   for (const part of parts) {
     if (part.length < 2) continue;
-    distance += rulerAt(part[0].at).lineDistance(part.map(({ at }) => at));
+    distance += lengthOf(part.map(({ at }) => at));
     seconds += (part.at(-1)!.time - part[0].time) / 1000;
   }
   return { distance, seconds };

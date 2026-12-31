@@ -1,4 +1,4 @@
-import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, partOf, tileAt, readTags, type Relief, rulerAt, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
+import { analyze, boundsOf, distanceToLine, EXPOSURE_MARGIN, fromTile, heldBy, type LonLat, middleOf, partOf, readTags, type Relief, rulerAt, SPACING, type Tags, TILE_SIZE, toTile, type Trail, worldMeters } from "@hikairn/engine";
 import type { ReliefUnder } from "@hikairn/engine/scene/source";
 import Flatbush from "flatbush";
 import { clipPolyline } from "lineclip";
@@ -164,11 +164,3 @@ export type TrailSet = keyof typeof sets;
 /** Trails of a tile, ready to be drawn. Those that are rated read the relief that is under them. */
 export const trailLines = async (set: TrailSet, zoom: number, x: number, y: number, under: ReliefUnder | undefined, listHikes: ListHikes) =>
   layOut(await sets[set](zoom, x, y, under!, listHikes), zoom, x, y);
-
-export async function rateAlong(line: LonLat[]): Promise<Trail[]> {
-  const tiles = new Map(line.map((point) => {
-    const { x, y } = tileAt(point, TRAIL_TILES_ZOOM);
-    return [`${x}/${y}`, [x, y]];
-  }));
-  return (await Promise.all([...tiles.values()].map(([x, y]) => rateTile(x, y)))).flat();
-}

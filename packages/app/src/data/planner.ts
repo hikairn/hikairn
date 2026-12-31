@@ -13,9 +13,10 @@ const WIDER = 2.5;
 
 
 const indexOf = once(async (...tiles: [x: number, y: number][]) => new TrailIndex((await Promise.all(tiles.map(([x, y]) => rateTile(x, y)))).flat()));
-const trailsNear = (line: LonLat[], within: number) => indexOf(...tilesAlong(line, within));
+/** Trails within some meters of a line. */
+export const trailsNear = (line: LonLat[], within: number) => indexOf(...tilesAlong(line, within));
 
-/** Tiles within some meters of a line with one or two points. */
+/** Tiles within some meters of a line that is not longer than a few of them. */
 function tilesAlong(line: LonLat[], within: number) {
   const ruler = rulerAt(line[0]);
   const places = line.map((point) => toTile(point, TRAIL_TILES_ZOOM));

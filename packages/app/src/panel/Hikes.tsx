@@ -28,7 +28,7 @@ const SHORTEST = 1000;
 const AT_ONCE = 4;
 const turns = pLimit(AT_ONCE);
 /** The list changes with each part of the map that comes, and must not work out the same hikes again. */
-const sketch = once((id: number) => during(turns(() => rating.sketchHike(id))));
+const sketch = once((id: number) => during(rating.sketchHike(id)));
 
 type Rated = { track: Track; summary: Summary } | "failed";
 
@@ -75,7 +75,7 @@ function useRatedHikes(count: number) {
     for (const { id } of wanted ?? []) {
       if (typeof ratings.get(id) === "object") continue;
       const keep = (rated: Rated) => { if (current) setRatings((known) => new Map(known).set(id, rated)); };
-      insist(() => sketch(id), () => current, () => keep("failed")).then((rated) => { if (rated) keep(rated); });
+      insist(() => turns(async () => (current ? sketch(id) : undefined)), () => current, () => keep("failed")).then((rated) => { if (rated) keep(rated); });
     }
     return () => { current = false; };
   }, [wanted]);

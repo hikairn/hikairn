@@ -80,16 +80,21 @@ export function addLocate(map: MapLibre, place: HTMLElement, placed: boolean, on
     }
     return true;
   };
-  const ready = locate._finishSetupUI;
-  locate._finishSetupUI = (supported) => {
-    ready(supported);
-    if (supported) rest();
-  };
   // The circle that tells how precise the position is reads the relief under it. MapLibre would do so for each picture.
   const measure = locate._onUpdate;
   locate._onUpdate = () => { if (!map.isMoving()) measure(); };
-  map.on("moveend", measure);
+  /** MapLibre first asks the browser whether it can tell the position. Until then, there is nothing to touch nor to measure. */
+  const setUp = new Promise<void>((resolve) => {
+    const usual = locate._finishSetupUI;
+    locate._finishSetupUI = (supported) => {
+      usual(supported);
+      if (!supported || !locate._setup) return;
+      map.on("moveend", measure);
+      rest();
+      resolve();
+    };
+  });
   const button = hang(map, locate, place);
   map.once("remove", () => stop?.());
-  return () => { if (!follows()) locate.trigger(); };
+  return () => void setUp.then(() => { if (!follows()) locate.trigger(); });
 }

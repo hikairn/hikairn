@@ -1,4 +1,4 @@
-import { type FromPhone, type LonLat, type Outing, progressOf, type Track } from "@hikairn/engine";
+import { type FromPhone, insist, type LonLat, type Outing, progressOf, type Track } from "@hikairn/engine";
 import { useEffect } from "react";
 import { askPhone, onPhone } from "./data/phone.ts";
 import { rating } from "./data/rating.ts";
@@ -13,10 +13,11 @@ async function keep(outing: Outing) {
   const line = lineOf(outing);
   if (line.length > 1) {
     const lines = [line];
-    const full = rating.rateLine(line);
-    await useStore.getState().show({ name: outing.name }, lines, full);
-    // Fails again here, for the phone to keep the outing.
-    const track = await full;
+    // The phone keeps the outing until then, whatever is looked at meanwhile.
+    const rated = insist(() => rating.rateLine(line), () => true, () => useStore.setState({ notice: "outingWaiting" })) as Promise<Track>;
+    await useStore.getState().show({ name: outing.name }, lines, () => rated);
+    const track = await rated;
+    if (useStore.getState().notice === "outingWaiting") useStore.setState({ notice: null });
     const { id, name, parts } = outing;
     const about = describe(track, []);
     await (await openSaved()).put({ id, name, made: parts.flat()[0].time, outing: true, ...about, summary: { ...about.summary, hours: progressOf(parts).seconds / 3600 } });
@@ -36,7 +37,7 @@ function receive({ detail }: CustomEvent<FromPhone>) {
   const { outing } = detail;
   useStore.setState({ outing });
   if (outing?.state !== "finished") return;
-  keep(outing).catch(() => useStore.setState({ notice: "outingWaiting" }));
+  keep(outing);
 }
 
 /** The walk under way, if there is one. */

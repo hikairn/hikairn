@@ -10,6 +10,8 @@ export const TRAIL_TILES = "https://tiles.openstreetmap.us/vector/trails/{z}/{x}
 export const RELIEF_TILES = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 /** Marked hikes, by a volunteer service. */
 export const HIKES = "https://hiking.waymarkedtrails.org/api/v1";
+/** Most requests to it at the same time, to stay light. */
+export const HIKES_AT_ONCE = 6;
 export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp";
 /** Glyphs and icons of the map. */
 export const MAP_FONTS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";

@@ -1,4 +1,4 @@
-import { AWAY, type Bounds, boundsOf, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
+import { AWAY, type Bounds, boundsOf, insist, type Limits, type LonLat, type Outing, parseGpx, type Track, USUAL_PACE } from "@hikairn/engine";
 import type { LayerName } from "@hikairn/forecast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -15,7 +15,7 @@ import { type Networks, USUAL_NETWORKS } from "./networks.ts";
 import { createPlanning } from "./planning.ts";
 import { type Units, usualUnits } from "./units.ts";
 
-type Notice = "trailsFailed" | "hikesFailed" | "noTrailNear" | "unreachable" | "gpxFailed" | "analysisFailed" | "locationRefused" | "outingWaiting";
+type Notice = "failing" | "noTrailNear" | "unreachable" | "gpxFailed" | "locationRefused" | "outingWaiting";
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {
@@ -107,8 +107,10 @@ export interface State {
   /** Ends the route where it starts, by the shortest way or by the same one. */
   goBack: (sameWay: boolean) => void;
   undo: () => void;
+  /** Asks for something until it comes, as long as it is of use, by the same rule as all that the app loads. A notice says meanwhile that it is late. */
+  ask: <T>(work: () => Promise<T>, useful: () => boolean) => Promise<T | undefined>;
   /** Opens a hike as soon as its lines are known. Its ratings come as they are ready, from the `sketch` if it has one, then in full. */
-  show: (about: Pick<Selection, "name" | "id" | "saved">, lines: LonLat[][], full: Promise<Track>, sketch?: Promise<{ track: Track }>) => Promise<void>;
+  show: (about: Pick<Selection, "name" | "id" | "saved">, lines: LonLat[][], full: () => Promise<Track>, sketch?: Promise<{ track: Track }>) => Promise<void>;
   /** Opens a marked hike, with its sketch if the list has it. */
   openHike: (hike: Hike, sketch?: Track) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
@@ -125,6 +127,11 @@ const CLOSED = { selection: null, preview: null, pointed: [], stops: [], legs: [
 export const useStore = create<State>()(
   persist(
     (set, get) => {
+      const ask: State["ask"] = async (work, useful) => {
+        const found = await insist(() => during(work()), useful, () => { if (useful()) set({ notice: "failing" }); });
+        if (useful() && get().notice === "failing") set({ notice: null });
+        return found;
+      };
       const { plan, actions } = createPlanning(set, get);
 
       const show: State["show"] = async (about, lines, full, sketch) => {
@@ -142,11 +149,8 @@ export const useStore = create<State>()(
         };
         // When only the sketch fails, the rest still comes.
         sketch?.then(({ track }) => rate(track, true), () => {});
-        try {
-          rate(await during(full), false);
-        } catch {
-          if (current()) set({ selection: null, notice: "analysisFailed" });
-        }
+        const track = await ask(full, current);
+        if (track) rate(track, false);
       };
 
       return {
@@ -200,10 +204,11 @@ export const useStore = create<State>()(
           set({ area, bounds: boundsOf(area), zoom });
         },
 
+        ask,
         show,
 
         openHike: async ({ id, name, lines }, sketch) => {
-          const opened = show({ id, name }, lines.map(({ points }) => points), rating.rateHike(id), sketch ? Promise.resolve({ track: sketch }) : rating.sketchHike(id));
+          const opened = show({ id, name }, lines.map(({ points }) => points), () => rating.rateHike(id), sketch ? Promise.resolve({ track: sketch }) : rating.sketchHike(id));
           const known = await (await openSaved()).get(String(id));
           const { selection } = get();
           if (known && selection?.id === id) set({ selection: { ...selection, name: known.name, saved: known.id } });
@@ -212,13 +217,13 @@ export const useStore = create<State>()(
 
         openGpx: async (file) => {
           const { name, line } = parseGpx(new DOMParser().parseFromString(await file.text(), "application/xml"));
-          if (line.length > 1) await show({ name: name ?? file.name.replace(/\.gpx$/i, "") }, [line], rating.rateLine(line));
+          if (line.length > 1) await show({ name: name ?? file.name.replace(/\.gpx$/i, "") }, [line], () => rating.rateLine(line));
           else set({ notice: "gpxFailed" });
         },
 
         openSaved: async ({ id, name, line, stops }) => {
           const points = unpackLine(line);
-          await show({ name, saved: id }, [points], rating.rateLine(points));
+          await show({ name, saved: id }, [points], () => rating.rateLine(points));
           if (get().selection?.saved === id && stops.length) await plan(stops);
         },
 

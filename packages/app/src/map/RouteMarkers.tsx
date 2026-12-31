@@ -29,7 +29,7 @@ export function Pin({ map, at, onMove, others = [], children }: { map: MapLibre;
       marker.setLngLat(at);
     });
     return () => void marker.remove();
-  }, [map, at, others.join()]);
+  }, [map, at.join(), others.join()]);
   return createPortal(children, element);
 }
 

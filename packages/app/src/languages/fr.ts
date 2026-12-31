@@ -19,8 +19,7 @@ export default {
   searchFailed: "La recherche ne répond pas. Réessaie dans un moment.",
 
   loading: "Chargement",
-  trailsFailed: "Les sentiers n'ont pas pu être chargés. Déplace la carte pour réessayer.",
-  hikesFailed: "Les randos n'ont pas pu être chargées. Déplace la carte pour réessayer.",
+  failing: "Certaines données n'arrivent pas. L'app réessaie toute seule.",
   firstOpening: "La première fois, la carte a besoin d'internet. Ensuite, elle s'ouvre aussi sans réseau.",
   broken: "Un problème est survenu et la carte s'est arrêtée.",
   retry: "Réessayer",
@@ -104,7 +103,6 @@ export default {
   importGpx: "Importer un GPX",
   exportGpx: "Télécharger le GPX",
   gpxFailed: "Ce fichier ne contient pas de tracé lisible.",
-  analysisFailed: "Le relief n'a pas pu être chargé, cet itinéraire n'est donc pas noté. Réessaie dans un moment.",
 
   startHere: "Partir d'ici",
   places: { alpine_hut: "Refuge", wilderness_hut: "Refuge non gardé", shelter: "Abri", drinking_water: "Eau potable", parking: "Parking", webcam: "Webcam" },

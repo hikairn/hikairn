@@ -1,4 +1,4 @@
-import { isBeyond, type Outing, progressOf } from "@hikairn/engine";
+import { insist, isBeyond, type Outing, progressOf } from "@hikairn/engine";
 import { Pause, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { askPhone } from "../data/phone.ts";
@@ -37,7 +37,9 @@ export function OutingSheet({ outing }: { outing: Outing }) {
   const seconds = useClock(outing, progress.seconds);
   const turn = Math.floor(line.length / OFTEN);
   useEffect(() => {
-    if (line.length > 1) rating.climb(line).then(setClimb, () => {});
+    let current = line.length > 1;
+    insist(() => rating.climb(line), () => current).then((climb) => { if (climb && current) setClimb(climb); });
+    return () => { current = false; };
   }, [outing.id, turn]);
 
   const recording = outing.state === "recording";

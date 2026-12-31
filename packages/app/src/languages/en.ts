@@ -17,8 +17,7 @@ const en = {
   searchFailed: "Search is not answering. Try again in a moment.",
 
   loading: "Loading",
-  trailsFailed: "The trails could not be loaded. Move the map to try again.",
-  hikesFailed: "The hikes could not be loaded. Move the map to try again.",
+  failing: "Some data is not coming. The app keeps trying.",
   firstOpening: "The first time, the map needs the internet. After that, it also opens without a network.",
   broken: "Something went wrong and the map stopped.",
   retry: "Try again",
@@ -102,7 +101,6 @@ const en = {
   importGpx: "Import a GPX file",
   exportGpx: "Download GPX",
   gpxFailed: "This file has no readable track.",
-  analysisFailed: "The relief could not be loaded, so this route is not rated. Try again in a moment.",
 
   startHere: "Start a route here",
   places: { alpine_hut: "Mountain hut", wilderness_hut: "Unstaffed hut", shelter: "Shelter", drinking_water: "Drinking water", parking: "Car park", webcam: "Webcam" },
