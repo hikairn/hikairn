@@ -31,6 +31,9 @@ export default {
   exposureLater: "L'esposizione viene calcolata quando apri un'escursione.",
 
   mapOptions: "Opzioni della mappa",
+  legend: "Legenda",
+  lines: { railway: "Ferrovia", lift: "Fune di un impianto", tunnel: "Galleria" },
+  nationalPark: "Parco nazionale",
   zoomIn: "Ingrandisci",
   zoomOut: "Riduci",
   northUp: "Rimetti il nord in alto",
@@ -114,7 +117,7 @@ export default {
   startHere: "Parti da qui",
   addHere: "Aggiungi al percorso",
   fromPosition: "Parti dalla mia posizione",
-  places: { alpine_hut: "Rifugio", wilderness_hut: "Bivacco", shelter: "Riparo", drinking_water: "Acqua potabile", parking: "Parcheggio", viewpoint: "Punto panoramico", camp_site: "Campeggio", station: "Stazione", bus_stop: "Fermata dell'autobus", webcam: "Webcam" },
+  places: { peak: "Cima", volcano: "Cima", saddle: "Colle", alpine_hut: "Rifugio", wilderness_hut: "Bivacco", shelter: "Riparo", drinking_water: "Acqua potabile", parking: "Parcheggio", viewpoint: "Punto panoramico", camp_site: "Campeggio", lift: "Impianto di risalita", station: "Stazione", bus_stop: "Fermata dell'autobus", webcam: "Webcam" },
   altitude: "Altitudine",
   firstStop: "Tocca la mappa per scegliere la partenza.",
   nextStop: "Tocca la mappa per aggiungere un punto.",

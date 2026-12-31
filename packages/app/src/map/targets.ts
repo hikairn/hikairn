@@ -5,7 +5,7 @@ import type { Sent } from "../data/link.ts";
 import type { Webcam } from "../data/webcams.ts";
 import type { Strings } from "../i18n.ts";
 import { shownAt } from "./fading.ts";
-import { PLACE_LAYERS } from "./style.ts";
+import { kindOf, PLACE_LAYERS } from "./style/index.ts";
 import type { TrailLayer } from "./trails/TrailLayer.ts";
 
 /** How close a mouse and a finger must be, in pixels. */
@@ -86,7 +86,7 @@ export function targetAt(map: MapLibre, { x, y }: Pointer, trails: TrailLayer, k
     ({ properties, at: ("coordinates" in geometry ? geometry.coordinates.flat(Infinity).slice(0, 2) : pointer) as LonLat }));
   if (found.length) {
     const { at, properties } = closest(found, ({ at }) => away(at));
-    const place = { name: properties[`name:${locale}`] ?? properties.name, kind: properties.subclass ?? properties.class, altitude: properties.ele };
+    const place = { name: properties[`name:${locale}`] ?? properties.name, kind: kindOf(properties), altitude: properties.ele };
     const webcams = [...new Map(found.flatMap(({ properties: { name, url } }) => (url ? [[url, { name, url }] as const] : []))).values()];
     return { at, place, webcams, hikes: passing(at, Math.max(PASSING, reach)).map(({ hike }) => hike) };
   }

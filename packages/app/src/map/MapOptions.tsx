@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Layers, Map, Satellite } from "lucide-react";
+import { Layers, Map, Satellite, Shapes } from "lucide-react";
 import type { ComponentProps } from "react";
 import { CLOSED, type ColorMode, INK, SLOPE_LIMITS } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
@@ -9,7 +9,8 @@ import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Picker } from "../ui/picker.tsx";
-import { palettes } from "./style.ts";
+import { MapLegend } from "./MapLegend.tsx";
+import { palettes } from "./style/index.ts";
 
 /** What each color of the trails means, with closed ways and the unknown last. */
 function useLevels() {
@@ -73,9 +74,12 @@ export function MapOptions() {
   const { t } = useI18n();
   return (
     <>
-      <div className="floating flex min-w-0 items-center gap-2 p-1.5 max-md:hidden"><Choices /><Legend /></div>
+      <div className="floating flex min-w-0 items-center gap-2 p-1.5 max-md:hidden">
+        <Choices /><Legend />
+        <Flyout label={t.legend} side="top" className="w-96" button={<Button variant="ghost" size="small"><Shapes />{t.legend}</Button>}><MapLegend /></Flyout>
+      </div>
       <Flyout label={t.mapOptions} side="top" button={<Button variant="floating" className="min-w-0 shrink px-2! md:hidden"><Layers /><Legend /></Button>}>
-        <Choices /><Meanings />
+        <Choices /><Meanings /><div className="border-t pt-4"><MapLegend /></div>
       </Flyout>
     </>
   );

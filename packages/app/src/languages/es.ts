@@ -31,6 +31,9 @@ export default {
   exposureLater: "La exposición se calcula al abrir una ruta.",
 
   mapOptions: "Opciones del mapa",
+  legend: "Leyenda",
+  lines: { railway: "Vía de tren", lift: "Cable de un remonte", tunnel: "Túnel" },
+  nationalPark: "Parque nacional",
   zoomIn: "Acercar",
   zoomOut: "Alejar",
   northUp: "Poner el norte arriba",
@@ -114,7 +117,7 @@ export default {
   startHere: "Salir desde aquí",
   addHere: "Añadir al itinerario",
   fromPosition: "Salir desde mi posición",
-  places: { alpine_hut: "Refugio de montaña", wilderness_hut: "Refugio libre", shelter: "Abrigo", drinking_water: "Agua potable", parking: "Aparcamiento", viewpoint: "Mirador", camp_site: "Camping", station: "Estación", bus_stop: "Parada de autobús", webcam: "Webcam" },
+  places: { peak: "Cima", volcano: "Cima", saddle: "Collado", alpine_hut: "Refugio de montaña", wilderness_hut: "Refugio libre", shelter: "Abrigo", drinking_water: "Agua potable", parking: "Aparcamiento", viewpoint: "Mirador", camp_site: "Camping", lift: "Remonte", station: "Estación", bus_stop: "Parada de autobús", webcam: "Webcam" },
   altitude: "Altitud",
   firstStop: "Toca el mapa para elegir la salida.",
   nextStop: "Toca el mapa para añadir un punto.",

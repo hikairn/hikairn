@@ -31,6 +31,9 @@ export default {
   exposureLater: "De blootstelling wordt berekend als je een tocht opent.",
 
   mapOptions: "Kaartopties",
+  legend: "Legenda",
+  lines: { railway: "Spoorlijn", lift: "Kabel van een lift", tunnel: "Tunnel" },
+  nationalPark: "Nationaal park",
   zoomIn: "Inzoomen",
   zoomOut: "Uitzoomen",
   northUp: "Noorden naar boven",
@@ -114,7 +117,7 @@ export default {
   startHere: "Begin hier een route",
   addHere: "Aan de route toevoegen",
   fromPosition: "Begin op mijn positie",
-  places: { alpine_hut: "Berghut", wilderness_hut: "Onbemande hut", shelter: "Schuilplaats", drinking_water: "Drinkwater", parking: "Parkeerplaats", viewpoint: "Uitzichtpunt", camp_site: "Camping", station: "Station", bus_stop: "Bushalte", webcam: "Webcam" },
+  places: { peak: "Top", volcano: "Top", saddle: "Pas", alpine_hut: "Berghut", wilderness_hut: "Onbemande hut", shelter: "Schuilplaats", drinking_water: "Drinkwater", parking: "Parkeerplaats", viewpoint: "Uitzichtpunt", camp_site: "Camping", lift: "Kabelbaan", station: "Station", bus_stop: "Bushalte", webcam: "Webcam" },
   altitude: "Hoogte",
   firstStop: "Tik op de kaart om je start te kiezen.",
   nextStop: "Tik op de kaart om een punt toe te voegen.",

@@ -16,7 +16,7 @@ import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
 import { drawPhoto } from "./pictures.ts";
-import { thicknessAt } from "./style.ts";
+import { thicknessAt } from "./style/index.ts";
 import { MAX_PITCH } from "./useLevel.ts";
 
 setWorkerUrl(workerUrl);

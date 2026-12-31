@@ -29,6 +29,9 @@ const en = {
   exposureLater: "Exposure is worked out when you open a hike.",
 
   mapOptions: "Map options",
+  legend: "Legend",
+  lines: { railway: "Railway", lift: "Cable of a lift", tunnel: "Tunnel" },
+  nationalPark: "National park",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   northUp: "Turn north up",
@@ -112,7 +115,7 @@ const en = {
   startHere: "Start a route here",
   addHere: "Add to the route",
   fromPosition: "Start from my position",
-  places: { alpine_hut: "Mountain hut", wilderness_hut: "Unstaffed hut", shelter: "Shelter", drinking_water: "Drinking water", parking: "Car park", viewpoint: "Viewpoint", camp_site: "Campsite", station: "Station", bus_stop: "Bus stop", webcam: "Webcam" },
+  places: { peak: "Summit", volcano: "Summit", saddle: "Col", alpine_hut: "Mountain hut", wilderness_hut: "Unstaffed hut", shelter: "Shelter", drinking_water: "Drinking water", parking: "Car park", viewpoint: "Viewpoint", camp_site: "Campsite", lift: "Lift", station: "Station", bus_stop: "Bus stop", webcam: "Webcam" },
   altitude: "Altitude",
   firstStop: "Touch the map to choose where you start.",
   nextStop: "Touch the map to add a point.",

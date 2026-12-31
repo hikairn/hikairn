@@ -31,6 +31,9 @@ export default {
   exposureLater: "A exposição é calculada quando abres uma caminhada.",
 
   mapOptions: "Opções do mapa",
+  legend: "Legenda",
+  lines: { railway: "Linha de comboio", lift: "Cabo de um teleférico", tunnel: "Túnel" },
+  nationalPark: "Parque nacional",
   zoomIn: "Aproximar",
   zoomOut: "Afastar",
   northUp: "Pôr o norte para cima",
@@ -114,7 +117,7 @@ export default {
   startHere: "Partir daqui",
   addHere: "Acrescentar ao percurso",
   fromPosition: "Partir da minha posição",
-  places: { alpine_hut: "Refúgio de montanha", wilderness_hut: "Refúgio sem guarda", shelter: "Abrigo", drinking_water: "Água potável", parking: "Estacionamento", viewpoint: "Miradouro", camp_site: "Parque de campismo", station: "Estação", bus_stop: "Paragem de autocarro", webcam: "Webcam" },
+  places: { peak: "Cume", volcano: "Cume", saddle: "Colo", alpine_hut: "Refúgio de montanha", wilderness_hut: "Refúgio sem guarda", shelter: "Abrigo", drinking_water: "Água potável", parking: "Estacionamento", viewpoint: "Miradouro", camp_site: "Parque de campismo", lift: "Teleférico", station: "Estação", bus_stop: "Paragem de autocarro", webcam: "Webcam" },
   altitude: "Altitude",
   firstStop: "Toca no mapa para escolher a partida.",
   nextStop: "Toca no mapa para acrescentar um ponto.",

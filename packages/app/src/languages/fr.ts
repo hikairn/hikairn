@@ -31,6 +31,9 @@ export default {
   exposureLater: "L'exposition est calculée à l'ouverture d'une rando.",
 
   mapOptions: "Options de la carte",
+  legend: "Légende",
+  lines: { railway: "Voie ferrée", lift: "Câble de remontée", tunnel: "Tunnel" },
+  nationalPark: "Parc national",
   zoomIn: "Zoomer",
   zoomOut: "Dézoomer",
   northUp: "Remettre le nord en haut",
@@ -114,7 +117,7 @@ export default {
   startHere: "Partir d'ici",
   addHere: "Ajouter à l'itinéraire",
   fromPosition: "Partir de ma position",
-  places: { alpine_hut: "Refuge", wilderness_hut: "Refuge non gardé", shelter: "Abri", drinking_water: "Eau potable", parking: "Parking", viewpoint: "Point de vue", camp_site: "Camping", station: "Gare", bus_stop: "Arrêt de bus", webcam: "Webcam" },
+  places: { peak: "Sommet", volcano: "Sommet", saddle: "Col", alpine_hut: "Refuge", wilderness_hut: "Refuge non gardé", shelter: "Abri", drinking_water: "Eau potable", parking: "Parking", viewpoint: "Point de vue", camp_site: "Camping", lift: "Remontée mécanique", station: "Gare", bus_stop: "Arrêt de bus", webcam: "Webcam" },
   altitude: "Altitude",
   firstStop: "Touche la carte pour choisir ton départ.",
   nextStop: "Touche la carte pour ajouter un point.",

@@ -1,4 +1,4 @@
-import { Webcam } from "lucide-react";
+import { Video } from "lucide-react";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../ui/notes.tsx";
 import { useStore } from "../store.ts";
@@ -9,7 +9,7 @@ export function WebcamControl() {
   const { t } = useI18n();
   const on = useStore((state) => state.webcams);
   return (
-    <LayerPopover icon={Webcam} label={t.webcams} on={on} onChange={(webcams) => useStore.setState({ webcams })}>
+    <LayerPopover icon={Video} label={t.webcams} on={on} onChange={(webcams) => useStore.setState({ webcams })}>
       <p className="caption">{t.webcamsUse}</p>
       <Notes>{[t.webcamsLimits]}</Notes>
     </LayerPopover>

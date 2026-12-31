@@ -31,6 +31,9 @@ export default {
   exposureLater: "Die Ausgesetztheit wird beim Öffnen einer Tour berechnet.",
 
   mapOptions: "Kartenoptionen",
+  legend: "Legende",
+  lines: { railway: "Bahnlinie", lift: "Seil einer Bahn", tunnel: "Tunnel" },
+  nationalPark: "Nationalpark",
   zoomIn: "Hineinzoomen",
   zoomOut: "Herauszoomen",
   northUp: "Nach Norden ausrichten",
@@ -114,7 +117,7 @@ export default {
   startHere: "Route hier beginnen",
   addHere: "Zur Route hinzufügen",
   fromPosition: "Bei meiner Position starten",
-  places: { alpine_hut: "Berghütte", wilderness_hut: "Unbewirtschaftete Hütte", shelter: "Unterstand", drinking_water: "Trinkwasser", parking: "Parkplatz", viewpoint: "Aussichtspunkt", camp_site: "Campingplatz", station: "Station", bus_stop: "Bushaltestelle", webcam: "Webcam" },
+  places: { peak: "Gipfel", volcano: "Gipfel", saddle: "Pass", alpine_hut: "Berghütte", wilderness_hut: "Unbewirtschaftete Hütte", shelter: "Unterstand", drinking_water: "Trinkwasser", parking: "Parkplatz", viewpoint: "Aussichtspunkt", camp_site: "Campingplatz", lift: "Seilbahn", station: "Station", bus_stop: "Bushaltestelle", webcam: "Webcam" },
   altitude: "Höhe",
   firstStop: "Tippe auf die Karte, um deinen Start zu wählen.",
   nextStop: "Tippe auf die Karte, um einen Punkt hinzuzufügen.",

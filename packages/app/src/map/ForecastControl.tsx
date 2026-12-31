@@ -15,7 +15,7 @@ import { useAnswer } from "../useAnswer.ts";
 import { useStep } from "../useStep.ts";
 import { endsOf, FRESH, LOOKS, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./LayerPopover.tsx";
-import { palettes } from "./style.ts";
+import { palettes } from "./style/index.ts";
 import { TimeChoice } from "./TimeControl.tsx";
 import { usePalette } from "./usePalette.ts";
 
