@@ -63,7 +63,7 @@ export default {
   weatherSafety: "Lê os avisos meteorológicos oficiais antes de partires.",
   legends: { rain: "Chuva em 3 horas", frozen: "Queda de neve em 3 horas" },
   forecastLimits: {
-    snow: "Uma estimativa sem o vento nem os nevados antigos. Pode faltar uma camada fina.",
+    snow: "Uma estimativa sem o vento nem os nevados antigos, que pode não ver uma camada fina.",
     rain: "Uma estimativa por quadrados de 10 km, que pode não ver uma trovoada isolada.",
     gusts: "Uma estimativa por quadrados de 10 km, a que escapam muitas vezes as rajadas de trovoada e de vale.",
     clouds: "Uma estimativa por quadrados de 10 km, a que escapa muitas vezes o nevoeiro dos vales. Um véu muito acima dos cumes também conta.",

@@ -9,7 +9,7 @@ const en = {
   privacy: "Your data",
   nothing: "Hikairn works without an account, cookies, ads or tracking. We keep nothing of what you do with it.",
   device: "Your settings, with your weight, your hikes and your recorded walks stay on your device, like the parts of the map that you have seen. You can remove a hike in the app. To remove everything, clear the data of the site, or uninstall the app.",
-  position: "When the map opens, it asks for your position to start there. If you refuse, it opens on the whole Earth, and everything else works. Your position is only used on your device. It goes to nobody, unless you send it yourself. To find it, your phone or your browser may ask a service of its maker, depending on your settings.",
+  position: "When the map opens, it asks for your position to start there. If you refuse, it opens on the whole Earth, and everything else works. Your position is only used on your device, and nobody gets it unless you send it yourself. To find it, your phone or your browser may ask a service of its maker, depending on your settings.",
   recording: "The Android app only records a walk when you ask for it. It then reads your position even with the screen off or the app closed, until you pause or finish. A notification shows while it records. The walk stays on the phone.",
   asked: "To show the map, your device asks these services directly. Each one sees your IP address, what kind of device or browser you have, and which part of the map you are looking at. When the map starts where you are or follows you, that part is around you.",
   services: {
@@ -28,7 +28,7 @@ const en = {
   rights: "You can ask us to see, correct or delete what concerns you, to limit its use, or to stop it. For what a service above keeps, you can also ask it directly. If you are not satisfied, you can complain to the data protection authority of your country, or to [the one in France].",
 
   safety: "Your safety",
-  ratings: "The ratings help you prepare a hike. They never mean that it is safe. They are worked out from maps and relief that can be wrong, old or incomplete, and have not been checked on the ground yet.",
+  ratings: "The ratings help you prepare a hike, but they never mean that it is safe. They are worked out from maps and relief that can be wrong, old or incomplete, and have not been checked on the ground yet.",
   before: "Before you leave, read the official weather warnings and the avalanche bulletin, and check that the trail is open. On the way, trust what you see more than the map, and turn back when in doubt.",
   phone: "A phone can lose its battery, its position or its network, and the off-route warning can come late or not at all. Take something else to find your way.",
   emergency: "In an emergency, call 112 in Europe, or the number of the country where you are.",

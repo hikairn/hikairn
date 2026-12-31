@@ -10,7 +10,7 @@ export default {
   privacy: "Deine Daten",
   nothing: "Hikairn funktioniert ohne Konto, Cookies, Werbung und Tracking. Wir speichern nichts von dem, was du damit machst.",
   device: "Deine Einstellungen samt Gewicht, deine Touren und deine Aufzeichnungen bleiben auf deinem Gerät, ebenso die Teile der Karte, die du gesehen hast. Eine Tour kannst du in der App entfernen. Um alles zu löschen, lösche die Daten der Website oder deinstalliere die App.",
-  position: "Beim Öffnen fragt die Karte nach deinem Standort, um dort zu beginnen. Wenn du ablehnst, zeigt sie die ganze Erde, und alles andere funktioniert. Dein Standort wird nur auf deinem Gerät benutzt. Niemand bekommt ihn, außer du sendest ihn selbst. Um ihn zu finden, kann dein Telefon oder dein Browser je nach Einstellung einen Dienst seines Herstellers fragen.",
+  position: "Beim Öffnen fragt die Karte nach deinem Standort, um dort zu beginnen. Wenn du ablehnst, zeigt sie die ganze Erde, und alles andere funktioniert. Dein Standort wird nur auf deinem Gerät benutzt, und niemand bekommt ihn, außer du sendest ihn selbst. Um ihn zu finden, kann dein Telefon oder dein Browser je nach Einstellung einen Dienst seines Herstellers fragen.",
   recording: "Die Android-App zeichnet eine Tour nur auf, wenn du es verlangst. Dann liest sie deinen Standort auch bei ausgeschaltetem Bildschirm oder geschlossener App, bis du pausierst oder beendest. Während der Aufzeichnung wird eine Benachrichtigung angezeigt. Die Tour bleibt auf dem Telefon.",
   asked: "Um die Karte zu zeigen, fragt dein Gerät diese Dienste direkt. Jeder sieht deine IP-Adresse, die Art deines Geräts oder Browsers und welchen Teil der Karte du ansiehst. Wenn die Karte bei dir beginnt oder dir folgt, liegt dieser Teil um dich herum.",
   services: {
@@ -29,7 +29,7 @@ export default {
   rights: "Du kannst von uns verlangen, das zu sehen, zu berichtigen oder zu löschen, was dich betrifft, seine Nutzung einzuschränken oder zu beenden. Für das, was ein Dienst oben aufbewahrt, kannst du auch ihn direkt fragen. Bist du nicht zufrieden, kannst du dich bei der Datenschutzbehörde deines Landes beschweren oder bei [der französischen].",
 
   safety: "Deine Sicherheit",
-  ratings: "Die Bewertungen helfen dir bei der Vorbereitung. Sie bedeuten nie, dass eine Tour sicher ist. Sie werden aus Karten und einem Relief berechnet, die falsch, alt oder unvollständig sein können, und wurden noch nicht im Gelände geprüft.",
+  ratings: "Die Bewertungen helfen dir bei der Vorbereitung, bedeuten aber nie, dass eine Tour sicher ist. Sie werden aus Karten und einem Relief berechnet, die falsch, alt oder unvollständig sein können, und wurden noch nicht im Gelände geprüft.",
   before: "Lies vor dem Aufbruch die amtlichen Wetterwarnungen und den Lawinenbericht und prüfe, ob der Weg offen ist. Vertraue unterwegs dem, was du siehst, mehr als der Karte, und kehre im Zweifel um.",
   phone: "Ein Telefon kann Akku, Standort oder Netz verlieren, und die Warnung abseits der Route kann spät oder gar nicht kommen. Nimm noch etwas anderes mit, um den Weg zu finden.",
   emergency: "Ruf im Notfall in Europa die 112 an, sonst die Nummer des Landes, in dem du bist.",

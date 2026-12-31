@@ -61,7 +61,7 @@ const en = {
   weatherSafety: "Read the official weather warnings before you leave.",
   legends: { rain: "Rain in 3 hours", frozen: "Snowfall in 3 hours" },
   forecastLimits: {
-    snow: "An estimate without wind or old snow. A thin layer can be missing.",
+    snow: "An estimate without wind or old snow, which can miss a thin layer.",
     rain: "An estimate over squares of 10 km, which can miss a single storm.",
     gusts: "An estimate over squares of 10 km, which often misses the gusts of storms and valleys.",
     clouds: "An estimate over squares of 10 km, which often misses the fog of valleys. A veil high above the summits counts too.",

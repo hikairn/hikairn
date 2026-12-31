@@ -63,7 +63,7 @@ export default {
   weatherSafety: "Lies die amtlichen Wetterwarnungen, bevor du losgehst.",
   legends: { rain: "Regen in 3 Stunden", frozen: "Schneefall in 3 Stunden" },
   forecastLimits: {
-    snow: "Eine Schätzung ohne Wind und alte Schneefelder. Eine dünne Schicht kann fehlen.",
+    snow: "Eine Schätzung ohne Wind und alte Schneefelder, die eine dünne Schicht verpassen kann.",
     rain: "Eine Schätzung für Quadrate von 10 km, die ein einzelnes Gewitter verpassen kann.",
     gusts: "Eine Schätzung für Quadrate von 10 km, die Böen bei Gewitter und im Tal oft verpasst.",
     clouds: "Eine Schätzung für Quadrate von 10 km, die Talnebel oft verpasst. Auch ein Schleier hoch über den Gipfeln zählt.",

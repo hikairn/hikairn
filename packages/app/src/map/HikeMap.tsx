@@ -44,7 +44,7 @@ import { useTrails } from "./useTrails.ts";
 const AROUND = 24;
 /** Holds what is drawn among the buttons of the map. */
 const createBox = (className = "") => Object.assign(document.createElement("div"), { className });
-/** Whether something points at the map before it touches it. A finger does not. */
+/** Whether something points at the map before it touches it, which a finger cannot do. */
 const HOVERS = matchMedia("(hover: hover)").matches;
 /** Places of the colors laid on the ground, from the first one to the one above. */
 const [PARKS, RECEPTION] = [0, 1];
@@ -83,7 +83,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   const style = () => createStyle({ palette, locale, units, contourTiles: contourTiles(units), pitch: map?.getPitch() ?? 0, flat: level, hidden: signs });
 
   const walking = !!useWalk();
-  /** Whether the touch that starts closes a panel. It then does nothing else. */
+  /** Whether the touch that starts closes a panel, which is then all that it does. */
   const closing = useRef(false);
   const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
     // A touch in a pocket must not change what is followed.

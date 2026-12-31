@@ -4,8 +4,8 @@
 
 <h1 align="center">Hikairn</h1>
 
-<p align="center"><strong>Is this hike right for me today?</strong><br>
-A worldwide hiking map, on the web and as an Android app.</p>
+<p align="center">A worldwide hiking map, on the web and as an Android app.<br>
+It shows how hard and how exposed the trails are, with the conditions of the day.</p>
 
 <p align="center">
   <a href="https://hikairn.com">Open the map</a> |
@@ -24,22 +24,23 @@ A worldwide hiking map, on the web and as an Android app.</p>
 
 ## Features
 
-- **Trails are rated** for technique (T1 to T6), as mapped in OpenStreetMap, and for exposure to a drop (E0 to E4), worked out from the relief. Missing data is shown as unknown.
-- **The mountains in 3D**, with their real light and shadows at any date and time, or a flat map.
-- **Routes and marked hikes** within the limits that you choose, with their profile, duration, weather and GPX files.
-- **Rain, clouds, gusts and snow**, at the altitude of each place, with the slopes where avalanches can start.
-- **Where phones find a network**, worked out from the antennas and the relief.
-- **Webcams** of the whole world, each with a link to the site that shows it.
-- **Walks recorded** with the screen off, in the app.
-- **Free, without an account, advertising or tracking.** What you save stays on your device.
+- Trails rated for technique (T1 to T6), as mapped in OpenStreetMap, and for exposure to a drop (E0 to E4), which is computed from the relief. Missing data is shown as unknown.
+- A 3D view of the mountains with the light and shadows of any date and time, and a flat map
+- Routes and marked hikes within the limits that you choose, with their profile, duration, weather and GPX files
+- Rain, clouds, gusts and snow at the altitude of each place, and the slopes where avalanches can start
+- A map of where phones find a network, computed from the antennas and the relief
+- Webcams around the world, with a link to the site of each one
+- Recording of your walks with the screen off, in the Android app
 
-Exposure is computed and has not been checked on the ground yet. A rating never means that a hike is safe.
+Hikairn is free and works without an account, advertising or tracking. Your hikes and settings are stored on your device.
+
+The computed exposure has not been checked on the ground yet, so a good rating does not mean that a hike is safe.
 
 ---
 
 ## Run it
 
-Node 24 or later.
+You need Node 24 or later.
 
 ```sh
 npm install
@@ -61,12 +62,12 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed. 
 | `packages/engine` | Ratings, routes and GPX, and the landscape renderer |
 | `packages/coverage` | Phone reception |
 | `packages/forecast` | Rain, clouds, gusts and snow, from the forecast of ECMWF |
-| `packages/wasm` | What takes the most work, in WebAssembly: whole pictures, the relief, and falls from the trails |
+| `packages/wasm` | The heaviest work, in WebAssembly: pictures, relief and falls from the trails |
 | `packages/app` | The interface, in React and [MapLibre](https://maplibre.org) |
 | `apps/web` | The site, in Astro |
 | `apps/mobile` | The phone app, in Expo, which shows the site and records walks |
 
-[PRODUCT.md](PRODUCT.md) holds the principles of the project and what comes next. Read it before changing anything.
+The principles of the project and its next steps are in [PRODUCT.md](PRODUCT.md), which is worth reading before you change the code.
 
 ---
 
@@ -78,4 +79,4 @@ A tag such as `v0.8.0` publishes the site, and the Android app when it changed. 
 
 ## License
 
-Anyone may use, change and share this code, as long as it is not to make money: [PolyForm Noncommercial 1.0.0](LICENSE.md). The data of the map keeps the licenses of its sources.
+You may use, change and share this code for noncommercial purposes, under the [PolyForm Noncommercial 1.0.0](LICENSE.md) license. The data of the map keeps the licenses of its sources.

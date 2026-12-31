@@ -10,7 +10,7 @@ export default {
   privacy: "Tus datos",
   nothing: "Hikairn funciona sin cuenta, cookies, publicidad ni seguimiento. No guardamos nada de lo que haces con él.",
   device: "Tus ajustes, incluido tu peso, tus rutas y tus salidas grabadas se quedan en tu dispositivo, igual que las partes del mapa que has visto. Puedes quitar una ruta en la app. Para borrarlo todo, elimina los datos del sitio o desinstala la app.",
-  position: "Al abrirse, el mapa pide tu ubicación para empezar allí. Si la niegas, se abre con la Tierra entera y todo lo demás funciona. Tu ubicación solo se usa en tu dispositivo. No llega a nadie, salvo que la envíes tú. Para encontrarla, tu teléfono o tu navegador puede preguntar a un servicio de su fabricante, según tus ajustes.",
+  position: "Al abrirse, el mapa pide tu ubicación para empezar allí. Si la niegas, se abre con la Tierra entera y todo lo demás funciona. Tu ubicación solo se usa en tu dispositivo y no llega a nadie, salvo que la envíes tú. Para encontrarla, tu teléfono o tu navegador puede preguntar a un servicio de su fabricante, según tus ajustes.",
   recording: "La app de Android solo graba una salida cuando se lo pides. Entonces lee tu ubicación incluso con la pantalla apagada o la app cerrada, hasta que pauses o termines. Mientras graba, se muestra una notificación. La salida se queda en el teléfono.",
   asked: "Para mostrar el mapa, tu dispositivo pregunta directamente a estos servicios. Cada uno ve tu dirección IP, el tipo de dispositivo o navegador y la parte del mapa que miras. Cuando el mapa empieza donde estás o te sigue, esa parte está a tu alrededor.",
   services: {
@@ -29,7 +29,7 @@ export default {
   rights: "Puedes pedirnos ver, corregir o borrar lo que te concierne, limitar su uso o ponerle fin. Para lo que guarda uno de los servicios de arriba, también puedes dirigirte directamente a él. Si la respuesta no te convence, puedes reclamar ante la autoridad de protección de datos de tu país o ante [la de Francia].",
 
   safety: "Tu seguridad",
-  ratings: "Las valoraciones te ayudan a preparar una ruta. Nunca significan que sea segura. Se calculan a partir de mapas y de un relieve que pueden ser erróneos, antiguos o incompletos, y todavía no se han comprobado sobre el terreno.",
+  ratings: "Las valoraciones te ayudan a preparar una ruta, pero nunca significan que sea segura. Se calculan a partir de mapas y de un relieve que pueden ser erróneos, antiguos o incompletos, y todavía no se han comprobado sobre el terreno.",
   before: "Antes de salir, lee los avisos meteorológicos oficiales y el boletín de aludes, y comprueba que el sendero está abierto. Por el camino, confía en lo que ves más que en el mapa, y da la vuelta en caso de duda.",
   phone: "Un teléfono puede quedarse sin batería, sin posición o sin red, y el aviso de fuera de ruta puede llegar tarde o no llegar. Lleva algo más para orientarte.",
   emergency: "En una emergencia, llama al 112 en Europa, o al número del país en el que estés.",

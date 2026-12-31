@@ -63,7 +63,7 @@ export default {
   weatherSafety: "Leggi le allerte meteo ufficiali prima di partire.",
   legends: { rain: "Pioggia in 3 ore", frozen: "Neve caduta in 3 ore" },
   forecastLimits: {
-    snow: "Una stima senza il vento né i vecchi nevai. Uno strato sottile può mancare.",
+    snow: "Una stima senza il vento né i vecchi nevai, che può non vedere uno strato sottile.",
     rain: "Una stima per quadrati di 10 km, che può non vedere un temporale isolato.",
     gusts: "Una stima per quadrati di 10 km, a cui spesso sfuggono le raffiche dei temporali e delle valli.",
     clouds: "Una stima per quadrati di 10 km, a cui spesso sfugge la nebbia delle valli. Conta anche un velo molto sopra le cime.",

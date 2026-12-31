@@ -62,7 +62,7 @@ function dashesOf(line: LonLat[], zoom: number): LonLat[][] {
   return Array.from({ length: Math.ceil(ruler.lineDistance(line) / step) }, (_, i) => ruler.lineSliceAlong(i * step, i * step + dash, line));
 }
 
-/** Trails where the map says that nobody may walk. Routes never take them. */
+/** Trails where the map says that nobody may walk, which routes never take. */
 const closedLines = async (zoom: number, x: number, y: number) =>
   (await readAll(zoom, x, y)).filter((way) => !walkable(way) && isTrail(way)).flatMap(({ line }) => dashesOf(line, zoom)).map((points): Line => ({ points, levels: () => FORBIDDEN }));
 

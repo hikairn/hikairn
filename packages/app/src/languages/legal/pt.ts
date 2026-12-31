@@ -10,7 +10,7 @@ export default {
   privacy: "Os teus dados",
   nothing: "A Hikairn funciona sem conta, cookies, publicidade nem rastreio. Não guardamos nada do que fazes com ela.",
   device: "As tuas definições, incluindo o peso, as tuas caminhadas e as saídas gravadas ficam no teu dispositivo, tal como as partes do mapa que viste. Podes retirar uma caminhada na app. Para apagar tudo, elimina os dados do site ou desinstala a app.",
-  position: "Ao abrir, o mapa pede a tua localização para começar aí. Se recusares, abre na Terra inteira e tudo o resto funciona. A tua localização só é usada no teu dispositivo. Não vai para ninguém, a não ser que a envies. Para a encontrar, o teu telemóvel ou navegador pode perguntar a um serviço do seu fabricante, conforme as tuas definições.",
+  position: "Ao abrir, o mapa pede a tua localização para começar aí. Se recusares, abre na Terra inteira e tudo o resto funciona. A tua localização só é usada no teu dispositivo e não vai para ninguém, a não ser que a envies. Para a encontrar, o teu telemóvel ou navegador pode perguntar a um serviço do seu fabricante, conforme as tuas definições.",
   recording: "A app Android só grava uma saída quando o pedes. Lê então a tua localização mesmo com o ecrã desligado ou a app fechada, até fazeres uma pausa ou terminares. Durante a gravação, é mostrada uma notificação. A saída fica no telemóvel.",
   asked: "Para mostrar o mapa, o teu dispositivo pede dados diretamente a estes serviços. Cada um vê o teu endereço IP, o tipo de dispositivo ou navegador e a parte do mapa que estás a ver. Quando o mapa começa onde estás ou te segue, essa parte está à tua volta.",
   services: {
@@ -29,7 +29,7 @@ export default {
   rights: "Podes pedir-nos para ver, corrigir ou apagar o que te diz respeito, limitar o seu uso ou pôr-lhe fim. Para o que um dos serviços acima guarda, também podes dirigir-te diretamente a ele. Se a resposta não te satisfizer, podes reclamar junto da autoridade de proteção de dados do teu país ou [da francesa].",
 
   safety: "A tua segurança",
-  ratings: "As avaliações ajudam-te a preparar uma caminhada. Nunca querem dizer que é segura. São calculadas a partir de mapas e de um relevo que podem estar errados, antigos ou incompletos, e ainda não foram verificadas no terreno.",
+  ratings: "As avaliações ajudam-te a preparar uma caminhada, mas nunca querem dizer que é segura. São calculadas a partir de mapas e de um relevo que podem estar errados, antigos ou incompletos, e ainda não foram verificadas no terreno.",
   before: "Antes de partires, lê os avisos meteorológicos oficiais e o boletim de avalanches, e confirma que o trilho está aberto. Pelo caminho, confia mais no que vês do que no mapa, e volta para trás em caso de dúvida.",
   phone: "Um telemóvel pode ficar sem bateria, sem localização ou sem rede, e o aviso de fora do percurso pode chegar tarde ou não chegar. Leva mais alguma coisa para te orientares.",
   emergency: "Numa emergência, liga para o 112 na Europa, ou para o número do país onde estás.",

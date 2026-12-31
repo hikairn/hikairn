@@ -11,7 +11,7 @@ export const STEPS: Record<Exclude<Scale, "distance">, number> = { grade: 1, exp
 /** What suits most hikers, until the user says otherwise. */
 export const USUAL: Range = { ...EVERYTHING, grade: [1, 3], exposure: [0, 3] };
 
-/** The hardest levels. Easier passages never close a way. */
+/** The hardest levels, as easier passages never close a way. */
 export const limitsOf = ({ grade, exposure }: Range): Limits => ({ grade: grade[1], exposure: exposure[1] });
 
 /** Whether a value is more than what is wanted. */

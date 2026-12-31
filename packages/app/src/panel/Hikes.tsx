@@ -28,7 +28,7 @@ const sketch = once((id: number) => during(rating.sketchHike(id)));
 
 type Rated = { track: Track; summary: Summary } | "failed";
 
-/** Which hike lasts longer. Any pace gives the same order. */
+/** Which hike lasts longer. The order is the same at any pace. */
 const byDuration = (a: Summary, b: Summary) => hoursOf(a, USUAL_PACE) - hoursOf(b, USUAL_PACE);
 
 const orders = {

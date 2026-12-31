@@ -9,10 +9,10 @@ export const GLOW = [32, 32] as const;
 export const SKY_LIGHT = [64, 32] as const;
 export const SKY = [96, 128] as const;
 
-/** Altitudes of the sun in the table of the light of the sky, in degrees. Below, it is night. */
+/** Altitudes of the sun in the table of the light of the sky, in degrees. It is night below the lowest one. */
 export const LOWEST = -18;
 export const HIGHEST = 90;
-/** Height of Everest, in meters. No ground is higher. */
+/** Height of Everest, the highest ground, in meters. */
 export const SUMMIT = 8849;
 
 /**

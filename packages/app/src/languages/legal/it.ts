@@ -10,7 +10,7 @@ export default {
   privacy: "I tuoi dati",
   nothing: "Hikairn funziona senza account, cookie, pubblicità o tracciamento. Non conserviamo nulla di ciò che ci fai.",
   device: "Le tue impostazioni, compreso il peso, le tue escursioni e le uscite registrate restano sul tuo dispositivo, come le parti della mappa che hai visto. Puoi togliere un'escursione nell'app. Per cancellare tutto, elimina i dati del sito o disinstalla l'app.",
-  position: "All'apertura la mappa chiede la tua posizione per partire da lì. Se rifiuti, si apre sulla Terra intera e tutto il resto funziona. La tua posizione serve solo sul tuo dispositivo. Non va a nessuno, a meno che tu non la invii. Per trovarla, il telefono o il browser può chiedere a un servizio del suo produttore, secondo le tue impostazioni.",
+  position: "All'apertura la mappa chiede la tua posizione per partire da lì. Se rifiuti, si apre sulla Terra intera e tutto il resto funziona. La tua posizione serve solo sul tuo dispositivo e non va a nessuno, a meno che tu non la invii. Per trovarla, il telefono o il browser può chiedere a un servizio del suo produttore, secondo le tue impostazioni.",
   recording: "L'app Android registra un'uscita solo se lo chiedi. Legge allora la tua posizione anche a schermo spento o ad app chiusa, finché non metti in pausa o termini. Durante la registrazione viene mostrata una notifica. L'uscita resta sul telefono.",
   asked: "Per mostrare la mappa, il tuo dispositivo chiede direttamente a questi servizi. Ognuno vede il tuo indirizzo IP, il tipo di dispositivo o di browser e la parte della mappa che guardi. Quando la mappa parte da dove sei o ti segue, quella parte è intorno a te.",
   services: {
@@ -29,7 +29,7 @@ export default {
   rights: "Puoi chiederci di vedere, correggere o cancellare ciò che ti riguarda, di limitarne l'uso o di smettere di usarlo. Per ciò che conserva uno dei servizi qui sopra, puoi anche rivolgerti direttamente a lui. Se la risposta non ti soddisfa, puoi fare reclamo all'autorità per la protezione dei dati del tuo paese o a [quella francese].",
 
   safety: "La tua sicurezza",
-  ratings: "Le valutazioni ti aiutano a preparare un'escursione. Non significano mai che sia sicura. Sono calcolate da mappe e da un rilievo che possono essere sbagliati, vecchi o incompleti, e non sono ancora state verificate sul terreno.",
+  ratings: "Le valutazioni ti aiutano a preparare un'escursione, ma non significano mai che sia sicura. Sono calcolate da mappe e da un rilievo che possono essere sbagliati, vecchi o incompleti, e non sono ancora state verificate sul terreno.",
   before: "Prima di partire leggi le allerte meteo ufficiali e il bollettino valanghe, e controlla che il sentiero sia aperto. Lungo la via fidati di ciò che vedi più che della mappa, e torna indietro in caso di dubbio.",
   phone: "Un telefono può perdere la batteria, la posizione o la rete, e l'avviso fuori percorso può arrivare tardi o non arrivare. Porta anche altro per orientarti.",
   emergency: "In caso di emergenza chiama il 112 in Europa, o il numero del paese in cui ti trovi.",

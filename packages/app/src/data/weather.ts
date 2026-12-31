@@ -15,7 +15,7 @@ export type Hourly = Record<(typeof FORECAST)[number], (number | null)[]> & { ti
 
 /** Model of the whole world that is asked for the snow too. */
 const SECOND_OPINION = "ecmwf_ifs";
-/** Fixed depth that it gives to glaciers, in meters. It is ignored. */
+/** Fixed depth that it gives to glaciers, in meters, which the app ignores. */
 const GLACIER = 10;
 
 /** The deepest of two estimates of the snow. Regional models can miss snow on the ground. */

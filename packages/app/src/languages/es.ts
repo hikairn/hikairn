@@ -63,7 +63,7 @@ export default {
   weatherSafety: "Lee los avisos meteorológicos oficiales antes de salir.",
   legends: { rain: "Lluvia en 3 horas", frozen: "Nieve caída en 3 horas" },
   forecastLimits: {
-    snow: "Una estimación sin el viento ni los neveros viejos. Puede faltar una capa fina.",
+    snow: "Una estimación sin el viento ni los neveros viejos, que puede no ver una capa fina.",
     rain: "Una estimación por cuadrados de 10 km, que puede no ver una tormenta aislada.",
     gusts: "Una estimación por cuadrados de 10 km, a la que se le escapan a menudo las rachas de tormenta y de valle.",
     clouds: "Una estimación por cuadrados de 10 km, a la que se le escapa a menudo la niebla de los valles. También cuenta un velo muy por encima de las cumbres.",

@@ -1,20 +1,18 @@
 # Hikairn: principles and next steps
 
-> Is this hike right for me today?
-
-Hikairn answers with the difficulty, the exposure to a drop and the conditions of the day, on its own map of the mountains, in 3D or flat. It has no social network or car navigation.
+Hikairn helps people decide whether a hike suits them on a given day. It shows the difficulty, the exposure to a drop and the conditions of the day on its own map of the mountains, in 3D or flat. Social features and car navigation are out of scope.
 
 ## Principles
 
-They come before any feature.
+These principles take priority over any feature.
 
-### A fix serves everyone
+### Shared mechanisms
 
-This is the most important rule. Before a flaw is corrected, one looks for everything that shares its cause, and corrects the mechanism that they have in common. When several parts do the same work each on their own, the fix is to give them one mechanism. This also applies to speed.
+This is the principle that matters most. Before correcting a flaw, look for everything that shares its cause and correct the mechanism that they have in common. If several parts each do the same work on their own, give them one mechanism. The same goes for speed.
 
-**A rule is written once.** Before writing any code, look for what already does the same thing and use it. As soon as a second place needs the same filter, number, look or behavior, both must read it from one shared piece, in the same change, because two copies end up different.
+Before writing any code, look for what already does the job and use it. As soon as a second place needs the same filter, number, look or behavior, move it to a shared piece that both read, in the same change, because two copies end up different.
 
-**Example: the tiles.** Loading, keeping, decoding, waiting for one's turn and asking again after a failure are written once. Each use only says what it needs and what it makes of it:
+Tiles are a good example. Loading, keeping and decoding them, waiting for one's turn and asking again after a failure are written in one place. Each use declares what it needs and what it makes of it:
 
 | Use | Needs | Makes |
 |---|---|---|
@@ -28,39 +26,43 @@ This is the most important rule. Before a flaw is corrected, one looks for every
 | Satellite | photos | pictures with even tones |
 | Forecast | rain, clouds, gusts, snow | colors at the altitude of the ground |
 
-A new use only adds a line to this table.
+A new use should only have to add a line to this table.
 
-- **A fix removes the cause** of the flaw. It can be stated in one sentence, and works at every place, zoom and angle.
-- **A fix is measured**, before and after, on a phone too. A change that gains nothing is not kept. Saving memory must not make the map slower.
+- A fix removes the cause of the flaw, which can be stated in one sentence. It works at every place, zoom and angle.
+- Every fix is measured before and after, on a phone too, and is dropped if it gains nothing. Saving memory must not make the map slower.
 
-### Simple and unified
+### Simplicity
 
-- One logic for the map and the photos, 2D and 3D, the phone and the computer, and the whole world, without special cases per country.
-- One source per need, of the best quality.
-- One component per role, with the same look and place everywhere.
-- The screen shows little, and details open on demand. Opening something does not move the rest.
-- The interface is black and white. Only the data on the map and the logo have colors.
+- The same logic serves the map and the photos, 2D and 3D, phones and computers, and the whole world, without special cases per country.
+- Each need has a single source, the best one available.
+- Each role has a single component, with the same look and place everywhere.
+- The screen shows little and opens details on demand, without moving the rest.
+- The interface is black and white, and only the logo and the data on the map have colors.
 
-### Clean code
+### Code
 
-- Short and readable without comments, in American English.
-- Write code for the general case, and use a maintained library when there is one.
-- No dead code, no option that nobody uses.
+- The code is in American English, short, and readable without comments.
+- It handles the general case, and uses a maintained library when there is one.
+- Dead code and unused options are removed.
 
 ### Safety
 
 - The app never says that a hike is safe.
-- What is missing reads "unknown". An estimate is told apart from a surveyed value.
-- In doubt, the most severe rating wins. A rating is never an average.
+- Missing data reads "unknown", and estimates are told apart from surveyed values.
+- When in doubt, the app keeps the most severe rating. It does not average ratings.
 
 ### Free of charge
 
-- No account, subscription, advertising or tracking.
-- No source whose quota would break the map as more people come.
+- The app works without an account, a subscription, advertising or tracking.
+- A source is only used if its quota still holds as more people come.
 
 ## Ratings
 
-A hike is rated by its hardest passage. Technique follows the scale of the Swiss Alpine Club, T1 to T6. It comes from OpenStreetMap, where people judged it. The app does not compute it, so a way that nobody graded reads "?". Exposure only tells what a fall would do. From each pixel of the relief where the trail can be, a fall goes down the steepest way. It gains the height that it loses, friction takes 0.6 m for each meter crossed, as [for rocks on grass](https://www.rocscience.com/help/rocfall/documentation/slope/materials/reference-tables/dynamic-friction-and-rolling-friction-coefficients-table), and the most that it reaches is told as the height of a free fall:
+A hike is rated by its hardest passage.
+
+Technique follows the scale of the Swiss Alpine Club, from T1 to T6. It comes from OpenStreetMap, where people judged it. The app does not compute it, so a way that nobody graded reads "?".
+
+Exposure tells what a fall would do. From each pixel of the relief where the trail can be, a fall goes down the steepest way. It gains the height that it loses, and friction takes 0.6 m for each meter crossed, as [for rocks on grass](https://www.rocscience.com/help/rocfall/documentation/slope/materials/reference-tables/dynamic-friction-and-rolling-friction-coefficients-table). The most that it reaches is given as the height of a free fall:
 
 | Level | Drop | Like a free fall of |
 |---|---|---|
@@ -74,21 +76,21 @@ The relief does not show the width of a trail, handrails or overhangs.
 
 ## Next steps
 
-1. **Ratings:** check them on real hikes, then adjust the thresholds.
-2. **Routes:** loops by duration and climb, sharing with a link, a walk through the route in 3D.
-3. **Forecast:** the length of a hike that lies under snow, and the gusts on its ridges. The map already shows both for the whole world, with the rain and the slopes from 30° where avalanches start.
-4. **Safety:** avalanche bulletins and official warnings, always apart from what we work out, and a warning before an exposed passage. Where there is no bulletin, the app must say that there can still be danger.
-5. **Position:** it can be sent with a link. Next, let someone follow the walk, without an account on either side.
-6. **Offline:** download a route with its map, relief and ratings.
-7. **Phone:** what is left to walk, battery life, the plan compared with the walk.
-8. **Winter:** snowshoeing and ski touring, on scales of their own.
+1. Check the ratings on real hikes, then adjust the thresholds.
+2. Suggest loops by duration and climb, share a route with a link, and walk through it in 3D.
+3. Tell how much of a hike lies under snow, and how strong the gusts are on its ridges. The map already shows both for the whole world, with the rain and the slopes from 30° where avalanches start.
+4. Show avalanche bulletins and official warnings, clearly separated from what the app computes, and warn before an exposed passage. Where there is no bulletin, the app must say that there can still be danger.
+5. Let someone follow a walk from a link, without an account on either side. A position can already be sent this way.
+6. Download a route for offline use, with its map, relief and ratings.
+7. Show on the phone what is left to walk and how the walk compares with the plan, and use less battery.
+8. Cover snowshoeing and ski touring, on scales of their own.
 
 ## Open problems
 
-- **Trails for many users.** The present server only allows a low volume and no download for offline use. We need our own tiles.
-- **Sharp photos.** Open ones are about 10 m per pixel in most countries.
-- **Coarse relief** in the Himalaya, the Atlas or the Caucasus, where exposure stays unknown.
-- **Cliffs.** The map is laid from above, so it stretches on steep faces.
-- **Wind.** Against 150 Swiss stations, the relief brings the error of the gusts on summits from 14 to 8 km/h. Up there, a fifth to a half of those over 60 km/h are still told under it, and nearly all of them in valleys.
-- **Snow.** The model sees squares of about 10 km. Against 82 stations of the Swiss Alps, the depth at the altitude of the place is wrong by 24 cm on average. Thin snow on plains is often missed, and nothing is known on large glaciers.
-- **Phone reception.** The antennas date from 2021, and some are misplaced by a few hundred meters.
+- The present server of the trails only allows a low volume and no download for offline use. More users will require our own tiles.
+- Open photos are about 10 m per pixel in most countries.
+- The relief is coarse in the Himalaya, the Atlas and the Caucasus, where exposure stays unknown.
+- The map is laid from above, so it stretches on cliffs.
+- Against 150 Swiss stations, the relief brings the error of the gusts on summits from 14 to 8 km/h. On summits, a fifth to a half of the gusts over 60 km/h are still given below that speed. In valleys, nearly all of them are.
+- The snow model sees squares of about 10 km. Against 82 stations of the Swiss Alps, the depth at the altitude of the place is wrong by 24 cm on average. Thin snow on plains is often missed, and nothing is known on large glaciers.
+- The antennas date from 2021, and some are misplaced by a few hundred meters.

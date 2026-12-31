@@ -85,7 +85,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat,
         id: "contour-heights", type: "symbol", source: "contours", "source-layer": "contours",
         layout: {
           "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": FONT, "text-size": 10,
-          // Written on the ground, they cannot be read once the map is tilted. They are not even worked out then.
+          // Written on the ground, they cannot be read once the map is tilted, so they are left out then.
           visibility: ["step", ["global-state", "thickness"], "none", 1, "visible"],
         },
         paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.2 },

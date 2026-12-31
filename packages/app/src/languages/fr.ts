@@ -63,7 +63,7 @@ export default {
   weatherSafety: "Lis les alertes météo officielles avant de partir.",
   legends: { rain: "Pluie en 3 heures", frozen: "Chute de neige en 3 heures" },
   forecastLimits: {
-    snow: "Une estimation sans le vent ni les vieux névés. Une fine couche peut manquer.",
+    snow: "Une estimation sans le vent ni les vieux névés, qui peut manquer une fine couche.",
     rain: "Une estimation par carrés de 10 km, qui peut manquer un orage isolé.",
     gusts: "Une estimation par carrés de 10 km, qui manque souvent les rafales d'orage et de vallée.",
     clouds: "Une estimation par carrés de 10 km, qui manque souvent le brouillard des vallées. Un voile bien au-dessus des sommets compte aussi.",

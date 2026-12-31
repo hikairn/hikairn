@@ -63,7 +63,7 @@ export default {
   weatherSafety: "Lees de officiële weerwaarschuwingen voordat je vertrekt.",
   legends: { rain: "Regen in 3 uur", frozen: "Sneeuwval in 3 uur" },
   forecastLimits: {
-    snow: "Een schatting zonder wind en oude sneeuwvelden. Een dun laagje kan ontbreken.",
+    snow: "Een schatting zonder wind en oude sneeuwvelden, die een dun laagje kan missen.",
     rain: "Een schatting voor vakken van 10 km, die een losse onweersbui kan missen.",
     gusts: "Een schatting voor vakken van 10 km, die windstoten bij onweer en in dalen vaak mist.",
     clouds: "Een schatting voor vakken van 10 km, die mist in dalen vaak mist. Ook een sluier hoog boven de toppen telt mee.",

@@ -10,7 +10,7 @@ export default {
   privacy: "Je gegevens",
   nothing: "Hikairn werkt zonder account, cookies, reclame of tracking. We bewaren niets van wat je ermee doet.",
   device: "Je instellingen, met je gewicht, je tochten en je opgenomen wandelingen blijven op je apparaat, net als de delen van de kaart die je hebt gezien. Een tocht kun je in de app verwijderen. Om alles te wissen, wis je de gegevens van de site of verwijder je de app.",
-  position: "Bij het openen vraagt de kaart je positie om daar te beginnen. Als je weigert, opent ze op de hele aarde en werkt al het andere gewoon. Je positie wordt alleen op je apparaat gebruikt. Ze gaat naar niemand, tenzij je haar zelf verstuurt. Om haar te vinden kan je telefoon of browser een dienst van de maker raadplegen, afhankelijk van je instellingen.",
+  position: "Bij het openen vraagt de kaart je positie om daar te beginnen. Als je weigert, opent ze op de hele aarde en werkt al het andere gewoon. Je positie wordt alleen op je apparaat gebruikt en gaat naar niemand, tenzij je haar zelf verstuurt. Om haar te vinden kan je telefoon of browser een dienst van de maker raadplegen, afhankelijk van je instellingen.",
   recording: "De Android-app neemt een tocht alleen op als je erom vraagt. Dan leest ze je positie ook met het scherm uit of de app gesloten, tot je pauzeert of stopt. Tijdens het opnemen wordt een melding getoond. De tocht blijft op de telefoon.",
   asked: "Om de kaart te tonen, vraagt je apparaat gegevens rechtstreeks aan deze diensten. Elke dienst ziet je IP-adres, wat voor apparaat of browser je hebt en welk deel van de kaart je bekijkt. Als de kaart begint waar je bent of je volgt, ligt dat deel om je heen.",
   services: {
@@ -29,7 +29,7 @@ export default {
   rights: "Je kunt ons vragen om in te zien, te verbeteren of te wissen wat over jou gaat, het gebruik ervan te beperken of ermee te stoppen. Voor wat een dienst hierboven bewaart, kun je die ook rechtstreeks vragen. Ben je niet tevreden, dan kun je een klacht indienen bij de privacyautoriteit van je land of bij [die van Frankrijk].",
 
   safety: "Je veiligheid",
-  ratings: "De beoordelingen helpen je een tocht voor te bereiden. Ze betekenen nooit dat die veilig is. Ze worden berekend uit kaarten en reliëf die fout, oud of onvolledig kunnen zijn, en zijn nog niet in het terrein gecontroleerd.",
+  ratings: "De beoordelingen helpen je een tocht voor te bereiden, maar betekenen nooit dat die veilig is. Ze worden berekend uit kaarten en reliëf die fout, oud of onvolledig kunnen zijn, en zijn nog niet in het terrein gecontroleerd.",
   before: "Lees voor je vertrekt de officiële weerwaarschuwingen en het lawinebulletin, en ga na of het pad open is. Vertrouw onderweg meer op wat je ziet dan op de kaart, en keer om bij twijfel.",
   phone: "Een telefoon kan zijn batterij, positie of netwerk verliezen, en de waarschuwing buiten de route kan laat of helemaal niet komen. Neem nog iets anders mee om de weg te vinden.",
   emergency: "Bel in nood 112 in Europa, of het nummer van het land waar je bent.",

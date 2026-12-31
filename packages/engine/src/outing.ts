@@ -46,7 +46,7 @@ export function isStep(last: Fix | undefined, { at, accuracy }: Fix) {
 /** Whether a position is surely further from a line than a distance, in meters. */
 export const isAway = (line: LonLat[], { at, accuracy }: Fix, distance: number) => distanceToLine(rulerAt(at), line, at) - accuracy > distance;
 
-/** How one leaves a route: positions in a row beyond a limit, which doubles at each warning. So one is told again when it gets worse, and not before. */
+/** How one leaves a route: positions in a row beyond a limit, which doubles at each warning, so that one is only told again when it gets worse. */
 export interface Straying {
   far: number;
   limit: number;

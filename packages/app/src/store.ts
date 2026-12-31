@@ -306,6 +306,6 @@ export const useStore = create<State>()(
   ),
 );
 
-/** Parts of the state. A component is drawn again when one of those it names changes, and not for the others. */
+/** Parts of the state. A component is only drawn again when one of those it names changes. */
 export const useParts = <Name extends keyof State>(...names: Name[]) =>
   useStore(useShallow((state) => Object.fromEntries(names.map((name) => [name, state[name]])) as Pick<State, Name>));

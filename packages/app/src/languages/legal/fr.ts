@@ -10,7 +10,7 @@ export default {
   privacy: "Tes données",
   nothing: "Hikairn fonctionne sans compte, cookies, publicité ni suivi. Nous ne gardons rien de ce que tu y fais.",
   device: "Tes réglages, dont ton poids, tes randos et tes sorties enregistrées restent sur ton appareil, comme les parties de la carte que tu as vues. Tu peux retirer une rando dans l'app. Pour tout effacer, supprime les données du site ou désinstalle l'app.",
-  position: "À l'ouverture, la carte demande ta position pour partir de là. Si tu refuses, elle s'ouvre sur la Terre entière et tout le reste marche. Ta position ne sert que sur ton appareil. Elle ne va à personne, sauf si tu l'envoies toi-même. Pour la trouver, ton téléphone ou ton navigateur peut interroger un service de son fabricant, selon tes réglages.",
+  position: "À l'ouverture, la carte demande ta position pour partir de là. Si tu refuses, elle s'ouvre sur la Terre entière et tout le reste marche. Ta position ne sert que sur ton appareil, et personne ne la reçoit sauf si tu l'envoies toi-même. Pour la trouver, ton téléphone ou ton navigateur peut interroger un service de son fabricant, selon tes réglages.",
   recording: "L'app Android n'enregistre une sortie que si tu le demandes. Elle lit alors ta position même quand l'écran est éteint ou l'app fermée, jusqu'à ce que tu mettes en pause ou termines. Une notification s'affiche pendant l'enregistrement. La sortie reste sur le téléphone.",
   asked: "Pour afficher la carte, ton appareil interroge directement ces services. Chacun voit ton adresse IP, le type de ton appareil ou de ton navigateur, et la partie de la carte que tu regardes. Quand la carte part de là où tu es ou te suit, cette partie est autour de toi.",
   services: {
@@ -29,7 +29,7 @@ export default {
   rights: "Tu peux nous demander de voir, corriger ou effacer ce qui te concerne, d'en limiter l'usage ou d'y mettre fin. Pour ce que garde un des services ci-dessus, tu peux aussi t'adresser directement à lui. Si la réponse ne te convient pas, tu peux te plaindre à l'autorité de protection des données de ton pays, [la CNIL en France].",
 
   safety: "Ta sécurité",
-  ratings: "Les notes t'aident à préparer une rando. Elles ne veulent jamais dire qu'elle est sûre. Elles sont calculées à partir de cartes et d'un relief qui peuvent être faux, anciens ou incomplets, et n'ont pas encore été vérifiées sur le terrain.",
+  ratings: "Les notes t'aident à préparer une rando, mais ne veulent jamais dire qu'elle est sûre. Elles sont calculées à partir de cartes et d'un relief qui peuvent être faux, anciens ou incomplets, et n'ont pas encore été vérifiées sur le terrain.",
   before: "Avant de partir, lis les alertes météo officielles et le bulletin avalanche, et vérifie que le sentier est ouvert. En chemin, fie-toi à ce que tu vois plus qu'à la carte, et fais demi-tour en cas de doute.",
   phone: "Un téléphone peut perdre sa batterie, sa position ou son réseau, et l'alerte hors itinéraire peut arriver tard ou pas du tout. Emporte autre chose pour t'orienter.",
   emergency: "En cas d'urgence, appelle le 112 en Europe, ou le numéro du pays où tu es.",
