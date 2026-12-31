@@ -9,6 +9,7 @@ import { CONTOUR_HEIGHTS } from "./contours.ts";
 import { placedBetween } from "./fading.ts";
 import type { Theme } from "../theme.ts";
 import { measuresOf, type Units } from "../units.ts";
+import { VIEWPOINT } from "./icons.ts";
 import { PHOTOS } from "./pictures.ts";
 import { FIRST_ZOOM, PARKS_ZOOM, PHOTO_TILES_ZOOM } from "../zooms.ts";
 
@@ -94,8 +95,17 @@ function drawnGround(colors: (typeof palettes)[Theme]): LayerSpecification[] {
   ];
 }
 
+/** What serves hikers, in the order in which it gets the room. Those of the first row are written with their names. */
+const NAMED = ["alpine_hut", "wilderness_hut", "camp_site", "station", "viewpoint"];
+const SERVICES = [...NAMED, "shelter", "drinking_water", "bus_stop", "parking"];
+/** Icons of the map for each of them. Those of stations tell what stops there. */
+const SERVICE_ICONS: ExpressionSpecification = [
+  "match", ["get", "subclass"], ["alpine_hut", "wilderness_hut"], "lodging_11", "camp_site", "campsite_11", "drinking_water", "drinking_water_11", "bus_stop", "bus_11",
+  "parking", "parking_11", "viewpoint", VIEWPOINT, "station", ["match", ["get", "class"], "aerialway", "aerialway_11", "railway_11"], "shelter_11",
+];
+
 /** Layers of the places that one can point at. */
-export const PLACE_LAYERS = ["peak", "hut", "lake-name", "place", "webcams"];
+export const PLACE_LAYERS = ["peak", "poi", "lake-name", "place", "webcams"];
 
 interface StyleOptions {
   palette: Palette;
@@ -142,6 +152,10 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
         ...base, id: "border", type: "line", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 2],
         paint: { "line-color": ink, "line-opacity": 0.45, "line-width": 1.2, "line-dasharray": [5, 3] },
       },
+      {
+        ...base, id: "lift", type: "line", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["aerialway", "rail"]]],
+        paint: { "line-color": ink, "line-opacity": 0.6, "line-width": byZoom(11, 0.6, 16, 2) },
+      },
       // Every label comes after the ground, which would otherwise be painted once more for each interruption.
       {
         ...base, id: "lake-name", type: "symbol", "source-layer": "water_name",
@@ -161,9 +175,10 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
         ...base, id: "peak", type: "symbol", "source-layer": "mountain_peak", minzoom: 10,
         filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["peak", "volcano", "saddle"]]]],
         layout: {
-          "symbol-sort-key": ["get", "rank"],
+          // Hikers go through cols, which the summits around would otherwise hide.
+          "symbol-sort-key": ["-", ["get", "rank"], ["case", ["==", ["get", "class"], "saddle"], 3, 0]],
           "text-field": [
-            "concat", ["case", ["==", ["get", "class"], "saddle"], "", "▲\n"], name,
+            "concat", ["case", ["==", ["get", "class"], "saddle"], ")(\n", "▲\n"], name,
             ["case", ["has", altitude], ["concat", "\n", ["to-string", ["get", altitude]], ` ${measuresOf(units).height.unit}`], ""],
           ],
           "text-font": FONT, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, -0.6],
@@ -171,13 +186,11 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
         paint: label,
       },
       {
-        ...base, id: "hut", type: "symbol", "source-layer": "poi", minzoom: 12,
-        filter: ["in", ["get", "subclass"], ["literal", ["alpine_hut", "wilderness_hut", "shelter", "drinking_water", "parking"]]],
+        ...base, id: "poi", type: "symbol", "source-layer": "poi", minzoom: 12, filter: ["in", ["get", "subclass"], ["literal", SERVICES]],
         layout: {
-          "icon-image": [
-            "match", ["get", "subclass"], "alpine_hut", "lodging_11", "drinking_water", "drinking_water_11", "parking", "parking_11", "shelter_11",
-          ],
-          "text-field": ["match", ["get", "subclass"], ["alpine_hut", "wilderness_hut"], name, ""],
+          "symbol-sort-key": ["index-of", ["get", "subclass"], ["literal", SERVICES]],
+          "icon-image": SERVICE_ICONS,
+          "text-field": ["match", ["get", "subclass"], NAMED, name, ""],
           "text-font": BOLD, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 0.7], "text-optional": true,
         },
         paint: label,

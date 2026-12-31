@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChartColumn, Disc, Heart, List, Trash2, Undo2 } from "lucide-react";
+import { ChartColumn, Disc, Heart, List, Waypoints } from "lucide-react";
 import { type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useBack } from "./back.ts";
@@ -20,24 +20,27 @@ import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
 import { Sheet } from "./panel/Sheet.tsx";
 import { type State, useParts, useStore } from "./store.ts";
-import { Button, IconButton } from "./ui/button.tsx";
+import { Button } from "./ui/button.tsx";
+import { Dot } from "./ui/dot.tsx";
 import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
+const RoutePanel = later(async () => (await import("./panel/RoutePanel.tsx")).RoutePanel);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 
-/** Opens the lists, and starts a walk on the phone. Over the map on wide screens, and in a bar under it on phones, where thumbs are. */
+/** Opens the lists and the route, and starts a walk on the phone. Over the map on wide screens, and in a bar under it on phones, where thumbs are. */
 function Places({ bar }: { bar?: boolean }) {
   const { t } = useI18n();
-  const { list, selection, toggleList } = useParts("list", "selection", "toggleList");
+  const { list, selection, route, toggleList } = useParts("list", "selection", "route", "toggleList");
   const record = useRecord();
-  const look = bar ? { variant: "ghost", className: "h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating" } as const;
+  const look = bar ? { variant: "ghost", className: "h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight aria-pressed:bg-selected [&_svg]:size-5!" } as const : { variant: "floating", className: "" } as const;
   const place = (name: NonNullable<State["list"]>, label: string, icon: ReactNode) =>
-    <Button {...look} aria-pressed={list === name && !selection} onClick={() => toggleList(name)}>{icon}{label}</Button>;
+    <Button {...look} className={cn("relative", look.className)} aria-pressed={list === name && !selection} onClick={() => toggleList(name)}>{icon}{label}</Button>;
   return (
     <>
       {place("nearby", t.hikes, <List />)}
+      {place("route", t.itinerary, <><Waypoints />{route && <Dot />}</>)}
       {onPhone && <Button {...look} onClick={() => record()}><Disc />{t.record}</Button>}
       {place("saved", t.saved, <Heart />)}
       {place("walked", t.activities, <ChartColumn />)}
@@ -57,38 +60,27 @@ function Loading() {
   );
 }
 
-/** What the map is waiting for. It pushes nothing when it comes or goes. */
+/** What the user must know now. It pushes nothing when it comes or goes. */
 function Status() {
   const { t } = useI18n();
-  const { notice, stops, legs, past, undo, close } = useParts("notice", "stops", "legs", "past", "undo", "close");
-  const message = notice ? t[notice] : stops.length || past.length ? (legs.length ? t.moveStop : t.nextStop) : null;
-  return (
-    <div role="status" className="min-w-0">
-      {message && (
-        <div className="floating flex min-h-10 w-fit items-center gap-2 py-1 pr-2 pl-4 leading-snug">
-          <span className="py-1 pr-2">{message}</span>
-          {(stops.length > 0 || past.length > 0) && (
-            <div className="flex shrink-0">
-              <IconButton label={t.undo} disabled={!past.length} onClick={undo}><Undo2 /></IconButton>
-              <IconButton label={t.clear} onClick={close}><Trash2 /></IconButton>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+  const notice = useStore((state) => state.notice ?? (state.late.some((useful) => useful()) ? "failing" : null));
+  return <div role="status" className="min-w-0">{notice && <p className="floating flex min-h-10 w-fit items-center px-4 py-2 leading-snug">{t[notice]}</p>}</div>;
 }
+
+const LISTS = { nearby: Hikes, route: RoutePanel, saved: Saved };
 
 /** What is open beside the map. It only opens on demand. */
 function Panel() {
-  const { selection, list, stops } = useParts("selection", "list", "stops");
+  const { selection, list } = useParts("selection", "list");
   const { toggleList, close } = useStore.getState();
   useBack(!!list, () => toggleList(list!));
-  useBack(!!selection || stops.length > 0, close);
+  useBack(!!selection, close);
   // What was walked has a page of its own.
   if (!selection && (!list || list === "walked")) return null;
-  // The route goes on being drawn under it.
-  return <Sheet name={selection ? "result" : list!} low={stops.length > 0}>{selection ? <Result {...selection} /> : list === "saved" ? <Suspense><Saved /></Suspense> : <Hikes />}</Sheet>;
+  const List = LISTS[list as keyof typeof LISTS];
+  // The map matters more while a route is made on it.
+  const low = !selection && list === "route";
+  return <Sheet key={String(low)} name={selection ? "result" : list!} low={low}>{selection ? <Result {...selection} /> : <Suspense><List /></Suspense>}</Sheet>;
 }
 
 /** A map with everything else floating over it, in a single grid. On phones, what one does most is under it. A walk being recorded leaves nothing else. */

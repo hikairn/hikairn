@@ -5,7 +5,7 @@ import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { useParts } from "../store.ts";
 import { useAnswer } from "../useAnswer.ts";
-import { useStep } from "../useTime.ts";
+import { useStep } from "../useStep.ts";
 import { Figure } from "./Figure.tsx";
 import { FRESH } from "./forecast.ts";
 import { chanceOf } from "./reception.ts";

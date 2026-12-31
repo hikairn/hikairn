@@ -1,4 +1,4 @@
-import { clamp, cornerFrom, FINEST, fromTile, latitudeAt, metersAcross, modulo, partOf, type Place, quartersOf, squareOf, TILE_SIZE } from "@hikairn/engine";
+import { clamp, cornerFrom, FINEST, fromTile, latitudeAt, metersAcross, modulo, numberOf, partOf, type Place, quartersOf, squareOf, TILE_SIZE } from "@hikairn/engine";
 import type { CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { Air } from "./air.ts";
 import { cameraGround, centerGround } from "./camera.ts";
@@ -199,10 +199,9 @@ export class Ground implements Known {
     if (held === this.held && tiles === this.followed) return false;
     this.held = held;
     this.followed = tiles;
-    const wanted = this.quarters().flatMap((quarter) => {
-      const [finest] = this.windows.around(quarter);
-      return finest ? [finest, ...this.windows.lookedAtFrom(finest)] : [];
-    });
+    // Many quarters are in the same piece.
+    const finest = new Map(this.quarters().flatMap((quarter) => [...this.windows.around(quarter)].slice(0, 1)).map((place) => [numberOf(place), place]));
+    const wanted = [...finest.values()].flatMap((place) => [place, ...this.windows.lookedAtFrom(place)]);
     pieces.want(wanted.sort((a, b) => a.zoom - b.zoom));
     return true;
   }

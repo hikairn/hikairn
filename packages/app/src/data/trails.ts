@@ -5,7 +5,7 @@ import { clipPolyline } from "lineclip";
 import { once } from "./fetch.ts";
 import type { Hike } from "./hikes.ts";
 import { FORBIDDEN, layOut, type Line, ratedLine, UNRATED, waysOf } from "./lines.ts";
-import { relief, reliefShown } from "./relief.ts";
+import { relief, reliefUnder } from "./relief.ts";
 import { TRAIL_TILES } from "./sources.ts";
 import { featuresOf, LINE, mapTiles, readLayers } from "./vectorTiles.ts";
 import { MAP_TILES_ZOOM, hikeTilesOf, TRAIL_SOURCE_ZOOM, TRAIL_TILES_ZOOM } from "../zooms.ts";
@@ -151,11 +151,11 @@ const sets = {
   mapped: async (zoom: number, x: number, y: number) => mappedLines((await readTrails(zoom, x, y)).filter(isTrail)),
   /** The same with their ratings, which take longer. */
   rated: async (zoom: number, x: number, y: number, under: ReliefUnder) =>
-    ratedLines(await rate((await readTrails(zoom, x, y)).filter(isTrail), reliefShown({ zoom, x, y }, under), zoom)),
+    ratedLines(await rate((await readTrails(zoom, x, y)).filter(isTrail), reliefUnder({ zoom, x, y }, under), zoom)),
   closed: closedLines,
   /** What marked hikes add to them. */
   hikes: async (zoom: number, x: number, y: number, under: ReliefUnder, listHikes: ListHikes) =>
-    ratedLines(await rate(await readHikes(zoom, x, y, listHikes), reliefShown({ zoom, x, y }, under), zoom)),
+    ratedLines(await rate(await readHikes(zoom, x, y, listHikes), reliefUnder({ zoom, x, y }, under), zoom)),
 };
 export type TrailSet = keyof typeof sets;
 

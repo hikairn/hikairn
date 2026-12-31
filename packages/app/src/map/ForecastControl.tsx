@@ -12,7 +12,7 @@ import { Gradient } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { useStep } from "../useTime.ts";
+import { useStep } from "../useStep.ts";
 import { endsOf, FRESH, LOOKS, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./LayerPopover.tsx";
 import { palettes } from "./style.ts";
@@ -52,7 +52,7 @@ function Steep() {
   const steep = useStore((state) => state.steep);
   return (
     <>
-      <LabeledSwitch label={t.steepSnow} checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />
+      <LabeledSwitch label={t.steepSnow(SLOPES[0])} checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />
       {steep && <Gradient look={look(SLOPE_INKS)} marks={SLOPE_INKS.map((_, i) => i / (SLOPE_INKS.length - 1)).map((at) => ({ at, label: `${slopeAt(at)}°` }))} />}
     </>
   );

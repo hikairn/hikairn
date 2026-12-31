@@ -48,14 +48,17 @@ export function giveRelief({ tileManager }: Terrain, known: Known) {
   tileManager.getSourceTile = (id, search) => {
     const tile = placeOf(id);
     if (!search && (!known.under(tile) || known.awaits(tile))) return undefined;
-    const ground = drawnAt(tile);
-    const piece = ground && known.under(ground);
     // MapLibre draws the tiles whose heights it can see. These must not depend on what is drawn, or a tile could come and go forever.
     const own = known.under(tile);
     const [min, max] = own ? [own.low, own.high] : known.range;
     const [west, north, size] = cornerFrom([0, 0], tile);
     // Its places count from the middle of the first square. A tile wider than those of the ground has several pieces.
+    let piece: Placed | null | undefined;
     const sampleBilinear = (x: number, y: number) => {
+      if (piece === undefined) {
+        const ground = drawnAt(tile);
+        piece = (ground && known.under(ground)) ?? null;
+      }
       const place = [west + ((x + 0.5) / SQUARES) * size, north + ((y + 0.5) / SQUARES) * size] as const;
       const there = piece ?? pieceAt(place);
       return there ? heightIn(there, place) : 0;

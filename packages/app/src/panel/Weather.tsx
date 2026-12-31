@@ -4,7 +4,7 @@ import {
 import { Fragment } from "react";
 import type { Hourly } from "../data/weather.ts";
 import { useI18n } from "../i18n.ts";
-import { cloudAt, datesOf, daytime, type Hazard, hourIn, type judge, type Sky, skyOf, valuesOf } from "../conditions.ts";
+import { cloudAt, datesOf, daytime, FIRST_HOUR, type Hazard, hourIn, type judge, LAST_HOUR, type Sky, skyOf, valuesOf } from "../conditions.ts";
 import { SOURCES } from "../legal.ts";
 import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
@@ -113,7 +113,7 @@ export function Weather({ forecast, highest, reasons, day, onDay }: Props) {
           {Object.entries(OFFICIAL).map(([name, address]) => <Fragment key={name}> <a href={address} target="_blank" rel="noreferrer">{name}</a></Fragment>)}
         </p>
         <p className="caption [&_a]:underline [&_a]:underline-offset-4"><Credit id="weather" /></p>
-        <Notes>{[t.computed]}</Notes>
+        <Notes>{[t.computed(FIRST_HOUR, LAST_HOUR)]}</Notes>
       </div>
     </>
   );

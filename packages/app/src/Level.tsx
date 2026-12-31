@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
-import { colorOf, INK, inkOn } from "./colors.ts";
-import { palettes } from "./map/style.ts";
+import { colorOf, inkOn } from "./colors.ts";
 
 /** Something short written on a color of the ramp, or on the unknown one for a step of -1. */
 export function Swatch({ step, className, ...props }: ComponentProps<"span"> & { step: number }) {
@@ -12,13 +11,6 @@ export function Swatch({ step, className, ...props }: ComponentProps<"span"> & {
     />
   );
 }
-
-/** Closed ways, as the map draws them: a dashed line on pale ground. */
-export const ClosedSwatch = ({ className, ...props }: ComponentProps<"span">) => (
-  <span className={cn("inline-flex h-6 min-w-8 items-center justify-center rounded-sm", className)} style={{ background: palettes.light.bare }} {...props}>
-    <svg className="size-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 8H16" stroke={INK} strokeWidth="2.5" strokeDasharray="4 2" /></svg>
-  </span>
-);
 
 type LevelScale = "T" | "E";
 const colorStep = (scale: LevelScale, level: number) => (scale === "T" ? level - 1 : level);

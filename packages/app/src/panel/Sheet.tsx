@@ -15,16 +15,21 @@ const closestTo = (share: number) => STOPS.reduce((best, stop, i) => (Math.abs(s
 export function Sheet({ name, low, children }: { name: string; low: boolean; children: ReactNode }) {
   const { t } = useI18n();
   const sheet = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const [stop, setStop] = useState(low ? HEAD : USUAL);
   const [pulled, setPulled] = useState<number | null>(null);
   const [head, setHead] = useState(0);
   const pull = useRef({ from: 0, share: 0, moved: false });
 
-  // The head changes with what is open, and with the length of its name.
+  // The head changes with what is open, which can come later, and with what it tells.
   useLayoutEffect(() => {
-    const title = sheet.current!.querySelector("[data-head]");
-    if (title) setHead(title.getBoundingClientRect().bottom - sheet.current!.getBoundingClientRect().top);
-  });
+    const watch = new ResizeObserver(() => {
+      const title = sheet.current!.querySelector("[data-head]");
+      if (title) setHead(title.getBoundingClientRect().bottom - sheet.current!.getBoundingClientRect().top);
+    });
+    watch.observe(content.current!);
+    return () => watch.disconnect();
+  }, []);
 
   const start = (event: PointerEvent) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -57,7 +62,7 @@ export function Sheet({ name, low, children }: { name: string; low: boolean; chi
       >
         <span className="h-1 w-10 rounded-full bg-muted-foreground/50" />
       </button>
-      <div key={name} className={cn("overscroll-contain [scrollbar-width:thin]", STOPS[stop] || pulled !== null ? "overflow-y-auto" : "overflow-hidden max-md:touch-none md:overflow-y-auto")}>{children}</div>
+      <div key={name} className={cn("overscroll-contain [scrollbar-width:thin]", STOPS[stop] || pulled !== null ? "overflow-y-auto" : "overflow-hidden max-md:touch-none md:overflow-y-auto")}><div ref={content}>{children}</div></div>
     </aside>
   );
 }

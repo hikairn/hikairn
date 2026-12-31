@@ -59,7 +59,9 @@ export class Tiles<T> {
 
   /** Says which tiles are in view, the first ones to load first. */
   want(places: Place[]) {
-    const wanted = new Map([...new Map(places.map((place) => [numberOf(place), place]))].slice(0, this.settings.room));
+    const { room = Infinity } = this.settings;
+    const wanted = new Map<number, Place>();
+    for (const place of places) if (wanted.size < room) wanted.set(numberOf(place), place);
     if (wanted.size === this.wanted.size && [...wanted].every(([key, place]) => this.wanted.has(key) && !this.outdated(key, place))) return;
     this.wanted = wanted;
     for (const [key, place] of this.wanted) {

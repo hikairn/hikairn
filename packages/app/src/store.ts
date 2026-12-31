@@ -15,7 +15,7 @@ import { type Networks, USUAL_NETWORKS } from "./networks.ts";
 import { createPlanning } from "./planning.ts";
 import { type Units, usualUnits } from "./units.ts";
 
-type Notice = "failing" | "noTrailNear" | "unreachable" | "gpxFailed" | "locationRefused" | "outingWaiting";
+type Notice = "noTrailNear" | "noLine" | "unreachable" | "gpxFailed" | "locationRefused" | "outingWaiting";
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {
@@ -30,6 +30,15 @@ export interface Selection {
   track?: Track;
   rough?: boolean;
   needs?: Limits;
+  /** The stops that it was made from, for a route that is saved, which can then be changed again. */
+  stops?: LonLat[];
+}
+
+/** The route being made. A loop holds its start twice. */
+export interface Route extends Pick<Selection, "saved" | "name" | "track" | "needs"> {
+  stops: LonLat[];
+  /** The way from each stop to the next one, once it is known. */
+  legs: Track[];
 }
 
 export interface State {
@@ -49,10 +58,10 @@ export interface State {
   range: Range;
   /** Time whose sun lights the map, or `null` for the usual shading. */
   moment: number | null;
-  /** Time of the forecast that shows, in the same way. It changes nothing to the light. */
+  /** Time of the forecast that shows, or `null` for now. It does not change the light. */
   forecastTime: number | null;
-  /** The list that is open: marked hikes around, those of the user, or what was walked, which takes the whole page. */
-  list: "nearby" | "saved" | "walked" | null;
+  /** What is open beside the map: marked hikes around, the route being made, the hikes of the user, or what was walked, which takes the whole page. */
+  list: "nearby" | "route" | "saved" | "walked" | null;
   /** Which statistics of the walks show. Without a moment, they are those of now. */
   log: { span: Span; at: number | null; measure: Measure };
   units: Units;
@@ -70,12 +79,10 @@ export interface State {
   area: LonLat[];
   bounds: Bounds | null;
   zoom: number;
-  /** Points of the route being made. A loop holds its start twice. */
-  stops: LonLat[];
-  /** The way from each stop to the next one. */
-  legs: Track[];
-  /** The stops before each change. */
-  past: LonLat[][];
+  /** It stays, with its line on the map, while something else is looked at. */
+  route: Route | null;
+  /** The route before each change. */
+  past: (Route | null)[];
   selection: Selection | null;
   /** Where the user is, once the map was asked to find them. */
   position: Sent | null;
@@ -94,6 +101,8 @@ export interface State {
   /** Area the map should move to, seen from `above` to show a whole hike. */
   focus: { bounds: Bounds; above?: boolean } | null;
   notice: Notice | null;
+  /** What was asked for and does not come. Each one tells whether it is still of use. */
+  late: (() => boolean)[];
 
   setRange: (range: Partial<Range>) => void;
   point: (hikes: Hike[]) => void;
@@ -101,18 +110,20 @@ export interface State {
   /** Opens a list, leaving the hike being looked at, or closes it. */
   toggleList: (list: NonNullable<State["list"]>) => void;
   moveTo: (area: LonLat[], zoom: number) => void;
-  /** Adds a stop at the end of the route, or in one of its legs. */
+  /** Opens the route and adds a stop at its end, or in one of its legs. */
   addStop: (point: LonLat, leg?: number) => Promise<void>;
   /** Moves a stop to the closest trail. */
   moveStop: (stop: LonLat, point: LonLat) => Promise<void>;
-  removeStop: (stop: LonLat) => void;
-  /** Ends the route where it starts, by the shortest way or by the same one. */
-  goBack: (sameWay: boolean) => void;
+  /** Gives the route other stops, or another order. */
+  setStops: (stops: LonLat[]) => void;
+  /** Goes on with the saved route that is looked at. */
+  editRoute: () => void;
+  clearRoute: () => void;
   undo: () => void;
-  /** Asks for something until it comes, as long as it is of use, by the same rule as all that the app loads. A notice says meanwhile that it is late. */
+  /** Asks for something until it comes, as long as it is of use, by the same rule as all that the app loads. A message says meanwhile that it is late. */
   ask: <T>(work: () => Promise<T>, useful: () => boolean) => Promise<T | undefined>;
   /** Opens a hike as soon as its lines are known. Its ratings come as they are ready, from the `sketch` if it has one, then in full. */
-  show: (about: Pick<Selection, "name" | "id" | "saved">, lines: LonLat[][], full: () => Promise<Track>, sketch?: Promise<{ track: Track }>) => Promise<void>;
+  show: (about: Pick<Selection, "name" | "id" | "saved" | "stops">, lines: LonLat[][], full: () => Promise<Track | null>, sketch?: Promise<{ track: Track } | null>) => Promise<void>;
   /** Opens a marked hike, with its sketch if the list has it. */
   openHike: (hike: Hike, sketch?: Track) => Promise<void>;
   openGpx: (file: File) => Promise<void>;
@@ -123,18 +134,32 @@ export interface State {
   close: () => void;
 }
 
+/** What the panel tells about: what was opened, or else the route being made. */
+export const shownOf = ({ selection, route }: State): Selection | null => selection ?? route;
+
 /** What is left when nothing is looked at. */
-const CLOSED = { selection: null, preview: null, pointed: [], stops: [], legs: [], past: [], cursor: null, notice: null } satisfies Partial<State>;
+const CLOSED = { selection: null, preview: null, pointed: [], cursor: null, notice: null } satisfies Partial<State>;
+
+/** Tells whether something that was asked for does not come. */
+export function tellLate(useful: () => boolean, is: boolean) {
+  const { late } = useStore.getState();
+  if (late.includes(useful) !== is) useStore.setState({ late: is ? [...late, useful] : late.filter((other) => other !== useful) });
+}
 
 export const useStore = create<State>()(
   persist(
     (set, get) => {
       const ask: State["ask"] = async (work, useful) => {
-        const found = await insist(() => during(work()), useful, () => { if (useful()) set({ notice: "failing" }); });
-        if (useful() && get().notice === "failing") set({ notice: null });
-        return found;
+        const found = await insist(work, useful, () => tellLate(useful, true));
+        tellLate(useful, false);
+        return useful() ? found : undefined;
       };
       const { plan, actions } = createPlanning(set, get);
+      const changeShown = (change: Pick<Selection, "name" | "saved">) => {
+        const { selection, route } = get();
+        if (selection) set({ selection: { ...selection, ...change } });
+        else if (route) set({ route: { ...route, ...change } });
+      };
 
       const show: State["show"] = async (about, lines, full, sketch) => {
         const shown = boundsOf(lines.flat());
@@ -150,9 +175,10 @@ export const useStore = create<State>()(
           set({ selection: { ...selection, track, rough }, cursor: null, ...(wider && { focus: { bounds, above: true } }) });
         };
         // When only the sketch fails, the rest still comes.
-        sketch?.then(({ track }) => rate(track, true), () => {});
-        const track = await ask(full, current);
+        sketch?.then((found) => { if (found) rate(found.track, true); }, () => {});
+        const track = await ask(() => during(full()), current);
         if (track) rate(track, false);
+        else if (track === null) set({ selection: null, notice: "noLine" });
       };
 
       return {
@@ -183,13 +209,16 @@ export const useStore = create<State>()(
         hikes: null,
         hikeTiles: [],
         focus: null,
+        route: null,
+        past: [],
+        late: [],
         ...CLOSED,
         ...actions,
 
         setRange: (change) => {
           set({ range: { ...get().range, ...change } });
           // Only the levels close a way.
-          if (get().stops.length > 1 && (change.grade || change.exposure)) plan(get().stops);
+          if (change.grade || change.exposure) plan(get().route);
         },
 
         point: (pointed) => {
@@ -226,24 +255,23 @@ export const useStore = create<State>()(
 
         openSaved: async ({ id, name, line, stops }) => {
           const points = unpackLine(line);
-          await show({ name, saved: id }, [points], () => rating.rateLine(points));
-          if (get().selection?.saved === id && stops.length) await plan(stops);
+          await show({ name, saved: id, ...(stops.length && { stops }) }, [points], () => rating.rateLine(points));
         },
 
         toggleSaved: async (name) => {
-          const { selection, stops } = get();
-          if (!selection?.track || selection.rough) return;
-          const { id: number, saved, track } = selection;
+          const shown = shownOf(get());
+          if (!shown?.track || shown.rough) return;
+          const { id: number, saved, track, stops } = shown;
           const id = saved ?? String(number ?? crypto.randomUUID());
-          set({ selection: { ...selection, name, saved: saved ? undefined : id } });
+          changeShown({ name, saved: saved ? undefined : id });
           await toggleSaved(id, name, track, stops);
         },
 
         rename: async (name) => {
-          const { selection } = get();
-          if (!selection?.saved || !name) return;
-          set({ selection: { ...selection, name } });
-          await (await openSaved()).update(selection.saved, { name });
+          const saved = shownOf(get())?.saved;
+          if (!saved || !name) return;
+          changeShown({ name });
+          await (await openSaved()).update(saved, { name });
         },
 
         setLog: (change) => set({ log: { ...get().log, ...change } }),
@@ -256,7 +284,7 @@ export const useStore = create<State>()(
       partialize: ({ basemap, flat, painted, networks, webcams, layer, steep, color, range, list, units, weight, pace, away, offersApp, knowsRecording }) => ({
         basemap, flat, painted, networks, webcams, layer, steep, color, range, units, weight, pace, away, offersApp, knowsRecording,
         // The app always opens on the map.
-        list: list === "walked" ? null : list,
+        list: list === "nearby" || list === "saved" ? list : null,
       }),
       version: 3,
       migrate: (kept) => {

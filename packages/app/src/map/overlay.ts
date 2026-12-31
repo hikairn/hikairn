@@ -4,6 +4,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibre, StyleSpecification } from "maplibre-gl";
 import { FIRST_ZOOM, WEBCAMS_ZOOM } from "../zooms.ts";
 import { placedBetween } from "./fading.ts";
+import { ARROW } from "./icons.ts";
 
 export const collection = (features: Feature[] = []): FeatureCollection => ({ type: "FeatureCollection", features });
 const position = ([lon, lat]: readonly number[]) => [lon, lat];
@@ -21,26 +22,6 @@ const overlaySources = ["way", "cursor", "webcams"] as const;
 type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
 const visibilityOf = (data: Data) => (typeof data === "string" || data.features.length ? "visible" : "none");
-
-/** The icons of the map already have an arrow, small and gray, so this one has a name of its own. */
-const ARROW = "way-arrow";
-/** Size of the picture of an arrow, in pixels, for screens with two of them per point. */
-const ARROW_SIZE = 32;
-
-/** Draws the arrow when a style asks for it, as each one comes without the pictures of the last. */
-export function drawArrow(map: MapLibre) {
-  map.on("styleimagemissing", ({ id }) => {
-    if (id !== ARROW) return;
-    const context = new OffscreenCanvas(ARROW_SIZE, ARROW_SIZE).getContext("2d")!;
-    context.lineCap = context.lineJoin = "round";
-    for (const [color, width] of [[INK, 11], [PAPER, 5]] as const) {
-      context.strokeStyle = color;
-      context.lineWidth = width;
-      context.stroke(new Path2D("M12 8L20 16L12 24"));
-    }
-    map.addImage(ARROW, context.getImageData(0, 0, ARROW_SIZE, ARROW_SIZE), { pixelRatio: 2 });
-  });
-}
 
 const webcams = placedBetween(WEBCAMS_ZOOM);
 

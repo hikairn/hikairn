@@ -73,7 +73,7 @@ function useRatedHikes(count: number) {
     for (const { id } of wanted ?? []) {
       if (typeof ratings.get(id) === "object") continue;
       const keep = (rated: Rated) => { if (current) setRatings((known) => new Map(known).set(id, rated)); };
-      insist(() => turns(async () => (current ? sketch(id) : undefined)), () => current, () => keep("failed")).then((rated) => { if (rated) keep(rated); });
+      insist(() => turns(async () => (current ? sketch(id) : undefined)), () => current, () => keep("failed")).then((rated) => { if (rated !== undefined) keep(rated ?? "failed"); });
     }
     return () => { current = false; };
   }, [wanted]);

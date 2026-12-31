@@ -1,11 +1,12 @@
 import { centerOf } from "@hikairn/engine";
 import { daysOf, hourOf, type LayerName, LAYERS, stepAt, timeOf } from "@hikairn/forecast";
+import { History } from "lucide-react";
 import { clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
 import { Days } from "../ui/days.tsx";
 import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
-import { Input } from "../ui/input.tsx";
+import { DateField } from "../ui/date-field.tsx";
 import { Slider } from "../ui/slider.tsx";
 
 const [HOUR, DAY] = [60, 24 * 60];
@@ -40,6 +41,7 @@ export function TimeChoice({ time, onChange, reset, layer }: Props) {
   const place = centerOf(bounds);
   const now = clockAt(Date.now(), place);
   const clock = time === null ? now : clockAt(time, place);
+  const isNow = now.day === clock.day && Math.abs(now.minutes - clock.minutes) < STEP;
   const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
   /** From when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
@@ -63,7 +65,9 @@ export function TimeChoice({ time, onChange, reset, layer }: Props) {
           />
         </div>
       )}
-      {!layer && <Input type="date" aria-label={t.date} value={clock.day} onChange={({ target }) => { if (target.value) onChange(clock.toTime(target.value, clock.minutes)); }} />}
+      {!layer && <DateField label={t.date} day={clock.day} onChange={(day) => onChange(clock.toTime(day, clock.minutes))} />}
+      {/* The forecast then goes on with the clock. The light would become the usual one. */}
+      <Button variant="outline" disabled={isNow} onClick={() => onChange(layer ? null : Date.now())}><History />{t.now}</Button>
       {reset && <Button variant="outline" onClick={reset}>{t.usualLight}</Button>}
     </>
   );

@@ -9,19 +9,21 @@ const NONE: LonLat[][] = [];
 
 /** Shows the route, the hikes and what was walked, as they change. */
 export function useTrails(map: MapLibre | null, trails: TrailLayer) {
-  const { color, stops, hikeTiles, pointed, selection, preview, cursor, list, outing } = useParts(
-    "color", "stops", "hikeTiles", "pointed", "selection", "preview", "cursor", "list", "outing",
+  const { color, route, hikeTiles, pointed, selection, preview, cursor, list, outing } = useParts(
+    "color", "route", "hikeTiles", "pointed", "selection", "preview", "cursor", "list", "outing",
   );
   useEffect(() => trails.setColor(color), [trails, color]);
 
-  const track = selection?.track ?? preview ?? undefined;
+  // What is pointed at in a list hides the route for a while.
+  const way = selection ? selection.track : preview ? undefined : route?.track;
+  const track = way ?? preview ?? undefined;
   const lines = selection?.lines ?? NONE;
   useEffect(() => trails.setTrack(track, lines), [trails, track, lines]);
-  useEffect(() => showOverlay(map, "way", wayFeature(selection?.track)), [map, selection]);
+  useEffect(() => showOverlay(map, "way", wayFeature(way)), [map, way]);
   useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
 
   // Beside the one that is open too, as another can be chosen.
-  const outlined = (list === "nearby" || !!selection) && !stops.length;
+  const outlined = list === "nearby" || !!selection;
   useEffect(() => trails.setHikes(outlined ? hikeTiles : []), [trails, hikeTiles, outlined]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);
   useEffect(() => trails.setWalked(outing?.parts.map((part) => part.map(({ at }) => at)) ?? []), [trails, outing]);

@@ -1,6 +1,6 @@
 import { analyze, analyzeLong, type Bounds, boundsOf, fromTile, lengthOf, type LonLat, type Mapped, readTags, rulerAt, SPACING, type Tags, type Track } from "@hikairn/engine";
 import pLimit from "p-limit";
-import { getJson, once } from "./fetch.ts";
+import { find, getJson, once } from "./fetch.ts";
 import { distantRelief, relief, roughRelief } from "./relief.ts";
 import { HIKES, HIKES_AT_ONCE } from "./sources.ts";
 import { HIKE_TILES_ZOOM } from "../zooms.ts";
@@ -106,21 +106,25 @@ function follow(ways: Way[]) {
     part.line.push(...line);
     part.mapped.push(mapped[0], ...mapped);
   }
-  return parts.sort((a, b) => lengthOf(b.line) - lengthOf(a.line)).at(0) ?? { line: [], mapped: [] };
+  const lengths = parts.map(({ line }) => lengthOf(line));
+  return parts[lengths.indexOf(Math.max(...lengths))] ?? { line: [], mapped: [] };
 }
 
 const flatten = (part: RoutePart): Way[] =>
   (isWay(part) ? [part] : (part.ways ?? part.main ?? part.forward ?? []).flatMap(flatten));
 
 const loadLine = once(async (id: number) => {
-  const { route } = await queue(() => getJson<{ route: Part & { length: number } }>(`${HIKES}/details/relation/${id}`));
+  const answer = await queue(() => find(`${HIKES}/details/relation/${id}`));
+  if (!answer) return null;
+  const { route }: { route: Part & { length: number } } = await answer.json();
   return { ...follow(flatten(route)), long: route.length > LONG };
 });
 
-/** Rates a hike, either in full or as a quick outline. */
-export async function loadHike(id: number, outline: boolean): Promise<Track> {
-  const { line, mapped, long } = await loadLine(id);
-  if (line.length < 2) throw new Error(`Hike ${id} has no line`);
+/** Rates a hike, either in full or as a quick outline, or gives `null` when it has no line. */
+export async function loadHike(id: number, outline: boolean): Promise<Track | null> {
+  const found = await loadLine(id);
+  if (!found || found.line.length < 2) return null;
+  const { line, mapped, long } = found;
   if (outline) return analyze(line, long ? distantRelief : roughRelief, (segment) => mapped[segment], long ? LONG_SPACING : SPACING);
   return analyzeLong(line, relief, (_, first) => (segment) => mapped[first + segment]);
 }

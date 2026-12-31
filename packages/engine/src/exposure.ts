@@ -45,7 +45,7 @@ function fallHeight(read: Read, x: number, y: number, step: number): number {
   return fall;
 }
 
-export interface Exposure {
+interface Exposure {
   left: number;
   right: number;
   mapped: number;

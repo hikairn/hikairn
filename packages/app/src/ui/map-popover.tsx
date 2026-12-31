@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { Dot } from "./dot.tsx";
 import { Flyout } from "./flyout.tsx";
 
 interface ButtonProps extends ComponentProps<"button"> {
@@ -13,7 +14,7 @@ export function MapButton({ icon: Icon, on, ...props }: ButtonProps) {
   return (
     <button type="button" className="relative grid! place-items-center data-[state=open]:bg-selected!" {...props}>
       <Icon className="size-5" />
-      {on && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current" />}
+      {on && <Dot />}
     </button>
   );
 }

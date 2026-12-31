@@ -2,73 +2,89 @@ import { isSame, join, type LonLat } from "@hikairn/engine";
 import { rating } from "./data/rating.ts";
 import { describe, openSaved } from "./data/saved.ts";
 import { limitsOf } from "./limits.ts";
-import type { State } from "./store.ts";
+import { during } from "./loading.ts";
+import type { Route, State } from "./store.ts";
+
+/** Whether a touch on the map adds a stop: the route is open, and nothing is over it. */
+export const isPlanning = ({ list, selection }: State) => list === "route" && !selection;
+
+/** The places that a route goes through, once each, in the order of their numbers. A loop holds its start twice. */
+export const placesOf = (stops: LonLat[]) => stops.filter((stop, i) => stops.findIndex((other) => isSame(other, stop)) === i);
 
 /** Makes a route from stop to stop, as a part of the store. */
 export function createPlanning(set: (change: Partial<State>) => void, get: () => State) {
-  /** Works out the route through some stops, from what is known of its other legs. */
-  const plan = async (stops: LonLat[]) => {
+  /** Works out a route through its stops. What it was goes on showing meanwhile. */
+  const plan = async (wanted: Route | null) => {
     // A stop on top of the next one leads nowhere.
-    stops = stops.filter((stop, i) => !i || !isSame(stop, stops[i - 1]));
-    const { selection, range } = get();
-    const route = selection?.id === undefined ? selection : null;
-    set({ stops, notice: null, cursor: null, selection: stops.length > 1 ? route ?? {} : null, legs: [] });
-    if (stops.length < 2) return;
-    const { grade, exposure } = limitsOf(range);
+    const stops = wanted?.stops.filter((stop, i, all) => !i || !isSame(stop, all[i - 1])) ?? [];
+    const whole = stops.length > 1;
+    set({ notice: null, cursor: null, route: wanted && stops.length ? { ...wanted, stops, legs: [], ...(!whole && { track: undefined, needs: undefined }) } : null });
+    if (!whole) return;
+    const { grade, exposure } = limitsOf(get().range);
     // The stops may change again meanwhile.
-    const results = await get().ask(() => Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure))), () => get().stops === stops);
-    if (!results || get().stops !== stops) return;
+    const results = await get().ask(
+      () => during(Promise.all(stops.slice(1).map((to, i) => rating.findLeg(...stops[i], ...to, grade, exposure)))),
+      () => get().route?.stops === stops,
+    );
+    if (!results) return;
     const found = results.filter((result) => result.status !== "unreachable");
-    if (found.length < results.length) return set({ notice: "unreachable", selection: null });
+    if (found.length < results.length) return set({ notice: "unreachable", route: { ...get().route!, track: undefined, needs: undefined } });
     const blocked = found.filter((result) => result.status === "blocked").map(({ needs }) => needs);
     const needs = blocked.length ? { grade: Math.max(...blocked.map((needs) => needs.grade)), exposure: Math.max(...blocked.map((needs) => needs.exposure)) } : undefined;
     const legs = found.map(({ track }) => track);
     const track = join(legs);
-    set({ legs, selection: { name: route?.name, saved: route?.saved, track, needs } });
-    if (route?.saved) await (await openSaved()).update(route.saved, describe(track, stops));
+    const route = { ...get().route!, legs, track, needs };
+    set({ route });
+    if (route.saved) await (await openSaved()).update(route.saved, describe(track, stops));
   };
 
-  const change = (stops: LonLat[]) => {
-    set({ past: [...get().past, get().stops] });
-    return plan(stops);
+  /** Changes the route, in a way that can be undone. */
+  const change = (route: Route | null) => {
+    set({ past: [...get().past, get().route] });
+    return plan(route);
   };
+  const setStops = (stops: LonLat[]) => void change({ ...get().route, stops, legs: [] });
 
-  /** Place that was touched last. */
-  let touched: LonLat | undefined;
-  /** The point of a trail for a touched place. Another touch, or another route, takes its place. */
+  /** The point of a trail for a touched place. */
   const snap = async (point: LonLat) => {
-    const { stops, selection } = get();
-    if (stops.some((stop) => isSame(stop, point))) return point;
-    touched = point;
+    const { route } = get();
+    if (route?.stops.some((stop) => isSame(stop, point))) return point;
     set({ notice: null });
-    const found = await get().ask(() => rating.wayNear(point), () => touched === point && get().stops === stops && get().selection === selection);
+    // Of no use for a route that was cleared.
+    const found = await get().ask(() => during(rating.wayNear(point)), () => !route || !!get().route);
     if (found === null) set({ notice: "noTrailNear" });
     return found;
   };
 
   const actions = {
     addStop: async (point, leg) => {
+      set({ list: "route", selection: null, preview: null });
       const stop = await snap(point);
-      const { stops } = get();
-      if (stop) await change(stops.toSpliced(leg === undefined ? stops.length : leg + 1, 0, stop));
+      const stops = get().route?.stops ?? [];
+      if (stop) setStops(stops.toSpliced(leg === undefined ? stops.length : leg + 1, 0, stop));
     },
 
     moveStop: async (stop, point) => {
       const moved = await snap(point);
-      if (moved) await change(get().stops.map((other) => (isSame(other, stop) ? moved : other)));
+      if (moved) setStops(get().route!.stops.map((other) => (isSame(other, stop) ? moved : other)));
     },
 
-    removeStop: (stop) => void change(get().stops.filter((other) => !isSame(other, stop))),
+    setStops,
 
-    goBack: (sameWay) => {
-      const { stops } = get();
-      change([...stops, ...(sameWay ? stops.slice(0, -1).reverse() : [stops[0]])]);
+    editRoute: () => {
+      const { selection } = get();
+      if (!selection?.stops) return;
+      const { name, saved, stops, track } = selection;
+      set({ list: "route", selection: null });
+      change({ name, saved, stops, track, legs: [] });
     },
+
+    clearRoute: () => void change(null),
 
     undo: () => {
       const { past } = get();
       set({ past: past.slice(0, -1) });
-      plan(past.at(-1) ?? []);
+      plan(past.at(-1) ?? null);
     },
   } satisfies Partial<State>;
 

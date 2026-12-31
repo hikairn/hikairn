@@ -1,8 +1,8 @@
 import type { Hourly } from "./data/weather.ts";
 import type { formatter, Strings } from "./i18n.ts";
 
-const FIRST_HOUR = 6;
-const LAST_HOUR = 20;
+/** Hours of the day that count. */
+export const [FIRST_HOUR, LAST_HOUR] = [6, 20];
 
 /** Starting values, in the units of the forecast. */
 const rules = { gusts: 60, strongGusts: 80, snow: 0.05, deepSnow: 0.3, cloud: 60, storm: 95 };

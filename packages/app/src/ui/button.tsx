@@ -3,12 +3,12 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium transition-all focus-ring focus-visible:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium transition-all focus-ring disabled:pointer-events-none disabled:opacity-50 focus-visible:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline: "border bg-background hover:bg-muted hover:text-foreground dark:border-border dark:bg-border/30 dark:hover:bg-border/50",
+        outline: "border bg-background hover:bg-muted hover:text-foreground dark:bg-border/30 dark:hover:bg-border/50",
         secondary: "bg-muted text-foreground hover:bg-muted/80",
         ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",

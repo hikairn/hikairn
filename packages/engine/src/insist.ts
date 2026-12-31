@@ -12,7 +12,7 @@ export const pause = (failures: number) => new Promise<void>((resolve) => {
   globalThis.addEventListener?.("online", end);
 });
 
-/** Asks for something until it comes, as long as it is of use. All that the app loads goes by this rule. Gives nothing once it is of no use. */
+/** Asks for something until it comes, as long as it is of use. All that the app loads goes by this rule. It stops once it is of no use. */
 export async function insist<T>(ask: () => Promise<T>, useful: () => boolean, onFailure = () => {}): Promise<T | undefined> {
   for (let failures = 1; useful(); failures++) {
     try {

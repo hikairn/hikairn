@@ -43,11 +43,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
   }, [outing.id, turn]);
 
   const recording = outing.state === "recording";
-  const discard = () => {
-    // Older apps go on with the positions when they are only told to forget.
-    askPhone({ type: "pause" });
-    askPhone({ type: "forget", id: outing.id });
-  };
+  const discard = () => askPhone({ type: "forget", id: outing.id });
   const last = outing.parts.at(-1)!.at(-1);
   const strayed = outing.line && away && last && isAway(outing.line, last, away);
   const figures = [[t.hours, format.clock(seconds)], [t.distance, format.length(progress.distance)], [t.climb, format.height(ascent)]] as const;

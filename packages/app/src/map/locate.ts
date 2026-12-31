@@ -87,9 +87,9 @@ export function addLocate(map: MapLibre, place: HTMLElement, placed: boolean, on
   locate._onUpdate = () => { if (!map.isMoving()) measure(); };
   /** MapLibre first asks the browser whether it can tell the position. Until then, there is nothing to touch nor to measure. */
   const setUp = new Promise<void>((resolve) => {
-    const usual = locate._finishSetupUI;
+    const finish = locate._finishSetupUI;
     locate._finishSetupUI = (supported) => {
-      usual(supported);
+      finish(supported);
       if (!supported || !locate._setup) return;
       map.on("moveend", measure);
       rest();

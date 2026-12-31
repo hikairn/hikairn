@@ -37,7 +37,7 @@ const WHOLE = 1.5;
 const EARTH = { center: [-new Date().getTimezoneOffset() / 4, 30] as LonLat, zoom: WHOLE };
 
 const linkTo = (name: string, address: string) => `<a href="${address}">${name}</a>`;
-/** Sources that are not layers of the map, which tells the others by itself. */
+/** Sources to name here. The tiles of the base map name the two others by themselves. */
 const CREDITS = SOURCES.filter(({ id }) => !["openstreetmap", "base"].includes(id)).map(({ name, address, license }) =>
   linkTo(name, address) + (license ? ` (${linkTo(license.name, license.address)})` : ""));
 /** Pixels drawn for each point of the screen, at most. Phones have more, but nobody sees them. */

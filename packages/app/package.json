@@ -43,6 +43,7 @@
     "pbf": "^5.2.1",
     "radix-ui": "^1.10.1",
     "react": "19.3.0",
+    "react-day-picker": "^10.0.3",
     "react-dom": "19.3.0",
     "react-error-boundary": "^6.1.7",
     "simplify-js": "^1.2.4",

@@ -66,6 +66,7 @@ export function formatter(locale: Locale, units: Units) {
     /** First letter of a month. */
     initial: (time: number) => new Date(time).toLocaleDateString(locale, { month: "narrow" }),
     weekday: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "short" }).replace(".", ""),
+    whole: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }),
     day: (date: string) => new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric" }),
   };
 }

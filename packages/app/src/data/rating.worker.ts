@@ -14,10 +14,10 @@ const api = {
   wayNear,
   findLeg,
 
-  /** Rates a hike quickly, without its exposure. */
+  /** Rates a hike quickly, without its exposure, or gives `null` when it has no line. */
   async sketchHike(id: number) {
     const track = await loadHike(id, true);
-    return { track, summary: summarize(track) };
+    return track && { track, summary: summarize(track) };
   },
 
   rateHike: (id: number) => loadHike(id, false),

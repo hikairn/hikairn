@@ -18,7 +18,7 @@ export interface Fix {
 }
 
 /** What the phone writes by itself while the app is not shown, in the language of the user. */
-export interface OutingTexts {
+interface OutingTexts {
   recording: string;
   strayed: string;
 }

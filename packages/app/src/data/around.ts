@@ -3,7 +3,7 @@ import { Tiles } from "@hikairn/engine/scene";
 import type { Hike } from "./hikes.ts";
 import { rating } from "./rating.ts";
 import { during } from "../loading.ts";
-import { useStore } from "../store.ts";
+import { tellLate, useStore } from "../store.ts";
 import { HIKES_AT_ONCE } from "./sources.ts";
 import { hikeTilesOf } from "../zooms.ts";
 
@@ -19,8 +19,8 @@ const tiles = new Tiles<Hike[]>({
 });
 /** Tiles that are looked at. */
 let seen: Place[] = [];
-/** Whether the app was told that some do not come. */
-let late = false;
+/** They only matter to who looks at their list. */
+const wanted = () => useStore.getState().list === "nearby";
 
 /** Joins the parts that a hike has in several tiles. */
 function join(tiles: Hike[][]) {
@@ -31,18 +31,11 @@ function join(tiles: Hike[][]) {
 
 /** Tells the app what is known so far. From far away, the last hikes stay. */
 function show() {
+  tellLate(wanted, tiles.failing);
   if (!seen.length) return;
   const hikeTiles = tiles.inView;
   const hikes = join(hikeTiles);
   useStore.setState({ hikeTiles, hikes: hikes.length || hikeTiles.length === seen.length ? hikes : null });
-  const { list, notice } = useStore.getState();
-  if (tiles.failing && list === "nearby") {
-    late = true;
-    useStore.setState({ notice: "failing" });
-  } else if (!tiles.failing && late) {
-    late = false;
-    if (notice === "failing") useStore.setState({ notice: null });
-  }
 }
 
 const keyOf = (places: Place[]) => places.map(({ x, y }) => `${x}/${y}`).join();

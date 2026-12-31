@@ -34,7 +34,7 @@ function useWritten() {
 }
 
 /** From a value of a scale to the next. */
-function useStep() {
+function useNotch() {
   const { size } = useI18n().format.measures.distance;
   return (scale: Scale) => (scale === "distance" ? size : STEPS[scale]);
 }
@@ -42,7 +42,7 @@ function useStep() {
 /** Chooses a range on a scale, which `children` write, or everything. */
 function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; children: ReactNode }) {
   const { t } = useI18n();
-  const step = useStep()(scale);
+  const step = useNotch()(scale);
   const { range, setRange } = useParts("range", "setRange");
   const [first, last] = EVERYTHING[scale];
   return (
@@ -60,7 +60,7 @@ export function Limits() {
   const { t, format } = useI18n();
   const { range } = useParts("range");
   const written = useWritten();
-  const stepOf = useStep();
+  const notchOf = useNotch();
   const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(FALLS.map(format.height)) };
   return (
     <Flyout
@@ -77,7 +77,7 @@ export function Limits() {
         <ScaleRange key={scale} scale={scale}><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></ScaleRange>
       ))}
       {measures.map((scale) => {
-        const [text, last, step] = [written(scale, range[scale]), EVERYTHING[scale][1], stepOf(scale)];
+        const [text, last, step] = [written(scale, range[scale]), EVERYTHING[scale][1], notchOf(scale)];
         const widest = [written(scale, [last - 3 * step, last - step]), written(scale, [last - step, last])];
         return <ScaleRange key={scale} scale={scale} text={text}><Steady widest={widest}>{text}</Steady></ScaleRange>;
       })}

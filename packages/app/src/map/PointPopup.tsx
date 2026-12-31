@@ -23,7 +23,7 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
   const content = useMemo(() => document.createElement("div"), []);
   const ground = useAnswer(() => rating.measure(point), [point]);
   const near = useAnswer(way && (() => rating.describeTrail(point)), [point, way]);
-  const { addStop, openHike, point: show } = useParts("addStop", "openHike", "point");
+  const { route, addStop, openHike, point: show } = useParts("route", "addStop", "openHike", "point");
   const title = time ? t.positionAt(format.when(time)) : place ? titleOf(place, t) : near?.name;
   const altitude = place?.altitude ?? (ground && ground.altitude);
 
@@ -103,7 +103,7 @@ export function PointPopup({ map, cells, target: { at: point, place, way = false
           </ul>
         </div>
       )}
-      <Button onClick={() => { addStop(point); onClose(); }}><Route />{t.startHere}</Button>
+      <Button onClick={() => { addStop(point); onClose(); }}><Route />{route ? t.addHere : t.startHere}</Button>
       <SendPlace place={{ at: point, time }} name={title} altitude={altitude ?? undefined}>{t.send}</SendPlace>
     </div>,
     content,

@@ -4,7 +4,8 @@ import { type Map as MapLibre, Marker } from "maplibre-gl";
 import { type ReactNode, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n.ts";
-import { useParts } from "../store.ts";
+import { isPlanning, placesOf } from "../planning.ts";
+import { shownOf, useParts, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { stopAt } from "./targets.ts";
@@ -33,23 +34,24 @@ export function Pin({ map, at, onMove, others = [], children }: { map: MapLibre;
   return createPortal(children, element);
 }
 
-/** The stops of a route being made, which can be moved and removed, or the two ends of a hike. */
+/** The stops of a route while it is made, which can be moved and removed, or the two ends of what is looked at. */
 export function RouteMarkers({ map }: { map: MapLibre }) {
   const { t } = useI18n();
-  const { stops, selection, addStop, moveStop, removeStop } = useParts("stops", "selection", "addStop", "moveStop", "removeStop");
-  if (stops.length) {
-    // The way back goes through stops that already have their number.
-    const places = stops.filter((stop, i) => stops.findIndex((other) => isSame(other, stop)) === i);
+  const { route, addStop, moveStop, setStops } = useParts("route", "addStop", "moveStop", "setStops");
+  const planning = useStore(isPlanning);
+  const points = useStore((state) => shownOf(state)?.track?.points);
+  if (planning && route) {
+    const { stops } = route;
+    const places = placesOf(stops);
     return places.map((stop, i) => (
       <Pin key={i} map={map} at={stop} onMove={(to) => moveStop(stop, to)} others={places.filter((other) => other !== stop)}>
         <Flyout label={t.stop(i + 1)} align="center" className="grid w-auto p-1 [&>button]:justify-start" button={<button type="button" className={PIN}><span>{i + 1}</span></button>}>
           {!isSame(stop, stops.at(-1)!) && <Button variant="ghost" onClick={() => addStop(stop)}><CornerDownLeft />{t.comeBack}</Button>}
-          <Button variant="ghost" onClick={() => removeStop(stop)}><Trash2 />{t.removeStop}</Button>
+          <Button variant="ghost" onClick={() => setStops(stops.filter((other) => !isSame(other, stop)))}><Trash2 />{t.removeStop}</Button>
         </Flyout>
       </Pin>
     ));
   }
-  const points = selection?.track?.points;
   if (!points) return null;
   const [start, end] = [points[0], points.at(-1)!].map(([lon, lat]): LonLat => [lon, lat]);
   const loop = rulerAt(start).distance(start, end) < LOOP;

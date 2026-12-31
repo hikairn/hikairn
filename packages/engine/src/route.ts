@@ -12,7 +12,7 @@ export interface Limits {
 }
 
 /** A point of a trail, by index. */
-export interface Stop {
+interface Stop {
   trail: Trail;
   index: number;
 }

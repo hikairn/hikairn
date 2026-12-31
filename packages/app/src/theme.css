@@ -39,6 +39,7 @@
 }
 
 @theme static {
+  /* Spaces are the same everywhere: `edge` around a panel, 1rem around and between its cards, .75rem inside one. */
   --spacing-edge: 1.25rem;
   /* Between the sides of the screen and what floats over the map. */
   --spacing-side: .75rem;
@@ -71,7 +72,6 @@
   --radius-md: calc(var(--radius) - 2px);
 }
 
-/* Spaces are the same everywhere: `edge` around a panel, 1rem around and between its cards, .75rem inside one. */
 /* Anything that floats over the map. */
 @utility floating { background: var(--background); border-radius: var(--radius); box-shadow: var(--shadow); }
 

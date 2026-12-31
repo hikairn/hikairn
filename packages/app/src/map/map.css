@@ -41,5 +41,13 @@
   background: conic-gradient(from -30deg, color-mix(in srgb, var(--own) 69%, transparent) 60deg, transparent 0);
   mask: radial-gradient(closest-side, transparent 20%, #000 21%, transparent);
 }
-.maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate { background: var(--own); }
-.maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate .maplibregl-ctrl-icon { filter: brightness(0) invert(1); }
+
+/* The button that finds the user is black and white like the others, where MapLibre has it blue nearly all the time. It is darker while the map follows, and full while it turns too. */
+.maplibregl-ctrl-group .maplibregl-ctrl-geolocate {
+  --ink-of: .2;
+  .maplibregl-ctrl-icon { filter: brightness(0) invert(var(--ink-of)); }
+  [data-theme="dark"] & { --ink-of: .8; }
+  &.maplibregl-ctrl-geolocate-active { background: var(--selected); }
+}
+.maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-active { --ink-of: 1; background: var(--primary); }
+[data-theme="dark"] .maplibregl-ctrl-group[data-turning] .maplibregl-ctrl-geolocate { --ink-of: 0; }

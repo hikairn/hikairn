@@ -10,18 +10,20 @@ import { WEBCAMS } from "../data/sources.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { LEGAL } from "../site.ts";
+import { isPlanning } from "../planning.ts";
 import { useParts, useStore } from "../store.ts";
 import { useWalk } from "../useOuting.ts";
-import { useStep } from "../useTime.ts";
+import { useStep } from "../useStep.ts";
 import { areaOf } from "./area.ts";
 import { BLOCK, type Cells, clearance } from "./cells.ts";
 import { contourTiles, createMap } from "./createMap.ts";
 import { forecastOf } from "./forecast.ts";
 import { ForecastControl } from "./ForecastControl.tsx";
+import { drawIcons } from "./icons.ts";
 import { lookOf } from "./looks.ts";
 import "./map.css";
 import { MapPointer } from "./MapPointer.tsx";
-import { collection, drawArrow, showOverlay, withOverlay } from "./overlay.ts";
+import { collection, showOverlay, withOverlay } from "./overlay.ts";
 import { PointPopup } from "./PointPopup.tsx";
 import { receptionOf } from "./reception.ts";
 import { ReceptionControl } from "./ReceptionControl.tsx";
@@ -69,8 +71,8 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   // The map then writes its own view in the address.
   const [sent] = useState(() => readLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { painted, networks, webcams, layer, steep, stops, hikes, selection, focus, moment, outing, units } = useParts(
-    "painted", "networks", "webcams", "layer", "steep", "stops", "hikes", "selection", "focus", "moment", "outing", "units",
+  const { painted, networks, webcams, layer, steep, hikes, selection, focus, moment, outing, units } = useParts(
+    "painted", "networks", "webcams", "layer", "steep", "hikes", "selection", "focus", "moment", "outing", "units",
   );
   const level = useLevel(map);
   const scene = level ? plane : relief;
@@ -83,10 +85,12 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     // A touch in a pocket must not change what is followed.
     if (walking || originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
-    const { addStop, legs, position } = useStore.getState();
-    const hit = targetAt(target, point, trails, hikes ?? [], stops, position, locale) ?? { at: lngLat.toArray(), hikes: [] };
-    if (stops.length) {
-      const leg = hit.stop ? -1 : legAt(target, point, legs);
+    const state = useStore.getState();
+    const { addStop, route, position } = state;
+    const planning = isPlanning(state);
+    const hit = targetAt(target, point, trails, hikes ?? [], planning ? route?.stops ?? [] : [], position, locale) ?? { at: lngLat.toArray(), hikes: [] };
+    if (planning) {
+      const leg = hit.stop ? -1 : legAt(target, point, route?.legs ?? []);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
     }
     setTouched({ ...hit, hikes: hit.hikes.filter(({ id }) => id !== selection?.id) });
@@ -99,7 +103,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       onFound: (position) => useStore.setState({ position }), ...(sent && { center: sent.at, zoom: CLOSEST }),
     });
     const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
-    drawArrow(instance);
+    drawIcons(instance);
     instance.once("style.load", () => {
       setMap(instance);
       setTools(tools);
@@ -132,7 +136,10 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   useEffect(() => { if (outing) tools?.follow(); }, [tools, outing?.id]);
 
   useEffect(() => {
-    if (map && focus) map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch() });
+    if (!map || !focus) return;
+    map.fitBounds(focus.bounds, { padding: clearance(map, cells, AROUND), maxZoom: CLOSEST, pitch: focus.above ? 0 : map.getPitch() });
+    // Once is enough, or a map that is made again would go back there.
+    useStore.setState({ focus: null });
   }, [map, focus]);
 
   return (
