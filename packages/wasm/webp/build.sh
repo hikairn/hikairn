@@ -14,5 +14,5 @@ tar --extract --file=webp.tar.gz --strip-components=1
 sources=$(ls src/dec/*.c src/dsp/*.c src/utils/*.c | grep --invert-match --extended-regexp 'enc|cost|ssim')
 mkdir --parents "$folder/../dist"
 # shellcheck disable=SC2086
-emcc -O3 -msimd128 -msse4.1 -fno-strict-aliasing -ffinite-math-only -I. -Isrc "$folder/heights.c" $sources \
+emcc -O3 -DNDEBUG -msimd128 -msse4.1 -fno-strict-aliasing -ffinite-math-only -I. -Isrc "$folder/heights.c" $sources \
   --no-entry -sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sEXPORTED_FUNCTIONS=_malloc,_free -o "$folder/../dist/webp.wasm"
