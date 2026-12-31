@@ -15,6 +15,10 @@ export interface Saved {
   name: string;
   /** When it was saved, in milliseconds. */
   made: number;
+  /** When it was last changed here, in milliseconds. */
+  changed?: number;
+  /** Whether the account has it as it is. */
+  sent?: boolean;
   trace: Trace;
   /**
    * Whether it was walked and recorded. Only its hours then count, as those of a plan depend on the
@@ -64,8 +68,8 @@ export function summaryOf(track: Track): Saved["summary"] {
 
 /** Keeps a hike or a route on this device, or removes it when it is there. */
 export async function toggleSaved(id: string, name: string, about: ReturnType<typeof describe>) {
-  const saved = await openSaved();
-  if (await saved.get(id)) await saved.delete(id);
+  const { saved, remove } = await import("./database.ts");
+  if (await saved.get(id)) await remove(id);
   else await saved.add({ id, name, made: Date.now(), ...about });
   protect();
 }

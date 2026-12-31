@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { ChartColumn, Disc, Heart, List, Waypoints } from "lucide-react";
-import { type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import { ACCOUNTS } from "./account/key.ts";
 import { useBack } from "./back.ts";
 import { Broken } from "./Broken.tsx";
 import { onPhone } from "./data/phone.ts";
@@ -29,6 +30,8 @@ import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
+/** Not loaded with the rest, as it asks something to the service of the accounts. */
+const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
 
 /**
  * Opens the lists and the route, and starts a walk on the phone. Over the map on wide screens, and
@@ -152,6 +155,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   useOuting();
   const walk = useWalk();
   const units = useStore((state) => state.units);
+  const hasAccount = useStore((state) => !!state.account) && !!ACCOUNTS;
   const open = useStore(({ list, selection }) => !!list || !!selection);
   const paged = useStore(({ list, selection }) => list === "walked" && !selection) && !walk;
   /** How many maps were made. */
@@ -165,6 +169,11 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const i18n = useMemo(() => ({ locale, t, format: formatter(locale, units) }), [locale, t, units]);
   return (
     <I18n value={i18n}>
+      {hasAccount && (
+        <Suspense>
+          <Session />
+        </Suspense>
+      )}
       <div className="flex h-dvh flex-col overflow-hidden">
         <div className="relative min-h-0 flex-1">
           <div className="contents" inert={paged}>

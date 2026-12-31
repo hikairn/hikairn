@@ -13,6 +13,8 @@ import { MapButton } from "../ui/map-popover.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { measuresOf, type Units } from "../units.ts";
+import { ACCOUNTS } from "../account/key.ts";
+import { Account } from "./Account.tsx";
 import { AppField } from "./GetApp.tsx";
 import { Pace } from "./Pace.tsx";
 import { Warnings } from "./Warnings.tsx";
@@ -105,6 +107,7 @@ export function Settings() {
         }
       />
       <Warnings />
+      {ACCOUNTS && <Account />}
       <Suspense fallback={<Skeleton className="h-20" />}>
         <Backup />
       </Suspense>

@@ -7,6 +7,7 @@ import { createMiddleware } from "hono/factory";
 import { validator } from "hono/validator";
 import type { JWTVerifyGetKey } from "jose";
 import {
+  boolean,
   extend,
   int,
   minimum,
@@ -86,20 +87,26 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
   /** Lets in those who are signed in, and gives a number to those who come for the first time. */
   const signedIn = createMiddleware<{
     Bindings: Env;
-    Variables: { owner: number; db: DrizzleD1Database };
+    Variables: { owner: number; heart: number | null; db: DrizzleD1Database };
   }>(async (c, next) => {
     const { ISSUER, SITES, DB } = c.env;
     const token = c.req.header("Authorization")?.replace(/^Bearer /, "") ?? "";
     const clerk = await clerkOf(token, keysOf(ISSUER), ISSUER, SITES);
     if (!clerk) return c.json({ error: "signed out" }, 401);
     const db = drizzle(DB);
-    const find = () => db.select({ id: users.id }).from(users).where(eq(users.clerk, clerk)).get();
+    const find = () =>
+      db
+        .select({ id: users.id, heart: users.heart })
+        .from(users)
+        .where(eq(users.clerk, clerk))
+        .get();
     let user = await find();
     if (!user) {
       await db.insert(users).values({ clerk }).onConflictDoNothing();
       user = (await find())!;
     }
     c.set("owner", user.id);
+    c.set("heart", user.heart);
     c.set("db", db);
     await next();
   });
@@ -162,23 +169,20 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
 
     /** Keeps a hike, as it is new or was changed. */
     .put("/hikes/:id", checked(extend(Moment, { hike: Written })), async (c) => {
-      const { owner, db } = c.var;
+      const { owner, heart: agreed, db } = c.var;
       const { changed, hike: written } = c.req.valid("json");
       const id = c.req.param("id");
       let hike: ReturnType<typeof read>;
       try {
         hike = read(written);
-        // A heart rate tells about health, which this server never keeps.
-        if (
-          id !== hike.id ||
-          unpack(hike.trace)
-            .flat()
-            .some(({ heart }) => heart !== undefined)
-        )
-          throw new RangeError();
+        if (id !== hike.id) throw new RangeError();
       } catch {
         return c.json({ error: "unreadable" }, 400);
       }
+      const beats = unpack(hike.trace)
+        .flat()
+        .some(({ heart }) => heart !== undefined);
+      if (beats && !agreed) return c.json({ error: "heart rate without consent" }, 403);
       const [before, count] = await Promise.all([
         db
           .select({ changed: hikes.changed })
@@ -223,6 +227,16 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
       const isKept = await change(db, owner, id, { changed, ...NOTHING });
       if (isKept) await c.env.TRACES.delete(nameOf(owner, id, before.changed));
       return c.json({ kept: isKept });
+    })
+
+    /** Whether someone agrees to keep their heart rate here. */
+    .put("/me", checked(object({ heart: boolean() })), async (c) => {
+      const { heart } = c.req.valid("json");
+      await c.var.db
+        .update(users)
+        .set({ heart: heart ? Date.now() : null })
+        .where(eq(users.id, c.var.owner));
+      return c.json({ kept: true });
     })
 
     /** Forgets someone and all that is theirs. */

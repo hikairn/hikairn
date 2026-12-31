@@ -139,7 +139,7 @@ test("nobody reaches the hikes of someone else", async () => {
   expect((await dan("GET", "/hikes/z")).body.hike.name).toBe("Home");
 });
 
-test("what is damaged, or tells about health, is refused", async () => {
+test("what is damaged is refused", async () => {
   const fay = await person("fay");
   const good = hikeOf("h");
   const damaged = `${good.trace.slice(0, 8)}${good.trace[8] === "A" ? "B" : "A"}${good.trace.slice(9)}`;
@@ -151,10 +151,20 @@ test("what is damaged, or tells about health, is refused", async () => {
     { changed: NOW, hike: { ...good, trace: "" } },
     { changed: NOW, hike: { ...good, name: "x".repeat(300) } },
     { changed: NOW, hike: { ...good, id: "other" } },
-    { changed: NOW, hike: hikeOf("h", "h", 120) },
   ])
     expect((await fay("PUT", "/hikes/h", body)).status).toBe(400);
   expect((await fay("GET", "/hikes")).body).toEqual([]);
+});
+
+test("a heart rate is only kept for those who agreed, until they change their mind", async () => {
+  const hana = await person("hana");
+  const put = async () =>
+    (await hana("PUT", "/hikes/h", { changed: NOW, hike: hikeOf("h", "h", 120) })).status;
+  expect(await put()).toBe(403);
+  await hana("PUT", "/me", { heart: true });
+  expect(await put()).toBe(200);
+  await hana("PUT", "/me", { heart: false });
+  expect(await put()).toBe(403);
 });
 
 test("someone who leaves takes everything away", async () => {

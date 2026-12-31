@@ -57,6 +57,16 @@ export interface Selection {
   trace?: Trace;
 }
 
+/** Who is signed in, and what this device knows of their hikes. */
+export interface Account {
+  id: string;
+  email: string;
+  /** Version of the hikes of the account that is here already. */
+  version: number;
+  /** Whether the heart rate goes with the hikes, as the user agreed. */
+  heart: boolean;
+}
+
 /** The route being made. A loop holds its start twice. */
 export interface Route extends Pick<Selection, "saved" | "name" | "track" | "needs"> {
   stops: LonLat[];
@@ -104,6 +114,11 @@ export interface State {
   offersApp: boolean;
   /** Whether the user was told that a recording goes on with the screen off. */
   knowsRecording: boolean;
+  /**
+   * The account that this device follows, or `asked` while the user signs in. Nothing is asked to
+   * the service of the accounts without one.
+   */
+  account: "asked" | Account | null;
   /** Corners of the ground that is looked at. */
   area: LonLat[];
   /** Center of the view, once the map is there. */
@@ -268,6 +283,7 @@ export const useStore = create<State>()(
         away: AWAY,
         offersApp: true,
         knowsRecording: false,
+        account: null,
         area: [],
         center: null,
         zoom: 0,
@@ -427,6 +443,7 @@ export const useStore = create<State>()(
         away,
         offersApp,
         knowsRecording,
+        account,
       }) => ({
         basemap,
         flat,
@@ -443,6 +460,7 @@ export const useStore = create<State>()(
         away,
         offersApp,
         knowsRecording,
+        account: account === "asked" ? null : account,
         // The app always opens on the map.
         list: list === "nearby" || list === "saved" ? list : null,
       }),

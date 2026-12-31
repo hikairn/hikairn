@@ -246,6 +246,18 @@ export default {
   importAll: "Importeren",
   restored: (count) => `Toegevoegd: ${count}.`,
   backupFailed: "Dit bestand bevat geen tochten van Hikairn.",
+  account: "Account",
+  accountUse: "Om je tochten op je andere apparaten terug te vinden.",
+  signIn: "Inloggen",
+  signOut: "Uitloggen",
+  sendHeart: "Mijn hartslag versturen",
+  sendHeartUse: "Met de tochten van je horloge, alleen naar je account.",
+  heartAgree:
+    "Je hartslag zegt iets over je gezondheid. Die zou met je tochten op onze server worden bewaard, en alleen jij zou hem zien. Je kunt je altijd bedenken, dan wordt hij daar gewist. Ga je akkoord?",
+  leave: "Mijn account verwijderen",
+  leaveUse:
+    "Je account en alles wat erin staat wordt van onze server gewist. De tochten op dit apparaat blijven hier.",
+  accountFailed: "Dat is niet gelukt. Probeer het zo nog eens.",
   app: "Android-app",
   appUse: "De app legt je wandelingen vast met het scherm uit.",
   getApp: "Downloaden",

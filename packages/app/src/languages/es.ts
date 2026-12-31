@@ -245,6 +245,18 @@ export default {
   importAll: "Importar",
   restored: (count) => `Añadidas: ${count}.`,
   backupFailed: "Este archivo no contiene rutas de Hikairn.",
+  account: "Cuenta",
+  accountUse: "Para encontrar tus rutas en tus otros dispositivos.",
+  signIn: "Iniciar sesión",
+  signOut: "Cerrar sesión",
+  sendHeart: "Enviar mi frecuencia cardíaca",
+  sendHeartUse: "Con las rutas de tu reloj, solo a tu cuenta.",
+  heartAgree:
+    "Tu frecuencia cardíaca dice algo de tu salud. Se guardaría en nuestro servidor con tus rutas, y solo tú la verías. Puedes cambiar de opinión en cualquier momento, y entonces se borra allí. ¿Estás de acuerdo?",
+  leave: "Eliminar mi cuenta",
+  leaveUse:
+    "Tu cuenta y todo lo que contiene se borrarán de nuestro servidor. Las rutas de este dispositivo se quedan aquí.",
+  accountFailed: "No ha funcionado. Inténtalo de nuevo en un momento.",
   app: "App para Android",
   appUse: "La app graba tus rutas con la pantalla apagada.",
   getApp: "Descargar",

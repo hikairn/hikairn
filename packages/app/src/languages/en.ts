@@ -244,6 +244,18 @@ const en = {
   importAll: "Import",
   restored: (count: number) => `Added: ${count}.`,
   backupFailed: "This file does not hold hikes from Hikairn.",
+  account: "Account",
+  accountUse: "To find your hikes on your other devices.",
+  signIn: "Sign in",
+  signOut: "Sign out",
+  sendHeart: "Send my heart rate",
+  sendHeartUse: "With the hikes of your watch, to your account only.",
+  heartAgree:
+    "Your heart rate tells about your health. It would be kept on our server with your hikes, and only you would see it. You can change your mind at any time, which erases it there. Do you agree?",
+  leave: "Delete my account",
+  leaveUse:
+    "Your account and all that it holds will be erased from our server. The hikes of this device stay here.",
+  accountFailed: "This did not work. Try again in a moment.",
   app: "Android app",
   appUse: "The app records your walks with the screen off.",
   getApp: "Download",

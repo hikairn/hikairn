@@ -245,6 +245,18 @@ export default {
   importAll: "Importieren",
   restored: (count) => `Hinzugefügt: ${count}.`,
   backupFailed: "Diese Datei enthält keine Touren von Hikairn.",
+  account: "Konto",
+  accountUse: "Damit du deine Touren auf deinen anderen Geräten wiederfindest.",
+  signIn: "Anmelden",
+  signOut: "Abmelden",
+  sendHeart: "Meine Herzfrequenz senden",
+  sendHeartUse: "Mit den Touren deiner Uhr, nur an dein Konto.",
+  heartAgree:
+    "Deine Herzfrequenz sagt etwas über deine Gesundheit aus. Sie würde mit deinen Touren auf unserem Server gespeichert, und nur du würdest sie sehen. Du kannst es dir jederzeit anders überlegen, dann wird sie dort gelöscht. Bist du einverstanden?",
+  leave: "Mein Konto löschen",
+  leaveUse:
+    "Dein Konto und alles darin wird von unserem Server gelöscht. Die Touren auf diesem Gerät bleiben hier.",
+  accountFailed: "Das hat nicht geklappt. Versuche es gleich noch einmal.",
   app: "Android-App",
   appUse: "Die App zeichnet deine Touren bei ausgeschaltetem Bildschirm auf.",
   getApp: "Laden",

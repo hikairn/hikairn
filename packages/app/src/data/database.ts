@@ -3,7 +3,16 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Saved } from "./saved.ts";
 import { pack } from "./trace.ts";
 
-const database = new Dexie("hikairn") as Dexie & { saved: EntityTable<Saved, "id"> };
+/** A hike that was removed here, until the account knows. */
+interface Gone {
+  id: string;
+  changed: number;
+}
+
+const database = new Dexie("hikairn") as Dexie & {
+  saved: EntityTable<Saved, "id">;
+  gone: EntityTable<Gone, "id">;
+};
 database.version(1).stores({ saved: "id, made" });
 // Hikes were a line of text without times.
 database.version(2).upgrade((change) =>
@@ -15,7 +24,23 @@ database.version(2).upgrade((change) =>
       delete hike.line;
     }),
 );
-export const { saved } = database;
+database.version(3).stores({ gone: "id" });
+export const { saved, gone } = database;
+
+// Each change tells when it was made, for the last one to win on all the devices.
+saved.hook("creating", (_, hike) => {
+  hike.changed ??= Date.now();
+});
+saved.hook("updating", (change) =>
+  "sent" in change ? undefined : { changed: Date.now(), sent: false },
+);
+
+/** Removes a hike, here and then from the account. */
+export const remove = (id: string) =>
+  database.transaction("rw", saved, gone, async () => {
+    await saved.delete(id);
+    await gone.put({ id, changed: Date.now() });
+  });
 
 /**
  * Keeps the hikes that this device does not have, and tells how many. Those that it has stay as

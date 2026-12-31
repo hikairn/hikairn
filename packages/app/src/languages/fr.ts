@@ -246,6 +246,18 @@ export default {
   importAll: "Importer",
   restored: (count) => `Ajoutées : ${count}.`,
   backupFailed: "Ce fichier ne contient pas de randos de Hikairn.",
+  account: "Compte",
+  accountUse: "Pour retrouver tes randos sur tes autres appareils.",
+  signIn: "Se connecter",
+  signOut: "Se déconnecter",
+  sendHeart: "Envoyer ma fréquence cardiaque",
+  sendHeartUse: "Avec les randos de ta montre, vers ton compte seulement.",
+  heartAgree:
+    "Ta fréquence cardiaque dit quelque chose de ta santé. Elle serait gardée sur notre serveur avec tes randos, et personne d'autre que toi ne la verrait. Tu peux changer d'avis à tout moment, ce qui l'efface là-bas. Es-tu d'accord ?",
+  leave: "Supprimer mon compte",
+  leaveUse:
+    "Ton compte et tout ce qu'il contient seront effacés de notre serveur. Les randos de cet appareil restent ici.",
+  accountFailed: "Ça n'a pas marché. Réessaie dans un moment.",
   app: "App Android",
   appUse: "L'app enregistre tes randos écran éteint.",
   getApp: "Télécharger",

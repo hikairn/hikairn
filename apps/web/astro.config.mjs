@@ -22,16 +22,21 @@ const MENU_STYLES = [
  * Without the antennas, the forecast or the webcams on this computer, those of the published site
  * stand in while developing.
  */
-const proxy = Object.fromEntries(
-  ["/antennas", "/forecast", "/webcams.json"].map((folder) => [
-    folder,
-    {
-      target: SITE,
-      changeOrigin: true,
-      bypass: ({ url }) => (existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined),
-    },
-  ]),
-);
+const proxy = {
+  // The server of the accounts, when it runs: `npm run dev -w @hikairn/api`.
+  "/api": "http://localhost:8787",
+  ...Object.fromEntries(
+    ["/antennas", "/forecast", "/webcams.json"].map((folder) => [
+      folder,
+      {
+        target: SITE,
+        changeOrigin: true,
+        bypass: ({ url }) =>
+          existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined,
+      },
+    ]),
+  ),
+};
 
 /**
  * Shaders are text for the tool that makes the code smaller, which leaves them as they are. This

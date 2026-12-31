@@ -22,6 +22,7 @@ CREATE INDEX `news` ON `hikes` (`owner`,`version`);--> statement-breakpoint
 CREATE TABLE `users` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`clerk` text NOT NULL,
+	`heart` integer,
 	`version` integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint

@@ -5,6 +5,8 @@ export const users = sqliteTable("users", {
   id: integer().primaryKey({ autoIncrement: true }),
   /** The same person for Clerk. */
   clerk: text().notNull().unique(),
+  /** When they agreed to keep their heart rate here, in milliseconds. It tells about health. */
+  heart: integer(),
   /** Grows with each change of their hikes, for a device to only ask for those that it lacks. */
   version: integer().notNull().default(0),
 });

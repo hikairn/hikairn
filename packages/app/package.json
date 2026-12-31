@@ -21,6 +21,8 @@
     "./written": "./src/data/written.ts"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.30.0",
+    "@clerk/react": "^6.22.4",
     "@googlemaps/polyline-codec": "^1.0.28",
     "@hikairn/coverage": "^0.0.0",
     "@hikairn/engine": "^0.0.0",
@@ -56,5 +58,8 @@
     "twgl.js": "^7.0.6",
     "zod": "^4.6.7",
     "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9"
   }
 }

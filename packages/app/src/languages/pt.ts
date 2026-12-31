@@ -245,6 +245,18 @@ export default {
   importAll: "Importar",
   restored: (count) => `Adicionadas: ${count}.`,
   backupFailed: "Este ficheiro não contém caminhadas do Hikairn.",
+  account: "Conta",
+  accountUse: "Para encontrares as tuas caminhadas nos teus outros dispositivos.",
+  signIn: "Iniciar sessão",
+  signOut: "Terminar sessão",
+  sendHeart: "Enviar a minha frequência cardíaca",
+  sendHeartUse: "Com as caminhadas do teu relógio, só para a tua conta.",
+  heartAgree:
+    "A tua frequência cardíaca diz algo sobre a tua saúde. Ficaria guardada no nosso servidor com as tuas caminhadas, e só tu a verias. Podes mudar de ideias a qualquer momento, o que a apaga de lá. Concordas?",
+  leave: "Eliminar a minha conta",
+  leaveUse:
+    "A tua conta e tudo o que contém serão apagados do nosso servidor. As caminhadas deste dispositivo ficam aqui.",
+  accountFailed: "Não funcionou. Tenta de novo daqui a pouco.",
   app: "App Android",
   appUse: "A app grava as tuas caminhadas com o ecrã desligado.",
   getApp: "Transferir",

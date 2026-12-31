@@ -245,6 +245,18 @@ export default {
   importAll: "Importa",
   restored: (count) => `Aggiunte: ${count}.`,
   backupFailed: "Questo file non contiene escursioni di Hikairn.",
+  account: "Account",
+  accountUse: "Per ritrovare le tue escursioni sugli altri dispositivi.",
+  signIn: "Accedi",
+  signOut: "Esci",
+  sendHeart: "Invia la mia frequenza cardiaca",
+  sendHeartUse: "Con le escursioni del tuo orologio, solo al tuo account.",
+  heartAgree:
+    "La tua frequenza cardiaca dice qualcosa della tua salute. Sarebbe conservata sul nostro server con le tue escursioni, e solo tu la vedresti. Puoi cambiare idea in ogni momento, e allora viene cancellata da lì. Sei d'accordo?",
+  leave: "Elimina il mio account",
+  leaveUse:
+    "Il tuo account e tutto ciò che contiene saranno cancellati dal nostro server. Le escursioni di questo dispositivo restano qui.",
+  accountFailed: "Non ha funzionato. Riprova tra un momento.",
   app: "App Android",
   appUse: "L'app registra le tue escursioni a schermo spento.",
   getApp: "Scarica",
