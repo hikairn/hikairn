@@ -36,22 +36,12 @@ interface Props {
   children: ReactNode;
 }
 
-/** The map, and its buttons that open nothing. */
-const MOVING = ".maplibregl-map, .maplibregl-ctrl button:not([aria-haspopup])";
-/**
- * Lets the map move under what is open, which anything else closes, so that two panels never cover
- * each other.
- */
-const stayOver = (event: Event) => {
-  if ((event.target as Element).closest(MOVING)) event.preventDefault();
-};
-
 /** A button of the map that opens a panel beside it, which starts with a switch for what it shows. */
 export const MapPopover = ({ icon, label, on, onSwitch, title, onOpenChange, children }: Props) => (
   <Flyout
     side="left"
     label={label}
-    onInteractOutside={stayOver}
+    stays
     onOpenChange={onOpenChange}
     button={<MapButton icon={icon} on={on} />}
   >

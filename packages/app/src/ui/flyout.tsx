@@ -7,19 +7,41 @@ interface Props extends Omit<ComponentProps<typeof PopoverContent>, "aria-label"
   label: string;
   button: ReactElement;
   onOpenChange?: (open: boolean) => void;
+  /** Whether it stays open while the map is moved and touched. */
+  stays?: boolean;
 }
+
+/** The map, and its buttons that open nothing. */
+const MAP = ".maplibregl-map, .maplibregl-ctrl button:not([aria-haspopup])";
+/** Anything but the map closes what stays, so that two panels never cover each other. */
+const stayOver = (event: Event) => {
+  if ((event.target as Element).closest(MAP)) event.preventDefault();
+};
 
 /**
  * A button that opens a small panel beside it. From top to bottom: what turns it on, what to
  * choose, what the colors mean, then the notes.
  */
-export function Flyout({ label, button, onOpenChange, children, className, ...content }: Props) {
+export function Flyout({
+  label,
+  button,
+  onOpenChange,
+  stays,
+  children,
+  className,
+  ...content
+}: Props) {
   return (
-    <Popover onOpenChange={onOpenChange}>
+    <Popover onOpenChange={onOpenChange} stays={stays}>
       <PopoverTrigger asChild aria-label={label} title={label}>
         {button}
       </PopoverTrigger>
-      <PopoverContent className={cn("grid w-72 gap-3", className)} aria-label={label} {...content}>
+      <PopoverContent
+        className={cn("grid w-72 gap-3", className)}
+        aria-label={label}
+        onInteractOutside={stays ? stayOver : undefined}
+        {...content}
+      >
         {children}
       </PopoverContent>
     </Popover>
