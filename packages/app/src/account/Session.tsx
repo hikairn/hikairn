@@ -9,7 +9,6 @@ import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
 import { openSignIn } from "./clerk.ts";
-import { ACCOUNTS } from "./key.ts";
 import { look } from "./look.ts";
 import { Manage } from "./Manage.tsx";
 import { textsOf } from "./texts.ts";
@@ -120,7 +119,7 @@ export function Session() {
   const room = useStore((state) => state.accountRoom);
   return (
     <ClerkProvider
-      publishableKey={ACCOUNTS}
+      publishableKey={import.meta.env.PUBLIC_CLERK_KEY}
       telemetry={false}
       localization={use(textsOf(locale))}
       appearance={look}

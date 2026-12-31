@@ -3,11 +3,11 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
 import { AstroPWAIntegration as offline } from "@vite-pwa/astro";
-import { ACCOUNT_SERVER } from "@hikairn/app/account";
 import { locales } from "@hikairn/app/i18n";
 import { SITE } from "@hikairn/app/site";
 import { ASKED } from "@hikairn/app/sources";
 import { defineConfig, fontProviders } from "astro/config";
+import { loadEnv } from "vite";
 
 /** Weight of the largest file of the app that is kept, in bytes. */
 const HEAVIEST = 5e6;
@@ -19,6 +19,9 @@ const MENU_STYLES = [
   "sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=",
   "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo=",
 ];
+/** The server of the accounts at Clerk, whose name is in the key. Only the built site has rules. */
+const { PUBLIC_CLERK_KEY } = loadEnv("production", import.meta.dirname, "PUBLIC_");
+const ACCOUNT_SERVER = `https://${atob(PUBLIC_CLERK_KEY.split("_")[2]).slice(0, -1)}`;
 /** What Clerk uses to tell people from robots. */
 const ROBOTS = ["https://*.protect.clerk.com", "https://challenges.cloudflare.com"];
 /** Clerk starts from an empty style, then adds its rules by code. */
