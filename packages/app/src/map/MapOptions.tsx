@@ -47,7 +47,7 @@ function Levels() {
 
 function Meanings() {
   return (
-    <ul className="-mx-2 text-sm">
+    <ul className="-mx-2 text-xs">
       {useLevels().map(({ label, meaning, step, name }) => (
         <LegendRow key={step} names={[name]} className="h-7.5"><Step step={step}>{label}</Step><span className="first-letter:uppercase">{meaning}</span></LegendRow>
       ))}
@@ -95,7 +95,7 @@ export function MapOptions() {
       <Basemap className="w-fit max-md:hidden" />
       <ColorBy />
       <Flyout
-        label={t.mapOptions} side="top" className="w-(--panel)"
+        label={t.mapOptions} side="top"
         button={<Button variant="ghost" size="small" className="min-w-0 shrink gap-2 px-1 max-md:flex-1"><Layers /><Levels /></Button>}
       >
         <Basemap className="md:hidden" /><Legend />

@@ -24,6 +24,9 @@ export function Button({ className, variant, size, ...props }: ComponentProps<"b
   return <button className={cn(buttonVariants({ variant, size, className }))} {...props} />;
 }
 
+/** A small button that stays pressed while what it names is chosen, for any number of them. */
+export const Chip = (props: ComponentProps<typeof Button>) => <Button variant="outline" size="small" className="text-foreground aria-pressed:bg-selected" {...props} />;
+
 /** A button that only shows an icon, and says what it does to those who point at it or cannot see it. */
 export const IconButton = ({ label, ...props }: ComponentProps<typeof Button> & { label: string }) =>
   <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />;

@@ -5,7 +5,7 @@ import { useI18n } from "../i18n.ts";
 import { Level, Underlined } from "../Level.tsx";
 import { EVERYTHING, isEverything, type Range, type Scale, STEPS } from "../limits.ts";
 import { useParts } from "../store.ts";
-import { Button } from "../ui/button.tsx";
+import { Button, Chip } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
 import { Slider } from "../ui/slider.tsx";
@@ -39,14 +39,14 @@ function useNotch() {
   return (scale: Scale) => (scale === "distance" ? size : STEPS[scale]);
 }
 
-/** Chooses a range on a scale, which `children` write, or everything. */
+/** Chooses a range on a scale, which `children` write. */
 function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; children: ReactNode }) {
   const { t } = useI18n();
   const step = useNotch()(scale);
   const { range, setRange } = useParts("range", "setRange");
   const [first, last] = EVERYTHING[scale];
   return (
-    <Field label={t[scale]} chosen={children} all={[isEverything(scale, range), () => setRange({ [scale]: EVERYTHING[scale] })]}>
+    <Field label={t[scale]} chosen={children}>
       <Slider
         aria-label={t[scale]} aria-valuetext={text} min={first} max={last} step={step} value={range[scale]}
         onValueChange={([least, most]) => setRange({ [scale]: [least, most] })}
@@ -58,13 +58,14 @@ function ScaleRange({ scale, text, children }: { scale: Scale; text?: string; ch
 /** What the user wants of a hike: how hard and how exposed, then how long. What the hardest levels mean is folded under it. */
 export function Limits() {
   const { t, format } = useI18n();
-  const { range } = useParts("range");
+  const { range, setRange } = useParts("range", "setRange");
   const written = useWritten();
   const notchOf = useNotch();
+  const everything = [...levels.map(([scale]) => scale), ...measures].every((scale) => isEverything(scale, range));
   const meanings = { grade: t.gradeMeanings, exposure: t.exposureMeanings(FALLS.map(format.height)) };
   return (
     <Flyout
-      label={t.limits} className="w-(--panel)"
+      label={t.limits}
       button={(
         <Button variant="floating" className="tabular-nums">
           <SlidersHorizontal />
@@ -73,6 +74,7 @@ export function Limits() {
         </Button>
       )}
     >
+      <Field label={t.limits} chosen={<Chip aria-pressed={everything} onClick={() => setRange(EVERYTHING)}>{t.everything}</Chip>} />
       {levels.map(([scale, letter]) => (
         <ScaleRange key={scale} scale={scale}><Level scale={letter} level={range[scale][0]} />–<Level scale={letter} level={range[scale][1]} /></ScaleRange>
       ))}

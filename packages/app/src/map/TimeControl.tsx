@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useRef } from "react";
 import { useI18n } from "../i18n.ts";
 import { later } from "../loading.ts";
 import { useStore } from "../store.ts";
@@ -14,16 +14,14 @@ export function TimeControl() {
   const moment = useStore((state) => state.moment);
   /** Opening shows the light of now. It only stays once a time is chosen. */
   const opening = useRef<number>(null);
-  const [opened, setOpened] = useState(false);
   const setMoment = (value: number | null) => useStore.setState({ moment: value });
   const toggle = (open: boolean) => {
-    setOpened(open);
     if (open && moment === null) setMoment(opening.current = Date.now());
     if (!open && moment === opening.current) setMoment(null);
   };
   return (
-    <MapPopover icon={Clock} label={t.sunlight} on={moment !== null} open={opened} onOpenChange={toggle}>
-      <Suspense fallback={<Skeleton className="h-44" />}><TimeChoice time={moment} onChange={setMoment} reset={() => { setMoment(null); setOpened(false); }} /></Suspense>
+    <MapPopover icon={Clock} label={t.sunlight} on={moment !== null} onSwitch={(on) => setMoment(on ? Date.now() : null)} onOpenChange={toggle}>
+      <Suspense fallback={<Skeleton className="h-28" />}><TimeChoice time={moment} onChange={setMoment} /></Suspense>
     </MapPopover>
   );
 }

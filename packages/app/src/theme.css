@@ -39,8 +39,8 @@
 }
 
 @theme static {
-  /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one, 2 from an icon or a label to what it goes with, 1 in small text. */
-  --spacing-edge: 1.25rem;
+  /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and between those of a small panel, 2 from an icon or a label to what it goes with, 1 in small text. */
+  --spacing-edge: 1rem;
   /* Between the sides of the screen and what floats over the map. */
   --spacing-side: .75rem;
   /* Between what floats over the map. */

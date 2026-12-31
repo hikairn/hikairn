@@ -1,11 +1,10 @@
-import { Moon, Scale, Settings as Gear, Sun } from "lucide-react";
+import { Moon, Settings as Gear, Sun } from "lucide-react";
 import { Suspense } from "react";
 import { addressIn, type Locale, locales, nameOf, useI18n } from "../i18n.ts";
 import { later } from "../loading.ts";
 import { LEGAL } from "../site.ts";
 import { useParts, useStore } from "../store.ts";
 import { setTheme, type Theme, useTheme } from "../theme.ts";
-import { buttonVariants } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Field } from "../ui/field.tsx";
 import { Flyout } from "../ui/flyout.tsx";
@@ -37,13 +36,9 @@ export function Settings() {
   const { unit, size } = measuresOf(units).weight;
   return (
     <Flyout label={t.settings} side="left" button={<MapButton icon={Gear} />}>
-      <Field label={t.language}><Picker className="w-full" label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} /></Field>
-      <Field label={t.theme}>
-        <Choice<Theme> label={t.theme} value={theme} onChange={setTheme} options={[["light", <><Sun />{t.light}</>], ["dark", <><Moon />{t.dark}</>]]} />
-      </Field>
-      <Field label={t.units}>
-        <Choice<Units> label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />
-      </Field>
+      <Field label={t.language} chosen={<Picker small label={t.language} value={locale} onChange={openIn} options={locales.map((value) => ({ value, label: nameOf(value) }))} />} />
+      <Field label={t.theme} chosen={<Choice<Theme> small label={t.theme} value={theme} onChange={setTheme} options={[["light", <><Sun />{t.light}</>], ["dark", <><Moon />{t.dark}</>]]} />} />
+      <Field label={t.units} chosen={<Choice<Units> small label={t.units} value={units} onChange={(value) => useStore.setState({ units: value })} options={[["metric", t.metric], ["imperial", t.imperial]]} />} />
       <Pace />
       <Field
         label={t.weight} note={t.weightUse}
@@ -51,7 +46,7 @@ export function Settings() {
           <>
             {/* As wide as its three digits. */}
             <Input
-              key={units} type="number" inputMode="numeric" aria-label={`${t.weight}, ${unit}`} className="w-20 text-right text-foreground"
+              key={units} type="number" inputMode="numeric" aria-label={`${t.weight}, ${unit}`} className="h-(--small) w-16 text-right text-foreground"
               min={Math.ceil(LIGHTEST / size)} max={Math.floor(HEAVIEST / size)} defaultValue={Math.round(weight / size)}
               onChange={({ target }) => { if (target.value && target.validity.valid) useStore.setState({ weight: target.valueAsNumber * size }); }}
             />
@@ -60,9 +55,9 @@ export function Settings() {
         )}
       />
       <Warnings />
-      <Suspense fallback={<Skeleton className="h-32" />}><Backup /></Suspense>
+      <Suspense fallback={<Skeleton className="h-20" />}><Backup /></Suspense>
       <AppField />
-      <a href={addressIn(locale, LEGAL)} className={buttonVariants({ variant: "outline" })}><Scale />{t.legal}</a>
+      <p className="caption"><a href={addressIn(locale, LEGAL)}>{t.legal}</a></p>
     </Flyout>
   );
 }

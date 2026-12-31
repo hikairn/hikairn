@@ -20,7 +20,7 @@ export function Picker<Value extends string>({ label, value, options, onChange, 
       <Select.Trigger
         aria-label={label} title={label}
         className={cn(
-          "flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 text-sm whitespace-nowrap transition-[color,box-shadow] focus-ring focus-visible:border-ring dark:bg-border/30 dark:hover:bg-border/50",
+          "flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 text-sm text-foreground whitespace-nowrap transition-[color,box-shadow] focus-ring focus-visible:border-ring dark:bg-border/30 dark:hover:bg-border/50",
           small ? "h-(--small) px-2" : "h-10", className,
         )}
       >

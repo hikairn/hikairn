@@ -1,5 +1,4 @@
 import { daysOf, hourOf, type LayerName, LAYERS, stepAt, timeOf } from "@hikairn/forecast";
-import { History } from "lucide-react";
 import { clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
 import { Days } from "../ui/days.tsx";
@@ -24,8 +23,6 @@ interface Props {
   /** The time that is chosen, or `null` for now. */
   time: number | null;
   onChange: (time: number | null) => void;
-  /** Goes back to the usual light. */
-  reset?: () => void;
   /** Layer of the forecast whose days and steps are those to choose from. Without one, any time can be chosen. */
   layer?: LayerName;
 }
@@ -33,7 +30,7 @@ interface Props {
 /**
  * Chooses a time, on the clocks of the place in view. Those of every place in the world weigh a lot, so this comes apart.
  */
-export function TimeChoice({ time, onChange, reset, layer }: Props) {
+export function TimeChoice({ time, onChange, layer }: Props) {
   const { t } = useI18n();
   const place = useStore((state) => state.center);
   if (!place) return null;
@@ -41,32 +38,30 @@ export function TimeChoice({ time, onChange, reset, layer }: Props) {
   const clock = time === null ? now : clockAt(time, place);
   const isNow = now.day === clock.day && Math.abs(now.minutes - clock.minutes) < STEP;
   const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
-  /** From when to when the forecast that shows is. */
+  /** The time, or from when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
-  const ends = step === undefined ? [] : [step, step + 1].map((step) => written(clockAt(timeOf(step * LAYERS[layer!].hours), place).minutes));
+  const chosen = step === undefined ? written(clock.minutes)
+    : t.fromTo(...[step, step + 1].map((step) => written(clockAt(timeOf(step * LAYERS[layer!].hours), place).minutes)) as [string, string]);
   return (
     <>
       {/* Another day first shows at noon. */}
-      {layer && <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => onChange(day ? clock.toTime(dates[day], time === null ? DAY / 2 : clock.minutes) : null)}>{(day) => <span className="font-semibold text-foreground">{Number(dates[day].slice(-2))}</span>}</Days>}
+      {layer
+        ? <Days dates={dates} day={dates.indexOf(clock.day)} onDay={(day) => onChange(day ? clock.toTime(dates[day], time === null ? DAY / 2 : clock.minutes) : null)} />
+        : <DateField label={t.date} day={clock.day} onChange={(day) => onChange(clock.toTime(day, clock.minutes))} />}
       {!(layer && LAYERS[layer].hours * HOUR === DAY) && (
-        <div className="grid gap-2">
-          <div className="flex items-baseline justify-between gap-2">
-            <strong className="text-xl font-semibold tabular-nums">{written(clock.minutes)}</strong>
-            <span className="caption tabular-nums">
-              {layer ? t.fromTo(ends[0], ends[1])
-                : clock.sunrise !== null && clock.sunset !== null && t.sunHours(written(clock.sunrise), written(clock.sunset))}
-            </span>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <strong className="tabular-nums">{chosen}</strong>
+            {/* The forecast then goes on with the clock. The light would become the usual one. */}
+            <Button variant="link" size="small" className="-my-1 -mr-2" disabled={isNow} onClick={() => onChange(layer ? null : Date.now())}>{t.now}</Button>
           </div>
           <Slider
-            aria-label={t.time} aria-valuetext={written(clock.minutes)} min={0} max={DAY - 1} step={STEP} value={[clock.minutes]}
+            aria-label={t.time} aria-valuetext={chosen} min={0} max={DAY - 1} step={STEP} value={[clock.minutes]}
             onValueChange={([minutes]) => onChange(clock.toTime(clock.day, minutes))}
           />
+          {!layer && clock.sunrise !== null && clock.sunset !== null && <p className="caption tabular-nums">{t.sunHours(written(clock.sunrise), written(clock.sunset))}</p>}
         </div>
       )}
-      {!layer && <DateField label={t.date} day={clock.day} onChange={(day) => onChange(clock.toTime(day, clock.minutes))} />}
-      {/* The forecast then goes on with the clock. The light would become the usual one. */}
-      <Button variant="outline" disabled={isNow} onClick={() => onChange(layer ? null : Date.now())}><History />{t.now}</Button>
-      {reset && <Button variant="outline" onClick={reset}>{t.usualLight}</Button>}
     </>
   );
 }

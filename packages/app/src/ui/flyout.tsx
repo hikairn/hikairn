@@ -6,16 +6,15 @@ interface Props extends Omit<ComponentProps<typeof PopoverContent>, "aria-label"
   /** Says what it is about, for the button as for what opens. */
   label: string;
   button: ReactElement;
-  open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-/** A button that opens a small panel beside it. */
-export function Flyout({ label, button, open, onOpenChange, children, className, ...content }: Props) {
+/** A button that opens a small panel beside it. From top to bottom: what turns it on, what to choose, what the colors mean, then the notes. */
+export function Flyout({ label, button, onOpenChange, children, className, ...content }: Props) {
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover onOpenChange={onOpenChange}>
       <PopoverTrigger asChild aria-label={label} title={label}>{button}</PopoverTrigger>
-      <PopoverContent className={cn("grid w-72 gap-4", className)} aria-label={label} {...content}>{children}</PopoverContent>
+      <PopoverContent className={cn("grid w-72 gap-3", className)} aria-label={label} {...content}>{children}</PopoverContent>
     </Popover>
   );
 }

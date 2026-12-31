@@ -99,12 +99,13 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   return (
     <I18n value={i18n}>
       <div className="flex h-dvh flex-col overflow-hidden">
-        <div id={STAGE} className="relative min-h-0 flex-1">
+        <div className="relative min-h-0 flex-1">
           <div className="contents" inert={paged}>
             <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
             <div
               className="pointer-events-none absolute inset-0 z-1 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']"
             >
+              <div id={STAGE} className="col-[1/-1] row-[1/-2]" />
               {!walk && <Search />}
               {/* A walk leaves the room of the search and of the panel. */}
               <div className={cn("max-md:contents md:flex md:min-h-0 md:flex-col md:gap-apart", walk ? "md:col-[1/3] md:row-[1/3]" : "md:[grid-area:middle]")}>

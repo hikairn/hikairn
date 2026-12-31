@@ -1,14 +1,12 @@
 import { SCALE } from "@hikairn/coverage";
-
 import { Signal } from "lucide-react";
 import { RECEPTION_COLOR } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../ui/notes.tsx";
 import { useParts, useStore } from "../store.ts";
-import { Button } from "../ui/button.tsx";
+import { Chip } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
-import { Field } from "../ui/field.tsx";
-import { Gradient } from "../ui/gradient.tsx";
+import { Gradients } from "../ui/gradient.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { PaintPopover } from "./PaintPopover.tsx";
@@ -31,18 +29,13 @@ function NetworkChoice() {
   const toggle = (name: string) => change({ operators: operators.includes(name) ? operators.filter((other) => other !== name) : [...operators, name] });
   return (
     <>
-      <Field label={t.technology}>
-        <Choice small label={t.technology} value={`${least}`} onChange={(value) => change({ least: +value })} options={GENERATIONS.map((generation) => [generation, `${generation}G +`])} />
-      </Field>
-      <Field label={t.operators} all={[!operators.length, () => change({ operators: [] })]}>
-        {around === undefined ? <Skeleton className="h-(--small)" /> : (
-          <div className="flex flex-wrap gap-1">
-            {names.map((name) => (
-              <Button key={name} variant="outline" size="small" className="aria-pressed:bg-selected" aria-pressed={operators.includes(name)} onClick={() => toggle(name)}>{name}</Button>
-            ))}
-          </div>
-        )}
-      </Field>
+      <Choice small label={t.technology} value={`${least}`} onChange={(value) => change({ least: +value })} options={GENERATIONS.map((generation) => [generation, `${generation}G +`])} />
+      {around === undefined ? <Skeleton className="h-(--small)" /> : (
+        <div role="group" aria-label={t.operators} className="flex flex-wrap gap-1">
+          <Chip aria-pressed={!operators.length} onClick={() => change({ operators: [] })}>{t.everything}</Chip>
+          {names.map((name) => <Chip key={name} aria-pressed={operators.includes(name)} onClick={() => toggle(name)}>{name}</Chip>)}
+        </div>
+      )}
     </>
   );
 }
@@ -53,9 +46,8 @@ export function ReceptionControl() {
   return (
     <PaintPopover icon={Signal} label={t.reception} paint="reception">
       <NetworkChoice />
-      <Gradient label={t.receptionChance} look={{ background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` }} marks={SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) }))} />
-      <p className="caption">{t.receptionSafety}</p>
-      <Notes>{[t.receptionLimits]}</Notes>
+      <Gradients scales={[{ look: { background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` }, marks: SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) })) }]} />
+      <Notes warning={t.receptionSafety}>{[t.receptionLimits]}</Notes>
     </PaintPopover>
   );
 }

@@ -57,7 +57,7 @@ export function MapLegend() {
   const rows = Map.groupBy(signs, ({ name }) => name);
   // Every row has room for two lines, as some names take them in most languages.
   return (
-    <ul className="-mx-2 grid grid-cols-2 text-sm/4">
+    <ul className="-mx-2 grid grid-cols-2 text-xs/4">
       {[...rows].map(([name, same]) => <LegendRow key={name} names={same.map(({ kind }) => kind)} className="h-9">{same[0].sign}{name}</LegendRow>)}
     </ul>
   );

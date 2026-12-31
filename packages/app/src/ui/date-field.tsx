@@ -11,7 +11,7 @@ export function DateField({ label, day, onChange }: { label: string; day: string
   const [open, setOpen] = useState(false);
   return (
     <div className="grid gap-3">
-      <Button variant="outline" className="justify-start px-3!" aria-label={`${label}, ${format.whole(day)}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="outline" size="small" className="justify-start" aria-label={`${label}, ${format.whole(day)}`} aria-expanded={open} onClick={() => setOpen(!open)}>
         <CalendarDays />{format.whole(day)}<ChevronDown className={open ? "ml-auto rotate-180" : "ml-auto"} />
       </Button>
       {open && <Suspense fallback={<Skeleton className="h-72" />}><Calendar locale={locale} day={day} onChange={onChange} /></Suspense>}

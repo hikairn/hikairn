@@ -29,12 +29,8 @@ export function Pace() {
   const set = (pace: number) => useStore.setState({ pace });
   return (
     <Field label={t.pace} note={t.paceUse(write(USUAL_PACE))} chosen={<Steady widest={[write(max - step), write(max)]}>{write(pace)}</Steady>}>
-      <div className="flex items-center gap-3 caption">
-        <span aria-hidden>{t.slow}</span>
-        <Slider aria-label={t.pace} aria-valuetext={write(pace)} min={min} max={max} step={step} value={[pace]} onValueChange={([value]) => set(value)} />
-        <span aria-hidden>{t.fast}</span>
-      </div>
-      {real && write(real) !== write(pace) && <Button variant="secondary" onClick={() => set(real)}>{t.paceFromWalks(write(real))}</Button>}
+      <Slider aria-label={t.pace} aria-valuetext={write(pace)} min={min} max={max} step={step} value={[pace]} onValueChange={([value]) => set(value)} />
+      {real && write(real) !== write(pace) && <Button variant="secondary" size="small" onClick={() => set(real)}>{t.paceFromWalks(write(real))}</Button>}
     </Field>
   );
 }

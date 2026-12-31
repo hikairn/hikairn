@@ -29,8 +29,8 @@ export function Backup() {
   return (
     <Field label={t.saved} note={t.backupUse}>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={keep}><Download />{t.exportAll}</Button>
-        <FileButton variant="outline" accept=".json" onFile={restore}><Upload />{t.importAll}</FileButton>
+        <Button variant="outline" size="small" onClick={keep}><Download />{t.exportAll}</Button>
+        <FileButton variant="outline" size="small" accept=".json" onFile={restore}><Upload />{t.importAll}</FileButton>
       </div>
       <p role="status" className="caption empty:hidden">{result}</p>
     </Field>

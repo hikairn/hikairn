@@ -34,5 +34,5 @@ export function AppOffer() {
 
 export function AppField() {
   const { t } = useI18n();
-  return canInstall && <Field label={t.app} note={`${t.appUse} ${t.appInstall}`}><DownloadApp variant="outline" /></Field>;
+  return canInstall && <Field label={t.app} note={`${t.appUse} ${t.appInstall}`}><DownloadApp variant="outline" size="small" /></Field>;
 }

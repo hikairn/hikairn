@@ -7,7 +7,7 @@ import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../ui/notes.tsx";
 import { useParts, useStore } from "../store.ts";
-import { Gradient } from "../ui/gradient.tsx";
+import { Gradients } from "../ui/gradient.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
@@ -42,10 +42,12 @@ function Legend({ layer }: { layer: LayerName }) {
   const written = ({ size, unit, digits }: { size: number; unit: string; digits: number }, worth = 1) =>
     marks.map((value, i) => ({ at: Math.log(value / least) / Math.log(most / least), label: `${format.number((value * worth) / size, digits)}${i ? "" : ` ${unit}`}` }));
   return (
-    <>
-      <Gradient label={t.legends[layer]} look={look(inks)} marks={written({ digits: 0, ...{ snow, rain, gusts: speed, clouds: PERCENT }[layer] })} />
-      {frozen && <Gradient label={t.legends.frozen} look={look(frozen)} marks={written({ ...snow, digits: 1 }, FRESH)} />}
-    </>
+    <Gradients
+      scales={[
+        { label: frozen && t.skies.rain, look: look(inks), marks: written({ digits: 0, ...{ snow, rain, gusts: speed, clouds: PERCENT }[layer] }) },
+        ...(frozen ? [{ label: t.skies.snow, look: look(frozen), marks: written({ ...snow, digits: 1 }, FRESH) }] : []),
+      ]}
+    />
   );
 }
 
@@ -55,42 +57,43 @@ function Steep() {
   const look = useInks();
   const steep = useStore((state) => state.steep);
   return (
-    <>
+    <div className="grid gap-2">
       <LabeledSwitch label={t.steepSnow(SLOPES[0])} checked={steep} onCheckedChange={(value) => useStore.setState({ steep: value })} />
-      {steep && <Gradient look={look(SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`))} marks={SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` }))} />}
-    </>
+      {steep && <Gradients scales={[{ look: look(SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`)), marks: SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` })) }]} />}
+    </div>
   );
 }
 
-/** When the forecast in view was worked out, by the clock of the device. */
-function Calculated({ layer }: { layer: LayerName }) {
+/** What to know of a layer, with when the forecast in view was worked out, by the clock of the device. */
+function LayerNotes({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
   const center = useStore((state) => state.center);
   const step = useStep(layer);
   const { x, y } = tileAt(center ?? [0, 0], FORECAST_ZOOM);
   const start = useAnswer(() => workshop.forecastStart(layer, step, x, y), [layer, step, x, y], { keep: true });
-  // The line keeps its place meanwhile.
-  return <p className="caption min-h-lh">{start && t.calculated(format.when(timeOf(start)))}</p>;
+  const snow = layer === "snow";
+  return <Notes warning={snow ? t.snowSafety : t.weatherSafety}>{[snow && t.avalanches, t.forecastLimits[layer], t.noForecast, start && t.calculated(format.when(timeOf(start)))]}</Notes>;
 }
 
 /** Shows the rain, the gusts, the clouds or the snow on the map, at a time that is chosen here. */
 export function ForecastControl() {
   const { t } = useI18n();
   const { layer, forecastTime } = useParts("layer", "forecastTime");
+  const names = { rain: t.rain, clouds: t.clouds, gusts: t.gusts, snow: t.snowCover } satisfies Record<LayerName, string>;
   return (
-    <PaintPopover icon={CloudSun} label={t.weather} paint="forecast">
-      <Picker
-        small className="w-full" label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
-        options={Object.entries({ rain: t.skies.rain, clouds: t.clouds, gusts: t.gusts, snow: t.snowCover } satisfies Record<LayerName, string>).map(([value, label]) => ({ value: value as LayerName, label }))}
-      />
-      <Suspense fallback={<Skeleton className="h-36" />}><TimeChoice time={forecastTime} onChange={(value) => useStore.setState({ forecastTime: value })} layer={layer} /></Suspense>
+    <PaintPopover
+      icon={CloudSun} label={t.weather} paint="forecast"
+      title={(
+        <Picker
+          small className="min-w-0 flex-1" label={t.weather} value={layer} onChange={(value) => useStore.setState({ layer: value })}
+          options={Object.entries(names).map(([value, label]) => ({ value: value as LayerName, label }))}
+        />
+      )}
+    >
+      <Suspense fallback={<Skeleton className="h-24" />}><TimeChoice time={forecastTime} onChange={(value) => useStore.setState({ forecastTime: value })} layer={layer} /></Suspense>
       <Legend layer={layer} />
       {layer === "snow" && <Steep />}
-      <div className="grid gap-1">
-        <Calculated layer={layer} />
-        <p className="caption">{layer === "snow" ? t.snowSafety : t.weatherSafety}</p>
-      </div>
-      <Notes>{[layer === "snow" && t.avalanches, t.forecastLimits[layer], t.noForecast]}</Notes>
+      <LayerNotes layer={layer} />
     </PaintPopover>
   );
 }
