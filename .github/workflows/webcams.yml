@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       # The server asks to know who calls.
-      - run: curl --fail --silent --show-error --compressed --retry 5 --retry-delay 60 --user-agent hikairn.com --data-urlencode "data=$QUERY" "$SOURCE" | node packages/app/webcams.ts
+      - run: curl --fail --silent --show-error --compressed --retry 5 --retry-delay 60 --retry-all-errors --user-agent hikairn.com --data-urlencode "data=$QUERY" "$SOURCE" | node packages/app/webcams.ts
       - uses: ./.github/actions/keep
         with:
           release: webcams
