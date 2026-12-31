@@ -19,16 +19,20 @@ const ROAD_EDGE = 0.8;
 const [RAILWAYS, LIFTS] = [["rail"], ["aerialway"]];
 
 /**
- * Lines that must be told apart at once, on any ground: a color between two edges, then marks along it, as dashes in their own widths, which are so
- * many times that of the line. As on most maps for hikers, a railway is a black and white band. A band in red goes under what is seen.
+ * Lines that must be told apart at once, on any ground: a color between two edges, then marks along it. `line` and `marks` are their widths, compared
+ * to that of a band, and `dashes` are in widths of the marks. As on most maps, a railway is black and white. What runs under the ground is red and white,
+ * and the cable of a lift is thin, with a bar across it from time to time.
  */
 export const BANDS = {
-  tunnel: { base: PAPER, edge: INK, mark: "#e3221c", cap: "butt", dashes: [2.5, 2.5], wide: 1 },
-  railway: { base: PAPER, edge: INK, mark: INK, cap: "butt", dashes: [2.5, 2.5], wide: 1 },
-  lift: { base: INK, edge: PAPER, mark: INK, cap: "round", dashes: [0, 3], wide: 3 },
+  tunnel: { base: PAPER, edge: INK, mark: "#e3221c", dashes: [2.5, 2.5], line: 1, marks: 1 },
+  railway: { base: PAPER, edge: INK, mark: INK, dashes: [2.5, 2.5], line: 1, marks: 1 },
+  lift: { base: INK, edge: PAPER, mark: INK, dashes: [0.18, 2.2], line: 0.4, marks: 2 },
 } as const;
-/** Width of these lines, as pairs of zoom and width, then that of each of their edges. */
-const [BAND, BAND_EDGE] = [[10, 1.2, 13, 2.5, 16, 4.5], 1.2];
+/** Zooms over which trails and these lines get wider, then their widths at both ends, in points, with their edges and without them. */
+export const GROWING = [10, 15] as const;
+export const WAY_WIDTHS = { edge: [1.4, 4.7], line: [0.7, 2.6] } as const;
+const growing = (width: (end: 0 | 1) => number): ExpressionSpecification =>
+  ["interpolate", ["linear"], ["zoom"], GROWING[0], thin(width(0)), GROWING[1], thin(width(1))];
 
 /** Whether a line runs through a mountain, or not. */
 const tunnel = (is: boolean): ExpressionSpecification => [is ? "==" : "!=", ["get", "brunnel"], "tunnel"];
@@ -38,20 +42,20 @@ const linesOf = (classes: string[], under = false) => ({
 }) as const;
 
 /** Lines of a color between two edges of another one. */
-const edged = (id: string, lines: ReturnType<typeof linesOf>, color: string, edge: string, width: number[], edgeWidth: number): LayerSpecification[] => {
+const edged = (id: string, lines: ReturnType<typeof linesOf>, color: string, edge: string, width: ExpressionSpecification, edgeWidth: number | ExpressionSpecification): LayerSpecification[] => {
   const layout = { "line-cap": "round", "line-join": "round" } as const;
   return [
-    { ...lines, id: `${id}-edge`, layout, paint: { "line-color": edge, "line-gap-width": byZoom(...width), "line-width": edgeWidth } },
-    { ...lines, id, layout, paint: { "line-color": color, "line-width": byZoom(...width) } },
+    { ...lines, id: `${id}-edge`, layout, paint: { "line-color": edge, "line-gap-width": width, "line-width": edgeWidth } },
+    { ...lines, id, layout, paint: { "line-color": color, "line-width": width } },
   ];
 };
 
 const band = (kind: keyof typeof BANDS, lines: ReturnType<typeof linesOf>): LayerSpecification[] => {
-  const { base, edge, mark, cap, dashes, wide } = BANDS[kind];
-  const width = BAND.map((stop, i) => (i % 2 ? stop * wide : stop));
+  const { base, edge, mark, dashes, line, marks } = BANDS[kind];
+  const times = (by: number) => growing((end) => WAY_WIDTHS.line[end] * by);
   return [
-    ...edged(kind, lines, base, edge, BAND, BAND_EDGE),
-    { ...lines, id: `${kind}-marks`, layout: { "line-cap": cap }, paint: { "line-color": mark, "line-width": byZoom(...width), "line-dasharray": [...dashes] } },
+    ...edged(kind, lines, base, edge, times(line), growing((end) => (WAY_WIDTHS.edge[end] - WAY_WIDTHS.line[end]) / 2)),
+    { ...lines, id: `${kind}-marks`, paint: { "line-color": mark, "line-width": times(marks), "line-dasharray": [...dashes] } },
   ];
 };
 
@@ -65,7 +69,7 @@ export const rivers = (color: string): LayerSpecification[] => [false, true].map
 export const waysOver = (colors: (typeof palettes)["light"] | null): LayerSpecification[] => [
   ...band("tunnel", linesOf([...RAILWAYS, ...LIFTS, ...(colors ? Object.values(ROADS).flatMap(({ classes }) => classes) : [])], true)),
   // Layers that came in at some zoom would have all the ground painted again there. These come with their tiles.
-  ...(colors ? Object.entries(ROADS).flatMap(([id, { classes, width }]) => edged(id, linesOf(classes), colors.road, colors.roadEdge, width, ROAD_EDGE)) : []),
+  ...(colors ? Object.entries(ROADS).flatMap(([id, { classes, width }]) => edged(id, linesOf(classes), colors.road, colors.roadEdge, byZoom(...width), ROAD_EDGE)) : []),
   ...band("railway", linesOf(RAILWAYS)),
   ...band("lift", linesOf(LIFTS)),
 ];

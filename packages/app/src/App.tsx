@@ -115,10 +115,11 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
               </div>
               <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]"><div className={BLOCK}><Settings /><TiltControl /></div></div>
-              <div className="grid gap-apart [grid-area:foot]">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-apart [grid-area:foot]">
                 {!walk && <ZoomHint />}
                 {!walk && !open && <AppOffer />}
-                <div className="flex items-end justify-between gap-apart">
+                {/* On phones, the options take the whole width, under the scale and the credits. */}
+                <div className="flex gap-apart max-md:flex-col-reverse md:items-end md:justify-between">
                   {!walk && <div className={cn("contents", open && "max-md:hidden")}><MapOptions /></div>}
                   <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-apart" />
                 </div>

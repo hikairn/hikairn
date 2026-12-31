@@ -32,7 +32,8 @@ export default {
 
   mapOptions: "Kaartopties",
   legend: "Legenda",
-  lines: { railway: "Spoorlijn", lift: "Kabel van een lift", tunnel: "Tunnel" },
+  legendParts: { trails: "Paden", signs: "Tekens" },
+  lines: { railway: "Spoorlijn", lift: "Kabel", tunnel: "Tunnel" },
   nationalPark: "Nationaal park",
   zoomIn: "Inzoomen",
   zoomOut: "Uitzoomen",

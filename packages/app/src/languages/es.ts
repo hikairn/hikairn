@@ -32,7 +32,8 @@ export default {
 
   mapOptions: "Opciones del mapa",
   legend: "Leyenda",
-  lines: { railway: "Vía de tren", lift: "Cable de un remonte", tunnel: "Túnel" },
+  legendParts: { trails: "Senderos", signs: "Símbolos" },
+  lines: { railway: "Vía de tren", lift: "Cable", tunnel: "Túnel" },
   nationalPark: "Parque nacional",
   zoomIn: "Acercar",
   zoomOut: "Alejar",

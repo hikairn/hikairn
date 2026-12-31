@@ -10,16 +10,15 @@ import { shownAt } from "../fading.ts";
 import { type Drawn, freeShape, type Shape, shapeOf, TrailShapes, WHOLE } from "./TrailShapes.ts";
 import { glowShader } from "./trailShaders.ts";
 import { TrailTiles } from "./TrailTiles.ts";
+import { GROWING, WAY_WIDTHS } from "../style/lines.ts";
 
 /** Hikes stand out by a white glow under the ways that they follow. A dark one would look like a shadow. */
 const BAND: Levels = { ...UNRATED, band: true };
 /** Strength of the glow of the hikes, then of those under the pointer. */
 const GLOW = 0.8;
 const POINTED_GLOW = 1;
-/** Zooms over which lines get wider. */
-const GROWING = [10, 15] as const;
-/** Widths at both ends of these zooms, in points. */
-const WIDTHS = { glow: [5, 13], pointedGlow: [6, 15], edge: [1.6, 5.5], line: [0.8, 3] } as const;
+/** Widths where lines start to get wider and where they stop, in points. */
+const WIDTHS = { ...WAY_WIDTHS, glow: [5, 13], pointedGlow: [6, 15] } as const;
 /** The same for the route and for what was walked, which show at any zoom and at any distance. */
 const [OWN_EDGE, OWN_LINE] = [9, 5.5];
 const EVERYWHERE = [1e6, 1e7] as const;

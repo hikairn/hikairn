@@ -1,54 +1,53 @@
 import type { ExpressionSpecification } from "maplibre-gl";
-import * as binoculars from "lucide-react/icons/binoculars";
-import * as bus from "lucide-react/icons/bus-front";
-import * as cableCar from "lucide-react/icons/cable-car";
-import * as droplet from "lucide-react/icons/droplet";
-import * as house from "lucide-react/icons/house";
-import * as mountain from "lucide-react/icons/mountain";
-import * as tent from "lucide-react/icons/tent";
-import * as train from "lucide-react/icons/train-front";
-import * as video from "lucide-react/icons/video";
-import * as warehouse from "lucide-react/icons/warehouse";
 import { INK } from "../../colors.ts";
+import { GRID, signs } from "./signs.ts";
 
 /** Start of the name of the picture of a place, before its kind. */
 export const PLACE_ICON = "place-";
-/** The shapes of an SVG, in a square of 24. */
-export type Drawing = readonly (readonly [shape: string, about: Record<string, string>])[];
-/** Drawing of an icon of the app, whose library gives it without telling its type. */
-const drawingOf = (icon: object) => (icon as { __iconData: { node: Drawing } }).__iconData.node;
-/** What a place looks like: a drawing on a disc. Its name is only written for those that one looks for by name. */
+
+/** What a place looks like: a sign of a color, or a white one on a plate of that color. All have the same size. */
 interface PlaceLook {
-  drawing: Drawing;
+  sign: string;
   color: string;
+  plate?: boolean;
+  /** Whether its name is written, for those that one looks for by name. */
   named?: boolean;
 }
 
-/** One color for each family, none of them being that of a trail, of a park or of the user. */
-const [SLEEP, WATER, TRAVEL, SIGHT, ROCK] = ["#8a4b16", "#1769c2", INK, "#0b7a7d", "#56616d"];
-const PARKING: Drawing = [["path", { d: "M8 19V5h5a4.5 4.5 0 0 1 0 9H8" }]];
-/** The way over a ridge, between its two sides. */
-const COL: Drawing = [["path", { d: "M2 6C7 6 7 17 12 17S17 6 22 6" }]];
+/** One color for each family. Those of trails, of parks and of the user are left to them. */
+const RELIEF = { color: INK };
+const SLEEP = { color: "#8a4412" };
+const WATER = { color: "#0a94c8" };
+const SIGHT = { color: "#0b7a7d" };
+/** Stations are black like their lines, and the rest is blue as on road signs. */
+const [STATION, ROAD_SIGN] = [{ color: INK, plate: true }, { color: "#0a4fa8", plate: true }];
 
 /** Places that serve hikers, in the order in which they get the room. To show another one, add it here, with its name in `places` of each language. */
 const SERVICES = {
-  alpine_hut: { drawing: drawingOf(house), color: SLEEP, named: true },
-  wilderness_hut: { drawing: drawingOf(house), color: SLEEP, named: true },
-  camp_site: { drawing: drawingOf(tent), color: SLEEP, named: true },
-  lift: { drawing: drawingOf(cableCar), color: TRAVEL, named: true },
-  station: { drawing: drawingOf(train), color: TRAVEL, named: true },
-  viewpoint: { drawing: drawingOf(binoculars), color: SIGHT, named: true },
-  shelter: { drawing: drawingOf(warehouse), color: SLEEP },
-  drinking_water: { drawing: drawingOf(droplet), color: WATER },
-  bus_stop: { drawing: drawingOf(bus), color: TRAVEL },
-  parking: { drawing: PARKING, color: TRAVEL },
+  alpine_hut: { ...SLEEP, sign: signs.hut, named: true },
+  wilderness_hut: { ...SLEEP, sign: signs.bivouac, named: true },
+  camp_site: { ...SLEEP, sign: signs.tent, named: true },
+  lift: { ...STATION, sign: signs.gondola, named: true },
+  station: { ...STATION, sign: signs.train, named: true },
+  viewpoint: { ...SIGHT, sign: signs.view, named: true },
+  shelter: { ...SLEEP, sign: signs.shelter },
+  drinking_water: { ...WATER, sign: signs.tap },
+  bus_stop: { ...ROAD_SIGN, sign: signs.bus },
+  parking: { ...ROAD_SIGN, sign: signs.parking },
 } satisfies Record<string, PlaceLook>;
-/** The same with those that come from elsewhere than the base map. */
+/** The same with those that come from elsewhere than this layer. */
 export const PLACES: Record<string, PlaceLook> = {
   ...SERVICES,
-  peak: { drawing: drawingOf(mountain), color: ROCK }, volcano: { drawing: drawingOf(mountain), color: ROCK }, saddle: { drawing: COL, color: ROCK },
-  webcam: { drawing: drawingOf(video), color: SIGHT },
+  peak: { ...RELIEF, sign: signs.summit },
+  volcano: { ...RELIEF, sign: signs.summit },
+  saddle: { ...RELIEF, sign: signs.col },
+  webcam: { ...SIGHT, sign: signs.camera },
 };
+
+/** Points of the screen for the side of any sign, without its white edge, then for the edge, and for the room and the corners of a plate. */
+export const [SIZE, EDGE, ROOM, CORNER] = [16, 1.5, 2.5, 3.5];
+/** Where a sign is drawn in its side: how far from it, and how many times larger than its grid. */
+export const placing = ({ plate }: PlaceLook) => ({ inset: plate ? ROOM : 0, scale: (SIZE - (plate ? 2 * ROOM : 0)) / GRID });
 
 /** What the base map calls a place. Stations of trains and of lifts have the same name there. */
 export const kindOf = ({ class: group, subclass }: Record<string, string | undefined>) => (group === "aerialway" && subclass === "station" ? "lift" : subclass ?? group ?? "");

@@ -2,11 +2,11 @@ import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { colorOf, inkOn } from "./colors.ts";
 
-/** Something short written on a color of the ramp, or on the unknown one for a step of -1. */
+/** Something short written on a color of the ramp, or on the unknown one for a step of -1. Its capitals are centered, rather than the line that they are on. */
 export function Swatch({ step, className, ...props }: ComponentProps<"span"> & { step: number }) {
   return (
     <span
-      className={cn("inline-grid h-6 min-w-8 place-items-center rounded-sm px-2 text-xs font-semibold whitespace-nowrap", className)}
+      className={cn("inline-block h-6 min-w-8 content-center rounded-sm px-2 text-center text-[.875rem] font-semibold whitespace-nowrap [text-box:trim-both_cap_alphabetic]", className)}
       style={{ background: colorOf(step), color: inkOn(step) }} {...props}
     />
   );

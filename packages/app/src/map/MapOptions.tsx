@@ -1,10 +1,10 @@
 import { cn } from "cn";
-import { Layers, Map, Satellite, Shapes } from "lucide-react";
-import type { ComponentProps } from "react";
+import { Layers, Map, Satellite } from "lucide-react";
+import { type ComponentProps, useState } from "react";
 import { CLOSED, type ColorMode, INK, SLOPE_LIMITS } from "../colors.ts";
 import { useI18n } from "../i18n.ts";
 import { Swatch } from "../Level.tsx";
-import { useParts, useStore } from "../store.ts";
+import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Flyout } from "../ui/flyout.tsx";
@@ -34,9 +34,9 @@ const ClosedSwatch = ({ className, ...props }: ComponentProps<"span">) => (
 const Step = (props: ComponentProps<typeof Swatch>) => (props.step === CLOSED ? <ClosedSwatch title={props.title} className={props.className} /> : <Swatch {...props} />);
 
 /** Keeps the same size whatever it explains, so that nothing around it moves. */
-function Legend() {
+function Levels() {
   return (
-    <span className="flex w-44 min-w-0 overflow-hidden rounded-sm md:w-64">
+    <span className="flex w-full min-w-0 overflow-hidden rounded-sm md:w-64">
       {useLevels().map(({ label, meaning, step }) => <Step key={step} step={step} title={meaning} className="min-w-0 flex-1 rounded-none px-0">{label}</Step>)}
     </span>
   );
@@ -44,7 +44,7 @@ function Legend() {
 
 function Meanings() {
   return (
-    <ul className="grid gap-2">
+    <ul className="grid gap-1.5 text-sm">
       {useLevels().map(({ label, meaning, step }) => (
         <li key={step} className="flex items-center gap-2"><Step step={step} className="w-12">{label}</Step><span className="first-letter:uppercase">{meaning}</span></li>
       ))}
@@ -52,35 +52,51 @@ function Meanings() {
   );
 }
 
-function Choices() {
+function Basemap({ className }: { className?: string }) {
   const { t } = useI18n();
-  const { basemap, color } = useParts("basemap", "color");
+  return (
+    <Choice
+      small className={className} label={t.basemap} value={useStore((state) => state.basemap)} onChange={(basemap) => useStore.setState({ basemap })}
+      options={[["map", <><Map />{t.map}</>], ["satellite", <><Satellite />{t.satellite}</>]]}
+    />
+  );
+}
+
+function ColorBy() {
+  const { t } = useI18n();
+  return (
+    <Picker
+      small className="w-28 shrink-0 md:w-32" label={t.colorBy} value={useStore((state) => state.color)} onChange={(color: ColorMode) => useStore.setState({ color })}
+      options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}
+    />
+  );
+}
+
+/** One half at a time, as both would fill the screen of a phone. */
+function Legend() {
+  const { t } = useI18n();
+  const [part, setPart] = useState<keyof typeof t.legendParts>("trails");
   return (
     <>
-      <Choice
-        small className="md:w-fit" label={t.basemap} value={basemap} onChange={(value) => useStore.setState({ basemap: value })}
-        options={[["map", <><Map />{t.map}</>], ["satellite", <><Satellite />{t.satellite}</>]]}
-      />
-      <Picker
-        small className="w-32 max-md:w-full" label={t.colorBy} value={color} onChange={(value: ColorMode) => useStore.setState({ color: value })}
-        options={(["grade", "exposure", "slope"] as const).map((value) => ({ value, label: t[value] }))}
-      />
+      <Choice small label={t.legend} value={part} onChange={setPart} options={[["trails", t.legendParts.trails], ["signs", t.legendParts.signs]]} />
+      {part === "signs" ? <MapLegend /> : <Meanings />}
     </>
   );
 }
 
-/** Everything that changes how the map looks. A bar on wide screens, and on phones its legend, which opens the rest. */
+/** Everything that changes how the map looks. The colors of the trails open what they and the signs mean and, on phones, the background. */
 export function MapOptions() {
   const { t } = useI18n();
   return (
-    <>
-      <div className="floating flex min-w-0 items-center gap-2 p-1.5 max-md:hidden">
-        <Choices /><Legend />
-        <Flyout label={t.legend} side="top" className="w-96" button={<Button variant="ghost" size="small"><Shapes />{t.legend}</Button>}><MapLegend /></Flyout>
-      </div>
-      <Flyout label={t.mapOptions} side="top" button={<Button variant="floating" className="min-w-0 shrink px-2! md:hidden"><Layers /><Legend /></Button>}>
-        <Choices /><Meanings /><div className="border-t pt-4"><MapLegend /></div>
+    <div className="floating flex min-w-0 items-center gap-1.5 p-1.5">
+      <Basemap className="w-fit max-md:hidden" />
+      <ColorBy />
+      <Flyout
+        label={t.mapOptions} side="top" className="grid w-88 max-w-[calc(100vw-1.5rem)] gap-3"
+        button={<Button variant="ghost" size="small" className="min-w-0 shrink gap-1.5 px-1.5 max-md:flex-1"><Layers /><Levels /></Button>}
+      >
+        <Basemap className="md:hidden" /><Legend />
       </Flyout>
-    </>
+    </div>
   );
 }

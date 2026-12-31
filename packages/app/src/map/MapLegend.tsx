@@ -1,40 +1,58 @@
-import { createElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { PAPER } from "../colors.ts";
 import { type Strings, useI18n } from "../i18n.ts";
 import { palettes } from "./style/index.ts";
 import { BANDS } from "./style/lines.ts";
-import { PLACES } from "./style/places.ts";
+import { CORNER, EDGE, PLACES, placing, SIZE } from "./style/places.ts";
 
-/** Width of a line in the legend, in pixels. */
-const WIDTH = 4;
-
-const PlaceSign = ({ kind }: { kind: string }) => (
-  <svg viewBox="-9 -9 42 42" className="size-7 shrink-0" aria-hidden>
-    <circle cx="12" cy="12" r="20" fill={PLACES[kind].color} />
-    <g fill="none" stroke={PAPER} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-      {PLACES[kind].drawing.map(([shape, about], i) => createElement(shape, { ...about, key: i }))}
-    </g>
-  </svg>
+/** Side of the drawings, then the width of a line and how much shorter its dashes are than on the map, to show several of them. */
+const [SIDE, WIDTH, SHORTER] = [SIZE + 2 * EDGE, 4, 0.4];
+/** All have the white edge that they have on the map. It shows on a dark panel, and a thin shadow makes it show on a light one. */
+const Sign = ({ children }: { children: ReactNode }) => (
+  <svg viewBox={`${-EDGE} ${-EDGE} ${SIDE} ${SIDE}`} className="size-6 shrink-0 overflow-visible drop-shadow-[0_0_0.75px_rgb(0_0_0/0.8)]" strokeLinejoin="round" aria-hidden>{children}</svg>
 );
 
-function LineSign({ kind }: { kind: keyof typeof BANDS }) {
-  const { base, edge, mark, cap, dashes, wide } = BANDS[kind];
-  const line = { x1: 3, x2: 25, y1: 14, y2: 14 };
+function PlaceSign({ kind }: { kind: string }) {
+  const { sign, color, plate } = PLACES[kind];
+  const { inset, scale } = placing(PLACES[kind]);
+  const drawing = { d: sign, transform: `translate(${inset} ${inset}) scale(${scale})` };
   return (
-    <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden>
-      {([[edge, WIDTH + 3], [base, WIDTH]] as const).map(([color, width]) => <line key={width} {...line} stroke={color} strokeWidth={width} strokeLinecap="round" />)}
-      <line {...line} stroke={mark} strokeWidth={WIDTH * wide} strokeLinecap={cap} strokeDasharray={dashes.map((dash) => dash * WIDTH * wide).join(" ")} />
-    </svg>
+    <Sign>
+      {plate
+        ? <rect width={SIZE} height={SIZE} rx={CORNER} fill={color} stroke={PAPER} strokeWidth={2 * EDGE} paintOrder="stroke" />
+        : <path {...drawing} stroke={PAPER} strokeWidth={(2 * EDGE) / scale} />}
+      <path {...drawing} fill={plate ? PAPER : color} />
+    </Sign>
   );
 }
 
-/** What the signs of the map mean, read from what draws them. */
+function LineSign({ kind }: { kind: keyof typeof BANDS }) {
+  const { base, edge, mark, dashes, line, marks } = BANDS[kind];
+  const [on, off] = dashes.map((dash) => Math.max(dash * WIDTH * marks * SHORTER, 1.2));
+  const strokes = [
+    { stroke: PAPER, strokeWidth: WIDTH * line + 4 },
+    // The marks may go further than the line, and have the same white edge.
+    { stroke: PAPER, strokeWidth: WIDTH * marks + 2, strokeDasharray: `${on + 2} ${off - 2}`, strokeDashoffset: 1 },
+    { stroke: edge, strokeWidth: WIDTH * line + 2 }, { stroke: base, strokeWidth: WIDTH * line },
+    { stroke: mark, strokeWidth: WIDTH * marks, strokeDasharray: `${on} ${off}` },
+  ];
+  return <Sign>{strokes.map((stroke, i) => <path key={i} d={`M${1 - EDGE} ${SIZE / 2}h${SIDE - 2}`} {...stroke} />)}</Sign>;
+}
+
+/** What the signs of the map mean, read from what draws them. Those that share a name look the same. */
 export function MapLegend() {
   const { t } = useI18n();
-  const signs: Record<string, ReactNode> = Object.fromEntries([
-    ...Object.keys(PLACES).map((kind) => [t.places[kind as keyof Strings["places"]], <PlaceSign key={kind} kind={kind} />]),
-    ...(Object.keys(BANDS) as (keyof typeof BANDS)[]).map((kind) => [t.lines[kind], <LineSign key={kind} kind={kind} />]),
-    [t.nationalPark, <span key="park" className="m-0.5 size-6 shrink-0 rounded-sm border-2" style={{ borderColor: palettes.light.park, background: `${palettes.light.park}40` }} />],
-  ]);
-  return <ul className="grid grid-cols-2 gap-x-4 gap-y-2">{Object.entries(signs).map(([name, sign]) => <li key={name} className="flex items-center gap-2 leading-tight">{sign}{name}</li>)}</ul>;
+  const { park } = palettes.light;
+  const signs: Record<string, ReactNode> = {
+    ...Object.fromEntries(Object.keys(PLACES).map((kind) => [t.places[kind as keyof Strings["places"]], <PlaceSign key={kind} kind={kind} />])),
+    ...Object.fromEntries((Object.keys(BANDS) as (keyof typeof BANDS)[]).map((kind) => [t.lines[kind], <LineSign key={kind} kind={kind} />])),
+    [t.nationalPark]: (
+      <Sign>
+        <rect width={SIZE} height={SIZE} rx={CORNER} fill={PAPER} stroke={PAPER} strokeWidth={2 * EDGE} />
+        <rect x="1" y="1" width={SIZE - 2} height={SIZE - 2} rx={CORNER - 1} fill={park} fillOpacity={0.3} stroke={park} strokeWidth="2" />
+      </Sign>
+    ),
+  };
+  // Every row has room for two lines, as some names take them in most languages.
+  return <ul className="grid auto-rows-[2.5rem] grid-cols-2 gap-x-2 text-sm/4">{Object.entries(signs).map(([name, sign]) => <li key={name} className="flex items-center gap-2">{sign}{name}</li>)}</ul>;
 }

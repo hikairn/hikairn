@@ -25,8 +25,8 @@ const relief: SourceSpecification = {
   type: "raster-dem", tiles: [RELIEF_TILES], encoding: "terrarium", tileSize: TILE_SIZE, maxzoom: FINE,
 };
 
-/** Discs of places are smaller from afar, where there are many. */
-export const PLACE_SIZE: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 12, 0.75, 15, 1];
+/** Signs of places are a little smaller from afar, where there are many. */
+export const PLACE_SIZE: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 12, 0.85, 14, 1];
 
 /** Layers of the places that one can point at. */
 export const PLACE_LAYERS = ["peak", "poi", "lake-name", "place", "webcams"];
@@ -99,7 +99,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
             "concat", name,
             ["case", ["has", altitude], ["concat", "\n", ["to-string", ["get", altitude]], ` ${measuresOf(units).height.unit}`], ""],
           ],
-          "text-font": FONT, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 1],
+          "text-font": FONT, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 0.8],
           "icon-image": ["concat", PLACE_ICON, ["get", "class"]], "icon-size": PLACE_SIZE,
         },
         paint: label,
@@ -110,7 +110,7 @@ export function createStyle({ palette, locale, units, contourTiles, pitch, flat 
           "symbol-sort-key": services.order,
           "icon-image": services.icon, "icon-size": PLACE_SIZE,
           "text-field": services.nameOr(name),
-          "text-font": BOLD, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 1], "text-optional": true,
+          "text-font": BOLD, "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 0.8], "text-optional": true,
         },
         paint: label,
       },

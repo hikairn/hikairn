@@ -32,7 +32,8 @@ export default {
 
   mapOptions: "Options de la carte",
   legend: "Légende",
-  lines: { railway: "Voie ferrée", lift: "Câble de remontée", tunnel: "Tunnel" },
+  legendParts: { trails: "Sentiers", signs: "Signes" },
+  lines: { railway: "Voie ferrée", lift: "Câble", tunnel: "Tunnel" },
   nationalPark: "Parc national",
   zoomIn: "Zoomer",
   zoomOut: "Dézoomer",

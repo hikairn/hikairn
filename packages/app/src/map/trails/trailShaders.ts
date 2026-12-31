@@ -141,7 +141,7 @@ const float UNKNOWN_WIDTH = 0.7;
 /** Least cosine of half a bend for its two segments to share a corner. */
 const float GENTLE = 0.6;
 /** Shade and opacity of the edge. */
-const vec2 EDGE_LOOK = vec2(0.35, 0.55);
+const vec2 EDGE_LOOK = vec2(0.35, 0.4);
 /** The same for closed ways, as a dark one would not show around them. */
 const vec2 CLOSED_LOOK = vec2(1.0, 0.9);
 /** What the levels hold for them, which are shifted by one. */

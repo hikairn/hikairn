@@ -30,7 +30,8 @@ const en = {
 
   mapOptions: "Map options",
   legend: "Legend",
-  lines: { railway: "Railway", lift: "Cable of a lift", tunnel: "Tunnel" },
+  legendParts: { trails: "Trails", signs: "Signs" },
+  lines: { railway: "Railway", lift: "Cable", tunnel: "Tunnel" },
   nationalPark: "National park",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",

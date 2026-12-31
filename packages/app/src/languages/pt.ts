@@ -32,7 +32,8 @@ export default {
 
   mapOptions: "Opções do mapa",
   legend: "Legenda",
-  lines: { railway: "Linha de comboio", lift: "Cabo de um teleférico", tunnel: "Túnel" },
+  legendParts: { trails: "Trilhos", signs: "Símbolos" },
+  lines: { railway: "Linha de comboio", lift: "Cabo", tunnel: "Túnel" },
   nationalPark: "Parque nacional",
   zoomIn: "Aproximar",
   zoomOut: "Afastar",

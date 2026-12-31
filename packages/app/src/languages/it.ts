@@ -32,7 +32,8 @@ export default {
 
   mapOptions: "Opzioni della mappa",
   legend: "Legenda",
-  lines: { railway: "Ferrovia", lift: "Fune di un impianto", tunnel: "Galleria" },
+  legendParts: { trails: "Sentieri", signs: "Simboli" },
+  lines: { railway: "Ferrovia", lift: "Fune", tunnel: "Galleria" },
   nationalPark: "Parco nazionale",
   zoomIn: "Ingrandisci",
   zoomOut: "Riduci",
