@@ -17,7 +17,7 @@ describe("the webcams", () => {
   });
 
   it("only keep addresses that anyone may open", () => {
-    for (const address of ["javascript:alert(1)", "rtsp://example.org/live", "yes", "http://admin:secret@example.org/", "http://192.168.1.5/", "http://[::1]/"]) {
+    for (const address of ["javascript:alert(1)", "rtsp://example.org/live", "yes", "http://admin:secret@example.org/", "https://example.org/live?user=guest&password=secret", "http://192.168.1.5/", "http://[::1]/"]) {
       expect(webcamsOf({ "contact:webcam": address })).toEqual([]);
     }
   });

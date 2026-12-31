@@ -39,8 +39,8 @@ export function clearFalls(tile: usize): void { memory.fill(tile + 4 * PIXELS, U
 const columns = memory.data<i32>([-1, -1, -1, -1]);
 const rows = memory.data<i32>([-1, -1, -1, -1]);
 const tiles = memory.data<usize>([0, 0, 0, 0]);
-/** To call when the relief changes. */
-export function forgetTiles(): void { memory.fill(columns, 255, 16); }
+/** To call when the relief changes. No tile is that far west, even beside the one at 180 degrees. */
+export function forgetTiles(): void { memory.fill(columns, 128, 16); }
 
 // @ts-ignore: decorator
 @inline

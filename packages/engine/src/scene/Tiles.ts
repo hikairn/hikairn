@@ -5,6 +5,10 @@ import { enter, leave, lineOf, type Turn } from "./pacing.ts";
 /** More tiles than anyone ever wants. */
 const MANY = 1000;
 let instances = 0;
+/** All that is drawn on the map. */
+const drawn = new Set<Tiles<never>>();
+/** To call when the map is removed. Another one may follow, and share the queues. */
+export const clearAll = () => { for (const tiles of drawn) tiles.clear(); };
 
 interface Settings<T> {
   /** Loads a tile, or `null` where there is nothing. */
@@ -44,6 +48,7 @@ export class Tiles<T> {
   constructor(settings: Settings<T>) {
     this.settings = settings;
     ({ queue: this.queue, turn: this.turn, paced: this.paced } = lineOf(settings.turn));
+    if (this.paced) drawn.add(this as unknown as Tiles<never>);
   }
 
   /** What a tile holds, `null` when there is nothing there, or `undefined` as long as nobody knows. */
@@ -80,11 +85,11 @@ export class Tiles<T> {
     }
   }
 
-  /** Says which tiles are in view, the first ones to load first. */
-  want(places: Place[]) {
+  /** Says which tiles are in view, the first ones to load first. Some of a view may not be needed, but the widest ones are kept `around` all of it. */
+  want(places: Place[], around = places) {
     const { room = Infinity, widest } = this.settings;
     const wanted = new Map<number, Place>();
-    for (const place of widest === undefined ? places : [...places, ...allHeldBy(places, widest)]) if (wanted.size < room) wanted.set(numberOf(place), place);
+    for (const place of widest === undefined ? places : [...places, ...allHeldBy(around, widest)]) if (wanted.size < room) wanted.set(numberOf(place), place);
     const last = [...this.wanted.keys()];
     if (wanted.size === last.length && [...wanted].every(([key, place], i) => key === last[i] && !this.outdated(key, place))) return;
     this.wanted = wanted;
@@ -112,6 +117,7 @@ export class Tiles<T> {
   private resume = () => { for (const [key, place] of this.wanted) if (this.lacks(key, place)) this.load(key, place); };
 
   clear() {
+    drawn.delete(this as unknown as Tiles<never>);
     this.wanted.clear();
     this.forget(0);
   }

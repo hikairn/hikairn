@@ -43,7 +43,6 @@ export class TrailTiles {
     // The widest ones reach far around the view, so there is something to show at once wherever it goes.
     this.mapped = create("mapped", undefined, WIDEST_ZOOM);
     const relief = (place: Place) => this.reliefs.get(numberOf(place)) ?? undefined;
-    map.once("remove", () => { for (const tiles of [this.mapped, this.rated, this.hikes]) tiles.clear(); });
     [this.rated, this.hikes] = [create("rated", relief), create("hikes", (place) => (this.onRelief ? relief(place) : undefined))];
   }
 
@@ -106,7 +105,7 @@ export class TrailTiles {
     if (this.onRelief) this.rate(tiles);
     else this.hikes.want(tiles.filter(hasHikes));
     const known = (tile: Place) => this.onRelief && !!this.rated.get(tile);
-    this.mapped.want(tiles.filter((tile) => tile.zoom > WIDEST_ZOOM && !known(tile)));
+    this.mapped.want(tiles.filter((tile) => !known(tile)), tiles);
     return tiles.flatMap(({ away, ...own }) => {
       /** What some sets have for a place, the first ones first: its own tile, or the finer ones that are there, and the closest wide one for the rest. */
       const show = (place: Place, [set, ...others]: Tiles<Shape>[]): Drawn[] => {

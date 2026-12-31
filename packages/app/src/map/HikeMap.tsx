@@ -98,7 +98,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     }
     setTouched({ ...hit, hikes: hit.hikes.filter(({ id }) => id !== selection?.id) });
   });
-  /** What a click will do, unless the map moves first: a double click only zooms. */
+  /** What a click will do, unless a hand moves the map first: a double click only zooms. */
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const click = useEffectEvent((event: MapMouseEvent) => {
     clearTimeout(waiting.current);
@@ -128,7 +128,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     instance.once("idle", loadRest);
     instance.on("moveend", report);
     instance.on("click", click);
-    instance.on("movestart", () => clearTimeout(waiting.current));
+    instance.on("movestart", ({ originalEvent }) => { if (originalEvent) clearTimeout(waiting.current); });
     instance.on("webglcontextrestored", onRestored);
     return () => {
       clearTimeout(waiting.current);

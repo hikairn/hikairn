@@ -120,3 +120,11 @@ test("while a hand moves the map, only what nothing stands in for is loaded, and
   await seconds(0);
   expect(asked.slice(4)).toEqual(["3/1"]);
 });
+
+test("the widest tiles are kept around the whole view, whatever else is needed", () => {
+  const asked: string[] = [];
+  const tiles = new Tiles<number>({ turn: new PQueue({ concurrency: 6 }), widest: 2, load: async ({ zoom, x }) => { asked.push(`${zoom}/${x}`); return 1; }, ready: () => {} });
+  const view = [{ zoom: 2, x: 0, y: 0 }, { zoom: 3, x: 6, y: 0 }];
+  tiles.want([], view);
+  expect(asked).toEqual(["2/0", "2/3"]);
+});

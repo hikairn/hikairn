@@ -15,6 +15,7 @@ import { directionOf, sunAt, USUAL_ALTITUDE, usualSun } from "./sun.ts";
 import { type ReliefShown, Surface } from "./Surface.ts";
 import { type View, viewOf } from "./view.ts";
 import { Windows } from "./Windows.ts";
+import { clearAll } from "./Tiles.ts";
 
 /** Zooms between which the eye gets used to the light. The whole Earth shows both day and night, and no eye gets used to both. */
 const USED = [3, 10] as const;
@@ -121,9 +122,8 @@ export class Ground implements Known {
     this.gl = gl;
     this.wait();
     gl.getExtension("EXT_color_buffer_float");
-    const pieces = this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
-    // Another map may follow, and share the queue.
-    map.once("remove", () => pieces.want([]));
+    this.pieces = new Pieces(gl, this.source, () => map.triggerRepaint());
+    map.once("remove", clearAll);
     map.on("movestart", ({ originalEvent }) => hold(!!originalEvent));
     for (const end of ["moveend", "remove"] as const) map.on(end, () => hold(false));
     this.lighting = new Lighting(gl, this.pieces);
