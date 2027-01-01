@@ -259,7 +259,6 @@ const en = {
   keep: "Save",
   change: "Change",
   myAccount: "My account",
-  noName: "No name yet",
   firstName: "First name",
   lastName: "Last name",
   email: "Email address",

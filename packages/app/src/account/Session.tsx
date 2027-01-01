@@ -45,7 +45,6 @@ function Keeper() {
   const { user } = useUser();
   const isAsked = useStore(({ account }) => account === "asked");
   const { locale } = useI18n();
-  const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const name = user?.fullName ?? "";
   // Without a picture of the user, Clerk gives one of its own, in its colors.
   const picture = user?.hasImage ? `${user.imageUrl}?width=120` : "";
@@ -57,17 +56,17 @@ function Keeper() {
   }, [isLoaded, userId, isAsked]);
 
   useEffect(() => {
-    if (!userId || !email) return;
+    if (!user) return;
     const account = accountOf(useStore.getState());
-    const isKnown = account?.id === userId;
-    if (isKnown) changeAccount({ email, name, picture });
+    const isKnown = account?.id === user.id;
+    if (isKnown) changeAccount({ name, picture });
     // What the account has already wins over what this device was set to before.
     else
       useStore.setState({
-        account: { id: userId, email, name, picture, version: 0, heart: false },
+        account: { id: user.id, name, picture, version: 0, heart: false },
         tuned: 0,
       });
-  }, [userId, email, name, picture]);
+  }, [user?.id, name, picture]);
 
   useEffect(() => {
     if (!userId) return;

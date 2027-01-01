@@ -261,7 +261,6 @@ export default {
   keep: "Speichern",
   change: "Ändern",
   myAccount: "Mein Konto",
-  noName: "Noch kein Name",
   firstName: "Vorname",
   lastName: "Nachname",
   email: "E-Mail-Adresse",

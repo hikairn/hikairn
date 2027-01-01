@@ -145,7 +145,7 @@ function Name({ picture }: { picture: ReactNode }) {
   return (
     <Entry
       picture={picture}
-      label={fullName || t.noName}
+      label={fullName ?? t.account}
       action={t.change}
       cancel={t.cancel}
       isOpen={isOpen}
@@ -158,14 +158,12 @@ function Name({ picture }: { picture: ReactNode }) {
             label: t.firstName,
             autoComplete: "given-name",
             defaultValue: firstName ?? "",
-            required: false,
           },
           {
             name: "lastName",
             label: t.lastName,
             autoComplete: "family-name",
             defaultValue: lastName ?? "",
-            required: false,
           },
         ]}
         action={t.keep}

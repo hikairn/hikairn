@@ -56,7 +56,7 @@ function SignedIn({ account }: { account: Known }) {
     <>
       <div className="flex items-center gap-3">
         <Face picture={account.picture} className="size-10" />
-        <span className="min-w-0 wrap-anywhere">{account.name || account.email}</span>
+        <span className="min-w-0 wrap-anywhere">{account.name}</span>
       </div>
       <div className="-mx-2 grid">
         <PopoverClose asChild>

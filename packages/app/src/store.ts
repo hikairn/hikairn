@@ -62,8 +62,7 @@ export interface Selection {
 /** Who is signed in, and what this device knows of their hikes. */
 export interface Account {
   id: string;
-  email: string;
-  /** First and last name, or nothing. */
+  /** First and last name. */
   name: string;
   /** Address of their picture, which Clerk keeps. */
   picture: string;

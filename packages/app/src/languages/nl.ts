@@ -261,7 +261,6 @@ export default {
   keep: "Opslaan",
   change: "Wijzigen",
   myAccount: "Mijn account",
-  noName: "Nog geen naam",
   firstName: "Voornaam",
   lastName: "Achternaam",
   email: "E-mailadres",
