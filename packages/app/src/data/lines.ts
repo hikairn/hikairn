@@ -1,5 +1,5 @@
 import { distancesOf, type LonLat, mix, TILE_SIZE, toTile, type Track } from "@hikairn/engine";
-import { CLOSED, type ColorMode, type Kept, levelAt } from "../colors.ts";
+import { CLOSED, type ColorMode, levelAt } from "../colors.ts";
 import simplify from "simplify-js";
 import type { Hike } from "./hikes.ts";
 import { TRAIL_TILES_ZOOM } from "../zooms.ts";
@@ -29,11 +29,10 @@ export const UNRATED: Levels = { grade: -1, exposure: -1, slope: -1 };
 /** One where nobody may walk, whatever its ratings. */
 export const FORBIDDEN: Levels = { grade: CLOSED, exposure: CLOSED, slope: CLOSED };
 
-/** A track with its ratings, where it is kept. */
-export function ratedLine(track: Track, kept?: Kept | null): Line {
+/** A track with its ratings. */
+export function ratedLine(track: Track): Line {
   const distances = distancesOf(track);
-  const level = (segment: number, mode: ColorMode) =>
-    levelAt(track, segment, mode, distances, kept);
+  const level = (segment: number, mode: ColorMode) => levelAt(track, segment, mode, distances);
   return {
     points: track.points,
     levels: (i) => ({
@@ -42,6 +41,25 @@ export function ratedLine(track: Track, kept?: Kept | null): Line {
       slope: level(i, "slope"),
     }),
   };
+}
+
+/** What is kept of a track while its ends are being cut, in meters from its start. */
+export type Kept = [from: number, to: number];
+
+/** The line of a track in two: what is kept of it, then its ends that are being cut. */
+export function keptLines(track: Track, [from, to]: Kept): [kept: Line[], cut: Line[]] {
+  const { points, levels } = ratedLine(track);
+  const distances = distancesOf(track);
+  const first = distances.findIndex((distance) => distance > from) - 1;
+  const last = distances.findLastIndex((distance) => distance < to) + 1;
+  const part = (start: number, end: number): Line => ({
+    points: points.slice(start, end + 1),
+    levels: (i) => levels(start + i),
+  });
+  return [
+    [part(first, last)],
+    [part(0, first), part(last, points.length - 1)].filter((line) => line.points.length > 1),
+  ];
 }
 
 /**

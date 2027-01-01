@@ -8,6 +8,9 @@ import { Steady } from "../ui/steady.tsx";
 /** Touches of an arrow key from one end to the other. */
 const STEPS = 100;
 
+/** Lets the card show through what is being cut, as much as on the map. */
+const CUT = "absolute inset-y-0 bg-muted/60";
+
 /** Elevation profile that moves a point along the route on the map. */
 export function Profile({ track }: { track: Track }) {
   const { t, format } = useI18n();
@@ -18,6 +21,7 @@ export function Profile({ track }: { track: Track }) {
     [track],
   );
   const last = track.points.length - 1;
+  const share = (distance: number) => `${(distance / distances[last]) * 100}%`;
 
   const move = (event: PointerEvent) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -61,7 +65,13 @@ export function Profile({ track }: { track: Track }) {
         onPointerMove={move}
         onKeyDown={step}
       >
-        <Elevation track={track} color={color} kept={kept} cursor={cursor} />
+        <Elevation track={track} color={color} cursor={cursor} />
+        {kept && (
+          <>
+            <div className={CUT} style={{ left: 0, width: share(kept[0]) }} />
+            <div className={CUT} style={{ left: share(kept[1]), right: 0 }} />
+          </>
+        )}
       </div>
       <p className="flex gap-4 caption">
         {readings.length

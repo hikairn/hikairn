@@ -1,8 +1,10 @@
 import { clamp, cornerFrom, type LonLat, mix, type Track, toTile } from "@hikairn/engine";
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { type ColorMode, COLORS, type Kept, nameOfStep, OWN_COLOR, PAPER } from "../../colors.ts";
+import { type ColorMode, COLORS, nameOfStep, OWN_COLOR, PAPER } from "../../colors.ts";
 import {
+  type Kept,
+  keptLines,
   LEVEL_BITS,
   layOut,
   type Levels,
@@ -41,7 +43,7 @@ const POINTED_GLOW = 1;
 const WIDTHS = { ...WAY_WIDTHS, glow: [5, 13], pointedGlow: [6, 15] } as const;
 /** The same for the route and for what was walked, which show at any zoom and at any distance. */
 const [OWN_EDGE, OWN_LINE] = [9, 5.5];
-/** Strength of the walks that are not pointed at while one is. */
+/** Strength of what is being cut, and of the walks that are not pointed at while one is. */
 const FADED = 0.4;
 const EVERYWHERE = [1e6, 1e7] as const;
 const NOWHERE = [0, 0] as const;
@@ -82,6 +84,7 @@ export class TrailLayer extends GroundLayer {
   private color: ColorMode = "grade";
   private ramp = RAMP;
   private track: Own = { lines: [] };
+  private cut: Own = { lines: [] };
   private walked: Own = { lines: [] };
   private faded: Own = { lines: [] };
   /** The band under the hikes of each tile. */
@@ -112,12 +115,18 @@ export class TrailLayer extends GroundLayer {
     this.map?.triggerRepaint();
   }
 
-  /** Shows a route above the other trails, or its bare lines until it is rated. */
+  /**
+   * Shows a route above the other trails, or its bare lines until it is rated. Its ends are faded
+   * while they are being cut.
+   */
   setTrack(track: Track | undefined, lines: LonLat[][], kept: Kept | null) {
-    this.replace(
-      "track",
-      track ? [ratedLine(track, kept)] : lines.map((points) => ({ points, levels: () => UNRATED })),
-    );
+    const [whole, cut] = !track
+      ? [lines.map((points): Line => ({ points, levels: () => UNRATED })), []]
+      : kept
+        ? keptLines(track, kept)
+        : [[ratedLine(track)], []];
+    this.replace("track", whole);
+    this.replace("cut", cut);
   }
 
   /** Shows what was walked, between pauses, over what matters less for now. */
@@ -150,7 +159,7 @@ export class TrailLayer extends GroundLayer {
     this.replace("pointed", bandOf(hikes));
   }
 
-  private replace(part: "track" | "pointed" | "walked" | "faded", lines: Line[]) {
+  private replace(part: "track" | "cut" | "pointed" | "walked" | "faded", lines: Line[]) {
     const { drawn } = this[part];
     if (drawn) this.old.push(drawn.shape);
     this[part] = { lines };
@@ -241,7 +250,7 @@ export class TrailLayer extends GroundLayer {
     const flat = !this.map.terrain;
     const shapes = this.shapesOf(gl, flat);
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
-    const faded = this.seen(this.faded);
+    const [cut, faded] = [this.seen(this.cut), this.seen(this.faded)];
     const shown = shownAt(zoom);
     const { strength, reach: fades } = shown ?? { strength: 0, reach: NOWHERE };
     if (!shown && !own.length && !faded.length) return;
@@ -257,7 +266,7 @@ export class TrailLayer extends GroundLayer {
 
     const glows = (hikes: Own[]) => (shown ? hikes.flatMap((own) => this.seen(own)) : []);
     const [hikes, pointed] = [glows([...this.hikes.values()]), glows([this.pointed])];
-    shapes.prepare([...places, ...hikes, ...pointed, ...faded, ...own]);
+    shapes.prepare([...places, ...hikes, ...pointed, ...faded, ...cut, ...own]);
     gl.useProgram(program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -306,6 +315,7 @@ export class TrailLayer extends GroundLayer {
     drawAll(places, grow(WIDTHS.edge), grow(WIDTHS.line));
     twgl.setUniforms(program, { u_fades: EVERYWHERE, u_opacity: FADED, u_ramp: RAMP });
     drawAll(faded, 0, OWN_LINE);
+    drawAll(cut, OWN_EDGE, OWN_LINE);
     twgl.setUniforms(program, { u_opacity: 1 });
     drawAll(own, OWN_EDGE, OWN_LINE);
 
