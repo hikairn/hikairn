@@ -18,12 +18,16 @@ export type ToPhone =
   | { type: "open"; any: boolean }
   | { type: "share"; name: string; format: FileFormat; content: string }
   /** Sends a text with another app. */
-  | { type: "send"; text: string };
+  | { type: "send"; text: string }
+  /** Asks for an account at Google, for the app that has this name there. */
+  | { type: "google"; client: string };
 
 /** What the app answers. */
 export type FromPhone =
   | { type: "outing"; outing: Outing | null }
   | { type: "fix"; fix: Fix }
   | { type: "refused" }
+  /** Proof from Google of who the user is, or nothing when they gave up. */
+  | { type: "google"; token: string | null }
   /** The back button was pressed while something was open. */
   | { type: "back" };

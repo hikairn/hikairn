@@ -112,7 +112,9 @@ export function Sheet({
             : "overflow-hidden max-md:touch-none md:overflow-y-auto",
         )}
       >
-        <div ref={content}>{children}</div>
+        <div ref={content} className="gives-way">
+          {children}
+        </div>
       </div>
     </aside>
   );

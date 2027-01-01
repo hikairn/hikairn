@@ -8,6 +8,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@clerk/expo-google-signin": "^1.1.2",
     "@hikairn/app": "^0.0.0",
     "@hikairn/engine": "^0.0.0",
     "expo": "~58.1.5",

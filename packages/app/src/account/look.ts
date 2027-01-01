@@ -1,4 +1,3 @@
-import { onPhone } from "../data/phone.ts";
 import { buttonVariants } from "../ui/button.tsx";
 import { INPUT } from "../ui/input.tsx";
 
@@ -42,7 +41,5 @@ export const look = {
     formFieldInput: `${INPUT} ${flat}`,
     formFieldInputGroup: "border-0 shadow-none",
     socialButtonsBlockButton: `${buttonVariants({ variant: "outline" })} ${flat}`,
-    // Google refuses to open in a page that an app shows.
-    ...(onPhone && { socialButtons: "hidden", dividerRow: "hidden" }),
   },
 };

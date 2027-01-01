@@ -68,7 +68,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
         </p>
       )}
       <FigureGrid figures={figures} large />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 gives-way">
         {last && (
           <SendPlace place={last} size="large" className="col-span-2">
             {t.sendPosition}

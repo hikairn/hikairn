@@ -70,7 +70,7 @@ export function Manage() {
 
   if (!user || !account) return null;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4 gives-way">
       <Name picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
       <Email />
       <Password />

@@ -129,6 +129,13 @@
   }
 }
 
+/* A question before something is removed takes the place of what is beside it, but for titles. */
+@utility gives-way {
+  &:has([data-question]) > :not([data-question], :has([data-question]), [data-head]) {
+    display: none;
+  }
+}
+
 /* What is loading, everywhere: a light that crosses it. */
 @keyframes sweep {
   from {

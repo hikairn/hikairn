@@ -9,6 +9,7 @@ import { BackHandler, Linking, Share, useColorScheme, View } from "react-native"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Cover } from "./Cover.tsx";
+import { askGoogle } from "./google.ts";
 import * as recorder from "./recorder.ts";
 import { themes } from "./theme.ts";
 import { Unreachable } from "./Unreachable.tsx";
@@ -49,7 +50,7 @@ export function App() {
     return () => pressed.remove();
   }, []);
 
-  const receive = (message: ToPhone) => {
+  const receive = async (message: ToPhone) => {
     switch (message.type) {
       case "hello":
         return recorder.listen(tell);
@@ -74,6 +75,8 @@ export function App() {
         return Share.share({ message: message.text });
       case "warn":
         return recorder.warn(message.away);
+      case "google":
+        return tell({ type: "google", token: await askGoogle(message.client) });
     }
   };
 

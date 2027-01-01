@@ -2,13 +2,14 @@ import { ClerkProvider, useAuth, useUser } from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { askPhone } from "../data/phone.ts";
+import { askPhone, onPhone } from "../data/phone.ts";
 import { syncPreferences } from "../data/preferences.ts";
 import { countWaiting, sync } from "../data/sync.ts";
 import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
 import { openSignIn } from "./clerk.ts";
+import { signInByPhone } from "./google.ts";
 import { look } from "./look.ts";
 import { Manage } from "./Manage.tsx";
 import { textsOf } from "./texts.ts";
@@ -54,6 +55,12 @@ function Keeper() {
     // The session may have ended elsewhere.
     if (isLoaded && !userId && !isAsked) forgetAccount();
   }, [isLoaded, userId, isAsked]);
+
+  useEffect(() => {
+    if (!onPhone) return;
+    document.addEventListener("click", signInByPhone, true);
+    return () => document.removeEventListener("click", signInByPhone, true);
+  }, []);
 
   useEffect(() => {
     if (!user) return;

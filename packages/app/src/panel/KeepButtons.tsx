@@ -27,7 +27,7 @@ export function KeepButtons({
   const ready = track && !rough;
   return (
     // The first sign starts where the text over it does, and the last one is under the cross.
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1 gives-way">
       <HeartButton
         className="-ml-3"
         liked={again ?? !!saved}

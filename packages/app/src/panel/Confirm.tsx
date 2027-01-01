@@ -4,11 +4,10 @@ import type { ReactElement } from "react";
 import { useOpen } from "../back.ts";
 import { useI18n } from "../i18n.ts";
 import { Button } from "../ui/button.tsx";
-import { Card } from "./Card.tsx";
 
 /**
- * A `button` that removes something for good, once the user has answered its `question`. It unfolds
- * under the buttons of the same row, and covers nothing.
+ * A `button` that removes something for good, once the user has answered its `question`. This one
+ * shows in place of all that `gives-way` around it.
  */
 export function Confirm({
   label,
@@ -26,28 +25,31 @@ export function Confirm({
   const [isOpen, setOpen] = useOpen(undefined, undefined, true);
   return (
     <Collapsible.Root className="contents" open={isOpen} onOpenChange={setOpen}>
-      <Collapsible.Trigger asChild aria-label={label} title={label}>
+      <Collapsible.Trigger
+        asChild
+        aria-label={label}
+        title={label}
+        className="data-[state=open]:hidden"
+      >
         {button}
       </Collapsible.Trigger>
-      <Collapsible.Content className="order-last col-span-full basis-full">
-        <Card>
-          <p>{question}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>
-              {t.cancel}
-            </Button>
-            <Button
-              className="flex-1"
-              onClick={() => {
-                setOpen(false);
-                onConfirm();
-              }}
-            >
-              <Trash2 />
-              {label}
-            </Button>
-          </div>
-        </Card>
+      <Collapsible.Content data-question className="col-span-full grid basis-full gap-3">
+        <p>{question}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>
+            {t.cancel}
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => {
+              setOpen(false);
+              onConfirm();
+            }}
+          >
+            <Trash2 />
+            {label}
+          </Button>
+        </div>
       </Collapsible.Content>
     </Collapsible.Root>
   );
