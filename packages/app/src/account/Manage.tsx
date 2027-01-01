@@ -4,16 +4,14 @@ import { insist } from "@hikairn/engine";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Camera, Send } from "lucide-react";
 import { type ReactNode, use, useEffect, useState } from "react";
-import { countWaiting, release, sendAgain, sync } from "../data/sync.ts";
+import { countWaiting, release } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
-import { accountOf, changeAccount, forgetAccount, useStore } from "../store.ts";
+import { accountOf, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Face } from "../ui/face.tsx";
-import { Field } from "../ui/field.tsx";
 import { FileButton } from "../ui/file-button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
-import { Switch } from "../ui/switch.tsx";
-import { ask, askWith } from "./ask.ts";
+import { askWith } from "./ask.ts";
 import { Entry, Form } from "./Form.tsx";
 import { textsOf } from "./texts.ts";
 
@@ -56,17 +54,6 @@ export function Manage() {
     setMessage(await tryTo(work));
   };
 
-  const sendHeart = (heart: boolean) => {
-    if (heart && !confirm(t.heartAgree)) return;
-    tell(async () => {
-      // What only the server has must come first, to go back without it.
-      if (!heart) changeAccount({ version: await sync(ask, account!.id, account!.version, true) });
-      await ask("PUT", "/me", { heart });
-      // With their heart rate, or without it.
-      await sendAgain(account!.id);
-      changeAccount({ heart });
-    });
-  };
   const erase = useReverification(async () => {
     // Clerk goes first, as it may refuse. The session is still good for our server a moment later.
     const session = await window.Clerk?.session?.getToken({ skipCache: true });
@@ -87,13 +74,6 @@ export function Manage() {
       <Name picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
       <Email />
       <Password />
-      <Field
-        label={t.sendHeart}
-        note={t.sendHeartUse}
-        chosen={
-          <Switch aria-label={t.sendHeart} checked={account.heart} onCheckedChange={sendHeart} />
-        }
-      />
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="link" className="min-h-0 justify-self-start p-0">

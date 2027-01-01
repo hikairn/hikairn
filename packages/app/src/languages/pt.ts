@@ -256,10 +256,6 @@ export default {
     "Para encontrares as tuas caminhadas e as tuas definições nos teus outros dispositivos.",
   signIn: "Iniciar sessão",
   signOut: "Terminar sessão",
-  sendHeart: "Enviar a minha frequência cardíaca",
-  sendHeartUse: "Com as caminhadas do teu relógio.",
-  heartAgree:
-    "A tua frequência cardíaca é um dado de saúde. Guardá-la na tua conta com as tuas caminhadas?",
   changePicture: "Mudar a minha foto",
   keep: "Guardar",
   change: "Mudar",

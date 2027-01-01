@@ -89,10 +89,10 @@ test("only good sessions come in", async () => {
 test("a hike comes back whole, and changes are told from a version on", async () => {
   const anna = await person("anna");
   const hike = hikeOf("one", "Lac & col");
-  expect((await anna("PUT", "/hikes/one", { changed: NOW, heart: false, hike })).body).toEqual({
+  expect((await anna("PUT", "/hikes/one", { changed: NOW, hike })).body).toEqual({
     kept: true,
   });
-  await anna("PUT", "/hikes/two", { changed: NOW, heart: false, hike: hikeOf("two") });
+  await anna("PUT", "/hikes/two", { changed: NOW, hike: hikeOf("two") });
   expect((await anna("GET", "/hikes/one")).body).toEqual({ changed: NOW, hike });
 
   const all = (await anna("GET", "/hikes")).body;
@@ -102,7 +102,6 @@ test("a hike comes back whole, and changes are told from a version on", async ()
   expect((await anna("GET", `/hikes?since=${since}`)).body).toEqual([]);
   await anna("PUT", "/hikes/one", {
     changed: NOW + 1,
-    heart: false,
     hike: { ...hike, name: "Col" },
   });
   expect((await anna("GET", `/hikes?since=${since}`)).body).toMatchObject([
@@ -113,7 +112,7 @@ test("a hike comes back whole, and changes are told from a version on", async ()
 test("the last change wins, whichever comes first", async () => {
   const ben = await person("ben");
   const put = (changed: number, name: string) =>
-    ben("PUT", "/hikes/x", { changed, heart: false, hike: hikeOf("x", name) });
+    ben("PUT", "/hikes/x", { changed, hike: hikeOf("x", name) });
   await put(NOW + 5, "new");
   expect((await put(NOW, "old")).body).toEqual({ kept: false });
   expect((await ben("GET", "/hikes/x")).body.hike.name).toBe("new");
@@ -127,7 +126,7 @@ test("the last change wins, whichever comes first", async () => {
 
 test("a hike that is removed goes from everywhere, but an older change does not remove it", async () => {
   const cleo = await person("cleo");
-  await cleo("PUT", "/hikes/y", { changed: NOW + 5, heart: false, hike: hikeOf("y", "Secret") });
+  await cleo("PUT", "/hikes/y", { changed: NOW + 5, hike: hikeOf("y", "Secret") });
   expect((await cleo("DELETE", "/hikes/y", { changed: NOW })).body).toEqual({ kept: false });
   expect((await cleo("GET", "/hikes/y")).status).toBe(200);
   expect((await cleo("DELETE", "/hikes/y", { changed: NOW + 9 })).body).toEqual({ kept: true });
@@ -138,11 +137,11 @@ test("a hike that is removed goes from everywhere, but an older change does not 
 
 test("nobody reaches the hikes of someone else", async () => {
   const [dan, eve] = [await person("dan"), await person("eve")];
-  await dan("PUT", "/hikes/z", { changed: NOW, heart: false, hike: hikeOf("z", "Home") });
+  await dan("PUT", "/hikes/z", { changed: NOW, hike: hikeOf("z", "Home") });
   expect((await eve("GET", "/hikes/z")).status).toBe(404);
   expect((await eve("GET", "/hikes")).body).toEqual([]);
   await eve("DELETE", "/hikes/z", { changed: NOW + 9 });
-  await eve("PUT", "/hikes/z", { changed: NOW + 9, heart: false, hike: hikeOf("z", "Mine") });
+  await eve("PUT", "/hikes/z", { changed: NOW + 9, hike: hikeOf("z", "Mine") });
   await eve("DELETE", "/me");
   expect((await dan("GET", "/hikes/z")).body.hike.name).toBe("Home");
 });
@@ -153,25 +152,14 @@ test("what the app would never send is refused", async () => {
   for (const body of [
     {},
     { changed: NOW },
-    { changed: -1, heart: false, hike: good },
-    { changed: NOW, heart: false, hike: { ...good, trace: "not base64" } },
-    { changed: NOW, heart: false, hike: { ...good, trace: "" } },
-    { changed: NOW, heart: false, hike: { ...good, name: "x".repeat(300) } },
-    { changed: NOW, heart: false, hike: { ...good, id: "other" } },
+    { changed: -1, hike: good },
+    { changed: NOW, hike: { ...good, trace: "not base64" } },
+    { changed: NOW, hike: { ...good, trace: "" } },
+    { changed: NOW, hike: { ...good, name: "x".repeat(300) } },
+    { changed: NOW, hike: { ...good, id: "other" } },
   ])
     expect((await fay("PUT", "/hikes/h", body)).status).toBe(400);
   expect((await fay("GET", "/hikes")).body).toEqual([]);
-});
-
-test("a heart rate is only kept for those who agreed, until they change their mind", async () => {
-  const hana = await person("hana");
-  const put = async () =>
-    (await hana("PUT", "/hikes/h", { changed: NOW, heart: true, hike: hikeOf("h") })).status;
-  expect(await put()).toBe(403);
-  await hana("PUT", "/me", { heart: true });
-  expect(await put()).toBe(200);
-  await hana("PUT", "/me", { heart: false });
-  expect(await put()).toBe(403);
 });
 
 test("the preferences follow someone, the last change winning", async () => {
@@ -179,7 +167,7 @@ test("the preferences follow someone, the last change winning", async () => {
   const chosen = { language: "fr", units: "metric", weight: 62, pace: 4.5, away: null };
   const put = (changed: number, about: object) =>
     ines("PUT", "/me/preferences", { changed, preferences: { ...chosen, ...about } });
-  expect((await ines("GET", "/me")).body).toEqual({ heart: false, preferences: null, tuned: 0 });
+  expect((await ines("GET", "/me")).body).toEqual({ preferences: null, tuned: 0 });
   await put(NOW, {});
   await put(NOW - 5, { weight: 80 });
   expect((await ines("GET", "/me")).body).toMatchObject({ preferences: chosen, tuned: NOW });
@@ -190,7 +178,7 @@ test("the preferences follow someone, the last change winning", async () => {
 
 test("the same change sent twice at once keeps its trace", async () => {
   const uma = await person("uma");
-  const put = () => uma("PUT", "/hikes/u", { changed: NOW, heart: false, hike: hikeOf("u") });
+  const put = () => uma("PUT", "/hikes/u", { changed: NOW, hike: hikeOf("u") });
   await Promise.all([put(), put()]);
   expect((await uma("GET", "/hikes/u")).status).toBe(200);
 });
@@ -198,7 +186,7 @@ test("the same change sent twice at once keeps its trace", async () => {
 test("nobody fills the database alone, and can always change what is there", async () => {
   const vic = await person("vic");
   const put = async (id: string, changed = NOW) =>
-    (await vic("PUT", `/hikes/${id}`, { changed, heart: false, hike: hikeOf(id) })).status;
+    (await vic("PUT", `/hikes/${id}`, { changed, hike: hikeOf(id) })).status;
   expect(await put("v")).toBe(200);
   const room = env.DB.prepare(
     "insert into traces (owner, id, trace) select owner, ?, zeroblob(99000) from hikes where id = 'v'",
@@ -214,7 +202,6 @@ test("someone who leaves takes everything away", async () => {
   for (const id of ["1", "2/../3", "é"])
     await gus("PUT", `/hikes/${encodeURIComponent(id)}`, {
       changed: NOW,
-      heart: false,
       hike: hikeOf(id),
     });
   expect((await gus("GET", "/hikes")).body).toHaveLength(3);

@@ -21,8 +21,6 @@ export const users = sqliteTable("users", {
   id: integer().primaryKey({ autoIncrement: true }),
   /** The same person for Clerk. */
   clerk: text().notNull().unique(),
-  /** When they agreed to keep their heart rate here, in milliseconds. It tells about health. */
-  heart: integer(),
   /** Their language, units, weight and so on, as JSON. */
   preferences: text({ mode: "json" }).$type<Preferences>(),
   /** When they last changed them, in milliseconds, or 0 for never. */

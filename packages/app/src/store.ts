@@ -68,8 +68,6 @@ export interface Account {
   picture: string;
   /** Version of the hikes of the account that is here already. */
   version: number;
-  /** Whether the heart rate goes with the hikes, as the user agreed. */
-  heart: boolean;
 }
 
 /** The route being made. A loop holds its start twice. */

@@ -47,36 +47,27 @@ beforeEach(() => Promise.all([saved.clear(), gone.clear()]));
 test("hikes go to the account, then to another device, without the heart rate", async () => {
   const { kept, ask } = account();
   await addMissing([hikeOf("a"), hikeOf("b")]);
-  const version = await sync(ask, "me", 0, false);
+  const version = await sync(ask, "me", 0);
   expect(kept.size).toBe(2);
   expect(beats((await saved.get("a"))!.trace)).toBe(120);
   // Nothing is sent twice.
   const before = kept.get("a")!.version;
-  expect(await sync(ask, "me", version, false)).toBe(version);
+  expect(await sync(ask, "me", version)).toBe(version);
   expect(kept.get("a")!.version).toBe(before);
 
   await saved.clear();
-  await sync(ask, "me", 0, false);
+  await sync(ask, "me", 0);
   expect(await names()).toEqual(["a", "b"]);
   expect(beats((await saved.get("a"))!.trace)).toBeUndefined();
-});
-
-test("the heart rate goes with the hike of someone who agreed", async () => {
-  const { ask } = account();
-  await saved.add(hikeOf("a"));
-  await sync(ask, "me", 0, true);
-  await saved.clear();
-  await sync(ask, "me", 0, true);
-  expect(beats((await saved.get("a"))!.trace)).toBe(120);
 });
 
 test("a hike renamed elsewhere takes its name and keeps the heart rate that is only here", async () => {
   const { kept, ask } = account();
   await saved.add(hikeOf("a"));
-  const version = await sync(ask, "me", 0, false);
+  const version = await sync(ask, "me", 0);
   const { changed, hike } = kept.get("a")!;
   await ask("PUT", "/hikes/a", { changed: changed + 5, hike: { ...hike!, name: "Lac" } });
-  await sync(ask, "me", version, false);
+  await sync(ask, "me", version);
   expect(await names()).toEqual(["Lac"]);
   expect(beats((await saved.get("a"))!.trace)).toBe(120);
   // What comes from the account is not a change to send back.
@@ -86,10 +77,10 @@ test("a hike renamed elsewhere takes its name and keeps the heart rate that is o
 test("a change made here is sent, and wins over an older one", async () => {
   const { kept, ask } = account();
   await saved.add(hikeOf("a"));
-  const version = await sync(ask, "me", 0, false);
+  const version = await sync(ask, "me", 0);
   await new Promise((done) => setTimeout(done, 5));
   await saved.update("a", { name: "Here" });
-  await sync(ask, "me", version, false);
+  await sync(ask, "me", version);
   expect(kept.get("a")!.hike!.name).toBe("Here");
   expect(await names()).toEqual(["Here"]);
 });
@@ -97,15 +88,15 @@ test("a change made here is sent, and wins over an older one", async () => {
 test("a hike that is removed goes from the account and from the other devices", async () => {
   const { kept, ask } = account();
   await addMissing([hikeOf("a"), hikeOf("b")]);
-  await sync(ask, "me", 0, false);
+  await sync(ask, "me", 0);
   await new Promise((done) => setTimeout(done, 5));
   await remove("a");
-  await sync(ask, "me", 0, false);
+  await sync(ask, "me", 0);
   expect(kept.get("a")!.hike).toBeNull();
   expect(await gone.count()).toBe(0);
   // Another device still has it.
   await saved.put({ ...hikeOf("a"), changed: START, sent: true });
-  await sync(ask, "me", 0, false);
+  await sync(ask, "me", 0);
   expect(await names()).toEqual(["b"]);
 });
 
@@ -116,7 +107,7 @@ test("a hike that is refused does not hold the others back", async () => {
     if (method === "PUT" && path.endsWith("/a")) throw new Refusal();
     return ask(method, path, body);
   }) as Ask;
-  await sync(picky, "me", 0, false);
+  await sync(picky, "me", 0);
   expect([...kept.keys()]).toEqual(["b"]);
   expect((await saved.get("a"))!.sent).toBeFalsy();
 });
@@ -125,7 +116,7 @@ test("a hike that is damaged in the account stays there, and the others come", a
   const { kept, ask } = account();
   await ask("PUT", "/hikes/a", { changed: START, hike: { ...write(hikeOf("a")), trace: "AAAA" } });
   await ask("PUT", "/hikes/b", { changed: START, hike: write(hikeOf("b")) });
-  await sync(ask, "me", 0, false);
+  await sync(ask, "me", 0);
   expect(await names()).toEqual(["b"]);
   expect(kept.size).toBe(2);
 });
@@ -133,15 +124,15 @@ test("a hike that is damaged in the account stays there, and the others come", a
 test("the hikes of someone never go to the account of someone else", async () => {
   const [mine, other] = [account(), account()];
   await addMissing([hikeOf("a"), hikeOf("b")]);
-  await sync(mine.ask, "me", 0, false);
+  await sync(mine.ask, "me", 0);
   await saved.update("a", { name: "Changed while signed out" });
   await remove("b");
   await other.ask("PUT", "/hikes/b", { changed: START, hike: write(hikeOf("b", "Theirs")) });
-  await sync(other.ask, "other", 0, false);
+  await sync(other.ask, "other", 0);
   expect([...other.kept.keys()]).toEqual(["b"]);
   expect(other.kept.get("b")!.hike).not.toBeNull();
 
-  await sync(mine.ask, "me", 0, false);
+  await sync(mine.ask, "me", 0);
   expect(mine.kept.get("a")!.hike!.name).toBe("Changed while signed out");
   expect(mine.kept.get("b")!.hike).toBeNull();
 });
@@ -149,20 +140,20 @@ test("the hikes of someone never go to the account of someone else", async () =>
 test("the hikes of an account that is no more go to the next one", async () => {
   const [mine, next] = [account(), account()];
   await saved.add(hikeOf("a"));
-  await sync(mine.ask, "me", 0, false);
+  await sync(mine.ask, "me", 0);
   await release("me");
-  await sync(next.ask, "next", 0, false);
+  await sync(next.ask, "next", 0);
   expect([...next.kept.keys()]).toEqual(["a"]);
 });
 
 test("a clock that is ahead does not hide a later change", async () => {
   const { kept, ask } = account();
   await saved.add({ ...hikeOf("a"), changed: Date.now() + 1e9 });
-  const version = await sync(ask, "me", 0, false);
+  const version = await sync(ask, "me", 0);
   await ask("PUT", "/hikes/a", { changed: Date.now() + 2e9, hike: write(hikeOf("a", "Late")) });
   // The server had corrected the first one, so the later one looks older here.
   kept.get("a")!.changed = Date.now();
-  await sync(ask, "me", version, false);
+  await sync(ask, "me", version);
   expect(await names()).toEqual(["Late"]);
 });
 
@@ -174,14 +165,14 @@ test("what could not be sent stays to be sent", async () => {
   const offline = (async () => {
     throw new Error("offline");
   }) as Ask;
-  await expect(sync(offline, "me", 0, false)).rejects.toThrow("offline");
+  await expect(sync(offline, "me", 0)).rejects.toThrow("offline");
   expect(await gone.count()).toBe(1);
-  await sync(ask, "me", 0, false);
+  await sync(ask, "me", 0);
   expect(kept.get("a")!.hike!.name).toBe("a");
 });
 
 test("the preferences go to an account without any, then the last change wins", async () => {
-  let me: Me = { heart: false, preferences: null, tuned: 0 };
+  let me: Me = { preferences: null, tuned: 0 };
   const ask = (async (method, _, body: any) => {
     if (method === "PUT") me = { ...me, preferences: body.preferences, tuned: body.changed };
     return me;

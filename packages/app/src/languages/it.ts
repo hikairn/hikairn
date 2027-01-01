@@ -255,10 +255,6 @@ export default {
   accountUse: "Per ritrovare le tue escursioni e le tue impostazioni sugli altri dispositivi.",
   signIn: "Accedi",
   signOut: "Esci",
-  sendHeart: "Invia la mia frequenza cardiaca",
-  sendHeartUse: "Con le escursioni del tuo orologio.",
-  heartAgree:
-    "La tua frequenza cardiaca è un dato sulla salute. Conservarla nel tuo account con le tue escursioni?",
   changePicture: "Cambia la mia foto",
   keep: "Salva",
   change: "Cambia",

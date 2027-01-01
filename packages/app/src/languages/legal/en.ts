@@ -41,7 +41,6 @@ const en = {
   accountUse: [
     "An account keeps your hikes, your walks and your settings, with your weight, on our servers at Cloudflare, so that you find them on your other devices. Nobody else can see them in the app.",
     "You sign in through Clerk, an American company that has joined the agreement between the European Union and the United States. It keeps your email address, your name, your picture, your password in a form that nobody can read if you choose one, and when and from where you signed in. It uses the cookies that this needs. If you sign in with Google, Google knows about it.",
-    "Your heart rate, which tells about your health, is only sent if you agree to it (GDPR, article 9.2.a). You can change your mind at any time in your account, which erases it from our servers.",
     "We only use all of this to provide the account that you asked for (GDPR, article 6.1.b), and keep it until you delete the account, from its page. That erases everything from our servers and from Clerk, and from the safety copies of our database within 30 days. The backup in the settings gives you all your hikes in a file.",
   ],
 

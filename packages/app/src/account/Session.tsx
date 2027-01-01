@@ -63,7 +63,7 @@ function Keeper() {
     // What the account has already wins over what this device was set to before.
     else
       useStore.setState({
-        account: { id: user.id, name, picture, version: 0, heart: false },
+        account: { id: user.id, name, picture, version: 0 },
         tuned: 0,
       });
   }, [user?.id, name, picture]);
@@ -77,9 +77,8 @@ function Keeper() {
       const account = accountOf(useStore.getState());
       if (account?.id !== userId) return;
       try {
-        const { heart } = await follow(locale);
-        changeAccount({ heart });
-        changeAccount({ version: await sync(ask, userId, account.version, heart) });
+        await follow(locale);
+        changeAccount({ version: await sync(ask, userId, account.version) });
       } catch {
         // Without a network, or when the server does not answer, all stays here and goes later.
         plan(LATER);

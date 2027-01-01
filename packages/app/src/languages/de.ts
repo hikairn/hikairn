@@ -255,10 +255,6 @@ export default {
   accountUse: "Damit du deine Touren und Einstellungen auf deinen anderen Geräten wiederfindest.",
   signIn: "Anmelden",
   signOut: "Abmelden",
-  sendHeart: "Meine Herzfrequenz senden",
-  sendHeartUse: "Mit den Touren deiner Uhr.",
-  heartAgree:
-    "Deine Herzfrequenz sagt etwas über deine Gesundheit aus. Mit deinen Touren in deinem Konto speichern?",
   changePicture: "Mein Bild ändern",
   keep: "Speichern",
   change: "Ändern",

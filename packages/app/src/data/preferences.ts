@@ -29,8 +29,6 @@ export type Preferences = Infer<typeof Preferences>;
 
 /** What the server tells of someone. */
 export interface Me {
-  /** Whether they agreed to send their heart rate. */
-  heart: boolean;
   preferences: Preferences | null;
   /** When they last changed them, in milliseconds, or 0 for never. */
   tuned: number;

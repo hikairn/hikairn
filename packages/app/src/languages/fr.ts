@@ -256,10 +256,6 @@ export default {
   accountUse: "Pour retrouver tes randos et tes réglages sur tes autres appareils.",
   signIn: "Se connecter",
   signOut: "Se déconnecter",
-  sendHeart: "Envoyer ma fréquence cardiaque",
-  sendHeartUse: "Avec les randos de ta montre.",
-  heartAgree:
-    "Ta fréquence cardiaque est une donnée de santé. La garder dans ton compte avec tes randos ?",
   changePicture: "Changer ma photo",
   keep: "Enregistrer",
   change: "Changer",

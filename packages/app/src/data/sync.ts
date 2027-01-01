@@ -17,7 +17,7 @@ interface News {
 }
 
 const pathOf = (id: string) => `/hikes/${encodeURIComponent(id)}`;
-/** A trace without the heart rate. */
+/** A trace without the heart rate, which tells about health and stays on the device. */
 const plain = (trace: Trace) =>
   pack(unpack(trace).map((part) => part.map((point) => ({ ...point, heart: undefined }))));
 
@@ -57,12 +57,7 @@ function isNewer(changed: number, me: string, here?: Saved) {
  * Makes this device and the account of someone the same, the last change of each hike winning.
  * `version` is what this device knows of the account already, and what it knows now comes back.
  */
-export async function sync(
-  ask: Ask,
-  me: string,
-  version: number,
-  sendsHeart: boolean,
-): Promise<number> {
+export async function sync(ask: Ask, me: string, version: number): Promise<number> {
   for (const { id, changed } of await goneFrom(me).toArray()) {
     await unlessRefused(ask("DELETE", pathOf(id), { changed }));
     // It may have been saved and removed again meanwhile.
@@ -74,8 +69,7 @@ export async function sync(
 
   for (const hike of await waitingFor(me).toArray()) {
     const { id, changed = hike.made } = hike;
-    const trace = sendsHeart ? hike.trace : plain(hike.trace);
-    const body = { changed, heart: sendsHeart, hike: write({ ...hike, trace }) };
+    const body = { changed, hike: write({ ...hike, trace: plain(hike.trace) }) };
     if (!(await unlessRefused(ask("PUT", pathOf(id), body)))) continue;
     await saved.where({ id }).modify((now) => {
       now.owner = me;
@@ -108,10 +102,6 @@ async function keep(owner: string, changed: number, hike: Saved, here?: Saved) {
   const trace = isSame ? here.trace : hike.trace;
   await saved.put({ ...hike, trace, changed, owner, sent: true });
 }
-
-/** Sends all the hikes of someone again. */
-export const sendAgain = (me: string) =>
-  saved.filter(({ owner }) => owner === me).modify({ sent: false, changed: Date.now() });
 
 /** Leaves the hikes of an account that is no more to the one who uses this device. */
 export async function release(me: string) {

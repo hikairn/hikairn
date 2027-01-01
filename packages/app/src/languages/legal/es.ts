@@ -42,7 +42,6 @@ export default {
   accountUse: [
     "Una cuenta guarda tus rutas, tus salidas y tus ajustes, incluido tu peso, en nuestros servidores en Cloudflare, para que los encuentres en tus otros dispositivos. Nadie más puede verlos en la app.",
     "Inicias sesión a través de Clerk, una empresa estadounidense que se ha unido al acuerdo entre la Unión Europea y Estados Unidos. Guarda tu correo electrónico, tu nombre, tu foto, tu contraseña en una forma ilegible si eliges una, y cuándo y desde dónde inicias sesión. Usa las cookies necesarias para ello. Si inicias sesión con Google, Google lo sabe.",
-    "Tu frecuencia cardíaca, que informa sobre tu salud, solo se envía si estás de acuerdo (RGPD, artículo 9.2.a). Puedes cambiar de opinión en cualquier momento en tu cuenta, lo que la borra de nuestros servidores.",
     "Todo esto solo sirve para darte la cuenta que pediste (RGPD, artículo 6.1.b), y lo guardamos hasta que elimines la cuenta, desde su página. Entonces todo se borra de nuestros servidores y de Clerk, y de las copias de seguridad de nuestra base en 30 días como máximo. La copia de seguridad de los ajustes te da todas tus rutas en un archivo.",
   ],
 

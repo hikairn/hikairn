@@ -8,7 +8,6 @@ import { createMiddleware } from "hono/factory";
 import { validator } from "hono/validator";
 import type { JWTVerifyGetKey } from "jose";
 import {
-  boolean,
   extend,
   int,
   minimum,
@@ -99,26 +98,20 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
   /** Lets in those who are signed in, and gives a number to those who come for the first time. */
   const signedIn = createMiddleware<{
     Bindings: Env;
-    Variables: { owner: number; heart: number | null; db: DrizzleD1Database };
+    Variables: { owner: number; db: DrizzleD1Database };
   }>(async (c, next) => {
     const { ISSUER, SITES, DB } = c.env;
     const token = c.req.header("Authorization")?.replace(/^Bearer /, "") ?? "";
     const clerk = await clerkOf(token, keysOf(ISSUER), ISSUER, SITES);
     if (!clerk) return c.json({ error: "signed out" }, 401);
     const db = drizzle(DB);
-    const find = () =>
-      db
-        .select({ id: users.id, heart: users.heart })
-        .from(users)
-        .where(eq(users.clerk, clerk))
-        .get();
+    const find = () => db.select({ id: users.id }).from(users).where(eq(users.clerk, clerk)).get();
     let user = await find();
     if (!user) {
       await db.insert(users).values({ clerk }).onConflictDoNothing();
       user = (await find())!;
     }
     c.set("owner", user.id);
-    c.set("heart", user.heart);
     c.set("db", db);
     await next();
   });
@@ -184,12 +177,11 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     })
 
     /** Keeps a hike, as it is new or was changed. */
-    .put("/hikes/:id", checked(extend(Moment, { heart: boolean(), hike: Written })), async (c) => {
-      const { owner, heart: agreed, db } = c.var;
-      const { changed, heart, hike } = c.req.valid("json");
+    .put("/hikes/:id", checked(extend(Moment, { hike: Written })), async (c) => {
+      const { owner, db } = c.var;
+      const { changed, hike } = c.req.valid("json");
       const id = c.req.param("id");
       if (id !== hike.id) return c.json({ error: "unreadable" }, 400);
-      if (heart && !agreed) return c.json({ error: "heart rate without consent" }, 403);
       // Only the devices read what is in it, which takes longer than this server is given.
       const trace = Uint8Array.fromBase64(hike.trace);
       const others = await db
@@ -229,12 +221,12 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
 
     /** What someone chose for themselves, whatever the device. */
     .get("/me", async (c) => {
-      const { heart, preferences, tuned } = (await c.var.db
+      const { preferences, tuned } = (await c.var.db
         .select()
         .from(users)
         .where(eq(users.id, c.var.owner))
         .get())!;
-      return c.json({ heart: heart !== null, preferences, tuned });
+      return c.json({ preferences, tuned });
     })
 
     /** Keeps the preferences of someone. */
@@ -244,16 +236,6 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
         .update(users)
         .set({ preferences, tuned })
         .where(and(eq(users.id, c.var.owner), lt(users.tuned, tuned)));
-      return c.json({ kept: true });
-    })
-
-    /** Whether someone agrees to keep their heart rate here. */
-    .put("/me", checked(object({ heart: boolean() })), async (c) => {
-      const { heart } = c.req.valid("json");
-      await c.var.db
-        .update(users)
-        .set({ heart: heart ? Date.now() : null })
-        .where(eq(users.id, c.var.owner));
       return c.json({ kept: true });
     })
 
