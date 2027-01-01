@@ -1,6 +1,7 @@
+import { Check, type LucideIcon } from "lucide-react";
 import { type ComponentProps, type FormEvent, type ReactNode, useId, useState } from "react";
 import { during } from "../loading.ts";
-import { Button } from "../ui/button.tsx";
+import { Button, IconButton } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
 import { Input } from "../ui/input.tsx";
 
@@ -12,13 +13,15 @@ interface Asked extends ComponentProps<typeof Input> {
 interface Props {
   asked: Asked[];
   action: string;
+  /** What the button shows. */
+  icon?: LucideIcon;
   note?: string;
   /** Gives what to tell when it does not work. */
   onSend: (given: Record<string, string>) => Promise<string | undefined>;
 }
 
-/** Asks for a few things, with a button beside the last one, then tells what is wrong with them. */
-export function Form({ asked, action, note, onSend }: Props) {
+/** Asks for one or two things on a line, with its button, then tells what is wrong with them. */
+export function Form({ asked, action, icon: Icon = Check, note, onSend }: Props) {
   const id = useId();
   const [message, setMessage] = useState<string>();
   const [isBusy, setBusy] = useState(false);
@@ -31,15 +34,19 @@ export function Form({ asked, action, note, onSend }: Props) {
   };
   return (
     <form className="grid gap-3" onSubmit={send}>
-      {asked.map(({ label, ...input }, i) => (
-        <div key={input.name} className="grid gap-1">
-          <label htmlFor={id + input.name}>{label}</label>
-          <div className="flex gap-2">
+      <div className="flex items-end gap-2">
+        {asked.map(({ label, ...input }) => (
+          <div key={input.name} className="grid min-w-0 flex-1 gap-1">
+            <label className="caption" htmlFor={id + input.name}>
+              {label}
+            </label>
             <Input id={id + input.name} required {...input} />
-            {i === asked.length - 1 && <Button disabled={isBusy}>{action}</Button>}
           </div>
-        </div>
-      ))}
+        ))}
+        <IconButton variant="default" label={action} disabled={isBusy}>
+          <Icon />
+        </IconButton>
+      </div>
       {(message ?? note) && (
         <p role="status" className="caption">
           {message ?? note}

@@ -2,7 +2,7 @@ import { useReverification, useUser } from "@clerk/react";
 import { isClerkAPIResponseError, isReverificationCancelledError } from "@clerk/react/errors";
 import { insist } from "@hikairn/engine";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Camera } from "lucide-react";
+import { Camera, Send } from "lucide-react";
 import { type ReactNode, use, useEffect, useState } from "react";
 import { countWaiting, release, sendAgain, sync } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
@@ -232,6 +232,7 @@ function Email() {
           key="email"
           asked={[{ name: "email", label: t.newEmail, type: "email", autoComplete: "email" }]}
           action={t.sendCode}
+          icon={Send}
           onSend={({ email }) =>
             tryTo(async () => {
               const next = await add(email.trim());
