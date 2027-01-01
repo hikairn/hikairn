@@ -19,6 +19,7 @@ import { isOver, limitsOf } from "../limits.ts";
 import { useParts, useStore } from "../store.ts";
 import { useAnswer } from "../useAnswer.ts";
 import { Button } from "../ui/button.tsx";
+import { Chevron } from "../ui/chevron.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Answer } from "./Answer.tsx";
@@ -133,12 +134,13 @@ export function Details({
           <Answer icon={excess.length ? TriangleAlert : uncertain ? CircleHelp : CircleCheck}>
             <Button
               variant="link"
-              className="min-h-0 p-0 font-semibold"
+              className="min-h-0 gap-1 p-0 font-semibold"
               title={t.limits}
               aria-expanded={isLimiting}
               onClick={() => setLimiting(!isLimiting)}
             >
               {excess.length ? t.beyondLimits : uncertain ? t.withinKnownLimits : t.withinLimits}
+              <Chevron />
             </Button>{" "}
             {excess.join(" ")}
           </Answer>

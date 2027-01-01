@@ -1,7 +1,8 @@
 import { cn } from "cn";
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { Select } from "radix-ui";
 import { useOpen } from "../back.ts";
+import { Chevron } from "./chevron.tsx";
 
 interface Props<Value extends string> {
   label: string;
@@ -39,7 +40,7 @@ export function Picker<Value extends string>({
         )}
       >
         <Select.Value />
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground opacity-50" />
+        <Chevron />
       </Select.Trigger>
       <Select.Portal>
         <Select.Content

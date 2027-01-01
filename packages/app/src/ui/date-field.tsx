@@ -1,7 +1,8 @@
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useI18n } from "../i18n.ts";
 import { Button } from "./button.tsx";
+import { Chevron } from "./chevron.tsx";
 import { Calendar } from "./calendar.tsx";
 import { Skeleton } from "./skeleton.tsx";
 
@@ -28,8 +29,8 @@ export function DateField({
         onClick={() => setOpen(!open)}
       >
         <CalendarDays />
-        {format.whole(day)}
-        <ChevronDown className={open ? "ml-auto rotate-180" : "ml-auto"} />
+        <span className="mr-auto">{format.whole(day)}</span>
+        <Chevron />
       </Button>
       {open && (
         <Suspense fallback={<Skeleton className="h-72" />}>

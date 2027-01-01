@@ -6,6 +6,7 @@ import { Level } from "../Level.tsx";
 import { EVERYTHING, isEverything, type Range, type Scale, STEPS } from "../limits.ts";
 import { useParts } from "../store.ts";
 import { Button, Chip } from "../ui/button.tsx";
+import { Chevron } from "../ui/chevron.tsx";
 import { Field } from "../ui/field.tsx";
 import { Slider } from "../ui/slider.tsx";
 import { Steady } from "../ui/steady.tsx";
@@ -94,6 +95,7 @@ export function LimitsButton(props: ComponentProps<typeof Button>) {
       {scales.map((scale) => (
         <span key={scale}>{written(scale, range[scale])}</span>
       ))}
+      <Chevron />
     </Button>
   );
 }
