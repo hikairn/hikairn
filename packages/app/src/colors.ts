@@ -14,14 +14,15 @@ export const OWN_COLOR = "#1476ff";
 
 /**
  * Lightness and strength of what the weather paints on each map. They are far from its ground, and
- * a layer comes from nothing to them, so that it changes evenly for the eye. `middle` is for a
- * temperature that is neither cold nor hot, and `end` for one that is.
+ * a layer comes from nothing to them, so that it changes evenly for the eye. `soft` is for what is
+ * common and harmless. `middle` is for a temperature that is neither cold nor hot, and `end` for
+ * one that is.
  */
 const PAINTS = {
-  light: { full: [0.38, 0.13], middle: [0.8, 0.14], end: [0.5, 0.15] },
-  dark: { full: [0.76, 0.11], middle: [0.58, 0.12], end: [0.8, 0.12] },
+  light: { full: [0.38, 0.13], soft: [0.7, 0.03], middle: [0.8, 0.14], end: [0.5, 0.15] },
+  dark: { full: [0.76, 0.11], soft: [0.66, 0.02], middle: [0.58, 0.12], end: [0.8, 0.12] },
   // Photos are dark too.
-  satellite: { full: [0.88, 0.1], middle: [0.56, 0.12], end: [0.8, 0.12] },
+  satellite: { full: [0.88, 0.1], soft: [0.66, 0.02], middle: [0.56, 0.12], end: [0.8, 0.12] },
 } as const;
 /** How much of the ground is hidden by the last value of a layer, then by what always shows. */
 const [MOST, ALWAYS] = [0.85, 0.65];
@@ -60,11 +61,11 @@ const withAlpha = (color: string, alpha: number) =>
 
 /** What comes from nothing, by its hues. */
 const growing =
-  (hues: Four<number>, strength = 1) =>
+  (hues: Four<number>, paint: "full" | "soft" = "full") =>
   (ground: Ground) => {
-    const [lightness, full] = PAINTS[ground].full;
+    const [lightness, strength] = PAINTS[ground][paint];
     return hues.map((hue, i) =>
-      withAlpha(colorAt(lightness, full * strength, hue), (MOST * i) / (hues.length - 1)),
+      withAlpha(colorAt(lightness, strength, hue), (MOST * i) / (hues.length - 1)),
     ) as unknown as Inks;
   };
 
@@ -74,7 +75,7 @@ export const rainInks = growing([213, 224, 245, 261]);
 export const flakeInks = growing([340, 342, 342, 338]);
 /** Far from the colors of the trails. */
 export const gustInks = growing([153, 168, 190, 235]);
-export const cloudInks = growing([256, 256, 256, 256], 0.15);
+export const cloudInks = growing([256, 256, 256, 256], "soft");
 export const stormInks = growing([352, 355, 356, 347]);
 /** From the cold to the heat. */
 export const warmthInks = (ground: Ground) => {
