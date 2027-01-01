@@ -1,6 +1,6 @@
 import { tileAt } from "@hikairn/engine";
-import { hiddenAt, HIDES } from "@hikairn/engine/scene";
-import { FORECAST_ZOOM, type LayerName, timeOf } from "@hikairn/forecast";
+import { hiddenAt } from "@hikairn/engine/scene";
+import { FORECAST_ZOOM, type LayerName, LAYERS, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
 import { SLOPE_INKS } from "../colors.ts";
@@ -30,10 +30,10 @@ const PLACES = Array.from({ length: 11 }, (_, i) => i / 10);
 /** Colors in a row, as they are on the map, where they let the ground show. */
 function useInks() {
   const { snow } = palettes[usePalette()];
-  return (inks: readonly string[], hidden = (_part: number) => HIDES.even) => ({
+  return (inks: readonly string[], about: Parameters<typeof hiddenAt>[1]) => ({
     background: `linear-gradient(to right, ${inks.join()}) ${snow}`,
     backgroundBlendMode: "multiply",
-    maskImage: `linear-gradient(to right, ${PLACES.map((part) => `rgb(0 0 0 / ${hidden(part)})`).join()})`,
+    maskImage: `linear-gradient(to right, ${PLACES.map((part) => `rgb(0 0 0 / ${hiddenAt(part, about)})`).join()})`,
   });
 }
 
@@ -41,8 +41,10 @@ function useInks() {
 function Legend({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
   const look = useInks();
-  const { inks, frozen, marks, measure, names, even } = LOOKS[layer];
+  const { inks, frozen, marks, measure, names, even, always } = LOOKS[layer];
   const [least, most] = endsOf(layer);
+  // Nothing is over a whole sky. A temperature is kept as the altitude where it freezes.
+  const largest = always ? Infinity : LAYERS[layer].value.most;
   const placeOf = (value: number) =>
     even ? (value - least) / (most - least) : Math.log(value / least) / Math.log(most / least);
   /**
@@ -56,9 +58,9 @@ function Legend({ layer }: { layer: LayerName }) {
     marks.map((value, i) => ({
       at: placeOf(value),
       label: [
-        i === marks.length - 1 && "≥",
-        // Under the first value, a layer does not show, unless it goes below 0.
-        !i && even && "≤",
+        i === marks.length - 1 && value < largest && "≥",
+        // Under the first value, the others do not show.
+        !i && always && "≤",
         format.number(convert(value * worth), digits),
         !i && unit,
       ]
@@ -70,7 +72,7 @@ function Legend({ layer }: { layer: LayerName }) {
       scales={[
         {
           label: frozen && t.skies.rain,
-          look: look(inks, even ? undefined : hiddenAt),
+          look: look(inks, { even, always }),
           marks: measure
             ? written(measure(format.measures))
             : marks.map((value, i) => ({ at: placeOf(value), label: names!(t)[i] })),
@@ -79,7 +81,7 @@ function Legend({ layer }: { layer: LayerName }) {
           ? [
               {
                 label: t.skies.snow,
-                look: look(frozen, hiddenAt),
+                look: look(frozen, { even, always }),
                 marks: written({ ...format.measures.snow, digits: 1 }, FRESH),
               },
             ]
@@ -107,6 +109,7 @@ function Steep() {
             {
               look: look(
                 SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`),
+                { always: true },
               ),
               marks: SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` })),
             },

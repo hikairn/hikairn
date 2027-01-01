@@ -14,9 +14,10 @@ const ROOM = 16;
  * How much of the ground is hidden by the last value of a layer, which comes from nothing at its
  * first one, then by a layer that shows at any value.
  */
-export const HIDES = { most: 0.85, even: 0.65 };
-/** What a part of the way to the last value hides. It comes quickly at first. */
-export const hiddenAt = (part: number) => HIDES.most * Math.sqrt(part);
+const HIDES = { most: 0.85, always: 0.65 };
+/** What a part of the way to the last value of a layer hides. */
+export const hiddenAt = (part: number, { even, always }: Pick<ForecastSource, "even" | "always">) =>
+  always ? HIDES.always : HIDES.most * (even ? part : Math.sqrt(part));
 /** What can have other colors, as the shader counts it. */
 const OTHERS = { none: 0, steep: 1, frozen: 2 };
 /** In place of the picture of a tile: nothing to show, or nobody knows. */
@@ -46,8 +47,9 @@ uniform vec3 u_snowColor;
 uniform vec3 u_unknownColor;
 /** Values from which it shows, then from which it looks the same. */
 uniform vec2 u_forecastEnds;
-/** Whether it changes as much with each unit between them, and shows at any value. */
+/** Whether it changes as much with each unit between them, then whether it shows at any value. */
 uniform bool u_forecastEven;
+uniform bool u_forecastAlways;
 /** Colors from the first value to the last. */
 uniform vec3 u_forecastInks[4];
 /**
@@ -64,7 +66,7 @@ const int FROZEN = ${OTHERS.frozen};
 const float ASIDE = 10.0;
 /** How much of the ground is hidden by the last value, then by what shows at any value. */
 const float HIDES = ${HIDES.most};
-const float HIDES_EVEN = ${HIDES.even};
+const float HIDES_ALWAYS = ${HIDES.always};
 /**
  * Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as
  * much.
@@ -107,7 +109,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
         u_forecastPlace.w),
       0.0);
   float land = u_forecastOnLand ? 1.0 - water : 1.0;
-  hidden = land * HIDES_EVEN;
+  hidden = land * HIDES_ALWAYS;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
   vec2 reach = abs(cell.g) * u_forecastReach;
@@ -120,9 +122,9 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
     share = clamp(
       log(max(value, u_forecastEnds.x) / u_forecastEnds.x)
         / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
-    // The same as hiddenAt.
-    hidden = land * HIDES * sqrt(share);
   }
+  // The same as hiddenAt.
+  if (!u_forecastAlways) hidden = land * HIDES * (u_forecastEven ? share : sqrt(share));
   vec3 ink = inkAt(u_forecastInks, share);
   if (u_others == FROZEN)
     ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
@@ -137,7 +139,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   float step = degree * (slope - u_slopes.x);
   vec3 steep = u_snowColor
     * inkAt(u_otherInks, (floor(step) + smoothstep(1.0 - degree, 1.0, fract(step))) / 3.0);
-  return mix(color, mix(painted, steep, HIDES_EVEN),
+  return mix(color, mix(painted, steep, HIDES_ALWAYS),
     land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
 }`;
 
@@ -252,13 +254,24 @@ export class Forecast {
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: { ends, even = false, reach, onLand = false, inks, steep, frozen, unknown },
+      source: {
+        ends,
+        even = false,
+        always = false,
+        reach,
+        onLand = false,
+        inks,
+        steep,
+        frozen,
+        unknown,
+      },
     } = shown;
     const others = steep?.inks ?? frozen;
     return {
       u_forecast: texture,
       u_forecastEnds: ends,
       u_forecastEven: even,
+      u_forecastAlways: always,
       u_forecastReach: reach,
       u_forecastOnLand: onLand,
       u_forecastInks: inks.flatMap(toRgb),

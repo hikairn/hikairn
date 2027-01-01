@@ -2,7 +2,7 @@ export { Ground } from "./Ground.ts";
 export { type Look, toRgb } from "./look.ts";
 export { FlatScene } from "./FlatScene.ts";
 export { Scene } from "./Scene.ts";
-export { hiddenAt, HIDES } from "./Forecast.ts";
+export { hiddenAt } from "./Forecast.ts";
 export type { CoverSource, ForecastSource } from "./source.ts";
 export { GroundLayer } from "./GroundLayer.ts";
 export { Tiles } from "./Tiles.ts";

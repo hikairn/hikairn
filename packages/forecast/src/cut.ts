@@ -57,12 +57,17 @@ const shareOf = ({ values }: Step, counts: (value: number) => boolean) =>
  * Shares outside of which a forecast is broken: land under snow, which goes from about 10 to 50 %
  * with the season, then places where some rain falls, and those that clouds mostly cover.
  */
-const USUAL: {
-  [layer in LayerName]?: [share: (about: Step) => number, least: number, most: number];
-} = {
+const USUAL: Record<
+  LayerName,
+  [share: (about: Step) => number, least: number, most: number] | null
+> = {
   snow: [(about) => model.shareUnder(about), 0.03, 0.7],
   rain: [(about) => shareOf(about, (water) => water > 0), 0.05, 0.4],
   clouds: [(about) => shareOf(about, (share) => share > 50), 0.3, 0.9],
+  // What is usual for these is still to be measured.
+  temperature: null,
+  gusts: null,
+  storms: null,
 };
 /** Stops when a layer does not look as it usually does. */
 function check(layer: LayerName, about: Step) {

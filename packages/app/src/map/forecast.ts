@@ -29,7 +29,7 @@ export interface Measure {
 }
 
 /** All that the app says and shows of a layer. */
-interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "onLand"> {
+interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "always" | "onLand"> {
   name: (t: Strings) => string;
   /** What its value at a point is called, when it has a name of its own. */
   figure?: (t: Strings) => string;
@@ -84,6 +84,7 @@ export const LOOKS: Record<LayerName, Look> = {
     name: (t) => t.temperature,
     inks: WARMTH_INKS,
     even: true,
+    always: true,
     marks: [-20, 0, 10, 20, 30, 40],
     measure: ({ degrees, toDegrees }) => ({ unit: degrees, convert: toDegrees }),
     write: (value, { number, measures: { degrees, toDegrees } }) =>
@@ -92,7 +93,8 @@ export const LOOKS: Record<LayerName, Look> = {
   clouds: {
     name: (t) => t.clouds,
     inks: CLOUD_INKS,
-    marks: [20, 40, 60, 80, 100],
+    even: true,
+    marks: [0, 25, 50, 75, 100],
     measure: () => PERCENT,
     write: (value, { percent }) => percent(value / 100),
   },
@@ -131,6 +133,7 @@ export const forecastOf = (layer: LayerName, step: number, steep: boolean): Fore
   onLand: LOOKS[layer].onLand,
   ends: endsOf(layer),
   even: LOOKS[layer].even,
+  always: LOOKS[layer].always,
   inks: LOOKS[layer].inks,
   frozen: LOOKS[layer].frozen,
   steep: LOOKS[layer].avalanches && steep ? { slopes: SLOPES, inks: SLOPE_INKS } : undefined,

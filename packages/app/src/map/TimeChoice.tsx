@@ -48,6 +48,11 @@ export function TimeChoice({ time, onChange, layer }: Props) {
   const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
   /** The time, or from when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
+  /** Minutes of today that are over. A forecast says nothing of them. */
+  const over = () => {
+    const start = clockAt(timeOf(stepAt(layer!, hourOf(Date.now())) * LAYERS[layer!].hours), place);
+    return start.day === now.day ? start.minutes : 0;
+  };
   const chosen =
     step === undefined
       ? written(clock.minutes)
@@ -92,7 +97,7 @@ export function TimeChoice({ time, onChange, layer }: Props) {
           <Slider
             aria-label={t.time}
             aria-valuetext={chosen}
-            min={0}
+            min={layer && clock.day === now.day ? over() : 0}
             max={DAY - 1}
             step={STEP}
             value={[clock.minutes]}
