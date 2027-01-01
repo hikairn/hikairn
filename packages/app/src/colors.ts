@@ -28,8 +28,8 @@ export const OWN_COLOR = "#1476ff";
  * what is common and harmless, and shows on the sea too.
  */
 const PAINTS = {
-  light: { full: [0.38, 0.13], soft: [0.9, 0.01] },
-  dark: { full: [0.67, 0.15], soft: [0.66, 0.02] },
+  light: { full: [0.44, 0.12], soft: [0.9, 0.01] },
+  dark: { full: [0.62, 0.15], soft: [0.66, 0.02] },
   // Photos are dark too.
   satellite: { full: [0.88, 0.1], soft: [0.66, 0.02] },
 } as const;

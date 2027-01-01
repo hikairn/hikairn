@@ -99,10 +99,6 @@ void main() {
   vec2 place = u_tile.xy + inside * u_tile.z;
   float water = waterIn(place, u_ownLevel);
   vec3 sun = sunHere(place);
-  if (!measuredAt(place)) {
-    light = sqrt(vec2(max(sun.z, 0.0), 1.0) / ${float(MOST)});
-    return;
-  }
   float height = groundHeight(place, u_ownLevel);
   vec3 normal = normalAt(place, u_ownLevel);
   float open = outOfHollows(place, height);

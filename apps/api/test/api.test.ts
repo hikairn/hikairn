@@ -205,10 +205,11 @@ test("nobody keeps hikes without end, and a hike that never came leaves nothing"
   expect((await max("DELETE", "/hikes/never", { changed: NOW })).body).toEqual({ kept: false });
   expect((await max("GET", "/hikes")).body).toEqual([]);
   await max("PUT", "/hikes/first", { changed: NOW, hike: hikeOf("first") });
-  const more = env.DB.prepare(
-    "insert into hikes (owner, id, version, changed, removed) select id, ?, 1, 0, true from users where clerk = 'max'",
-  );
-  await env.DB.batch(Array.from({ length: 1999 }, (_, i) => more.bind(`gone${i}`)));
+  await env.DB.prepare(
+    `with recursive numbers (i) as (select 1 union all select i + 1 from numbers where i < 1999)
+    insert into hikes (owner, id, version, changed, removed)
+    select id, 'gone' || i, 1, 0, true from users, numbers where clerk = 'max'`,
+  ).run();
   const put = (id: string, changed = NOW) =>
     max("PUT", `/hikes/${id}`, { changed, hike: hikeOf(id) });
   expect((await put("last")).status).toBe(403);

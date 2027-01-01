@@ -3,7 +3,7 @@ import { airShader, skyAndAirShader } from "./airShaders.ts";
 import { contourShader } from "./contourShader.ts";
 import { coverShader } from "./Cover.ts";
 import { forecastShader } from "./Forecast.ts";
-import { measuredShader, pieceShader, receivedInShader, sunShader } from "./groundShaders.ts";
+import { pieceShader, receivedInShader, sunShader } from "./groundShaders.ts";
 import { SQUARES } from "./MapRelief.ts";
 import { BORDER } from "./Surface.ts";
 import { toneShader } from "./tone.ts";
@@ -162,11 +162,9 @@ precision highp int;
 ${passed("in")}
 /** What the map paints. */
 uniform sampler2D u_painted;
-uniform vec3 u_tile;
 uniform float u_meters;
 uniform float u_reach;
 out vec4 color;
-${measuredShader}
 ${pieceShader}
 ${receivedInShader}
 uniform mediump sampler2DArray u_waters;
@@ -184,11 +182,6 @@ void main() {
   float distance = ${flat ? "-v_way.z" : "length(v_way.xyz)"};
   vec2 inside = v_piece.xy + v_place.xy * v_piece.z;
   bool lit = v_piece.w >= 0.0;
-  if (lit) {
-    float across = v_piece.z / u_tile.z;
-    inside.y += across
-      * toMeasured(u_tile.y + v_place.y * u_tile.z, 1.0 / (across * float(ACROSS)));
-  }
   // The first and the last pixels of a light are on the sides of its piece.
   vec2 light = texture(u_lights,
     vec3((inside * float(ACROSS - 1) + 0.5) / float(ACROSS), max(v_piece.w, 0.0))).rg;

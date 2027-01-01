@@ -1,4 +1,4 @@
-import { float, TILE_SIZE, toTile } from "@hikairn/engine";
+import { float, TILE_SIZE } from "@hikairn/engine";
 import { placeShader } from "./view.ts";
 
 /** Zoom levels held at once, each twice as wide as the one before. */
@@ -6,24 +6,6 @@ export const LEVELS = 8;
 /** Tiles across the window of a level. */
 export const SPAN = 4;
 const SIZE = SPAN * TILE_SIZE;
-
-/**
- * Latitude up to which the relief was measured, in degrees, then its place on a flat map, from 0 in
- * the north.
- */
-const MEASURED = 85;
-const [, EDGE] = toTile([0, MEASURED], 0);
-
-/** Tells where the relief was measured. Beyond, up to the poles, the ground goes on as it is. */
-export const measuredShader = `
-${placeShader}
-bool measuredAt(vec2 place) { return abs(u_origin + place.y - 0.5) < 0.5 - ${EDGE}; }
-
-/** How far south the last row that was measured is from a row beyond it, for pixels this wide. */
-float toMeasured(float row, float pixel) {
-  float edge = ${EDGE} + 1.5 * pixel;
-  return max(edge - u_origin - row, 0.0) - max(u_origin + row - 1.0 + edge, 0.0);
-}`;
 
 /** Reads the heights of one piece. */
 export const pieceShader = `
@@ -48,7 +30,7 @@ float heightIn(vec2 pixel, int layer) {
 
 /** Reads the ground around the camera. Level 0 is the finest. */
 export const groundShader = `
-${measuredShader}
+${placeShader}
 const int LEVELS = ${LEVELS};
 const int SIZE = ${SIZE};
 const int SPAN = ${SPAN};
@@ -62,7 +44,6 @@ ${pieceShader}
 
 vec2 pixelOf(vec2 place, int level) {
   float scale = u_pixels * exp2(-float(level));
-  place.y += toMeasured(place.y, 1.0 / scale);
   return place * scale + u_windows[level];
 }
 /** Picture that holds the piece of a pixel, or -1. */

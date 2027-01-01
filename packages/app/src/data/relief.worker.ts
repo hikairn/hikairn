@@ -1,3 +1,4 @@
+import { measuredRow, TILE_SIZE, tileOf } from "@hikairn/engine";
 import { readHeights } from "@hikairn/wasm";
 import { expose, transfer } from "comlink";
 import { find } from "./fetch.ts";
@@ -8,9 +9,16 @@ import { pixelsOf } from "./webp.ts";
 const api = {
   /** Heights of a tile with the lowest and the highest, or `null` where the relief is not that fine. */
   async read(z: number, x: number, y: number) {
-    const response = await find(tileUrl(RELIEF_TILES, z, x, y));
+    const rowOf = (row: number) => measuredRow(z, y * TILE_SIZE + row);
+    const measured = tileOf(rowOf(TILE_SIZE / 2));
+    const response = await find(tileUrl(RELIEF_TILES, z, x, measured));
     if (!response) return null;
     const tile = readHeights(await pixelsOf(response));
+    for (let row = 0; row < TILE_SIZE; row++) {
+      const from = rowOf(row) - measured * TILE_SIZE;
+      if (from !== row)
+        tile.heights.copyWithin(row * TILE_SIZE, from * TILE_SIZE, (from + 1) * TILE_SIZE);
+    }
     return transfer(tile, [tile.heights.buffer]);
   },
 };

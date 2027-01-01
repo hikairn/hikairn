@@ -10,6 +10,19 @@ interface Tile {
   x: number;
   y: number;
 }
+/** Latitude up to which the relief was measured, in degrees. The last meters before 85 hold nothing. */
+const MEASURED = 84.999;
+
+/**
+ * The row of pixels of the world that tells the heights of another one. Beyond the last row that
+ * was measured, the ground goes on as it is up to the pole.
+ */
+export function measuredRow(zoom: number, row: number) {
+  const rows = TILE_SIZE * 2 ** zoom;
+  const first = Math.ceil(toTile([0, MEASURED], 0)[1] * rows);
+  return clamp(row, first, rows - 1 - first);
+}
+
 /** Half a pixel, in tiles. */
 const EDGE = 0.5 / TILE_SIZE;
 
