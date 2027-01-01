@@ -240,13 +240,15 @@ export const describeTile = once(
 
 /** A coarse relief shows the drops that it knows. It gets finer when the map comes closer. */
 const ratedLines = (trails: Trail[]) =>
-  trails.map(ratedLine).map(({ points, levels }): Line => ({
-    points,
-    levels: (i) => {
-      const { exposure, ...others } = levels(i);
-      return { ...others, exposure: Math.max(exposure, 0) };
-    },
-  }));
+  trails
+    .map((trail) => ratedLine(trail))
+    .map(({ points, levels }): Line => ({
+      points,
+      levels: (i) => {
+        const { exposure, ...others } = levels(i);
+        return { ...others, exposure: Math.max(exposure, 0) };
+      },
+    }));
 
 const mappedLines = (ways: Way[]) =>
   ways.map(({ line, tags }): Line => {

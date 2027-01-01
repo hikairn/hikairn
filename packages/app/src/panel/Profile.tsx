@@ -8,13 +8,10 @@ import { Steady } from "../ui/steady.tsx";
 /** Touches of an arrow key from one end to the other. */
 const STEPS = 100;
 
-/**
- * Elevation profile that moves a point along the route on the map. What is not `kept`, between two
- * shares of its length, is faded.
- */
-export function Profile({ track, kept }: { track: Track; kept: [number, number] | null }) {
+/** Elevation profile that moves a point along the route on the map. */
+export function Profile({ track }: { track: Track }) {
   const { t, format } = useI18n();
-  const { color, cursor } = useParts("color", "cursor");
+  const { color, cursor, kept } = useParts("color", "cursor", "kept");
   const distances = useMemo(() => distancesOf(track), [track]);
   const highest = useMemo(
     () => track.points.reduce((most, [, , altitude]) => Math.max(most, altitude), 0),
@@ -64,19 +61,7 @@ export function Profile({ track, kept }: { track: Track; kept: [number, number] 
         onPointerMove={move}
         onKeyDown={step}
       >
-        <Elevation track={track} color={color} cursor={cursor} />
-        {kept && (
-          <>
-            <div
-              className="absolute inset-y-0 left-0 bg-muted/80"
-              style={{ width: `${kept[0] * 100}%` }}
-            />
-            <div
-              className="absolute inset-y-0 right-0 bg-muted/80"
-              style={{ width: `${(1 - kept[1]) * 100}%` }}
-            />
-          </>
-        )}
+        <Elevation track={track} color={color} kept={kept} cursor={cursor} />
       </div>
       <p className="flex gap-4 caption">
         {readings.length

@@ -17,7 +17,7 @@ import type { LayerName } from "@hikairn/forecast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import type { ColorMode } from "./colors.ts";
+import type { ColorMode, Kept } from "./colors.ts";
 import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
 import { askFirst, rating } from "./data/rating.ts";
@@ -160,6 +160,8 @@ export interface State {
   preview: Track | null;
   /** Point of the selected track under the pointer. */
   cursor: number | null;
+  /** Of the selected track. */
+  kept: Kept | null;
   /** Area the map should move to, seen from `above` to show a whole hike, or a zoom where it is. */
   focus: { bounds: Bounds; above?: boolean } | { zoom: number } | null;
   notice: Notice | null;
@@ -211,7 +213,7 @@ export interface State {
   toggleSaved: (name: string) => Promise<void>;
   rename: (name: string) => Promise<void>;
   /** Only keeps what is between two distances of the hike that is looked at, for good. */
-  shorten: (from: number, to: number) => Promise<void>;
+  shorten: () => Promise<void>;
   close: () => void;
 }
 
@@ -240,6 +242,7 @@ const CLOSED = {
   preview: null,
   pointed: [],
   cursor: null,
+  kept: null,
   notice: null,
 } satisfies Partial<State>;
 
@@ -440,12 +443,13 @@ export const useStore = create<State>()(
           await (await openSaved()).update(saved, { name });
         },
 
-        shorten: async (from, to) => {
-          const { selection } = get();
+        shorten: async () => {
+          const { selection, kept: ends } = get();
           const { saved: id, track } = selection ?? {};
           const saved = await openSaved();
           const hike = id && (await saved.get(id));
-          if (!track || !hike) return;
+          if (!track || !hike || !ends) return;
+          const [from, to] = ends;
           const distances = distancesOf(track);
           const total = distances.at(-1)!;
           const parts = cut(unpack(hike.trace), from / total, to / total);
@@ -464,6 +468,7 @@ export const useStore = create<State>()(
           set({
             selection: { ...selection, trace, track: kept, lines: linesOf(parts) },
             cursor: null,
+            kept: null,
           });
         },
 

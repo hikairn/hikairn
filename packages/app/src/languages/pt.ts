@@ -301,7 +301,7 @@ export default {
   showOnMap: "Ver no mapa",
   profile: "Perfil de altitude",
   profileHint: "Desliza sobre o perfil para seguir o percurso no mapa.",
-  shorten: "Encurtar",
+  shorten: "Cortar",
   shortenUse: "Desliza as duas pontas. O que fica de fora é apagado para sempre.",
   keepOnly: (length) => `Guardar só ${length}`,
 

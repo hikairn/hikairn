@@ -24,13 +24,16 @@ function DownloadApp(look: VariantProps<typeof buttonVariants>) {
   );
 }
 
-/** Offers the app once, over the map. It stays in the settings. */
+/** Offers the app once, over the map, where the credits first open. It stays in the settings. */
 export function AppOffer() {
   const { t } = useI18n();
   const offers = useStore((state) => state.offersApp);
   if (!app || !offers) return null;
   return (
-    <aside aria-label={t.app} className="floating flex items-center gap-3 p-2 pl-3 md:w-fit">
+    <aside
+      aria-label={t.app}
+      className="floating flex items-center gap-3 p-2 pl-3 group-has-[.maplibregl-compact-show]:hidden md:w-fit"
+    >
       <Logo width={32} height={32} className="shrink-0" />
       <p className="flex-1 text-sm leading-snug">{t.appUse}</p>
       <DownloadApp />

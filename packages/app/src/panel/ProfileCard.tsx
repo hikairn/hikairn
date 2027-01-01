@@ -1,9 +1,9 @@
 import { distancesOf, type Track } from "@hikairn/engine";
 import { Scissors } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useI18n } from "../i18n.ts";
-import { useStore } from "../store.ts";
-import { Button, IconButton } from "../ui/button.tsx";
+import { useParts, useStore } from "../store.ts";
+import { Button, Chip } from "../ui/button.tsx";
 import { Slider } from "../ui/slider.tsx";
 import { Card } from "./Card.tsx";
 import { Profile } from "./Profile.tsx";
@@ -20,18 +20,15 @@ export function ProfileCard({ track }: { track: Track }) {
   );
   const distances = useMemo(() => distancesOf(track), [track]);
   const total = distances.at(-1)!;
-  /** What will be kept, while the ends are chosen. */
-  const [ends, setEnds] = useState<[from: number, to: number] | null>(null);
-  const [from, to] = ends ?? [0, total];
+  const { kept, shorten } = useParts("kept", "shorten");
+  const [from, to] = kept ?? [0, total];
 
   const choose = (next: number[]) => {
     const moved = next[0] === from ? next[1] : next[0];
-    setEnds([next[0], next[1]]);
-    useStore.setState({ cursor: distances.findIndex((distance) => distance >= moved) });
-  };
-  const shorten = async () => {
-    await useStore.getState().shorten(from, to);
-    setEnds(null);
+    useStore.setState({
+      kept: [next[0], next[1]],
+      cursor: distances.findIndex((distance) => distance >= moved),
+    });
   };
 
   return (
@@ -39,18 +36,18 @@ export function ProfileCard({ track }: { track: Track }) {
       title={t.profile}
       aside={
         isOwn && (
-          <IconButton
-            label={t.shorten}
-            aria-pressed={!!ends}
-            onClick={() => setEnds(ends ? null : [0, total])}
+          <Chip
+            aria-pressed={!!kept}
+            onClick={() => useStore.setState({ kept: kept ? null : [0, total] })}
           >
             <Scissors />
-          </IconButton>
+            {t.shorten}
+          </Chip>
         )
       }
     >
-      <Profile track={track} kept={ends && [from / total, to / total]} />
-      {ends && (
+      <Profile track={track} />
+      {kept && (
         <>
           <Slider
             aria-label={t.shorten}

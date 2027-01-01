@@ -19,6 +19,7 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
     selection,
     preview,
     cursor,
+    kept,
     list,
     outing,
     walks,
@@ -32,6 +33,7 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
     "selection",
     "preview",
     "cursor",
+    "kept",
     "list",
     "outing",
     "walks",
@@ -43,7 +45,7 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
   const way = selection ? selection.track : preview ? undefined : route?.track;
   const track = way ?? preview ?? undefined;
   const lines = selection?.lines ?? NONE;
-  useEffect(() => trails.setTrack(track, lines), [trails, track, lines]);
+  useEffect(() => trails.setTrack(track, lines, kept), [trails, track, lines, kept]);
   useEffect(() => showOverlay(map, "way", wayFeature(way)), [map, way]);
   useEffect(() => showOverlay(map, "cursor", cursorFeature(track, cursor)), [map, track, cursor]);
 

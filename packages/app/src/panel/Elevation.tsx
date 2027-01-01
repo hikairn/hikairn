@@ -1,6 +1,6 @@
 import { distancesOf, runs, type Track } from "@hikairn/engine";
 import { useMemo } from "react";
-import { type ColorMode, colorOf, levelAt } from "../colors.ts";
+import { type ColorMode, colorOf, type Kept, levelAt } from "../colors.ts";
 
 const WIDTH = 1000;
 const HEIGHT = 100;
@@ -13,10 +13,12 @@ const MIN_RANGE = 200;
 export function Elevation({
   track,
   color,
+  kept,
   cursor,
 }: {
   track: Track;
   color: ColorMode;
+  kept?: Kept | null;
   cursor?: number | null;
 }) {
   const { distances, areas } = useMemo(() => {
@@ -29,7 +31,7 @@ export function Elevation({
     const x = (i: number) => ((distances[i] / distances.at(-1)!) * WIDTH).toFixed(1);
     const y = (i: number) =>
       (HEIGHT - BELOW - ((track.points[i][2] - low) / range) * (HEIGHT - ABOVE - BELOW)).toFixed(1);
-    const areas = runs(track.grade.length, (i) => levelAt(track, i, color, distances)).map(
+    const areas = runs(track.grade.length, (i) => levelAt(track, i, color, distances, kept)).map(
       ({ from, to, key }) => {
         const top = Array.from(
           { length: to - from + 1 },
@@ -39,7 +41,7 @@ export function Elevation({
       },
     );
     return { distances, areas };
-  }, [track, color]);
+  }, [track, color, kept]);
   const at =
     cursor === null || cursor === undefined
       ? null

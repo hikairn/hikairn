@@ -1,7 +1,7 @@
 import { clamp, cornerFrom, type LonLat, mix, type Track, toTile } from "@hikairn/engine";
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import * as twgl from "twgl.js";
-import { type ColorMode, COLORS, nameOfStep, OWN_COLOR, PAPER } from "../../colors.ts";
+import { type ColorMode, COLORS, type Kept, nameOfStep, OWN_COLOR, PAPER } from "../../colors.ts";
 import {
   LEVEL_BITS,
   layOut,
@@ -113,10 +113,10 @@ export class TrailLayer extends GroundLayer {
   }
 
   /** Shows a route above the other trails, or its bare lines until it is rated. */
-  setTrack(track: Track | undefined, lines: LonLat[][]) {
+  setTrack(track: Track | undefined, lines: LonLat[][], kept: Kept | null) {
     this.replace(
       "track",
-      track ? [ratedLine(track)] : lines.map((points) => ({ points, levels: () => UNRATED })),
+      track ? [ratedLine(track, kept)] : lines.map((points) => ({ points, levels: () => UNRATED })),
     );
   }
 

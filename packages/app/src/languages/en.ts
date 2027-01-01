@@ -299,7 +299,7 @@ const en = {
   showOnMap: "Show on the map",
   profile: "Elevation profile",
   profileHint: "Slide along the profile to follow the route on the map.",
-  shorten: "Shorten",
+  shorten: "Trim",
   shortenUse: "Slide both ends. What is left out is deleted for good.",
   keepOnly: (length: string) => `Keep only ${length}`,
 

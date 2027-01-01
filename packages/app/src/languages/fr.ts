@@ -301,7 +301,7 @@ export default {
   showOnMap: "Voir sur la carte",
   profile: "Profil d'altitude",
   profileHint: "Glisse sur le profil pour suivre l'itinéraire sur la carte.",
-  shorten: "Raccourcir",
+  shorten: "Couper",
   shortenUse: "Fais glisser les deux bouts. Ce qui dépasse est effacé pour de bon.",
   keepOnly: (length) => `Garder seulement ${length}`,
 

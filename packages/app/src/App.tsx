@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { createLucideIcon, Disc, List, Waypoints } from "lucide-react";
+import { Disc, Footprints, List, Waypoints } from "lucide-react";
 import { lazy, type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useBack } from "./back.ts";
@@ -31,18 +31,6 @@ import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
-
-/** For hikes that are kept and those that were walked: the heart of their `HeartPlus`, with a check. */
-const HeartCheck = createLucideIcon("heart-check", [
-  [
-    "path",
-    {
-      d: "m14.479 19.374-.971.939a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5a5.2 5.2 0 0 1-.219 1.49",
-      key: "heart",
-    },
-  ],
-  ["path", { d: "m15 15.5 2.2 2.2 4-4", key: "check" }],
-]);
 
 /**
  * Opens the lists and the route, and starts a walk on the phone. Over the map on wide screens, and
@@ -92,7 +80,7 @@ function Places({ bar }: { bar?: boolean }) {
           {t.record}
         </Button>
       )}
-      {place("saved", t.saved, <HeartCheck />)}
+      {place("saved", t.saved, <Footprints />)}
     </>
   );
 }
@@ -224,7 +212,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <TiltControl />
               </div>
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-apart [grid-area:foot]">
+            <div className="group grid grid-cols-[minmax(0,1fr)] gap-apart [grid-area:foot]">
               {!walk && <ZoomHint />}
               {!walk && !open && <AppOffer />}
               {/* On phones, the options take the whole width, under the scale and the credits.

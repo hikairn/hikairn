@@ -33,13 +33,18 @@ const LIGHT_STEPS = 2;
 /** Slopes from which each step after the first one starts. */
 export const SLOPE_LIMITS = [0.15, 0.3, 0.45];
 
-/** Step of the ramp for a segment, or -1 when unknown. */
+/** What is kept of a track while its ends are being cut, in meters from its start. */
+export type Kept = [from: number, to: number];
+
+/** Step of the ramp for a segment, or -1 when it is unknown or being cut. */
 export function levelAt(
   track: Track,
   segment: number,
   mode: ColorMode,
   distances: number[],
+  kept?: Kept | null,
 ): number {
+  if (kept && (distances[segment + 1] <= kept[0] || distances[segment] >= kept[1])) return -1;
   if (mode === "grade") return (levelIn(track.grade, segment) ?? 0) - 1;
   if (mode === "exposure") return exposureAt(track, segment) ?? -1;
   const rise = Math.abs(track.points[segment + 1][2] - track.points[segment][2]);
