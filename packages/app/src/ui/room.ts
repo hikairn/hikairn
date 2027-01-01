@@ -13,6 +13,8 @@ function settle() {
       const over = panel.getBoundingClientRect();
       return (
         panel !== other &&
+        // A sheet as wide as the screen slides over the rest, and leaves nothing of it beside.
+        over.width < innerWidth &&
         panel.checkVisibility({ visibilityProperty: true }) &&
         Math.max(left, over.left) < Math.min(right, over.right) &&
         Math.max(top, over.top) < Math.min(bottom, over.bottom)
