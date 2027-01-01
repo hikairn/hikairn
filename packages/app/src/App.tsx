@@ -30,7 +30,6 @@ import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
-const Walks = later(async () => (await import("./panel/Walks.tsx")).Walks);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
@@ -127,17 +126,16 @@ const LISTS = {
   route: RoutePanel,
   saved: Saved,
   account: AccountPage,
-  walked: Walks,
+  walked: Activities,
 };
 
 /** What is open beside the map. It only opens on demand. */
 function Panel() {
-  const { selection, list, log } = useParts("selection", "list", "log");
+  const { selection, list } = useParts("selection", "list");
   const { toggleList, close } = useStore.getState();
   useBack(!!list, () => toggleList(list!));
   useBack(!!selection, close);
-  // The statistics of what was walked have a page of their own.
-  if (!selection && (!list || (list === "walked" && !log.onMap))) return null;
+  if (!selection && !list) return null;
   const List = LISTS[list!];
   // The map matters more while a route is made on it.
   const low = !selection && list === "route";
@@ -165,8 +163,6 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const units = useStore((state) => state.units);
   const hasAccount = useStore((state) => !!state.account);
   const open = useStore(({ list, selection }) => !!list || !!selection);
-  const paged =
-    useStore(({ list, selection, log }) => list === "walked" && !log.onMap && !selection) && !walk;
   /** How many maps were made. */
   const [maps, anotherMap] = useReducer((made: number) => made + 1, 0);
   const cells: Cells = {
@@ -185,77 +181,67 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
       )}
       <div className="flex h-dvh flex-col overflow-hidden">
         <div className="relative min-h-0 flex-1">
-          <div className="contents" inert={paged}>
-            <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
-            <div className="pointer-events-none absolute inset-0 z-1 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']">
-              <div id={STAGE} className="col-[1/-1] row-[1/-2]" />
-              {!walk && <Search />}
-              {/* A walk leaves the room of the search and of the panel. */}
+          <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
+          <div className="pointer-events-none absolute inset-0 z-1 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']">
+            <div id={STAGE} className="col-[1/-1] row-[1/-2]" />
+            {!walk && <Search />}
+            {/* A walk leaves the room of the search and of the panel. */}
+            <div
+              className={cn(
+                "max-md:contents md:flex md:min-h-0 md:flex-col md:gap-apart",
+                walk ? "md:col-[1/3] md:row-[1/3]" : "md:[grid-area:middle]",
+              )}
+            >
               <div
                 className={cn(
-                  "max-md:contents md:flex md:min-h-0 md:flex-col md:gap-apart",
-                  walk ? "md:col-[1/3] md:row-[1/3]" : "md:[grid-area:middle]",
+                  "flex flex-wrap content-start gap-apart",
+                  walk ? "max-md:[grid-area:search]" : "max-md:[grid-area:bar]",
                 )}
               >
-                <div
-                  className={cn(
-                    "flex flex-wrap content-start gap-apart",
-                    walk ? "max-md:[grid-area:search]" : "max-md:[grid-area:bar]",
-                  )}
-                >
-                  {!walk && (
-                    <>
-                      <div className="contents max-md:hidden">
-                        <Places />
-                      </div>
-                      <Limits />
-                    </>
-                  )}
-                  <Status />
-                </div>
-                <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
-              </div>
-              <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]">
-                <div className={BLOCK}>
-                  <Account />
-                </div>
-                <div className={BLOCK}>
-                  <Settings />
-                  <TiltControl />
-                </div>
-              </div>
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-apart [grid-area:foot]">
-                {!walk && <ZoomHint />}
-                {!walk && !open && <AppOffer />}
-                {/* On phones, the options take the whole width, under the scale and the credits.
-                 */}
-                <div className="flex gap-apart max-md:flex-col-reverse md:items-end md:justify-between">
-                  {!walk && (
-                    <div className={cn("contents", open && "max-md:hidden")}>
-                      <MapOptions />
+                {!walk && (
+                  <>
+                    <div className="contents max-md:hidden">
+                      <Places />
                     </div>
-                  )}
-                  <div
-                    ref={cells.credits}
-                    className="ml-auto flex shrink-0 items-center gap-apart"
-                  />
-                </div>
+                    <Limits />
+                  </>
+                )}
+                <Status />
               </div>
-              {/* On phones, it goes over all that is under the search. */}
-              <div
-                ref={cells.panel}
-                className="z-1 flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel]"
-              >
-                {!walk && <Panel />}
+              <div ref={cells.view} className="max-md:[grid-area:view] md:flex-1" />
+            </div>
+            <div ref={cells.tools} className="flex min-h-0 flex-col gap-apart [grid-area:tools]">
+              <div className={BLOCK}>
+                <Account />
               </div>
+              <div className={BLOCK}>
+                <Settings />
+                <TiltControl />
+              </div>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-apart [grid-area:foot]">
+              {!walk && <ZoomHint />}
+              {!walk && !open && <AppOffer />}
+              {/* On phones, the options take the whole width, under the scale and the credits.
+               */}
+              <div className="flex gap-apart max-md:flex-col-reverse md:items-end md:justify-between">
+                {!walk && (
+                  <div className={cn("contents", open && "max-md:hidden")}>
+                    <MapOptions />
+                  </div>
+                )}
+                <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-apart" />
+              </div>
+            </div>
+            {/* On phones, it goes over all that is under the search. */}
+            <div
+              ref={cells.panel}
+              className="z-1 flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel]"
+            >
+              {!walk && <Panel />}
             </div>
           </div>
           <Loading />
-          {paged && (
-            <Suspense>
-              <Activities />
-            </Suspense>
-          )}
         </div>
         {walk ? (
           <OutingSheet outing={walk} />

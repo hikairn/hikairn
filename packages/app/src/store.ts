@@ -101,7 +101,7 @@ export interface State {
   forecastTime: number | null;
   /**
    * What is open beside the map: marked hikes around, the route being made, the hikes of the user,
-   * the account, or what was walked, which takes the whole page.
+   * the account or what was walked.
    */
   list: "nearby" | "route" | "saved" | "account" | "walked" | null;
   /** Where the page of the account goes, as it is drawn from inside what Clerk gives. */
@@ -111,11 +111,9 @@ export interface State {
     span: Span;
     at: number | null;
     measure: Measure;
-    /** Whether the walks show together on the map, instead of their statistics. */
-    onMap: boolean;
   };
-  /** The lines of these walks, each one in parts. */
-  walks: LonLat[][][];
+  /** These walks as the map shows them: their lines, between pauses, and their grade. */
+  walks: { parts: LonLat[][]; grade: number | null }[];
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
@@ -311,7 +309,7 @@ export const useStore = create<State>()(
         moment: null,
         forecastTime: null,
         list: null,
-        log: { span: "year", at: null, measure: "distance", onMap: false },
+        log: { span: "all", at: null, measure: "distance" },
         walks: [],
         units: usualUnits(),
         weight: 70,

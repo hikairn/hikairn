@@ -49,7 +49,11 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
   useEffect(() => trails.setHikes(outlined ? hikeTiles : []), [trails, hikeTiles, outlined]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);
   useEffect(
-    () => trails.setWalked(outing?.parts.map((part) => part.map(({ at }) => at)) ?? walks.flat()),
+    () =>
+      trails.setWalked(
+        outing?.parts.map((part) => part.map(({ at }) => at)) ??
+          walks.flatMap(({ parts }) => parts),
+      ),
     [trails, outing, walks],
   );
   useEffect(() => showOverlay(map, "starts", startsOf(walks)), [map, walks]);

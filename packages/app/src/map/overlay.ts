@@ -1,5 +1,5 @@
 import type { LonLat, Track } from "@hikairn/engine";
-import { INK, PAPER } from "../colors.ts";
+import { colorOf, INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type {
   GeoJSONSource,
@@ -38,9 +38,17 @@ export const wayFeature = (track: Track | undefined) =>
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
-/** Where walks start, which tells where they are from so far that their lines are too small. */
-export const startsOf = (walks: LonLat[][][]) =>
-  collection(walks.map(([[start]]) => pointFeature(start)));
+/**
+ * Where walks start, in the color of their grade. It tells where they are from so far that their
+ * lines are too small.
+ */
+export const startsOf = (walks: { parts: LonLat[][]; grade: number | null }[]) =>
+  collection(
+    walks.map(({ parts: [[start]], grade }) => ({
+      ...pointFeature(start),
+      properties: { color: colorOf((grade ?? 0) - 1) },
+    })),
+  );
 
 const overlaySources = ["way", "starts", "cursor", "webcams"] as const;
 /** Points, or the address of a file of them. */
@@ -69,8 +77,8 @@ const overlayLayers: LayerSpecification[] = [
     type: "circle",
     source: "starts",
     paint: {
-      "circle-radius": 4,
-      "circle-color": INK,
+      "circle-radius": 6,
+      "circle-color": ["get", "color"],
       "circle-stroke-color": PAPER,
       "circle-stroke-width": 2,
       "circle-pitch-alignment": "map",

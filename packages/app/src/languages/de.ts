@@ -187,7 +187,6 @@ export default {
     "Noch nichts hier. Tippe auf das Herz einer Tour oder Route, um sie hier wiederzufinden.",
   panelHeight: "Höhe des Fensters",
   activities: "Aktivitäten",
-  statistics: "Statistik",
   nonePeriod: "Keine Aktivität in diesem Zeitraum.",
   noneWalked:
     "Noch keine Tour gegangen. Zeichne eine mit der Handy-App auf, dann erscheint sie hier mit deiner Statistik.",
