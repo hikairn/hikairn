@@ -1,8 +1,8 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
 import { fillIn, fromTile, squareOf } from "@hikairn/engine";
+import sharp, { type OutputInfo } from "sharp";
 import { findLast, openForecast } from "./icon.ts";
 import { Model, mostOf, sampleOf, speedOf, type Step } from "./model.ts";
 import {
@@ -12,6 +12,7 @@ import {
   type LayerName,
   LAYERS,
   pack,
+  PICTURE,
   SAMPLES,
   stepAt,
   timeOf,
@@ -20,8 +21,6 @@ import { type Blends, Triangles } from "./triangles.ts";
 
 /** What is sent, along with its rules. */
 const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
-/** How hard files are compressed. The most, 9, takes five times as long to save 3 %. */
-const PRESSED = 7;
 /** Degrees at which water freezes, from the lowest temperature that there is. */
 const FREEZING = 273.15;
 /** It must go as far as the end of the last step of the air. */
@@ -76,26 +75,25 @@ function check(layer: LayerName, about: Step) {
 }
 
 /** Writes the tiles of a layer for a step, counted from the start of the forecast. */
-function write(layer: LayerName, step: number, about: Step, blends: Blends) {
+async function write(layer: LayerName, step: number, about: Step, blends: Blends) {
   if (!step) check(layer, about);
-  let size = 0;
+  const files: Promise<OutputInfo>[] = [];
   for (let zoom = 0; zoom <= FORECAST_ZOOM; zoom++) {
     const apart = 2 ** (FORECAST_ZOOM - zoom);
     for (const [x, y] of squareOf(0, 0, 2 ** zoom)) {
-      const sampleAt = (sample: number) => {
+      const pixels = pack(layer, start, (sample) => {
         const column = (x * (SAMPLES - 1) + (sample % SAMPLES)) * apart;
         const row = (y * (SAMPLES - 1) + Math.floor(sample / SAMPLES)) * apart;
         // The last column of the world is its first one again.
         return sampleOf(about, blends, row * ACROSS + (column % ACROSS));
-      };
-      const file = gzipSync(pack(layer, start, sampleAt), { level: PRESSED });
-      const name =
-        PUBLIC + fillIn(FORECAST, { layer, step: stepAt(layer, start) + step, z: zoom, x, y });
+      });
+      const place = { layer, step: stepAt(layer, start) + step, z: zoom, x, y };
+      const name = PUBLIC + fillIn(FORECAST, place);
       mkdirSync(dirname(name), { recursive: true });
-      writeFileSync(name, file);
-      size += file.length;
+      files.push(sharp(pixels, { raw: PICTURE }).webp({ lossless: true }).toFile(name));
     }
   }
+  const size = (await Promise.all(files)).reduce((sum, file) => sum + file.size, 0);
   console.log(`${layer} ${step}: ${(size / 1e6).toFixed(2)} MB`);
 }
 
@@ -103,7 +101,7 @@ function write(layer: LayerName, step: number, about: Step, blends: Blends) {
 const NOON = 12;
 for (let step = 0; step < LAYERS.snow.steps; step++) {
   const noon = LAYERS.snow.hours * (stepAt("snow", start) + step) + NOON - start;
-  write("snow", step, model.snowOf(await read("snow", Math.max(noon, 0))), onLand);
+  await write("snow", step, model.snowOf(await read("snow", Math.max(noon, 0))), onLand);
 }
 
 /** What makes the layers of the air at an hour. */
@@ -150,7 +148,7 @@ for (let step = 0; step < AIR.steps; step++) {
   // The next one comes while this one is worked out.
   if (step + 1 < AIR.steps) coming = readStep(step + 1);
   for (const [layer, make] of Object.entries(MAKE))
-    write(layer as LayerName, step, make(before, after, gusts), everywhere);
+    await write(layer as LayerName, step, make(before, after, gusts), everywhere);
   before = after;
 }
 console.log(`Forecast of ${new Date(timeOf(start)).toISOString()}`);

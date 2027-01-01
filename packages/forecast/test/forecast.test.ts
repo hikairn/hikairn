@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { load } from "libwebp-simd";
+import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
 import { lineThrough, Model, mostOf, sampleOf, speedOf, type Step } from "../src/model.ts";
@@ -11,8 +14,8 @@ import {
   type LayerName,
   LAYERS,
   numbersOf,
-  open,
   pack,
+  PICTURE,
   type Sample,
   SAMPLES,
   stepAt,
@@ -134,12 +137,14 @@ describe("the line through some points", () => {
   });
 });
 
-const opened = (bytes: Uint8Array) => open(new Blob([new Uint8Array(gzipSync(bytes))]).stream());
 /** What a file made of the same sample everywhere says at some altitude. */
 const say = async (layer: LayerName, sample: Sample, altitude: number) =>
   valueIn(
     layer,
-    numbersOf(layer, await opened(pack(layer, 0, () => sample))),
+    numbersOf(
+      layer,
+      pack(layer, 0, () => sample),
+    ),
     [0.5, 0.5],
     altitude,
   )!;
@@ -154,7 +159,7 @@ describe("the files of the site", () => {
     [(i % SAMPLES) / (SAMPLES - 1), Math.floor(i / SAMPLES) / (SAMPLES - 1)] as const;
   let file: Uint8Array;
   beforeAll(async () => {
-    file = await opened(pack("snow", start, sample));
+    file = pack("snow", start, sample);
   });
 
   it("give each sample back, and what nobody knows as such", () => {
@@ -168,6 +173,13 @@ describe("the files of the site", () => {
       expect(at(altitude + 1000)).toBe(at(altitude));
     }
     expect(valueIn("snow", numbers, [0, 0.5], 1000)).toBeNull();
+  });
+
+  it("come out of a picture as they went in", async () => {
+    const wasm = fileURLToPath(import.meta.resolve("libwebp-simd/decoder.wasm"));
+    const decode = await load(readFileSync(wasm));
+    const picture = await sharp(file, { raw: PICTURE }).webp({ lossless: true }).toBuffer();
+    expect(Buffer.from(decode(new Uint8Array(picture)).data).equals(file)).toBe(true);
   });
 
   it("are too old after some time", () => {
@@ -186,13 +198,13 @@ describe("the files of the site", () => {
     const formats = (Object.keys(LAYERS) as LayerName[]).map((layer) => [layer, formatOf(layer)]);
     expect({ address: FORECAST, ...Object.fromEntries(formats) }).toMatchInlineSnapshot(`
       {
-        "address": "/v2/{layer}/{step}/{z}/{x}/{y}.bin",
-        "clouds": "0880bb6c",
-        "gusts": "554149f7",
-        "rain": "809f5000",
-        "snow": "b99b5f47",
-        "storms": "1f15c3e7",
-        "temperature": "ebcfc1d5",
+        "address": "/v2/{layer}/{step}/{z}/{x}/{y}.webp",
+        "clouds": "21e57c4a",
+        "gusts": "293091b7",
+        "rain": "5d48b2c7",
+        "snow": "e8bf46f7",
+        "storms": "744fadd3",
+        "temperature": "590d0132",
       }
     `);
   });

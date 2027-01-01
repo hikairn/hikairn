@@ -5,7 +5,7 @@ import { clamp } from "@hikairn/engine";
  * their own, as they change four times a day. The address of a layer must change with its format:
  * an older app then finds no file and shows no forecast.
  */
-export const FORECAST = "/v2/{layer}/{step}/{z}/{x}/{y}.bin";
+export const FORECAST = "/v2/{layer}/{step}/{z}/{x}/{y}.webp";
 /**
  * Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, as a cell of the
  * model. Finer ones err as much.
@@ -147,28 +147,16 @@ const read = (byte: number, { most, steps, power }: Scale) => (byte / steps) ** 
 
 const PLANE = SAMPLES * SAMPLES;
 /**
- * The hour when the forecast starts takes four bytes. The values come next, then the gains and the
- * altitudes.
+ * A file is a picture without loss. Each of its pixels is a sample: its value in the red, its gain
+ * in the green and its altitude in the blue. The row under them starts with the hour when the
+ * forecast does.
  */
-const HEAD = 4;
-const SIZE = HEAD + 3 * PLANE;
+export const PICTURE = { width: SAMPLES, height: SAMPLES + 1, channels: 4 } as const;
+type Pixels = Uint8Array | Uint8ClampedArray;
 
 /**
- * Keeps how each byte differs from what those before it and above it tell, or goes back. Files are
- * then lighter once compressed.
- */
-const toChanges = (bytes: Uint8Array) => {
-  for (let i = SIZE - 1; i > HEAD + SAMPLES; i--)
-    bytes[i] -= bytes[i - 1] + bytes[i - SAMPLES] - bytes[i - SAMPLES - 1];
-};
-const fromChanges = (bytes: Uint8Array) => {
-  for (let i = HEAD + SAMPLES + 1; i < SIZE; i++)
-    bytes[i] += bytes[i - 1] + bytes[i - SAMPLES] - bytes[i - SAMPLES - 1];
-};
-
-/**
- * Writes a file, from the hour when the forecast starts and what each sample says, or `null` where
- * nobody knows.
+ * Pixels of a file, from the hour when the forecast starts and what each sample says, or `null`
+ * where nobody knows.
  */
 export function pack(layer: LayerName, start: number, at: (sample: number) => Sample | null) {
   const {
@@ -176,49 +164,41 @@ export function pack(layer: LayerName, start: number, at: (sample: number) => Sa
     gain,
     altitude: [lowest, step],
   } = LAYERS[layer];
-  const bytes = new Uint8Array(SIZE);
-  new DataView(bytes.buffer).setUint32(0, start);
+  const pixels = new Uint8Array(4 * PICTURE.width * PICTURE.height);
   for (let i = 0; i < PLANE; i++) {
-    const place = HEAD + i;
     const sample = at(i);
     if (!sample) {
-      bytes[place] = UNKNOWN;
+      pixels[4 * i] = UNKNOWN;
       continue;
     }
-    const altitude = clamp(Math.round((sample.altitude - lowest) / step), 0, 255);
-    bytes[place] = write(
-      sample.value + (lowest + altitude * step - sample.altitude) * sample.gain,
+    const height = clamp(Math.round((sample.altitude - lowest) / step), 0, 255);
+    const here = write(
+      sample.value + (lowest + height * step - sample.altitude) * sample.gain,
       value,
     );
-    if (gain) bytes[place + PLANE] = write(sample.gain, gain);
+    const more = gain ? write(sample.gain, gain) : 0;
     // Where the altitude changes nothing, there is none to write.
-    if (bytes[gain ? place + PLANE : place]) bytes[place + 2 * PLANE] = altitude;
+    pixels.set([here, more, (gain ? more : here) && height], 4 * i);
   }
-  toChanges(bytes);
-  return bytes;
-}
-
-/** Opens a file that was compressed. */
-export async function open(file: ReadableStream<Uint8Array<ArrayBuffer>>) {
-  const bytes = new Uint8Array(
-    await new Response(file.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
-  );
-  fromChanges(bytes);
-  return bytes;
+  pixels.set([start >> 16, start >> 8, start], 4 * PLANE);
+  // A picture whose pixels do not show could lose them.
+  for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+  return pixels;
 }
 
 /** Hour when the forecast of a file starts. */
-export const startOf = (bytes: Uint8Array) => new DataView(bytes.buffer).getUint32(0);
+export const startOf = (pixels: Pixels) =>
+  [0, 1, 2].reduce((hour, channel) => 256 * hour + pixels[4 * PLANE + channel], 0);
 
 /** Whether what a file says still holds at an hour. */
-export const isFresh = (bytes: Uint8Array, hour: number) => hour - startOf(bytes) < LASTS;
+export const isFresh = (pixels: Pixels, hour: number) => hour - startOf(pixels) < LASTS;
 
 /**
  * Four numbers for each sample: the value that its line would give at the level of the sea, what it
  * gains with each meter, its value there, then 1 where all this is known and 0 elsewhere. All of
  * them can be read between two samples.
  */
-export function numbersOf(layer: LayerName, bytes: Uint8Array) {
+export function numbersOf(layer: LayerName, pixels: Pixels) {
   const {
     value,
     gain,
@@ -227,15 +207,15 @@ export function numbersOf(layer: LayerName, bytes: Uint8Array) {
   } = LAYERS[layer];
   const numbers = new Float32Array(4 * PLANE);
   for (let i = 0; i < PLANE; i++) {
-    const place = HEAD + i;
-    if (bytes[place] === UNKNOWN) continue;
-    const altitude = lowest + bytes[place + 2 * PLANE] * step;
+    const [red, green, blue] = [pixels[4 * i], pixels[4 * i + 1], pixels[4 * i + 2]];
+    if (red === UNKNOWN) continue;
+    const altitude = lowest + blue * step;
     if (lapse) {
       numbers.set([-lapse * altitude, lapse, 0, 1], 4 * i);
       continue;
     }
-    const here = read(bytes[place], value);
-    const more = gain ? read(bytes[place + PLANE], gain) : Number(here > 0);
+    const here = read(red, value);
+    const more = gain ? read(green, gain) : Number(here > 0);
     numbers.set([(gain ? here : 0) - more * altitude, more, here, 1], 4 * i);
   }
   return numbers;
