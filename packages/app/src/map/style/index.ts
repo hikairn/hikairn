@@ -7,7 +7,7 @@ import { FIRST_ZOOM, PARKS_ZOOM, PHOTO_TILES_ZOOM, PLACES_ZOOM } from "../../zoo
 import { CONTOUR_HEIGHTS } from "../contours.ts";
 import { placedBetween } from "../fading.ts";
 import { PHOTOS } from "../photos.ts";
-import { groundOf } from "./ground.ts";
+import { ANTARCTICA, groundOf } from "./ground.ts";
 import { thicknessAt, waysOver } from "./lines.ts";
 import { type Palette, palettes } from "./palettes.ts";
 import { PLACE_ICON, services, shownUnless, shows } from "./places.ts";
@@ -92,7 +92,7 @@ export function createStyle({
               maxzoom: PHOTO_TILES_ZOOM,
             } as const,
           }
-        : {}),
+        : { antarctica: ANTARCTICA }),
       contours: { type: "vector", tiles: [contourTiles], ...CONTOUR_HEIGHTS },
     },
     layers: [
