@@ -28,6 +28,15 @@ const unlessRefused = <Answer>(answer: Promise<Answer>) =>
     throw error;
   });
 
+/** Reads a hike of the account. One that is damaged is left there. */
+function open({ changed, hike }: { changed: number; hike: Written }) {
+  try {
+    return { changed, hike: read(hike) };
+  } catch {
+    throw new Refusal();
+  }
+}
+
 const waitingFor = (me: string) =>
   saved.filter(({ sent, owner }) => !sent && (!owner || owner === me));
 const goneFrom = (me: string) => gone.filter(({ owner }) => owner === me);
@@ -66,7 +75,7 @@ export async function sync(
   for (const hike of await waitingFor(me).toArray()) {
     const { id, changed = hike.made } = hike;
     const trace = sendsHeart ? hike.trace : plain(hike.trace);
-    const body = { changed, hike: write({ ...hike, trace }) };
+    const body = { changed, heart: sendsHeart, hike: write({ ...hike, trace }) };
     if (!(await unlessRefused(ask("PUT", pathOf(id), body)))) continue;
     await saved.where({ id }).modify((now) => {
       now.owner = me;
@@ -83,9 +92,9 @@ export async function sync(
         if (!here?.owner || here.owner === me) await saved.delete(id);
       } else {
         const whole = await unlessRefused(
-          ask<{ changed: number; hike: Written }>("GET", pathOf(id)),
+          ask<{ changed: number; hike: Written }>("GET", pathOf(id)).then(open),
         );
-        if (whole) await keep(me, whole.changed, read(whole.hike), here);
+        if (whole) await keep(me, whole.changed, whole.hike, here);
       }
     }
     version = news.version;

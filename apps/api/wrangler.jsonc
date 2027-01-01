@@ -4,7 +4,7 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "hikairn.com/api/*", "zone_name": "hikairn.com" }],
-  // Accounts, and all of a hike but its trace. This and the traces stay in the European Union.
+  // Accounts and hikes, which stay in the European Union.
   "d1_databases": [
     {
       "binding": "DB",
@@ -13,8 +13,6 @@
       "migrations_dir": "migrations",
     },
   ],
-  // The traces, which nobody can read but through this server.
-  "r2_buckets": [{ "binding": "TRACES", "bucket_name": "hikairn-traces", "jurisdiction": "eu" }],
   "vars": {
     // Who signs the sessions, and the sites that they are for. None of it is secret.
     "ISSUER": "https://clerk.hikairn.com",

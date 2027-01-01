@@ -2,7 +2,7 @@ import type { LonLat, Track } from "@hikairn/engine";
 import { encode } from "gpx-codec";
 import { SITE } from "../site.ts";
 import { thin } from "./saved.ts";
-import { textOf, type Trace, traceIn } from "./trace.ts";
+import { type Trace, traceIn } from "./trace.ts";
 
 /** Digits of a place, to about a meter. */
 export const DIGITS = 5;
@@ -40,6 +40,8 @@ export function readLink(hash: string): Sent | null {
 
 /** How far the line of a link can be from the real one at first, in meters. */
 const CLOSE = 2;
+/** Without the signs that mean something else in an address. */
+const alphabet = "base64url";
 /** Letters that a link can have for its trace, as some apps cut what is longer. */
 const LONGEST = 1500;
 
@@ -51,10 +53,9 @@ export function linkToHike(name: string, points: Track["points"]) {
   let text = "";
   for (let tolerance = CLOSE; !text || text.length > LONGEST; tolerance *= 1.5) {
     const line = thin(points, tolerance).map(([lon, lat]) => ({ lat, lon }));
-    text = textOf(encode([line], { place: tolerance / 2 }));
+    text = encode([line], { place: tolerance / 2 }).toBase64({ alphabet, omitPadding: true });
   }
-  const safe = text.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-  return `${SITE}/#hike=${safe},${encodeURIComponent(name)}`;
+  return `${SITE}/#hike=${text},${encodeURIComponent(name)}`;
 }
 
 /**
@@ -65,8 +66,7 @@ export function readHikeLink(hash: string): { name: string; trace: Trace } | "da
   const [, text, name] = hash.match(/^#hike=([^,]*),?(.*)$/) ?? [];
   if (text === undefined) return null;
   try {
-    const trace = traceIn(text.replaceAll("-", "+").replaceAll("_", "/"));
-    return { name: decodeURIComponent(name), trace };
+    return { name: decodeURIComponent(name), trace: traceIn(text, { alphabet }) };
   } catch {
     return "damaged";
   }

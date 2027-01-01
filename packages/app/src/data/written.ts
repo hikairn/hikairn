@@ -1,9 +1,11 @@
 import {
   array,
+  base64,
   boolean,
   type infer as Infer,
   literal,
   maxLength,
+  minLength,
   nullable,
   number,
   object,
@@ -12,7 +14,7 @@ import {
   tuple,
 } from "zod/mini";
 import type { Saved } from "./saved.ts";
-import { textOf, traceIn } from "./trace.ts";
+import { traceIn } from "./trace.ts";
 
 /** Letters of a name, and of a trace: more than a walk of a week takes. */
 const [NAME, TRACE] = [200, 2 ** 20];
@@ -22,7 +24,7 @@ export const Written = object({
   id: string().check(maxLength(64)),
   name: string().check(maxLength(NAME)),
   made: number(),
-  trace: string().check(maxLength(TRACE)),
+  trace: base64().check(minLength(1), maxLength(TRACE)),
   outing: optional(boolean()),
   stops: array(tuple([number(), number()])).check(maxLength(1000)),
   summary: object({
@@ -50,6 +52,6 @@ export const write = (hike: Saved): Written => ({
   ...hike,
   // A file can give a name of any length.
   name: hike.name.slice(0, NAME),
-  trace: textOf(hike.trace),
+  trace: hike.trace.toBase64(),
 });
 export const read = (written: Written): Saved => ({ ...written, trace: traceIn(written.trace) });

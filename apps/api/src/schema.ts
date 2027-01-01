@@ -1,5 +1,20 @@
 import type { Preferences } from "@hikairn/app/preferences";
-import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { Trace } from "@hikairn/app/trace";
+import {
+  customType,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
+
+/** The usual type of the library needs what only Node has. */
+const bytes = customType<{ data: Trace; driverData: Trace | number[] }>({
+  dataType: () => "blob",
+  fromDriver: (value) => new Uint8Array(value),
+});
 
 export const users = sqliteTable("users", {
   /** Short, as every hike holds it. The one of someone who left is never given again. */
@@ -27,7 +42,7 @@ export const hikes = sqliteTable(
     id: text().notNull(),
     /** Version of the owner when it was written here. */
     version: integer().notNull(),
-    /** When the owner changed it, in milliseconds. The last change wins. It also names the trace. */
+    /** When the owner changed it, in milliseconds. The last change wins. */
     changed: integer().notNull(),
     /** A hike that was removed only keeps its place, for the other devices to remove it too. */
     removed: integer({ mode: "boolean" }).notNull().default(false),
@@ -50,4 +65,18 @@ export const hikes = sqliteTable(
     primaryKey({ columns: [table.owner, table.id] }),
     index("news").on(table.owner, table.version),
   ],
+);
+
+/**
+ * Where the hikes go. It takes nearly all the room, so it has its own table, which could move
+ * elsewhere without the rest.
+ */
+export const traces = sqliteTable(
+  "traces",
+  {
+    owner: integer().notNull(),
+    id: text().notNull(),
+    trace: bytes().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.owner, table.id] })],
 );

@@ -19,6 +19,13 @@ CREATE TABLE `hikes` (
 );
 --> statement-breakpoint
 CREATE INDEX `news` ON `hikes` (`owner`,`version`);--> statement-breakpoint
+CREATE TABLE `traces` (
+	`owner` integer NOT NULL,
+	`id` text NOT NULL,
+	`trace` blob NOT NULL,
+	PRIMARY KEY(`owner`, `id`)
+);
+--> statement-breakpoint
 CREATE TABLE `users` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`clerk` text NOT NULL,

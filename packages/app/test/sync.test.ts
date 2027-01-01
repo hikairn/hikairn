@@ -121,6 +121,15 @@ test("a hike that is refused does not hold the others back", async () => {
   expect((await saved.get("a"))!.sent).toBeFalsy();
 });
 
+test("a hike that is damaged in the account stays there, and the others come", async () => {
+  const { kept, ask } = account();
+  await ask("PUT", "/hikes/a", { changed: START, hike: { ...write(hikeOf("a")), trace: "AAAA" } });
+  await ask("PUT", "/hikes/b", { changed: START, hike: write(hikeOf("b")) });
+  await sync(ask, "me", 0, false);
+  expect(await names()).toEqual(["b"]);
+  expect(kept.size).toBe(2);
+});
+
 test("the hikes of someone never go to the account of someone else", async () => {
   const [mine, other] = [account(), account()];
   await addMissing([hikeOf("a"), hikeOf("b")]);

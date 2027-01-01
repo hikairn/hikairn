@@ -1,7 +1,7 @@
 import { Preferences } from "@hikairn/app/preferences";
-import { unpack } from "@hikairn/app/trace";
-import { read, Written, write } from "@hikairn/app/written";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import type { Trace } from "@hikairn/app/trace";
+import { Written, write } from "@hikairn/app/written";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { type DrizzleD1Database, drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -19,11 +19,10 @@ import {
   type ZodMiniType,
 } from "zod/mini";
 import { clerkOf } from "./auth.ts";
-import { hikes, users } from "./schema.ts";
+import { hikes, traces, users } from "./schema.ts";
 
 export interface Env {
   DB: D1Database;
-  TRACES: R2Bucket;
   ISSUER: string;
   SITES: string;
 }
@@ -37,7 +36,6 @@ const Moment = object({
 });
 /** What is left of a hike that was removed. */
 const NOTHING = {
-  removed: true,
   name: "",
   made: 0,
   outing: false,
@@ -49,32 +47,26 @@ const NOTHING = {
   estimated: false,
   stops: null,
 };
-/** Most hikes for one person, removed ones included. */
-const MOST = 20_000;
+/** Most bytes for the traces of one person, which is thousands of walks. All share one database. */
+const ROOM = 20e6;
 
-/** The trace of a hike has the moment of its change in its name, so an older one never replaces it. */
-const nameOf = (owner: number, id: string, changed: number) => folderOf(owner, id) + changed;
-/** Where all the traces of a hike are, an older one being there for a moment after a change. */
-const folderOf = (owner: number, id: string) => `${owner}/${encodeURIComponent(id)}/`;
-
-/** Erases all the traces whose name starts in some way. */
-async function erase(traces: R2Bucket, prefix: string) {
-  for (let more = true; more;) {
-    const { objects, truncated } = await traces.list({ prefix });
-    if (objects.length) await traces.delete(objects.map(({ key }) => key));
-    more = truncated;
-  }
-}
-
-/** Writes a change of a hike, unless a later one is already there. Tells whether it was written. */
+/**
+ * Writes a change of a hike, unless a later one is already there. Tells whether it was written. One
+ * without a trace is removed.
+ */
 async function change(
   db: DrizzleD1Database,
   owner: number,
   id: string,
-  about: Omit<typeof hikes.$inferInsert, "owner" | "id" | "version">,
+  about: Omit<typeof hikes.$inferInsert, "owner" | "id" | "version" | "removed">,
+  trace?: Trace,
 ) {
+  const removed = !trace;
   const version = sql<number>`(select ${users.version} from ${users} where ${users.id} = ${owner})`;
-  // Both at once, so that no device can see the version without the hike.
+  /** Whether this change is the one that is there now. */
+  const isKept = sql`exists (select 1 from ${hikes} where ${hikes.owner} = ${owner}
+    and ${hikes.id} = ${id} and ${hikes.changed} = ${about.changed} and ${hikes.removed} = ${removed})`;
+  // All at once, so that no device can see the version without the hike, nor it without its trace.
   const [, written] = await db.batch([
     db
       .update(users)
@@ -82,13 +74,22 @@ async function change(
       .where(eq(users.id, owner)),
     db
       .insert(hikes)
-      .values({ owner, id, version, ...about })
+      .values({ owner, id, version, removed, ...about })
       .onConflictDoUpdate({
         target: [hikes.owner, hikes.id],
-        set: { version, ...about },
+        set: { version, removed, ...about },
         setWhere: gt(sql`excluded.changed`, hikes.changed),
       })
       .returning({ id: hikes.id }),
+    trace
+      ? db
+          .insert(traces)
+          .select(sql`select ${owner}, ${id}, ${trace} where ${isKept}`)
+          .onConflictDoUpdate({
+            target: [traces.owner, traces.id],
+            set: { trace: sql`excluded.trace` },
+          })
+      : db.delete(traces).where(and(eq(traces.owner, owner), eq(traces.id, id), isKept)),
   ]);
   return written.length > 0;
 }
@@ -148,22 +149,26 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     .get("/hikes/:id", async (c) => {
       const { owner, db } = c.var;
       const id = c.req.param("id");
-      const hike = await db
+      const found = await db
         .select()
         .from(hikes)
-        .where(and(eq(hikes.owner, owner), eq(hikes.id, id), eq(hikes.removed, false)))
+        .innerJoin(traces, and(eq(traces.owner, hikes.owner), eq(traces.id, hikes.id)))
+        .where(and(eq(hikes.owner, owner), eq(hikes.id, id)))
         .get();
-      const kept = hike && (await c.env.TRACES.get(nameOf(owner, id, hike.changed)));
-      if (!kept) return c.json({ error: "not found" }, 404);
-      const { name, made, outing, stops, distance, ascent, descent, hours, grade, estimated } =
-        hike;
+      if (!found) return c.json({ error: "not found" }, 404);
+      const {
+        hikes: hike,
+        traces: { trace },
+      } = found;
+      const { name, made, outing, stops, hours } = hike;
+      const { distance, ascent, descent, grade, estimated } = hike;
       return c.json({
         changed: hike.changed,
         hike: write({
           id,
           name,
           made,
-          trace: new Uint8Array(await kept.arrayBuffer()),
+          trace,
           ...(outing && { outing }),
           stops: stops ?? [],
           summary: {
@@ -179,54 +184,37 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     })
 
     /** Keeps a hike, as it is new or was changed. */
-    .put("/hikes/:id", checked(extend(Moment, { hike: Written })), async (c) => {
+    .put("/hikes/:id", checked(extend(Moment, { heart: boolean(), hike: Written })), async (c) => {
       const { owner, heart: agreed, db } = c.var;
-      const { changed, hike: written } = c.req.valid("json");
+      const { changed, heart, hike } = c.req.valid("json");
       const id = c.req.param("id");
-      let hike: ReturnType<typeof read>;
-      try {
-        hike = read(written);
-        if (id !== hike.id) throw new RangeError();
-      } catch {
-        return c.json({ error: "unreadable" }, 400);
-      }
-      const beats = unpack(hike.trace)
-        .flat()
-        .some(({ heart }) => heart !== undefined);
-      if (beats && !agreed) return c.json({ error: "heart rate without consent" }, 403);
-      const [before, count] = await Promise.all([
-        db
-          .select({ changed: hikes.changed })
-          .from(hikes)
-          .where(and(eq(hikes.owner, owner), eq(hikes.id, id)))
-          .get(),
-        db.$count(hikes, eq(hikes.owner, owner)),
-      ]);
-      if (!before && count >= MOST) return c.json({ error: "too many hikes" }, 403);
-
-      // The trace goes first, for a hike never to be without its own.
-      const trace = nameOf(owner, id, changed);
-      await c.env.TRACES.put(trace, hike.trace);
-      const { hours = null, ...figures } = hike.summary;
-      const isKept = await change(db, owner, id, {
-        changed,
-        removed: false,
-        name: hike.name,
-        made: Math.round(hike.made),
-        outing: !!hike.outing,
-        ...figures,
-        hours,
-        stops: hike.stops.length ? hike.stops : null,
-      });
-      // Only the trace that the hike has now stays. The same change may come twice at once.
-      const now = await db
-        .select({ changed: hikes.changed })
-        .from(hikes)
-        .where(and(eq(hikes.owner, owner), eq(hikes.id, id)))
+      if (id !== hike.id) return c.json({ error: "unreadable" }, 400);
+      if (heart && !agreed) return c.json({ error: "heart rate without consent" }, 403);
+      // Only the devices read what is in it, which takes longer than this server is given.
+      const trace = Uint8Array.fromBase64(hike.trace);
+      const others = await db
+        .select({ bytes: sql<number>`coalesce(sum(length(${traces.trace})), 0)` })
+        .from(traces)
+        .where(and(eq(traces.owner, owner), ne(traces.id, id)))
         .get();
-      const useless = [before?.changed, changed].filter((moment) => moment !== now?.changed);
-      for (const moment of useless)
-        if (moment !== undefined) await c.env.TRACES.delete(nameOf(owner, id, moment));
+      if (others!.bytes + trace.length > ROOM) return c.json({ error: "no room" }, 403);
+
+      const { hours = null, ...figures } = hike.summary;
+      const isKept = await change(
+        db,
+        owner,
+        id,
+        {
+          changed,
+          name: hike.name,
+          made: Math.round(hike.made),
+          outing: !!hike.outing,
+          ...figures,
+          hours,
+          stops: hike.stops.length ? hike.stops : null,
+        },
+        trace,
+      );
       return c.json({ kept: isKept });
     })
 
@@ -235,15 +223,7 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
       const { owner, db } = c.var;
       const id = c.req.param("id");
       const { changed } = c.req.valid("json");
-      const before = await db
-        .select({ removed: hikes.removed })
-        .from(hikes)
-        .where(and(eq(hikes.owner, owner), eq(hikes.id, id)))
-        .get();
-      if (!before) return c.json({ kept: true });
       const isKept = await change(db, owner, id, { changed, ...NOTHING });
-      // It may be asked again, when the trace could not be erased the first time.
-      if (isKept || before.removed) await erase(c.env.TRACES, folderOf(owner, id));
       return c.json({ kept: isKept });
     })
 
@@ -280,9 +260,8 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
     /** Forgets someone and all that is theirs. */
     .delete("/me", async (c) => {
       const { owner, db } = c.var;
-      // The traces go first: when that fails, asking again still knows whose they are.
-      await erase(c.env.TRACES, `${owner}/`);
       await db.batch([
+        db.delete(traces).where(eq(traces.owner, owner)),
         db.delete(hikes).where(eq(hikes.owner, owner)),
         db.delete(users).where(eq(users.id, owner)),
       ]);

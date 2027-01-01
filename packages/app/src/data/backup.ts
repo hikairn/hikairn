@@ -1,6 +1,5 @@
 import type { Saved } from "./saved.ts";
 import { traceOfLine } from "./line.ts";
-import { textOf } from "./trace.ts";
 import { Backup, read, VERSION, write } from "./written.ts";
 
 export const writeBackup = (hikes: Saved[]) =>
@@ -14,7 +13,7 @@ const renew = (file: any) =>
         version: VERSION,
         hikes: file.hikes.map(({ line, ...hike }: { line: string }) => ({
           ...hike,
-          trace: textOf(traceOfLine(line)),
+          trace: traceOfLine(line).toBase64(),
         })),
       }
     : file;

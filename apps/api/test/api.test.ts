@@ -46,7 +46,7 @@ async function person(sub: string) {
   };
 }
 const NOW = Date.now() - 60_000;
-const hikeOf = (id: string, name = id, heart?: number): Written =>
+const hikeOf = (id: string, name = id): Written =>
   write({
     id,
     name,
@@ -55,13 +55,16 @@ const hikeOf = (id: string, name = id, heart?: number): Written =>
     stops: [],
     trace: pack([
       [
-        { lat: 46.4, lon: 8.05, time: 1_784_000_000_000, heart },
+        { lat: 46.4, lon: 8.05, time: 1_784_000_000_000 },
         { lat: 46.41, lon: 8.06, time: 1_784_000_600_000 },
       ],
     ]),
     summary: { distance: 1350, ascent: 80, descent: 3, hours: 0.2, grade: null, estimated: true },
   });
-const traces = async () => (await env.TRACES.list()).objects.map(({ key }) => key);
+
+/** How many traces the database holds for a name, whoever they are of. */
+const tracesNamed = (id: string) =>
+  env.DB.prepare("select count(*) as kept from traces where id = ?").bind(id).first("kept");
 
 test("only good sessions come in", async () => {
   const ask = async (token?: string) =>
@@ -86,8 +89,10 @@ test("only good sessions come in", async () => {
 test("a hike comes back whole, and changes are told from a version on", async () => {
   const anna = await person("anna");
   const hike = hikeOf("one", "Lac & col");
-  expect((await anna("PUT", "/hikes/one", { changed: NOW, hike })).body).toEqual({ kept: true });
-  await anna("PUT", "/hikes/two", { changed: NOW, hike: hikeOf("two") });
+  expect((await anna("PUT", "/hikes/one", { changed: NOW, heart: false, hike })).body).toEqual({
+    kept: true,
+  });
+  await anna("PUT", "/hikes/two", { changed: NOW, heart: false, hike: hikeOf("two") });
   expect((await anna("GET", "/hikes/one")).body).toEqual({ changed: NOW, hike });
 
   const all = (await anna("GET", "/hikes")).body;
@@ -95,23 +100,26 @@ test("a hike comes back whole, and changes are told from a version on", async ()
   expect(all[0]).not.toHaveProperty("owner");
   const since = all[1].version;
   expect((await anna("GET", `/hikes?since=${since}`)).body).toEqual([]);
-  await anna("PUT", "/hikes/one", { changed: NOW + 1, hike: { ...hike, name: "Col" } });
+  await anna("PUT", "/hikes/one", {
+    changed: NOW + 1,
+    heart: false,
+    hike: { ...hike, name: "Col" },
+  });
   expect((await anna("GET", `/hikes?since=${since}`)).body).toMatchObject([
     { id: "one", name: "Col" },
   ]);
 });
 
-test("the last change wins, whichever comes first, and only its trace stays", async () => {
+test("the last change wins, whichever comes first", async () => {
   const ben = await person("ben");
   const put = (changed: number, name: string) =>
-    ben("PUT", "/hikes/x", { changed, hike: hikeOf("x", name) });
+    ben("PUT", "/hikes/x", { changed, heart: false, hike: hikeOf("x", name) });
   await put(NOW + 5, "new");
   expect((await put(NOW, "old")).body).toEqual({ kept: false });
   expect((await ben("GET", "/hikes/x")).body.hike.name).toBe("new");
   // The same change sent twice, as when the answer was lost.
   await put(NOW + 5, "new");
   expect((await ben("GET", "/hikes/x")).status).toBe(200);
-  expect((await traces()).filter((key) => key.includes("/x/"))).toHaveLength(1);
   // A clock that is years ahead does not win for ever.
   await put(NOW * 2, "future");
   expect((await ben("GET", "/hikes/x")).body.changed).toBeLessThanOrEqual(Date.now());
@@ -119,38 +127,37 @@ test("the last change wins, whichever comes first, and only its trace stays", as
 
 test("a hike that is removed goes from everywhere, but an older change does not remove it", async () => {
   const cleo = await person("cleo");
-  await cleo("PUT", "/hikes/y", { changed: NOW + 5, hike: hikeOf("y", "Secret") });
+  await cleo("PUT", "/hikes/y", { changed: NOW + 5, heart: false, hike: hikeOf("y", "Secret") });
   expect((await cleo("DELETE", "/hikes/y", { changed: NOW })).body).toEqual({ kept: false });
   expect((await cleo("GET", "/hikes/y")).status).toBe(200);
   expect((await cleo("DELETE", "/hikes/y", { changed: NOW + 9 })).body).toEqual({ kept: true });
   expect((await cleo("GET", "/hikes/y")).status).toBe(404);
   expect((await cleo("GET", "/hikes")).body).toMatchObject([{ id: "y", removed: true, name: "" }]);
-  expect((await traces()).some((key) => key.includes("/y/"))).toBe(false);
+  expect(await tracesNamed("y")).toBe(0);
 });
 
 test("nobody reaches the hikes of someone else", async () => {
   const [dan, eve] = [await person("dan"), await person("eve")];
-  await dan("PUT", "/hikes/z", { changed: NOW, hike: hikeOf("z", "Home") });
+  await dan("PUT", "/hikes/z", { changed: NOW, heart: false, hike: hikeOf("z", "Home") });
   expect((await eve("GET", "/hikes/z")).status).toBe(404);
   expect((await eve("GET", "/hikes")).body).toEqual([]);
   await eve("DELETE", "/hikes/z", { changed: NOW + 9 });
-  await eve("PUT", "/hikes/z", { changed: NOW + 9, hike: hikeOf("z", "Mine") });
+  await eve("PUT", "/hikes/z", { changed: NOW + 9, heart: false, hike: hikeOf("z", "Mine") });
   await eve("DELETE", "/me");
   expect((await dan("GET", "/hikes/z")).body.hike.name).toBe("Home");
 });
 
-test("what is damaged is refused", async () => {
+test("what the app would never send is refused", async () => {
   const fay = await person("fay");
   const good = hikeOf("h");
-  const damaged = `${good.trace.slice(0, 8)}${good.trace[8] === "A" ? "B" : "A"}${good.trace.slice(9)}`;
   for (const body of [
     {},
     { changed: NOW },
-    { changed: -1, hike: good },
-    { changed: NOW, hike: { ...good, trace: damaged } },
-    { changed: NOW, hike: { ...good, trace: "" } },
-    { changed: NOW, hike: { ...good, name: "x".repeat(300) } },
-    { changed: NOW, hike: { ...good, id: "other" } },
+    { changed: -1, heart: false, hike: good },
+    { changed: NOW, heart: false, hike: { ...good, trace: "not base64" } },
+    { changed: NOW, heart: false, hike: { ...good, trace: "" } },
+    { changed: NOW, heart: false, hike: { ...good, name: "x".repeat(300) } },
+    { changed: NOW, heart: false, hike: { ...good, id: "other" } },
   ])
     expect((await fay("PUT", "/hikes/h", body)).status).toBe(400);
   expect((await fay("GET", "/hikes")).body).toEqual([]);
@@ -159,7 +166,7 @@ test("what is damaged is refused", async () => {
 test("a heart rate is only kept for those who agreed, until they change their mind", async () => {
   const hana = await person("hana");
   const put = async () =>
-    (await hana("PUT", "/hikes/h", { changed: NOW, hike: hikeOf("h", "h", 120) })).status;
+    (await hana("PUT", "/hikes/h", { changed: NOW, heart: true, hike: hikeOf("h") })).status;
   expect(await put()).toBe(403);
   await hana("PUT", "/me", { heart: true });
   expect(await put()).toBe(200);
@@ -183,18 +190,35 @@ test("the preferences follow someone, the last change winning", async () => {
 
 test("the same change sent twice at once keeps its trace", async () => {
   const uma = await person("uma");
-  const put = () => uma("PUT", "/hikes/u", { changed: NOW, hike: hikeOf("u") });
+  const put = () => uma("PUT", "/hikes/u", { changed: NOW, heart: false, hike: hikeOf("u") });
   await Promise.all([put(), put()]);
   expect((await uma("GET", "/hikes/u")).status).toBe(200);
+});
+
+test("nobody fills the database alone, and can always change what is there", async () => {
+  const vic = await person("vic");
+  const put = async (id: string, changed = NOW) =>
+    (await vic("PUT", `/hikes/${id}`, { changed, heart: false, hike: hikeOf(id) })).status;
+  expect(await put("v")).toBe(200);
+  const room = env.DB.prepare(
+    "insert into traces (owner, id, trace) select owner, ?, zeroblob(1900000) from hikes where id = 'v'",
+  );
+  await env.DB.batch(Array.from({ length: 11 }, (_, i) => room.bind(`big${i}`)));
+  expect(await put("w")).toBe(403);
+  await vic("DELETE", "/hikes/big1", { changed: NOW });
+  expect(await put("v", NOW + 1)).toBe(200);
 });
 
 test("someone who leaves takes everything away", async () => {
   const gus = await person("gus");
   for (const id of ["1", "2/../3", "é"])
-    await gus("PUT", `/hikes/${encodeURIComponent(id)}`, { changed: NOW, hike: hikeOf(id) });
-  const before = (await traces()).length;
+    await gus("PUT", `/hikes/${encodeURIComponent(id)}`, {
+      changed: NOW,
+      heart: false,
+      hike: hikeOf(id),
+    });
   expect((await gus("GET", "/hikes")).body).toHaveLength(3);
   await gus("DELETE", "/me");
-  expect((await traces()).length).toBe(before - 3);
+  expect(await tracesNamed("é")).toBe(0);
   expect((await gus("GET", "/hikes")).body).toEqual([]);
 });

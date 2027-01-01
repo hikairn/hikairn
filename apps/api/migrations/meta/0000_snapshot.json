@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fa708097-3b8d-4d82-a69d-fba7a632eed7",
+  "id": "458e79de-ea47-4e0b-8c0c-0843f305fbd4",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "hikes": {
@@ -143,6 +143,42 @@
         "hikes_owner_id_pk": {
           "columns": ["owner", "id"],
           "name": "hikes_owner_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "traces": {
+      "name": "traces",
+      "columns": {
+        "owner": {
+          "name": "owner",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trace": {
+          "name": "trace",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "traces_owner_id_pk": {
+          "columns": ["owner", "id"],
+          "name": "traces_owner_id_pk"
         }
       },
       "uniqueConstraints": {},
