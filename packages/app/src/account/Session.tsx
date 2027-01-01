@@ -1,4 +1,11 @@
-import { ClerkFailed, ClerkLoaded, ClerkProvider, useAuth, useUser } from "@clerk/react";
+import {
+  ClerkFailed,
+  ClerkLoaded,
+  ClerkLoading,
+  ClerkProvider,
+  useAuth,
+  useUser,
+} from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -6,6 +13,7 @@ import { askPhone, onPhone } from "../data/phone.ts";
 import { syncPreferences } from "../data/preferences.ts";
 import { countWaiting, sync } from "../data/sync.ts";
 import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
+import { Busy, during } from "../loading.ts";
 import { AccountFailed } from "../panel/AccountPage.tsx";
 import { accountOf, changeAccount, forgetAccount, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
@@ -81,12 +89,16 @@ function Keeper() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     /** Ends with what runs already, as two at once would send the same hikes. */
     let last = Promise.resolve();
+    let isFirst = true;
     const run = async () => {
       const account = accountOf(useStore.getState());
       if (account?.id !== userId) return;
       try {
-        await follow(locale);
-        changeAccount({ version: await sync(ask, userId, account.version) });
+        const work = follow(locale).then(() => sync(ask, userId, account.version));
+        // The user waits for the hikes of an account that is new here. The rest goes by itself.
+        const isAwaited = isFirst && !account.version;
+        isFirst = false;
+        changeAccount({ version: await (isAwaited ? during(work) : work) });
       } catch {
         // Without a network, or when the server does not answer, all stays here and goes later.
         plan(LATER);
@@ -137,6 +149,9 @@ export function Session() {
       appearance={look}
     >
       <Keeper />
+      <ClerkLoading>
+        <Busy />
+      </ClerkLoading>
       <ClerkLoaded>{room && createPortal(<Manage />, room)}</ClerkLoaded>
       <ClerkFailed>
         <AccountFailed />

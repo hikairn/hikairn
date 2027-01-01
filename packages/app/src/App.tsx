@@ -17,7 +17,7 @@ import { useBack } from "./back.ts";
 import { Broken } from "./Broken.tsx";
 import { onPhone } from "./data/phone.ts";
 import { formatter, I18n, type Locale, loadStrings, type Strings, useI18n } from "./i18n.ts";
-import { later, useLoading } from "./loading.ts";
+import { Busy, later, useLoading } from "./loading.ts";
 import { BLOCK, type Cells } from "./map/cells.ts";
 import { HikeMap } from "./map/HikeMap.tsx";
 import { MapOptions } from "./map/MapOptions.tsx";
@@ -197,7 +197,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
       {hasAccount && (
         // Without it, the map still works.
         <ErrorBoundary fallback={<AccountFailed />}>
-          <Suspense>
+          <Suspense fallback={<Busy />}>
             <Session />
           </Suspense>
         </ErrorBoundary>

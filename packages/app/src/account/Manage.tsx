@@ -6,6 +6,7 @@ import { Camera, Send } from "lucide-react";
 import { type ReactNode, use, useEffect, useState } from "react";
 import { countWaiting, release } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
+import { during } from "../loading.ts";
 import { accountOf, forgetAccount, useStore } from "../store.ts";
 import { Confirm } from "../panel/Confirm.tsx";
 import { Button } from "../ui/button.tsx";
@@ -51,7 +52,7 @@ export function Manage() {
   const [message, setMessage] = useState<string>();
   const tell = async (work: Work) => {
     setMessage(undefined);
-    setMessage(await tryTo(work));
+    setMessage(await during(tryTo(work)));
   };
 
   const erase = useReverification(async () => {
