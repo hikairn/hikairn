@@ -1,5 +1,5 @@
 import { toGpx } from "@hikairn/engine";
-import { Check, Download, Send } from "lucide-react";
+import { ClipboardCheck, Download, Send } from "lucide-react";
 import { download } from "../data/files.ts";
 import { linkToHike } from "../data/link.ts";
 import { partsOf } from "../data/trace.ts";
@@ -23,11 +23,11 @@ export function KeepButtons({ name, saved, track, trace, rough }: Selection & { 
         onClick={() => useStore.getState().toggleSaved(name)}
       />
       <IconButton
-        label={copied ? t.copied : t.sendHike}
+        label={t.sendHike}
         disabled={!ready}
         onClick={() => send(`${name}\n${linkToHike(name, track!.points)}`)}
       >
-        {copied ? <Check /> : <Send />}
+        {copied ? <ClipboardCheck /> : <Send />}
       </IconButton>
       <IconButton
         label={t.exportGpx}
@@ -36,6 +36,9 @@ export function KeepButtons({ name, saved, track, trace, rough }: Selection & { 
       >
         <Download />
       </IconButton>
+      <p role="status" className="self-center caption">
+        {copied && t.copied}
+      </p>
     </div>
   );
 }

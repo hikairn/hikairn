@@ -212,7 +212,7 @@ const en = {
   positionAt: (when: string) => `Position on ${when}`,
   send: "Send",
   sendPosition: "Send my position",
-  copied: "Copied",
+  copied: "Copied to clipboard",
   sentPlace: "Place that was sent to you",
   pause: "Pause",
   resume: "Resume",

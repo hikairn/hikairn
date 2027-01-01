@@ -213,7 +213,7 @@ export default {
   positionAt: (when) => `Posizione il ${when}`,
   send: "Invia",
   sendPosition: "Invia la mia posizione",
-  copied: "Copiato",
+  copied: "Copiato negli appunti",
   sentPlace: "Luogo che ti è stato inviato",
   pause: "Metti in pausa",
   resume: "Riprendi",

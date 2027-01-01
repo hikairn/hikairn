@@ -38,7 +38,8 @@
   --muted: #2c2c2c;
   --muted-foreground: #ababab;
   --selected: #424242;
-  --border: #3a3a3a;
+  /* Lighter than what is under it, which can be a panel or a card. */
+  --border: rgb(245 245 245 / 14%);
   --primary: #f5f5f5;
   --primary-foreground: #141414;
 }

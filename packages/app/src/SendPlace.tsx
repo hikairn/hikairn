@@ -1,4 +1,4 @@
-import { Check, Send } from "lucide-react";
+import { ClipboardCheck, Send } from "lucide-react";
 import type { ComponentProps } from "react";
 import { linkTo, type Sent, writePlace } from "./data/link.ts";
 import { useI18n } from "./i18n.ts";
@@ -23,7 +23,7 @@ export function SendPlace({ place, name, altitude, children, ...props }: Props) 
     <Button variant="outline" onClick={() => send(write())} {...props}>
       {copied ? (
         <>
-          <Check />
+          <ClipboardCheck />
           {t.copied}
         </>
       ) : (
