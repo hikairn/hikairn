@@ -287,7 +287,8 @@ function Password() {
             label: t.newPassword,
             type: "password",
             autoComplete: "new-password",
-            minLength: 8,
+            // What Clerk asks for. The browser tells it in the language of the user.
+            minLength: 15,
           },
         ]}
         action={t.keep}
