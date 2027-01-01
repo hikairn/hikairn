@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import type { LonLat, Track } from "@hikairn/engine";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/store.ts";
@@ -6,6 +7,7 @@ import type { State } from "../src/store.ts";
 const rating = vi.hoisted(() => ({
   findLeg: vi.fn(),
   wayNear: vi.fn(async (point: unknown) => point),
+  rateLine: vi.fn(),
 }));
 vi.mock("comlink", () => ({ wrap: () => rating }));
 
@@ -112,4 +114,72 @@ it("leaves out a late answer for a route whose stops have changed since", async 
   store.getState().undo();
   await settled();
   expect(store.getState().route).toMatchObject({ stops: [a, b], track: trackOf(a, b) });
+});
+
+describe("a walk", () => {
+  const line: LonLat[] = [0, 1, 2, 3, 4].map((i) => [8.05 + i / 100, 46.4]);
+  const times = line.map((_, i) => 1_784_000_000_000 + i * 3_600_000);
+  async function open() {
+    vi.stubGlobal("navigator", { storage: { persist: async () => true } });
+    rating.rateLine.mockImplementation(async () => trackOf(...line));
+    const store = await start();
+    const { saved } = await import("../src/data/database.ts");
+    const { pack } = await import("../src/data/trace.ts");
+    await saved.clear();
+    const trace = pack([line.map(([lon, lat], i) => ({ lat, lon, time: times[i] }))]);
+    const summary = { distance: 1, ascent: 0, descent: 0, hours: 4, grade: 1, estimated: false };
+    const walk = {
+      id: "walk",
+      name: "Walk",
+      made: times[0],
+      outing: true,
+      stops: [],
+      trace,
+      summary,
+    };
+    return { store, saved, trace, walk };
+  }
+  const idsOf = async (saved: { toCollection: () => { primaryKeys: () => Promise<string[]> } }) =>
+    (await saved.toCollection().primaryKeys()).sort();
+
+  it("can be among the hikes to do too, and each goes without the other", async () => {
+    const { store, saved, walk } = await open();
+    await saved.add(walk);
+    await store.getState().openSaved(walk);
+    expect(store.getState().selection?.again).toBe(false);
+    await store.getState().toggleSaved("Walk");
+    expect(store.getState().selection?.again).toBe(true);
+    expect(await idsOf(saved)).toEqual(["again-walk", "walk"]);
+    expect((await saved.get("again-walk"))!.outing).toBeUndefined();
+    await store.getState().toggleSaved("Walk");
+    expect(await idsOf(saved)).toEqual(["walk"]);
+    await store.getState().toggleSaved("Walk");
+    await store.getState().eraseWalk();
+    expect(store.getState().selection).toBeNull();
+    expect(await idsOf(saved)).toEqual(["again-walk"]);
+  });
+
+  it("is cut with its hours", async () => {
+    const { store, saved, walk } = await open();
+    await saved.add(walk);
+    await store.getState().openSaved(walk);
+    const { distancesOf } = await import("@hikairn/engine");
+    const distances = distancesOf(store.getState().selection!.track!);
+    store.setState({ kept: [distances[1], distances[3]] });
+    await store.getState().shorten();
+    const { made, summary } = (await saved.get("walk"))!;
+    expect(made / 1000).toBeCloseTo(times[1] / 1000, -1);
+    expect(summary.hours).toBeCloseTo(2, 1);
+  });
+
+  it("from a file is cut before it is kept, and nothing is saved", async () => {
+    const { store, saved, trace } = await open();
+    await store.getState().openTrace("File", trace);
+    store.setState({ kept: [0, 1000] });
+    await store.getState().shorten();
+    const { unpack } = await import("../src/data/trace.ts");
+    expect(unpack(store.getState().selection!.trace!).flat()).toHaveLength(3);
+    expect(store.getState().kept).toBeNull();
+    expect(await idsOf(saved)).toEqual([]);
+  });
 });

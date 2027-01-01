@@ -23,7 +23,14 @@ import type { Sent } from "./data/link.ts";
 import type { Hike } from "./data/hikes.ts";
 import { askFirst, rating } from "./data/rating.ts";
 import type { Measure, Span } from "./data/activities.ts";
-import { describe, openSaved, type Saved, summaryOf, toggleSaved } from "./data/saved.ts";
+import {
+  againIdOf,
+  describe,
+  openSaved,
+  type Saved,
+  summaryOf,
+  toggleSaved,
+} from "./data/saved.ts";
 import { cut, hoursOf, linesOf, pack, type Trace, unpack } from "./data/trace.ts";
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
@@ -47,6 +54,8 @@ export interface Selection {
   id?: number;
   /** Set for one that is saved here. */
   saved?: string;
+  /** Set for a walk that was recorded: whether it is also among the hikes to do. */
+  again?: boolean;
   name?: string;
   /** Where it goes, when that is known before it is rated. */
   lines?: LonLat[][];
@@ -199,7 +208,7 @@ export interface State {
    * `sketch` if it has one, then in full.
    */
   show: (
-    about: Pick<Selection, "name" | "id" | "saved" | "stops" | "trace">,
+    about: Pick<Selection, "name" | "id" | "saved" | "again" | "stops" | "trace">,
     lines: LonLat[][],
     full: () => Promise<Track | null>,
     sketch?: Promise<{ track: Track } | null>,
@@ -212,6 +221,8 @@ export interface State {
   openSaved: (hike: Saved) => Promise<void>;
   /** Keeps what is being looked at on this device, or removes it. */
   toggleSaved: (name: string) => Promise<void>;
+  /** Removes the walk that is looked at. */
+  eraseWalk: () => Promise<void>;
   rename: (name: string) => Promise<void>;
   /** Only keeps what is between two distances of the hike that is looked at, for good. */
   shorten: () => Promise<void>;
@@ -263,7 +274,7 @@ export const useStore = create<State>()(
         return useful() ? found : undefined;
       };
       const { plan, actions } = createPlanning(set, get);
-      const changeShown = (change: Pick<Selection, "name" | "saved">) => {
+      const changeShown = (change: Pick<Selection, "name" | "saved" | "again">) => {
         const { selection, route } = get();
         if (selection) set({ selection: { ...selection, ...change } });
         else if (route) set({ route: { ...route, ...change } });
@@ -412,10 +423,14 @@ export const useStore = create<State>()(
           await show({ name, trace }, lines, () => rating.rateLine(lines.flat()));
         },
 
-        openSaved: async ({ id, name, trace, stops }) => {
+        openSaved: async ({ id, name, trace, stops, outing }) => {
           const lines = linesOf(unpack(trace));
           const marked = Number(id);
-          const about = { ...(marked && { id: marked }), ...(stops.length && { stops }) };
+          const about = {
+            ...(marked && { id: marked }),
+            ...(stops.length && { stops }),
+            ...(outing && { again: !!(await (await openSaved()).get(againIdOf(id))) }),
+          };
           await show({ name, saved: id, trace, ...about }, lines, () =>
             rating.rateLine(lines.flat()),
           );
@@ -431,10 +446,22 @@ export const useStore = create<State>()(
         toggleSaved: async (name) => {
           const shown = shownOf(get());
           if (!shown?.track || shown.rough) return;
-          const { id: number, saved, track, stops, trace } = shown;
+          const { id: number, saved, again, track, stops, trace } = shown;
+          if (saved && again !== undefined) {
+            await toggleSaved(againIdOf(saved), name, describe(track));
+            if (get().selection?.saved === saved) changeShown({ again: !again });
+            return;
+          }
           const id = saved ?? String(number ?? crypto.randomUUID());
           await toggleSaved(id, name, describe(track, stops, trace));
           if (shownOf(get())?.track === track) changeShown({ name, saved: saved ? undefined : id });
+        },
+
+        eraseWalk: async () => {
+          const { saved, again } = get().selection ?? {};
+          if (!saved || again === undefined) return;
+          set(CLOSED);
+          await (await import("./data/database.ts")).remove(saved);
         },
 
         rename: async (name) => {
@@ -446,25 +473,29 @@ export const useStore = create<State>()(
 
         shorten: async () => {
           const { selection, kept: ends } = get();
-          const { saved: id, track } = selection ?? {};
-          const saved = await openSaved();
-          const hike = id && (await saved.get(id));
-          if (!track || !hike || !ends) return;
+          const { saved, again, track, trace: whole } = selection ?? {};
+          if (!track || !whole || !ends) return;
           const [from, to] = ends;
           const distances = distancesOf(track);
           const total = distances.at(-1)!;
-          const parts = cut(unpack(hike.trace), from / total, to / total);
+          const parts = cut(unpack(whole), from / total, to / total);
           const kept = slice(
             track,
             distances.findIndex((distance) => distance >= from),
             distances.findLastIndex((distance) => distance <= to),
           );
-          const [trace, hours] = [pack(parts), hoursOf(parts)];
-          await saved.update(id, {
-            trace,
-            summary: { ...summaryOf(kept), ...(hike.outing && { hours }) },
-            ...(hike.outing && { made: parts[0][0].time ?? hike.made }),
-          });
+          const trace = pack(parts);
+          if (saved) {
+            const isWalk = again !== undefined;
+            const made = parts[0][0].time;
+            await (
+              await openSaved()
+            ).update(saved, {
+              trace,
+              summary: { ...summaryOf(kept), ...(isWalk && { hours: hoursOf(parts) }) },
+              ...(isWalk && made && { made }),
+            });
+          }
           if (get().selection !== selection) return;
           set({
             selection: { ...selection, trace, track: kept, lines: linesOf(parts) },

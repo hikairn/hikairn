@@ -40,6 +40,9 @@ export interface Saved {
   };
 }
 
+/** Id of the hike to do that is made from a walk. They are kept apart, and one can go alone. */
+export const againIdOf = (walk: string) => `again-${walk}`;
+
 /** Where they are kept, which is only loaded when it is used. */
 export const openSaved = async () => (await import("./database.ts")).saved;
 

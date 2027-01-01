@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { ChartColumn, Heart } from "lucide-react";
 import { listSaved } from "../data/database.ts";
 import { useI18n } from "../i18n.ts";
 import { useStore } from "../store.ts";
@@ -41,8 +42,20 @@ export function Saved() {
             value={mine}
             onChange={(mine) => useStore.setState({ mine })}
             options={[
-              ["toDo", t.toDo],
-              ["done", t.done],
+              [
+                "toDo",
+                <>
+                  <Heart />
+                  {t.toDo}
+                </>,
+              ],
+              [
+                "done",
+                <>
+                  <ChartColumn />
+                  {t.done}
+                </>,
+              ],
             ]}
           />
         }

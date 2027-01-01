@@ -29,9 +29,10 @@ async function keep(outing: Outing) {
           accuracy: accuracy < 0 ? undefined : accuracy,
         })),
       );
+    const trace = pack(parts);
     const save = async () => {
       const track = await rating.rateLine(line);
-      const about = describe(track, [], pack(parts));
+      const about = describe(track, [], trace);
       const saved = await openSaved();
       await saved.put({
         id,
@@ -51,7 +52,7 @@ async function keep(outing: Outing) {
       () => true,
       () => useStore.setState({ notice: "outingWaiting" }),
     ) as Promise<Track>;
-    useStore.getState().show({ name, saved: id }, [line], () => track);
+    useStore.getState().show({ name, saved: id, again: false, trace }, [line], () => track);
     await track;
     if (useStore.getState().notice === "outingWaiting") useStore.setState({ notice: null });
   }

@@ -5,7 +5,7 @@ import { askPhone } from "../data/phone.ts";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Button } from "../ui/button.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
+import { Confirm } from "../ui/confirm.tsx";
 import { useStore } from "../store.ts";
 import { FigureGrid } from "./Figures.tsx";
 import { SendPlace } from "../SendPlace.tsx";
@@ -83,21 +83,17 @@ export function OutingSheet({ outing }: { outing: Outing }) {
             {t.finishOuting}
           </Button>
         )}
-        <Popover>
-          <PopoverTrigger asChild>
+        <Confirm
+          label={t.discard}
+          question={t.discardOuting}
+          button={
             <Button variant="secondary" size="large">
               <Trash2 />
               {t.discard}
             </Button>
-          </PopoverTrigger>
-          <PopoverContent className="grid gap-4">
-            <p>{t.discardOuting}</p>
-            <Button size="large" onClick={discard}>
-              <Trash2 />
-              {t.discard}
-            </Button>
-          </PopoverContent>
-        </Popover>
+          }
+          onConfirm={discard}
+        />
         {recording ? (
           <Button size="large" onClick={() => askPhone({ type: "pause" })}>
             <Pause />

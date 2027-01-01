@@ -180,8 +180,8 @@ export default {
   finish: "Arrivée",
   closeLoop: "Revenir au départ",
   sameWayBack: "Même chemin au retour",
-  save: "Enregistrer cette rando",
-  unsave: "Retirer de mes randos",
+  save: "Ajouter à mes randos à faire",
+  unsave: "Retirer de mes randos à faire",
   name: "Nom de la rando",
   saved: "Mes randos",
   noneSaved:
@@ -214,13 +214,13 @@ export default {
   positionAt: (when) => `Position le ${when}`,
   send: "Envoyer",
   sendPosition: "Envoyer ma position",
-  copied: "Copié dans le presse-papiers",
+  copied: "Copié",
   sentPlace: "Lieu qu'on t'a envoyé",
   pause: "Mettre en pause",
   resume: "Reprendre",
   finishOuting: "Terminer et garder",
-  discard: "Jeter",
-  discardOuting: "Jeter cette sortie ? Rien n'en sera gardé.",
+  discard: "Supprimer",
+  discardOuting: "Supprimer cette sortie ? Rien n'en sera gardé.",
   locationRefused:
     "Hikairn n'a pas accès à ta position. Autorise-la dans les réglages du téléphone pour enregistrer.",
   outingWaiting:

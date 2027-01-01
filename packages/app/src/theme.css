@@ -22,7 +22,8 @@
   --panel: 24rem;
   /* Height of a button among others, enough for a finger where there is one. */
   --small: 2rem;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 16px rgb(0 0 0 / 0.12);
+  /* Of all that floats, with a thin line around it. */
+  --shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.12), 0 6px 20px rgb(0 0 0 / 0.18);
 }
 
 @media (pointer: coarse) {
@@ -40,6 +41,7 @@
   --selected: #424242;
   /* Lighter than what is under it, which can be a panel or a card. */
   --border: rgb(245 245 245 / 14%);
+  --shadow: 0 0 0 1px var(--border), 0 2px 6px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5);
   --primary: #f5f5f5;
   --primary-foreground: #141414;
 }

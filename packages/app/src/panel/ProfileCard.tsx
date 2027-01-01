@@ -11,12 +11,12 @@ import { Profile } from "./Profile.tsx";
 /** Steps of the slider from one end to the other. */
 const STEPS = 500;
 
-/** The profile of a track. The ends of a hike that the user keeps can be cut there. */
+/** The profile of a track. The ends of a walk or of a hike from a file can be cut there. */
 export function ProfileCard({ track }: { track: Track }) {
   const { t, format } = useI18n();
   // A route is changed by its stops, and a marked hike is not theirs.
   const isOwn = useStore(
-    ({ selection }) => !!selection?.saved && !selection.id && !selection.stops && !selection.rough,
+    ({ selection }) => !!selection?.trace && !selection.id && !selection.stops && !selection.rough,
   );
   const distances = useMemo(() => distancesOf(track), [track]);
   const total = distances.at(-1)!;

@@ -8,9 +8,9 @@ import { countWaiting, release } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
 import { accountOf, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
+import { Confirm } from "../ui/confirm.tsx";
 import { Face } from "../ui/face.tsx";
 import { FileButton } from "../ui/file-button.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.tsx";
 import { askWith } from "./ask.ts";
 import { Entry, Form } from "./Form.tsx";
 import { textsOf } from "./texts.ts";
@@ -74,17 +74,16 @@ export function Manage() {
       <Name picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
       <Email />
       <Password />
-      <Popover>
-        <PopoverTrigger asChild>
+      <Confirm
+        label={t.leave}
+        question={t.leaveUse}
+        button={
           <Button variant="link" className="min-h-0 justify-self-start p-0">
             {t.leave}
           </Button>
-        </PopoverTrigger>
-        <PopoverContent className="grid w-72 gap-3">
-          <p>{t.leaveUse}</p>
-          <Button onClick={() => tell(erase)}>{t.leave}</Button>
-        </PopoverContent>
-      </Popover>
+        }
+        onConfirm={() => tell(erase)}
+      />
       <p role="status" className="caption empty:hidden">
         {message ?? (!!waiting && t.waiting(waiting))}
       </p>

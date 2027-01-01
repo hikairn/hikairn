@@ -1,32 +1,40 @@
 import { toGpx } from "@hikairn/engine";
-import { Check, ClipboardCheck, Download, Send } from "lucide-react";
+import { Check, ClipboardCheck, Download, Send, Trash2 } from "lucide-react";
 import { download } from "../data/files.ts";
 import { linkToHike } from "../data/link.ts";
 import { onPhone } from "../data/phone.ts";
 import { partsOf } from "../data/trace.ts";
 import { useI18n } from "../i18n.ts";
 import { type Selection, useStore } from "../store.ts";
-import { IconButton } from "../ui/button.tsx";
+import { Button, IconButton } from "../ui/button.tsx";
 import { useBriefly } from "../useBriefly.ts";
 import { useSend } from "../useSend.ts";
+import { Confirm } from "../ui/confirm.tsx";
 import { HeartButton } from "./HeartButton.tsx";
 
 /** Keeps what is looked at here or in a file, or sends it, once it is rated. */
-export function KeepButtons({ name, saved, track, trace, rough }: Selection & { name: string }) {
+export function KeepButtons({
+  name,
+  saved,
+  again,
+  track,
+  trace,
+  rough,
+}: Selection & { name: string }) {
   const { t } = useI18n();
   const { copied, send } = useSend();
   const [downloaded, tell] = useBriefly();
   const ready = track && !rough;
   return (
-    // The signs of these buttons start where the text over them does.
-    <div className="-ml-3 flex gap-1">
+    // The first sign starts where the text over it does, and the last one is under the cross.
+    <div className="-mx-3 flex gap-1">
       <HeartButton
-        liked={!!saved}
+        liked={again ?? !!saved}
         disabled={!ready}
         onClick={() => useStore.getState().toggleSaved(name)}
       />
       <IconButton
-        label={t.sendHike}
+        label={copied ? t.copied : t.sendHike}
         done={copied}
         disabled={!ready}
         onClick={() => send(`${name}\n${linkToHike(name, track!.points)}`)}
@@ -45,11 +53,18 @@ export function KeepButtons({ name, saved, track, trace, rough }: Selection & { 
       >
         {downloaded ? <Check /> : <Download />}
       </IconButton>
-      <p role="status" className="self-center caption">
-        {copied && (
-          <span className="block animate-in fade-in slide-in-from-left-3">{t.copied}</span>
-        )}
-      </p>
+      {again !== undefined && (
+        <Confirm
+          label={t.discard}
+          question={t.discardOuting}
+          button={
+            <Button variant="ghost" size="icon" className="ml-auto">
+              <Trash2 />
+            </Button>
+          }
+          onConfirm={useStore.getState().eraseWalk}
+        />
+      )}
     </div>
   );
 }
