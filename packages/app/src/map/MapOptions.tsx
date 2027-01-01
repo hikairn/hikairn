@@ -119,6 +119,7 @@ function ColorBy() {
     <Picker
       small
       className="w-28 shrink-0 md:w-32"
+      side="top"
       label={t.colorBy}
       value={useStore((state) => state.color)}
       onChange={(color: ColorMode) => useStore.setState({ color })}

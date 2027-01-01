@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 import { Select } from "radix-ui";
 import { useOpen } from "../back.ts";
-import { Chevron } from "./chevron.tsx";
+import { Chevron, type Side } from "./chevron.tsx";
 
 interface Props<Value extends string> {
   label: string;
@@ -10,6 +10,8 @@ interface Props<Value extends string> {
   options: { value: Value; label: string }[];
   onChange: (value: Value) => void;
   small?: boolean;
+  /** Where its menu opens, if there is room. */
+  side?: Side;
   className?: string;
 }
 
@@ -20,6 +22,7 @@ export function Picker<Value extends string>({
   options,
   onChange,
   small,
+  side,
   className,
 }: Props<Value>) {
   const [open, setOpen] = useOpen();
@@ -40,11 +43,12 @@ export function Picker<Value extends string>({
         )}
       >
         <Select.Value />
-        <Chevron />
+        <Chevron side={side} />
       </Select.Trigger>
       <Select.Portal>
         <Select.Content
           position="popper"
+          side={side}
           sideOffset={4}
           className="z-menu min-w-(--radix-select-trigger-width) rounded-md border bg-background p-1 text-foreground shadow-md data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
