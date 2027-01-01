@@ -1,4 +1,4 @@
-import { fromTile, radians, worldMeters } from "@hikairn/engine";
+import { fromTile, LAST_LATITUDE, radians, worldMeters } from "@hikairn/engine";
 import {
   type CameraUpdateTransformFunction,
   type EaseToOptions,
@@ -107,13 +107,12 @@ export function stayAbove(map: MapLibre) {
   };
 }
 
-/** Degrees from a meridian to another one, the short way. */
-const turnOf = (from: LngLat, to: LngLat) => new LngLat(to.lng - from.lng, 0).wrap().lng;
+/** Latitude from which MapLibre drags by the way around the pole on the screen, in degrees. */
+const POLAR = LAST_LATITUDE - 12;
 
 /**
- * Keeps the ground under the finger in high latitudes. MapLibre turns the Earth by the way that the
- * finger makes around the pole on the screen. Once the pole is close to the horizon, or behind it,
- * that is up to hundreds of times too far.
+ * Close to the poles, turns the Earth by as much ground as the finger crosses, as MapLibre does
+ * everywhere else. Its own way there goes up to hundreds of times too far once the map tilts.
  */
 export function holdGround(map: MapLibre) {
   const [camera, handlers] = [map["_camera"], map["_handlerManager"]];
@@ -124,17 +123,17 @@ export function holdGround(map: MapLibre) {
     const moved = usual(gesture);
     const { state, deltas } = gesture;
     const { panDelta, around } = deltas;
-    if (!panDelta || !map.terrain) return moved;
-    const before = usual({ ...gesture, deltas: { ...deltas, panDelta: undefined } });
+    if (!panDelta || !map.terrain || Math.abs(state.center.lat) < POLAR) return moved;
+    const { center } = usual({ ...gesture, deltas: { ...deltas, panDelta: undefined } });
     const projected = camera._projectState(state);
     const [from, to]: LngLat[] = [around.sub(panDelta), around].map((point) =>
       handlers._computePreZoomAroundLoc(projected, point),
     );
-    const turn = turnOf(to, from);
-    // The Earth turns as a whole, so the center goes no further than the ground under the finger.
-    const fits = before.center.distanceTo(moved.center) <= from.distanceTo(to);
-    if (fits || Math.abs(turn) >= Math.abs(turnOf(before.center, moved.center))) return moved;
-    return { ...moved, center: new LngLat(before.center.lng + turn, moved.center.lat).wrap() };
+    const turn = new LngLat(from.lng - to.lng, 0).wrap().lng;
+    // A turn covers less ground close to the pole, where the finger or the center may be.
+    const [there, here] = [from, center].map(({ lat }) => Math.cos(radians(lat)));
+    const lng = center.lng + (turn * there) / Math.max(there, here);
+    return { ...moved, center: new LngLat(lng, moved.center.lat).wrap() };
   };
 }
 

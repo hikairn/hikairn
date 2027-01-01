@@ -54,20 +54,26 @@ test("a tile of the map that failed is asked again as long as it is in view", as
   expect(reload.mock.calls.map(([key]) => key)).toEqual(["seen"]);
 });
 
-test("a drag in high latitudes turns the Earth by as much as the ground under the finger", () => {
-  /** How far MapLibre turns the Earth for a drag of 10 pixels, each of a hundredth of a degree. */
-  const draggedWhen = (usual: number) => {
+test("close to the poles, a drag turns the Earth by as much ground as the finger crosses", () => {
+  const USUAL = -30;
+  /** Longitude of the center after the finger crosses a tenth of a degree, on a parallel. */
+  const draggedAt = (finger: number, center: number) => {
     const handlers = {
       _handleMapControls: ({ deltas }: { deltas: { panDelta?: Point } }) => ({
-        center: new LngLat(deltas.panDelta ? usual : 0, 78),
+        center: new LngLat(deltas.panDelta ? USUAL : 0, center),
       }),
-      _computePreZoomAroundLoc: (_: object, { x }: Point) => new LngLat(x / 100, 78),
+      _computePreZoomAroundLoc: (_: object, { x }: Point) => new LngLat(x / 100, finger),
     };
     const camera = { _projectState: () => ({}) };
     holdGround({ _camera: camera, _handlerManager: handlers, terrain: {} } as unknown as MapLibre);
-    const deltas = { panDelta: new Point(10, 0), around: new Point(50, 0) };
-    return handlers._handleMapControls({ deltas }).center.lng;
+    const gesture = {
+      state: { center: new LngLat(0, center) },
+      deltas: { panDelta: new Point(10, 0), around: new Point(50, 0) },
+    };
+    return handlers._handleMapControls(gesture).center.lng;
   };
-  expect(draggedWhen(-30)).toBeCloseTo(-0.1);
-  expect(draggedWhen(-0.09)).toBe(-0.09);
+  expect(draggedAt(46, 46)).toBe(USUAL);
+  expect(draggedAt(78, 78)).toBeCloseTo(-0.1);
+  // From far away, the finger may be across from the pole, and the center goes around it as much.
+  expect(draggedAt(60, 89)).toBeCloseTo(-0.1);
 });
