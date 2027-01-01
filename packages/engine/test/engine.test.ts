@@ -302,35 +302,38 @@ describe("routing", () => {
   });
 });
 
-it("reads back the GPX it writes", () => {
-  const text = toGpx("Lac & refuge", [
-    [6.4, 44.9, 1800],
-    [6.41, 44.91, 1900],
-  ]);
+it("reads back the GPX it writes, with its times and its pauses", () => {
+  const start = Date.UTC(2026, 6, 14, 6);
+  const walked = [
+    [
+      { lat: 44.9, lon: 6.4, ele: 1800, time: start },
+      { lat: 44.91, lon: 6.41, ele: 1900, time: start + 60_000 },
+    ],
+    [
+      { lat: 44.92, lon: 6.42, ele: 1950, time: start + 600_000 },
+      { lat: 44.93, lon: 6.43 },
+    ],
+  ];
   const { name, parts } = parseGpx(
-    new DOMParser().parseFromString(text, "text/xml") as unknown as Document,
+    new DOMParser().parseFromString(
+      toGpx("Lac & refuge", walked),
+      "text/xml",
+    ) as unknown as Document,
   );
   expect(name).toBe("Lac & refuge");
-  expect(parts).toEqual([
-    [
-      { lon: 6.4, lat: 44.9, ele: 1800 },
-      { lon: 6.41, lat: 44.91, ele: 1900 },
-    ],
-  ]);
+  expect(parts).toEqual(walked);
 });
 
-it("reads the parts of a GPX file, with the times and the heart rate of a watch", () => {
+it("reads the parts of a GPX file, with their times", () => {
   const point = (lat: number, more: string) => `<trkpt lat="${lat}" lon="8">${more}</trkpt>`;
-  const beat = (rate: number) =>
-    `<extensions><gpxtpx:TrackPointExtension xmlns:gpxtpx="x"><gpxtpx:hr>${rate}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>`;
-  const text = `<gpx><trk><trkseg>${point(46, `<time>2026-07-14T06:00:00Z</time>${beat(90)}`)}${point(46.1, "<time>2026-07-14T07:00:00Z</time>")}</trkseg><trkseg>${point(46.2, "<ele>1900</ele>")}${point(46.3, "")}</trkseg></trk></gpx>`;
+  const text = `<gpx><trk><trkseg>${point(46, "<time>2026-07-14T06:00:00Z</time>")}${point(46.1, "<time>2026-07-14T07:00:00Z</time>")}</trkseg><trkseg>${point(46.2, "<ele>1900</ele>")}${point(46.3, "")}</trkseg></trk></gpx>`;
   const { parts } = parseGpx(
     new DOMParser().parseFromString(text, "text/xml") as unknown as Document,
   );
   const start = Date.UTC(2026, 6, 14, 6);
   expect(parts).toEqual([
     [
-      { lat: 46, lon: 8, time: start, heart: 90 },
+      { lat: 46, lon: 8, time: start },
       { lat: 46.1, lon: 8, time: start + 3_600_000 },
     ],
     [

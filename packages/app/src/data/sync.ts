@@ -1,6 +1,5 @@
 import { gone, saved } from "./database.ts";
 import type { Saved } from "./saved.ts";
-import { pack, type Trace, unpack } from "./trace.ts";
 import { read, write, type Written } from "./written.ts";
 
 /** Asks the server of the accounts for something, as the one who is signed in. */
@@ -17,10 +16,6 @@ interface News {
 }
 
 const pathOf = (id: string) => `/hikes/${encodeURIComponent(id)}`;
-/** A trace without the heart rate, which tells about health and stays on the device. */
-const plain = (trace: Trace) =>
-  pack(unpack(trace).map((part) => part.map((point) => ({ ...point, heart: undefined }))));
-
 /** One hike that is refused must not hold the others back. */
 const unlessRefused = <Answer>(answer: Promise<Answer>) =>
   answer.catch((error) => {
@@ -69,7 +64,7 @@ export async function sync(ask: Ask, me: string, version: number): Promise<numbe
 
   for (const hike of await waitingFor(me).toArray()) {
     const { id, changed = hike.made } = hike;
-    const body = { changed, hike: write({ ...hike, trace: plain(hike.trace) }) };
+    const body = { changed, hike: write(hike) };
     if (!(await unlessRefused(ask("PUT", pathOf(id), body)))) continue;
     await saved.where({ id }).modify((now) => {
       now.owner = me;
@@ -88,19 +83,13 @@ export async function sync(ask: Ask, me: string, version: number): Promise<numbe
         const whole = await unlessRefused(
           ask<{ changed: number; hike: Written }>("GET", pathOf(id)).then(open),
         );
-        if (whole) await keep(me, whole.changed, whole.hike, here);
+        if (whole)
+          await saved.put({ ...whole.hike, changed: whole.changed, owner: me, sent: true });
       }
     }
     version = news.version;
   }
   return version;
-}
-
-/** Keeps a hike of the account, with the heart rate that was not sent and is still here. */
-async function keep(owner: string, changed: number, hike: Saved, here?: Saved) {
-  const isSame = here && String(plain(here.trace)) === String(hike.trace);
-  const trace = isSame ? here.trace : hike.trace;
-  await saved.put({ ...hike, trace, changed, owner, sent: true });
 }
 
 /** Leaves the hikes of an account that is no more to the one who uses this device. */

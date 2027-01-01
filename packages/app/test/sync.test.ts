@@ -4,7 +4,7 @@ import { addMissing, gone, remove, saved } from "../src/data/database.ts";
 import { type Me, type Preferences, syncPreferences } from "../src/data/preferences.ts";
 import type { Saved } from "../src/data/saved.ts";
 import { type Ask, Refusal, release, sync } from "../src/data/sync.ts";
-import { pack, unpack } from "../src/data/trace.ts";
+import { pack } from "../src/data/trace.ts";
 import { type Written, write } from "../src/data/written.ts";
 
 /** The server as the app knows it, for one person. */
@@ -34,22 +34,20 @@ const hikeOf = (id: string, name = id): Saved => ({
   stops: [],
   trace: pack([
     [
-      { lat: 46.4, lon: 8.05, heart: 120 },
+      { lat: 46.4, lon: 8.05 },
       { lat: 46.41, lon: 8.06 },
     ],
   ]),
   summary: { distance: 1, ascent: 2, descent: 3, grade: 2, estimated: false },
 });
-const beats = (trace: Saved["trace"]) => unpack(trace)[0][0].heart;
 const names = async () => (await saved.toArray()).map(({ name }) => name).sort();
 beforeEach(() => Promise.all([saved.clear(), gone.clear()]));
 
-test("hikes go to the account, then to another device, without the heart rate", async () => {
+test("hikes go to the account, then to another device", async () => {
   const { kept, ask } = account();
   await addMissing([hikeOf("a"), hikeOf("b")]);
   const version = await sync(ask, "me", 0);
   expect(kept.size).toBe(2);
-  expect(beats((await saved.get("a"))!.trace)).toBe(120);
   // Nothing is sent twice.
   const before = kept.get("a")!.version;
   expect(await sync(ask, "me", version)).toBe(version);
@@ -58,10 +56,9 @@ test("hikes go to the account, then to another device, without the heart rate", 
   await saved.clear();
   await sync(ask, "me", 0);
   expect(await names()).toEqual(["a", "b"]);
-  expect(beats((await saved.get("a"))!.trace)).toBeUndefined();
 });
 
-test("a hike renamed elsewhere takes its name and keeps the heart rate that is only here", async () => {
+test("a hike renamed elsewhere takes its name", async () => {
   const { kept, ask } = account();
   await saved.add(hikeOf("a"));
   const version = await sync(ask, "me", 0);
@@ -69,7 +66,6 @@ test("a hike renamed elsewhere takes its name and keeps the heart rate that is o
   await ask("PUT", "/hikes/a", { changed: changed + 5, hike: { ...hike!, name: "Lac" } });
   await sync(ask, "me", version);
   expect(await names()).toEqual(["Lac"]);
-  expect(beats((await saved.get("a"))!.trace)).toBe(120);
   // What comes from the account is not a change to send back.
   expect(await saved.get("a")).toMatchObject({ sent: true, changed: changed + 5 });
 });

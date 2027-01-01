@@ -22,6 +22,17 @@ export const linesOf = (parts: Point[][]) => parts.map((part) => part.map(placeO
 /** For a hike that nobody recorded. Its heights are those of the relief, which is read again. */
 export const traceOf = ({ points }: Track) => pack([points.map(([lon, lat]) => ({ lat, lon }))]);
 
+/**
+ * The points of a hike to give elsewhere: those that were recorded or read in a file, or else those
+ * of the map with the heights of the relief.
+ */
+export function partsOf({ points }: Track, trace?: Trace): Point[][] {
+  const parts = trace && unpack(trace);
+  return parts?.[0][0].ele === undefined
+    ? [points.map(([lon, lat, ele]) => ({ lat, lon, ele }))]
+    : parts;
+}
+
 /** Hours walked, without the pauses between the parts, or nothing when the times are not known. */
 export function hoursOf(parts: Point[][]) {
   const times = parts.map((part) => (part.at(-1)!.time ?? NaN) - (part[0].time ?? NaN));

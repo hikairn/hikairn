@@ -1,6 +1,4 @@
 import { gpx } from "@tmcw/togeojson";
-import type { Point } from "./track.ts";
-
 /** A place of a track, with what the device told there. */
 export interface GpxPoint {
   lat: number;
@@ -8,7 +6,6 @@ export interface GpxPoint {
   ele?: number;
   /** In milliseconds since 1970. */
   time?: number;
-  heart?: number;
 }
 
 /** Reads the tracks of a GPX document, or its routes, in parts between which they stopped. */
@@ -16,20 +13,14 @@ export function parseGpx(document: Document): { name?: string; parts: GpxPoint[]
   const features = gpx(document).features.flatMap(({ geometry, properties }) => {
     if (geometry?.type !== "LineString" && geometry?.type !== "MultiLineString") return [];
     const isSingle = geometry.type === "LineString";
-    const { times, heart } = properties?.coordinateProperties ?? {};
-    const [lines, moments, beats] = isSingle
-      ? [[geometry.coordinates], [times], [heart]]
-      : [geometry.coordinates, times, heart];
+    const { times } = properties?.coordinateProperties ?? {};
+    const [lines, moments] = isSingle
+      ? [[geometry.coordinates], [times]]
+      : [geometry.coordinates, times];
     const parts = (lines as number[][][]).map((line, i) =>
       line.map(([lon, lat, ele], j): GpxPoint => {
         const time = Date.parse(moments?.[i]?.[j]);
-        return {
-          lat,
-          lon,
-          ele,
-          time: Number.isNaN(time) ? undefined : time,
-          heart: beats?.[i]?.[j] ?? undefined,
-        };
+        return { lat, lon, ele, time: Number.isNaN(time) ? undefined : time };
       }),
     );
     return [{ properties, parts }];
@@ -42,16 +33,23 @@ export function parseGpx(document: Document): { name?: string; parts: GpxPoint[]
 const escape = (text: string) =>
   text.replace(/[<>&"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
-export function toGpx(name: string, points: Point[]): string {
-  const rows = points.map(
-    ([lon, lat, elevation]) =>
-      `<trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"><ele>${elevation.toFixed(1)}</ele></trkpt>`,
-  );
+/** Writes a track, with all that is known of its points, in parts between which it stopped. */
+export function toGpx(name: string, parts: GpxPoint[][]): string {
+  const write = ({ lat, lon, ele, time }: GpxPoint) =>
+    [
+      `<trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}">`,
+      ele !== undefined && `<ele>${ele.toFixed(1)}</ele>`,
+      time !== undefined && `<time>${new Date(time).toISOString()}</time>`,
+      "</trkpt>",
+    ]
+      .filter(Boolean)
+      .join("");
+  const segments = parts.map((part) => `<trkseg>\n${part.map(write).join("\n")}\n</trkseg>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="hikairn" xmlns="http://www.topografix.com/GPX/1/1">
-<trk><name>${escape(name)}</name><trkseg>
-${rows.join("\n")}
-</trkseg></trk>
+<trk><name>${escape(name)}</name>
+${segments.join("\n")}
+</trk>
 </gpx>
 `;
 }

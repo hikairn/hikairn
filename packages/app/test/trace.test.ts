@@ -1,7 +1,7 @@
-import { lengthOf } from "@hikairn/engine";
+import { lengthOf, type Track } from "@hikairn/engine";
 import type { Point } from "gpx-codec";
 import { expect, test } from "vitest";
-import { cut, hoursOf, linesOf, pack, unpack } from "../src/data/trace.ts";
+import { cut, hoursOf, linesOf, pack, partsOf, unpack } from "../src/data/trace.ts";
 
 const START = Date.UTC(2026, 6, 14, 6);
 /** A walk to the north, with a point every 10 seconds and about 11 m. */
@@ -45,10 +45,20 @@ test("pauses do not count in the hours, and hours are not told without times", (
   expect(hoursOf([walk(19), [{ lat: 46, lon: 8 }]])).toBeUndefined();
 });
 
-test("a trace comes back with its parts, times and heart rate", () => {
-  const parts = [walk(20).map((point) => ({ ...point, heart: 120 })), walk(5, 60)];
+test("a trace comes back with its parts and its times", () => {
+  const parts = [walk(20), walk(5, 60)];
   const back = unpack(pack(parts));
   expect(back.map((part) => part.length)).toEqual([20, 5]);
   expect(back[1][4].time).toBe(START + 640_000);
-  expect(back[0][0].heart).toBe(120);
+});
+
+test("what was recorded is exported as it was, and the rest with the heights of the relief", () => {
+  const track = { points: [[8, 46, 1200]] } as unknown as Track;
+  const walked = [walk(20), walk(5, 60)];
+  const parts = partsOf(track, pack(walked));
+  expect(parts.map(({ length }) => length)).toEqual([20, 5]);
+  expect(parts[1][0].time).toBe(walked[1][0].time);
+  const flat = pack([[{ lat: 46, lon: 8 }]]);
+  for (const trace of [undefined, flat])
+    expect(partsOf(track, trace)).toEqual([[{ lat: 46, lon: 8, ele: 1200 }]]);
 });
