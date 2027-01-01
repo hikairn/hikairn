@@ -79,7 +79,9 @@ export interface ForecastSource {
   /** How far over a sample the line goes on, in meters. Without it, there is no end. */
   reach?: number;
   /** What is left however low the ground, or all of the value if there is less. */
-  left?: number;
+  remains?: number;
+  /** Whether it lies on the ground, and so never on water. */
+  onLand?: boolean;
   /**
    * Values from which it shows, then from which it looks the same. In between, it changes as much
    * each time that it is so many times higher.

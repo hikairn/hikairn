@@ -183,7 +183,7 @@ describe("the snow at the altitude of a place", () => {
   });
 
   it("never goes away where the model has some", async () => {
-    expect(await at(summit, 45, 0)).toBeCloseTo(LAYERS.snow.left, 1);
+    expect(await at(summit, 45, 0)).toBeCloseTo(LAYERS.snow.remains, 1);
   });
 
   it("is that of the model on a plain", async () => {

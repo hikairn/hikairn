@@ -33,7 +33,9 @@ uniform float u_tileMeters;
 /** How far over a sample its line goes on, in meters, or less than 0 when there is no end. */
 uniform float u_forecastReach;
 /** What is left however low the ground, or all of the value if there is less. */
-uniform float u_forecastLeft;
+uniform float u_forecastRemains;
+/** Whether it lies on the ground, and so never on water. */
+uniform bool u_forecastOnLand;
 /** Bright ground on this map, which all these colors darken. */
 uniform vec3 u_snowColor;
 uniform vec3 u_unknownColor;
@@ -86,7 +88,7 @@ float slopeIn(vec2 pixel, int layer, float meters) {
 
 /**
  * Color of a part of the tile, which is also given by its piece of ground and its place there.
- * Nothing changes where there is water. It also tells how much of the ground is hidden, as these
+ * It also tells how much of the ground is hidden, as these
  * colors must be read at night too.
  */
 vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water,
@@ -101,11 +103,11 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
         ((u_forecastPlace.xy + part * u_forecastPlace.z) * (samples - 1.0) + 0.5) / samples,
         u_forecastPlace.w),
       0.0);
-  float land = 1.0 - water;
+  float land = u_forecastOnLand ? 1.0 - water : 1.0;
   hidden = land * HIDES.y;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
-  float value = max(line, min(cell.b, u_forecastLeft * cell.a));
+  float value = max(line, min(cell.b, u_forecastRemains * cell.a));
   if (u_forecastReach >= 0.0) value = min(value, cell.b + cell.g * u_forecastReach);
   value /= cell.a;
   float share;
@@ -246,7 +248,17 @@ export class Forecast {
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: { ends, even = false, reach = -1, left = 1e6, inks, steep, frozen, unknown },
+      source: {
+        ends,
+        even = false,
+        reach = -1,
+        remains = 1e6,
+        onLand = false,
+        inks,
+        steep,
+        frozen,
+        unknown,
+      },
     } = shown;
     const others = steep?.inks ?? frozen;
     return {
@@ -254,7 +266,8 @@ export class Forecast {
       u_forecastEnds: ends,
       u_forecastEven: even,
       u_forecastReach: reach,
-      u_forecastLeft: left,
+      u_forecastRemains: remains,
+      u_forecastOnLand: onLand,
       u_forecastInks: inks.flatMap(toRgb),
       u_unknownColor: toRgb(unknown),
       u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none,

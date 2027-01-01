@@ -88,7 +88,8 @@ function Places({ bar }: { bar?: boolean }) {
         </>,
       )}
       {onPhone && (
-        <Button {...look} onClick={() => record()}>
+        // It opens the walk, as the others open their list.
+        <Button {...look} aria-expanded={false} onClick={() => record()}>
           <Disc />
           {t.record}
         </Button>

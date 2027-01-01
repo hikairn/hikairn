@@ -51,7 +51,7 @@ interface Layer {
    */
   altitude: readonly [lowest: number, step: number];
   /** However low the ground, this much of the value is left, or all of it if there is less. */
-  left: number;
+  remains: number;
   /**
    * How far over the altitude of its samples the value goes on along its line, in meters. Without
    * it, there is no end.
@@ -72,7 +72,7 @@ const layers = {
     value: { most: 5, steps: 127, power: 2 },
     gain: { most: 0.01, steps: 127, power: 2 },
     altitude: [0, 32],
-    left: 0.1,
+    remains: 0.1,
     reach: 0,
   },
   /** Water that falls, in mm, with the altitude from which it falls as snow. */
@@ -81,7 +81,7 @@ const layers = {
     steps: 32,
     value: { most: 100, steps: 40, power: 2 },
     altitude: [-400, 200],
-    left: Infinity,
+    remains: Infinity,
     reach: 0,
   },
   /** Strongest gusts, in km/h. */
@@ -91,7 +91,7 @@ const layers = {
     value: { most: 400, steps: 80, power: 1 },
     gain: { most: 0.4, steps: 40, power: 1 },
     altitude: [0, 128],
-    left: Infinity,
+    remains: Infinity,
     reach: 1000,
   },
   /** Share of the sky that clouds cover, in percent, at any altitude. */
@@ -100,7 +100,7 @@ const layers = {
     steps: 32,
     value: { most: 100, steps: 100, power: 1 },
     altitude: [0, 1],
-    left: Infinity,
+    remains: Infinity,
     reach: 0,
   },
   /** In degrees, by the altitude where it freezes. */
@@ -110,7 +110,7 @@ const layers = {
     value: { most: 1, steps: 1, power: 1 },
     lapse: LAPSE,
     altitude: [-10_800, 80],
-    left: Infinity,
+    remains: Infinity,
   },
   /**
    * Energy that storms can take from the air, in J for each square meter: the one that lifts a
@@ -122,7 +122,7 @@ const layers = {
     steps: 32,
     value: { most: 100_000, steps: 250, power: 4 },
     altitude: [0, 1],
-    left: Infinity,
+    remains: Infinity,
     reach: 0,
   },
 } satisfies Record<string, Layer>;
@@ -281,13 +281,13 @@ export function valueIn(
     ),
   );
   if (known < 0.5) return null;
-  const { reach, left } = LAYERS[layer];
+  const { reach, remains } = LAYERS[layer];
   const line = start + gain * height;
   return {
     value:
       clamp(
         line,
-        Math.min(here, left * known),
+        Math.min(here, remains * known),
         reach === undefined ? Infinity : here + gain * reach,
       ) / known,
     over: line,

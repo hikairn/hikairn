@@ -167,7 +167,7 @@ export function Details({
         </Card>
       )}
       {onPhone && !outing && !rough && (
-        <Button onClick={() => record({ name, track })}>
+        <Button aria-expanded={false} onClick={() => record({ name, track })}>
           <Navigation />
           {t.follow}
         </Button>

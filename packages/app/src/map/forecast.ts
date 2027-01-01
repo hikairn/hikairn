@@ -29,7 +29,7 @@ export interface Measure {
 }
 
 /** All that the app says and shows of a layer. */
-interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even"> {
+interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "onLand"> {
   name: (t: Strings) => string;
   /** What its value at a point is called, when it has a name of its own. */
   figure?: (t: Strings) => string;
@@ -81,7 +81,7 @@ export const LOOKS: Record<LayerName, Look> = {
     name: (t) => t.temperature,
     inks: WARMTH_INKS,
     even: true,
-    marks: [-20, -10, 0, 10, 20, 30, 40],
+    marks: [-20, 0, 10, 20, 30, 40],
     measure: ({ degrees, toDegrees }) => ({ unit: degrees, convert: toDegrees }),
     write: (value, { number, measures: { degrees, toDegrees } }) =>
       `${number(toDegrees(value))} ${degrees}`,
@@ -103,7 +103,8 @@ export const LOOKS: Record<LayerName, Look> = {
   snow: {
     name: (t) => t.snowCover,
     inks: SNOW_INKS,
-    marks: [SNOW_COVER, 0.2, 0.5, 1, 2, 4],
+    onLand: true,
+    marks: [SNOW_COVER, 0.2, 0.5, 1, 4],
     measure: ({ snow }) => snow,
     write: (value, { measure }) => measure("snow", value),
     avalanches: true,
@@ -124,7 +125,8 @@ export const forecastOf = (layer: LayerName, step: number, steep: boolean): Fore
   finest: FORECAST_ZOOM,
   samples: SAMPLES,
   reach: LAYERS[layer].reach,
-  left: Number.isFinite(LAYERS[layer].left) ? LAYERS[layer].left : undefined,
+  remains: Number.isFinite(LAYERS[layer].remains) ? LAYERS[layer].remains : undefined,
+  onLand: LOOKS[layer].onLand,
   ends: endsOf(layer),
   even: LOOKS[layer].even,
   inks: LOOKS[layer].inks,
