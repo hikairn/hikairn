@@ -62,8 +62,8 @@ export const RAIN_INKS = inksOf([213, 224, 245, 261]);
 export const FLAKE_INKS = inksOf([340, 342, 342, 338]);
 /** Far from the colors of the trails. */
 export const GUST_INKS = inksOf([153, 168, 190, 235]);
-/** A veil, which hides more and more and hardly changes. */
-export const CLOUD_INKS = inksOf([256, 256, 256, 256], [0, 0.2, 0.5, 0.9], 0.15);
+/** Dark from the start, as what they hide already goes from nothing to a whole sky. */
+export const CLOUD_INKS = inksOf([256, 256, 256, 256], [1.2, 1.5, 1.8, 2.1], 0.15);
 export const STORM_INKS = inksOf([352, 355, 356, 347]);
 /** From the cold to the heat, which both get stronger away from the middle. */
 export const WARMTH_INKS = inksOf([264, 228, 76, 28], [2.4, 0.7, 0.7, 2.4]);
