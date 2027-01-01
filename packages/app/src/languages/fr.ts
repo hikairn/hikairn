@@ -187,7 +187,8 @@ export default {
   noneSaved:
     "Rien ici pour l'instant. Touche le cœur d'une rando ou d'un itinéraire pour le retrouver ici.",
   panelHeight: "Hauteur du panneau",
-  activities: "Activités",
+  toDo: "À faire",
+  done: "Faites",
   nonePeriod: "Aucune sortie sur cette période.",
   noneWalked:
     "Aucune sortie pour l'instant. Enregistre une marche avec l'app du téléphone, et tu la retrouveras ici avec tes statistiques.",

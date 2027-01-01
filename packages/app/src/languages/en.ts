@@ -186,7 +186,8 @@ const en = {
   saved: "My hikes",
   noneSaved: "Nothing here yet. Touch the heart of a hike or of a route to find it here.",
   panelHeight: "Height of the panel",
-  activities: "Activities",
+  toDo: "To walk",
+  done: "Walked",
   nonePeriod: "No walk in this period.",
   noneWalked:
     "No walk yet. Record one with the phone app, and it will show here with your statistics.",

@@ -21,7 +21,6 @@ import { Choice } from "../ui/choice.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { Card } from "./Card.tsx";
 import { AllFigures } from "./Figures.tsx";
-import { PanelHead } from "./PanelHead.tsx";
 import { SavedRow } from "./SavedRow.tsx";
 
 /** Draws some walks together on the map, which moves to show them all. */
@@ -182,13 +181,8 @@ function Statistics({ activities }: { activities: Saved[] }) {
   );
 }
 
+/** What was walked. */
 export function Activities() {
-  const { t } = useI18n();
   const activities = useLiveQuery(() => listSaved(true));
-  return (
-    <>
-      <PanelHead title={t.activities} />
-      {activities && <Statistics activities={activities} />}
-    </>
-  );
+  return activities && <Statistics activities={activities} />;
 }

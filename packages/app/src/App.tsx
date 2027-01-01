@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChartColumn, Disc, Heart, List, Waypoints } from "lucide-react";
+import { Disc, Heart, List, Waypoints } from "lucide-react";
 import { lazy, type ReactNode, Suspense, use, useMemo, useReducer, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useBack } from "./back.ts";
@@ -16,7 +16,6 @@ import { Account } from "./panel/Account.tsx";
 import { AccountPage } from "./panel/AccountPage.tsx";
 import { AppOffer } from "./panel/GetApp.tsx";
 import { Hikes } from "./panel/Hikes.tsx";
-import { Limits } from "./panel/Limits.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
 import { Result } from "./panel/Result.tsx";
 import { RoutePanel } from "./panel/RoutePanel.tsx";
@@ -29,7 +28,6 @@ import { Dot } from "./ui/dot.tsx";
 import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
-const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
@@ -83,7 +81,6 @@ function Places({ bar }: { bar?: boolean }) {
         </Button>
       )}
       {place("saved", t.saved, <Heart />)}
-      {place("walked", t.activities, <ChartColumn />)}
     </>
   );
 }
@@ -126,7 +123,6 @@ const LISTS = {
   route: RoutePanel,
   saved: Saved,
   account: AccountPage,
-  walked: Activities,
 };
 
 /** What is open beside the map. It only opens on demand. */
@@ -203,7 +199,6 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                     <div className="contents max-md:hidden">
                       <Places />
                     </div>
-                    <Limits />
                   </>
                 )}
                 <Status />

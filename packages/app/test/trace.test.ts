@@ -1,7 +1,6 @@
 import { lengthOf, type Track } from "@hikairn/engine";
-import type { Point } from "gpx-codec";
 import { expect, test } from "vitest";
-import { cut, hoursOf, linesOf, pack, partsOf, unpack } from "../src/data/trace.ts";
+import { cut, hoursOf, linesOf, pack, partsOf, type Point, unpack } from "../src/data/trace.ts";
 
 const START = Date.UTC(2026, 6, 14, 6);
 /** A walk to the north, with a point every 10 seconds and about 11 m. */

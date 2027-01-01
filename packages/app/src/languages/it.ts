@@ -187,7 +187,8 @@ export default {
   noneSaved:
     "Ancora niente qui. Tocca il cuore di un'escursione o di un percorso per ritrovarlo qui.",
   panelHeight: "Altezza del pannello",
-  activities: "Attività",
+  toDo: "Da fare",
+  done: "Fatte",
   nonePeriod: "Nessuna uscita in questo periodo.",
   noneWalked:
     "Ancora nessuna uscita. Registrane una con l'app del telefono e la ritroverai qui con le tue statistiche.",

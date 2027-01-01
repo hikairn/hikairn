@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { colorOf, inkOn } from "./colors.ts";
 
 /**
@@ -38,31 +38,5 @@ export function Level({
       {scale}
       {level ?? "?"}
     </Swatch>
-  );
-}
-
-/** Something written over the colors of the levels that it stands for. It is no wider for it. */
-export function Underlined({
-  scale,
-  levels: [least, most],
-  children,
-}: {
-  scale: LevelScale;
-  levels: [number, number];
-  children: ReactNode;
-}) {
-  return (
-    <span className="relative">
-      {children}
-      <span className="absolute inset-x-0 -bottom-1 flex h-[3px] overflow-hidden rounded-full">
-        {Array.from({ length: most - least + 1 }, (_, i) => (
-          <span
-            key={i}
-            className="flex-1"
-            style={{ background: colorOf(colorStep(scale, least + i)) }}
-          />
-        ))}
-      </span>
-    </span>
   );
 }

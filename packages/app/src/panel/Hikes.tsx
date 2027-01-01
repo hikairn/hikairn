@@ -14,6 +14,7 @@ import { Button } from "../ui/button.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { HikeRow } from "./HikeRow.tsx";
+import { Limits, LimitsButton } from "./Limits.tsx";
 import { PanelHead } from "./PanelHead.tsx";
 
 const Like = later(async () => (await import("./Like.tsx")).Like);
@@ -119,12 +120,16 @@ function useRatedHikes(count: number) {
   return { hikes, wanted, ratings };
 }
 
+/** The list may be scrolled when its limits unfold. Out of the list, for it to run only then. */
+const reveal = (limits: HTMLElement | null) => limits?.scrollIntoView({ block: "nearest" });
+
 /** Marked hikes in view that suit the user. */
 export function Hikes() {
   const { t, format } = useI18n();
   const { range, pace, zoom } = useParts("range", "pace", "zoom");
   const [order, setOrder] = useState<Order>("difficulty");
   const [count, setCount] = useState(PAGE);
+  const [isLimiting, setLimiting] = useState(false);
   const { hikes, wanted, ratings } = useRatedHikes(count);
 
   const rated = useMemo(
@@ -155,16 +160,31 @@ export function Hikes() {
       : t.hikesWithin(matching.length);
   return (
     <>
-      <PanelHead title={title}>
-        {!far && (
-          <Picker
-            label={t.sortBy}
-            value={order}
-            onChange={setOrder}
-            options={(Object.keys(orders) as Order[]).map((value) => ({ value, label: t[value] }))}
-          />
-        )}
-      </PanelHead>
+      <PanelHead
+        title={title}
+        below={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <LimitsButton aria-expanded={isLimiting} onClick={() => setLimiting(!isLimiting)} />
+            {!far && (
+              <Picker
+                small
+                label={t.sortBy}
+                value={order}
+                onChange={setOrder}
+                options={(Object.keys(orders) as Order[]).map((value) => ({
+                  value,
+                  label: t[value],
+                }))}
+              />
+            )}
+          </div>
+        }
+      />
+      {isLimiting && (
+        <div ref={reveal} className="scroll-mt-24 border-b p-edge">
+          <Limits />
+        </div>
+      )}
       <ul>
         {[...matching, ...waiting.map((hike) => ({ hike }))].map((row) => (
           <li key={row.hike.id}>

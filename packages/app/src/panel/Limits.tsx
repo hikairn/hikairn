@@ -1,13 +1,12 @@
 import { FALLS } from "@hikairn/engine";
 import { SlidersHorizontal } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useI18n } from "../i18n.ts";
-import { Level, Underlined } from "../Level.tsx";
+import { Level } from "../Level.tsx";
 import { EVERYTHING, isEverything, type Range, type Scale, STEPS } from "../limits.ts";
 import { useParts } from "../store.ts";
 import { Button, Chip } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
-import { Flyout } from "../ui/flyout.tsx";
 import { Slider } from "../ui/slider.tsx";
 import { Steady } from "../ui/steady.tsx";
 import { Notes } from "../ui/notes.tsx";
@@ -80,9 +79,28 @@ function ScaleRange({
   );
 }
 
+/** What the user wants of a hike, in short, on the button that unfolds it. */
+export function LimitsButton(props: ComponentProps<typeof Button>) {
+  const { t } = useI18n();
+  const { range } = useParts("range");
+  const written = useWritten();
+  const scales = [
+    ...levels.map(([scale]) => scale),
+    ...measures.filter((scale) => !isEverything(scale, range)),
+  ];
+  return (
+    <Button variant="outline" size="small" className="tabular-nums" title={t.limits} {...props}>
+      <SlidersHorizontal />
+      {scales.map((scale) => (
+        <span key={scale}>{written(scale, range[scale])}</span>
+      ))}
+    </Button>
+  );
+}
+
 /**
- * What the user wants of a hike: how hard and how exposed, then how long. What the hardest levels
- * mean is folded under it.
+ * How hard and how exposed the user wants a hike, then how long. What the hardest levels mean is
+ * folded under it. It unfolds among what it is about, and covers nothing.
  */
 export function Limits() {
   const { t, format } = useI18n();
@@ -97,24 +115,7 @@ export function Limits() {
     exposure: t.exposureMeanings(FALLS.map(format.height)),
   };
   return (
-    <Flyout
-      label={t.limits}
-      button={
-        <Button variant="floating" className="tabular-nums">
-          <SlidersHorizontal />
-          {levels.map(([scale, letter]) => (
-            <Underlined key={scale} scale={letter} levels={range[scale]}>
-              {written(scale, range[scale])}
-            </Underlined>
-          ))}
-          {measures
-            .filter((scale) => !isEverything(scale, range))
-            .map((scale) => (
-              <span key={scale}>{written(scale, range[scale])}</span>
-            ))}
-        </Button>
-      }
-    >
+    <div className="grid gap-3">
       <Field
         label={t.limits}
         chosen={
@@ -159,6 +160,6 @@ export function Limits() {
           t.ratingLimits,
         ]}
       </Notes>
-    </Flyout>
+    </div>
   );
 }

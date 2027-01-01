@@ -101,9 +101,11 @@ export interface State {
   forecastTime: number | null;
   /**
    * What is open beside the map: marked hikes around, the route being made, the hikes of the user,
-   * the account or what was walked.
+   * or the account.
    */
-  list: "nearby" | "route" | "saved" | "account" | "walked" | null;
+  list: "nearby" | "route" | "saved" | "account" | null;
+  /** Which hikes of the user show: those to walk, or those that they walked. */
+  mine: "toDo" | "done";
   /** Where the page of the account goes, as it is drawn from inside what Clerk gives. */
   accountRoom: HTMLElement | null;
   /** Which statistics of the walks show. Without a moment, they are those of now. */
@@ -312,6 +314,7 @@ export const useStore = create<State>()(
         forecastTime: null,
         list: null,
         log: { span: "all", at: null, measure: "distance" },
+        mine: "toDo",
         walks: [],
         walk: null,
         units: usualUnits(),

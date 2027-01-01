@@ -1,8 +1,7 @@
 import type { LonLat, Track } from "@hikairn/engine";
-import { encode } from "gpx-codec";
 import { SITE } from "../site.ts";
 import { thin } from "./saved.ts";
-import { type Trace, traceIn } from "./trace.ts";
+import { pack, type Trace, traceIn } from "./trace.ts";
 
 /** Digits of a place, to about a meter. */
 export const DIGITS = 5;
@@ -51,9 +50,9 @@ const LONGEST = 1500;
  */
 export function linkToHike(name: string, points: Track["points"]) {
   let text = "";
-  for (let tolerance = CLOSE; !text || text.length > LONGEST; tolerance *= 1.5) {
-    const line = thin(points, tolerance).map(([lon, lat]) => ({ lat, lon }));
-    text = encode([line], { place: tolerance / 2 }).toBase64({ alphabet, omitPadding: true });
+  for (let loss = 1; !text || text.length > LONGEST; loss *= 1.5) {
+    const line = thin(points, CLOSE * loss).map(([lon, lat]) => ({ lat, lon }));
+    text = pack([line], loss).toBase64({ alphabet, omitPadding: true });
   }
   return `${SITE}/#hike=${text},${encodeURIComponent(name)}`;
 }

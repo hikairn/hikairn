@@ -2,7 +2,7 @@ import {
   boundsOf,
   distancesOf,
   FINE,
-  type Limits,
+  type Limits as Needs,
   type Passage,
   pixelMeters,
   summarize,
@@ -26,6 +26,7 @@ import { Answer } from "./Answer.tsx";
 import { Card } from "./Card.tsx";
 import { AllFigures, useHours } from "./Figures.tsx";
 import { Notes } from "../ui/notes.tsx";
+import { Limits } from "./Limits.tsx";
 import { ProfileCard } from "./ProfileCard.tsx";
 import { Weather } from "./Weather.tsx";
 
@@ -74,7 +75,7 @@ export function Details({
   name: string;
   track: Track;
   rough: boolean;
-  needs?: Limits;
+  needs?: Needs;
 }) {
   const { t, format } = useI18n();
   const { range, outing } = useParts("range", "outing");
@@ -92,6 +93,7 @@ export function Details({
     [track, rough],
   );
   const [day, setDay] = useState(0);
+  const [isLimiting, setLimiting] = useState(false);
   const [part, setPart] = useState<"difficulty" | "weather">("difficulty");
 
   const { grade, exposure } = summary;
@@ -131,9 +133,15 @@ export function Details({
       ) : (
         <ul className="grid gap-3">
           <Answer icon={excess.length ? TriangleAlert : uncertain ? CircleHelp : CircleCheck}>
-            <strong>
+            <Button
+              variant="link"
+              className="min-h-0 p-0 font-semibold"
+              title={t.limits}
+              aria-expanded={isLimiting}
+              onClick={() => setLimiting(!isLimiting)}
+            >
               {excess.length ? t.beyondLimits : uncertain ? t.withinKnownLimits : t.withinLimits}
-            </strong>{" "}
+            </Button>{" "}
             {excess.join(" ")}
           </Answer>
           {forecast === undefined && (
@@ -152,6 +160,11 @@ export function Details({
           )}
           {needs && <Answer icon={Ban}>{t.blocked(`T${needs.grade}, E${needs.exposure}`)}</Answer>}
         </ul>
+      )}
+      {isLimiting && (
+        <Card>
+          <Limits />
+        </Card>
       )}
       {onPhone && !outing && !rough && (
         <Button onClick={() => record({ name, track })}>

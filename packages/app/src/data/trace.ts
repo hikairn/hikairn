@@ -1,13 +1,30 @@
 import { distancesAlong, type LonLat, type Track } from "@hikairn/engine";
-import { decode, encode, type Point } from "gpx-codec";
+import { decode, encode, type Fields, type Row } from "gpx-codec";
+
+/**
+ * What is kept of each point: its place in degrees, its height and how far from there one may have
+ * been in meters, and its time in milliseconds since 1970. Places keep 5 digits, or about half a
+ * meter, which is finer than a GPS, unless some `loss` makes them coarser. What comes later goes at
+ * the end, as the traces that are kept already hold their fields in this order.
+ */
+const fieldsOf = (loss: number) =>
+  ({
+    lat: { error: 5e-6 * loss, least: -90, most: 90 },
+    lon: { error: 5e-6 * loss, least: -180, most: 180 },
+    ele: { error: 0.25, least: -1e6, most: 1e6, optional: true },
+    time: { error: 500, least: -8.64e15, most: 8.64e15, optional: true },
+    accuracy: { error: 0.5, least: 0, most: 1e6, optional: true },
+  }) as const satisfies Fields;
+const WALK = fieldsOf(1);
+export type Point = Row<typeof WALK>;
 
 /** Where a hike goes, written in a few kilobytes: its parts, with what is known of each point. */
 export type Trace = Uint8Array<ArrayBuffer>;
 
 /** Fails when a point cannot be right, such as a latitude over 90 degrees. */
-export const pack = (parts: Point[][]): Trace => encode(parts);
+export const pack = (parts: Point[][], loss = 1): Trace => encode(parts, fieldsOf(loss));
 /** Fails when anything is damaged. */
-export const unpack = (trace: Trace) => decode(trace);
+export const unpack = (trace: Trace) => decode(trace, WALK);
 
 /** Reads the text of a trace. Fails when it is damaged, so that nothing broken is ever kept here. */
 export function traceIn(...text: Parameters<typeof Uint8Array.fromBase64>): Trace {

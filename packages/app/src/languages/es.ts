@@ -186,7 +186,8 @@ export default {
   noneSaved:
     "Todavía no hay nada aquí. Toca el corazón de una ruta o de un itinerario para encontrarlo aquí.",
   panelHeight: "Altura del panel",
-  activities: "Actividades",
+  toDo: "Por hacer",
+  done: "Hechas",
   nonePeriod: "Ninguna salida en este periodo.",
   noneWalked:
     "Todavía no hay ninguna salida. Graba una con la app del teléfono y aparecerá aquí con tus estadísticas.",
