@@ -52,11 +52,11 @@ export function formatter(locale: Locale, units: Units) {
     measures,
     measure,
     height,
-    /** Rounds what is short to a step, and the rest to a tenth. */
+    /** Rounds what is short to a step, for it never to be nothing, and the rest to a tenth. */
     length: (meters: number) => {
       const step = measures.step * measures.height.size;
       return meters < measures.short
-        ? height(Math.max(1, Math.round(meters / step)) * step)
+        ? height(meters && Math.max(1, Math.round(meters / step)) * step)
         : measure("distance", meters, 1);
     },
     /** A place along a way. */
@@ -89,8 +89,11 @@ export function formatter(locale: Locale, units: Units) {
         ...(part === "month" && { month: "long" }),
         ...(part === "day" && { month: "short", day: "numeric" }),
       }),
-    /** First letter of a month. */
-    initial: (time: number) => new Date(time).toLocaleDateString(locale, { month: "narrow" }),
+    /** The same as short as it gets: a number, or the first letter of a month. */
+    brief: (time: number, part: "day" | "month" | "year") =>
+      new Date(time).toLocaleDateString(locale, {
+        [part]: part === "month" ? "narrow" : "numeric",
+      }),
     weekday: (date: string) =>
       new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: "short" }).replace(".", ""),
     whole: (date: string) =>

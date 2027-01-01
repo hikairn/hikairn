@@ -188,6 +188,7 @@ export default {
     "Hier staat nog niets. Tik op het hart van een tocht of route om die hier terug te vinden.",
   panelHeight: "Hoogte van het paneel",
   activities: "Activiteiten",
+  nonePeriod: "Geen activiteit in deze periode.",
   noneWalked:
     "Nog geen tocht gelopen. Neem er een op met de telefoon-app, dan staat hij hier met je statistieken.",
   period: "Periode",

@@ -22,9 +22,6 @@ import { AllFigures } from "./Figures.tsx";
 import { PanelHead } from "./PanelHead.tsx";
 import { SavedRow } from "./SavedRow.tsx";
 
-/** Days between two marks under the days of a month. */
-const WEEK = 7;
-
 /** A month, a year or everything, with its sums, its best walks and the walks themselves. */
 function Statistics({ activities }: { activities: Saved[] }) {
   const { t, format } = useI18n();
@@ -51,14 +48,6 @@ function Statistics({ activities }: { activities: Saved[] }) {
   };
   const nameOf = ({ from }: Period, span: Span | "day") => format.moment(from, span);
   const inner = ({ month: "day", year: "month", all: "year" } as const)[span];
-  const markOf = (part: Period, i: number) =>
-    span === "month"
-      ? i % WEEK
-        ? ""
-        : `${i + 1}`
-      : span === "year"
-        ? format.initial(part.from)
-        : nameOf(part, "year");
   const most = Math.max(...parts.map((part) => part.totals[measure]));
   return (
     <div className="mx-auto max-w-4xl md:grid md:grid-cols-2 md:items-start">
@@ -107,9 +96,9 @@ function Statistics({ activities }: { activities: Saved[] }) {
           />
           <Bars
             highest={most ? t.best[inner](write[measure](most)) : "\u00a0"}
-            bars={parts.map((part, i) => ({
+            bars={parts.map((part) => ({
               value: part.totals[measure],
-              mark: markOf(part, i),
+              mark: format.brief(part.from, inner),
               label: `${nameOf(part, inner)}: ${write[measure](part.totals[measure])}`,
             }))}
             onOpen={inner === "day" ? undefined : (i) => setLog({ span: inner, at: parts[i].from })}
@@ -139,7 +128,8 @@ function Statistics({ activities }: { activities: Saved[] }) {
           </Card>
         )}
       </div>
-      <ul>
+      {!hikes.length && <p className="px-edge py-4 text-muted-foreground">{t.nonePeriod}</p>}
+      <ul className="empty:hidden">
         {hikes.map((hike) => (
           <li key={hike.id}>
             <SavedRow hike={hike} />

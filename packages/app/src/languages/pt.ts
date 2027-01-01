@@ -188,6 +188,7 @@ export default {
     "Ainda não há nada aqui. Toca no coração de uma caminhada ou de um percurso para o encontrares aqui.",
   panelHeight: "Altura do painel",
   activities: "Atividades",
+  nonePeriod: "Nenhuma saída neste período.",
   noneWalked:
     "Ainda não há nenhuma saída. Grava uma com a app do telemóvel e ela aparece aqui com as tuas estatísticas.",
   period: "Período",

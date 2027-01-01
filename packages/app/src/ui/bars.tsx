@@ -2,11 +2,14 @@ import { useState } from "react";
 
 interface Bar {
   value: number;
-  /** What is under it, which can be empty where there is no room for all. */
+  /** What is under it, where there is room. */
   mark: string;
   /** What it stands for, with its value. */
   label: string;
 }
+
+/** Letters that fit under the bars on the smallest phones. */
+const ROOM = 40;
 
 /**
  * Bars side by side, from zero. The one that is pointed at or touched says what it is. Without
@@ -23,6 +26,8 @@ export function Bars({
 }) {
   const [pointed, setPointed] = useState<number | null>(null);
   const most = Math.max(...bars.map(({ value }) => value));
+  const longest = Math.max(...bars.map(({ mark }) => mark.length)) + 1;
+  const step = Math.ceil((bars.length * longest) / ROOM);
   return (
     <div className="grid gap-1 caption tabular-nums" onPointerLeave={() => setPointed(null)}>
       <p className="border-b pb-1">{bars[pointed ?? -1]?.label ?? highest}</p>
@@ -45,10 +50,11 @@ export function Bars({
           </button>
         ))}
       </div>
-      <div className="flex justify-between gap-0.5 border-t pt-1" aria-hidden="true">
+      {/* What is written here must not make a narrow column wider. */}
+      <div className="flex w-0 min-w-full gap-0.5 border-t pt-1" aria-hidden="true">
         {bars.map(({ mark }, i) => (
           <span key={i} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
-            {mark}
+            {i % step === 0 && mark}
           </span>
         ))}
       </div>
