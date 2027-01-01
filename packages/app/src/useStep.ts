@@ -15,16 +15,17 @@ function useNow() {
   return now;
 }
 
+/** The step of a layer of the forecast that shows: at the time that is chosen, or the present one. */
+export function useStep(layer: LayerName) {
+  const chosen = useStore((state) => state.forecastTime);
+  const now = useNow();
+  // What is over no longer shows.
+  return stepAt(layer, hourOf(Math.max(chosen ?? now, now)));
+}
+
 /** The time that is chosen for a layer of the forecast, unless its step is over. */
 export function useChosen(layer: LayerName) {
   const chosen = useStore((state) => state.forecastTime);
-  const now = useNow();
-  const isOver = chosen !== null && stepAt(layer, hourOf(chosen)) < stepAt(layer, hourOf(now));
-  return isOver ? null : chosen;
-}
-
-/** The step of a layer of the forecast that shows: at the time that is chosen, or the present one. */
-export function useStep(layer: LayerName) {
-  const [chosen, now] = [useChosen(layer), useNow()];
-  return stepAt(layer, hourOf(chosen ?? now));
+  const step = useStep(layer);
+  return chosen !== null && stepAt(layer, hourOf(chosen)) === step ? chosen : null;
 }

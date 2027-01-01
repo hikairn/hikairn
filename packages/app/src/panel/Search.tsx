@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMenu } from "../back.ts";
 import { findPlaces, type Town } from "../data/places.ts";
 import { useI18n } from "../i18n.ts";
@@ -32,9 +32,20 @@ export function Search() {
   const message = places === null ? t.searchFailed : places?.length === 0 ? t.noPlace : null;
   const isOpen = !!message || !!places?.length;
   useMenu(isOpen, () => setQuery(""));
+  const form = useRef<HTMLFormElement>(null);
+  // As the other menus, the answers go when something else is touched.
+  useEffect(() => {
+    if (!isOpen) return;
+    const leave = ({ target }: MouseEvent) => {
+      if (!form.current?.contains(target as Node)) setQuery("");
+    };
+    document.addEventListener("click", leave);
+    return () => document.removeEventListener("click", leave);
+  }, [isOpen]);
 
   return (
     <form
+      ref={form}
       className="floating relative [grid-area:search]"
       role="search"
       onSubmit={(event) => {

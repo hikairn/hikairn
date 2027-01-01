@@ -29,7 +29,7 @@ export const OWN_COLOR = "#1476ff";
  */
 const PAINTS = {
   light: { full: [0.38, 0.13], soft: [0.9, 0.01] },
-  dark: { full: [0.76, 0.11], soft: [0.66, 0.02] },
+  dark: { full: [0.67, 0.15], soft: [0.66, 0.02] },
   // Photos are dark too.
   satellite: { full: [0.88, 0.1], soft: [0.66, 0.02] },
 } as const;
@@ -65,8 +65,8 @@ const scaleOf =
   };
 
 /**
- * What is laid on the map, by hues of the OKLCH space: https://oklch.com. What comes from nothing
- * hides the ground evenly more, for it to change evenly for the eye.
+ * What is laid on the map. A number is a hue of the OKLCH space: https://oklch.com. The stops are
+ * where they are for the scale to change evenly for the eye.
  */
 export const SCALES = {
   rain: scaleOf([

@@ -50,7 +50,7 @@
   --breakpoint-md: 40rem;
   /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and
      between those of a small panel, 2 between buttons and from an icon or a label to what it goes
-     with, 1 in small text. */
+     with, 1 in small text and between small signs. */
   --spacing-edge: 1rem;
   /* Width of the small panels: menus, and what a place tells. */
   --spacing-menu: 18rem;

@@ -1,4 +1,4 @@
-import { gone, saved } from "./database.ts";
+import { after, gone, saved } from "./database.ts";
 import type { Saved } from "./saved.ts";
 import { read, write, type Written } from "./written.ts";
 
@@ -64,21 +64,25 @@ export async function sync(ask: Ask, me: string, version: number): Promise<numbe
       .delete();
   }
 
+  let isFull = false;
   for (const hike of await waitingFor(me).toArray()) {
+    // A full account still takes the changes of the hikes that it has.
+    if (isFull && !hike.owner) continue;
     const { id, changed = hike.made } = hike;
     const body = { changed, hike: write(hike) };
     const answer = await unlessRefused(ask("PUT", pathOf(id), body)).catch((error) => {
       if (error instanceof Full) return "full";
       throw error;
     });
-    // The server would count all the hikes again for each of the others, and refuse them too.
-    if (answer === "full") break;
-    if (!answer) continue;
-    await saved.where({ id }).modify((now) => {
+    if (answer === "full") isFull = true;
+    if (!answer || answer === "full") continue;
+    const isHere = await saved.where({ id }).modify((now) => {
       now.owner = me;
       // It may have changed again meanwhile.
       now.sent = (now.changed ?? now.made) === changed;
     });
+    // It was removed while it was on its way.
+    if (!isHere) await gone.put({ id, changed: after(changed), owner: me });
   }
 
   for (const news of await ask<News[]>("GET", `/hikes?since=${version}`)) {

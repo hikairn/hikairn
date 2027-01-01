@@ -128,6 +128,44 @@ test("a full account is asked once, and still gives what it has", async () => {
   expect(await names()).toEqual(["a", "b", "c", "there"]);
 });
 
+test("a full account still takes the changes of the hikes that it has", async () => {
+  const { ask } = account();
+  await addMissing([hikeOf("b")]);
+  await sync(ask, "me", 0);
+  await addMissing([hikeOf("a"), hikeOf("c")]);
+  await saved.update("b", { name: "B" });
+  const sent: string[] = [];
+  await sync(
+    (async (method, path, body) => {
+      if (method === "PUT") sent.push(path);
+      if (method === "PUT" && path !== "/hikes/b") throw new Full();
+      return ask(method, path, body);
+    }) as Ask,
+    "me",
+    0,
+  );
+  expect(sent).toEqual(["/hikes/a", "/hikes/b"]);
+  expect((await saved.get("b"))?.sent).toBe(true);
+});
+
+test("a hike that is removed on its way to the account does not come back", async () => {
+  const { ask } = account();
+  await addMissing([hikeOf("a")]);
+  const version = await sync(
+    (async (method, path, body) => {
+      const answer = await ask(method, path, body);
+      if (method === "PUT") await remove("a");
+      return answer;
+    }) as Ask,
+    "me",
+    0,
+  );
+  expect(await names()).toEqual([]);
+  await sync(ask, "me", version);
+  expect(await names()).toEqual([]);
+  expect(await ask("GET", "/hikes?since=0")).toMatchObject([{ id: "a", removed: true }]);
+});
+
 test("a hike that is damaged in the account stays there, and the others come", async () => {
   const { kept, ask } = account();
   await ask("PUT", "/hikes/a", { changed: START, hike: { ...write(hikeOf("a")), trace: "AAAA" } });

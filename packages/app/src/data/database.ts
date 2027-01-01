@@ -31,19 +31,24 @@ export const { saved, gone } = database;
 saved.hook("creating", (_, hike) => {
   hike.changed ??= Date.now();
 });
-saved.hook("updating", (change) => {
+/**
+ * When something changes now. It is after its last change, even if the clock of this device is
+ * late.
+ */
+export const after = (changed = 0) => Math.max(Date.now(), changed + 1);
+saved.hook("updating", (change, _, hike) => {
   // What comes from the account or tells about it is no change of the user. Opening a hike writes
   // its ratings again, most often the same.
   const isUsers = !["changed", "sent", "owner"].some((name) => name in change);
-  if (isUsers && Object.keys(change).length) return { changed: Date.now(), sent: false };
+  if (isUsers && Object.keys(change).length) return { changed: after(hike.changed), sent: false };
 });
 
 /** Removes a hike, here and then from the account that has it. */
 export const remove = (id: string) =>
   database.transaction("rw", saved, gone, async () => {
-    const owner = (await saved.get(id))?.owner;
+    const { owner, changed } = (await saved.get(id)) ?? {};
     await saved.delete(id);
-    if (owner) await gone.put({ id, changed: Date.now(), owner });
+    if (owner) await gone.put({ id, changed: after(changed), owner });
   });
 
 /**
