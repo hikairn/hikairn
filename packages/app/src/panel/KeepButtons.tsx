@@ -9,7 +9,7 @@ import { type Selection, useStore } from "../store.ts";
 import { Button, IconButton } from "../ui/button.tsx";
 import { useBriefly } from "../useBriefly.ts";
 import { useSend } from "../useSend.ts";
-import { Confirm } from "../ui/confirm.tsx";
+import { Confirm } from "./Confirm.tsx";
 import { HeartButton } from "./HeartButton.tsx";
 
 /** Keeps what is looked at here or in a file, or sends it, once it is rated. */
@@ -27,8 +27,9 @@ export function KeepButtons({
   const ready = track && !rough;
   return (
     // The first sign starts where the text over it does, and the last one is under the cross.
-    <div className="-mx-3 flex gap-1">
+    <div className="flex flex-wrap gap-1">
       <HeartButton
+        className="-ml-3"
         liked={again ?? !!saved}
         disabled={!ready}
         onClick={() => useStore.getState().toggleSaved(name)}
@@ -55,10 +56,11 @@ export function KeepButtons({
       </IconButton>
       {again !== undefined && (
         <Confirm
+          key={saved}
           label={t.discard}
           question={t.discardOuting}
           button={
-            <Button variant="ghost" size="icon" className="ml-auto">
+            <Button variant="ghost" size="icon" className="-mr-2 ml-auto">
               <Trash2 />
             </Button>
           }

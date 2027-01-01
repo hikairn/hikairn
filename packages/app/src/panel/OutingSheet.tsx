@@ -5,7 +5,7 @@ import { askPhone } from "../data/phone.ts";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
 import { Button } from "../ui/button.tsx";
-import { Confirm } from "../ui/confirm.tsx";
+import { Confirm } from "./Confirm.tsx";
 import { useStore } from "../store.ts";
 import { FigureGrid } from "./Figures.tsx";
 import { SendPlace } from "../SendPlace.tsx";

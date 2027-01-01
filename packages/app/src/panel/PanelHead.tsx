@@ -28,7 +28,7 @@ export function PanelHead({ title, below, children, onClose = closeList }: Props
           </IconButton>
         </div>
       </div>
-      {below && <div className="pt-1 pr-3 pb-1">{below}</div>}
+      {below && <div className="pt-1 pr-2 pb-1">{below}</div>}
     </div>
   );
 }
