@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./scene": "./src/scene/index.ts",
-    "./scene/source": "./src/scene/source.ts"
+    "./scene/source": "./src/scene/source.ts",
+    "./download": "./src/download.ts"
   },
   "dependencies": {
     "@hikairn/wasm": "^0.0.0",

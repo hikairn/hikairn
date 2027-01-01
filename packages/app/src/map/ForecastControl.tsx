@@ -1,4 +1,5 @@
 import { tileAt } from "@hikairn/engine";
+import { hiddenAt, HIDES } from "@hikairn/engine/scene";
 import { FORECAST_ZOOM, type LayerName, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
@@ -24,12 +25,15 @@ const slopeAt = (step: number) =>
   SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
 const partOf = (step: number) => step / SLOPE_INKS.length;
 
-/** Colors in a row, as they are on the map. */
+/** Places along a row of colors where what they hide is given, which changes smoothly between them. */
+const PLACES = Array.from({ length: 11 }, (_, i) => i / 10);
+/** Colors in a row, as they are on the map, where they let the ground show. */
 function useInks() {
   const { snow } = palettes[usePalette()];
-  return (inks: readonly string[]) => ({
+  return (inks: readonly string[], hidden = (_part: number) => HIDES.even) => ({
     background: `linear-gradient(to right, ${inks.join()}) ${snow}`,
     backgroundBlendMode: "multiply",
+    maskImage: `linear-gradient(to right, ${PLACES.map((part) => `rgb(0 0 0 / ${hidden(part)})`).join()})`,
   });
 }
 
@@ -66,7 +70,7 @@ function Legend({ layer }: { layer: LayerName }) {
       scales={[
         {
           label: frozen && t.skies.rain,
-          look: look(inks),
+          look: look(inks, even ? undefined : hiddenAt),
           marks: measure
             ? written(measure(format.measures))
             : marks.map((value, i) => ({ at: placeOf(value), label: names!(t)[i] })),
@@ -75,7 +79,7 @@ function Legend({ layer }: { layer: LayerName }) {
           ? [
               {
                 label: t.skies.snow,
-                look: look(frozen),
+                look: look(frozen, hiddenAt),
                 marks: written({ ...format.measures.snow, digits: 1 }, FRESH),
               },
             ]

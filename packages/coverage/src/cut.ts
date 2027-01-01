@@ -1,23 +1,29 @@
+import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { fillIn, toTile } from "@hikairn/engine";
+import { fillIn, LAST_LATITUDE, toTile } from "@hikairn/engine";
+import { download } from "@hikairn/engine/download";
 import names from "mcc-mnc-list";
 import { GENERATIONS, kindOf, MOST_OPERATORS } from "./networks.ts";
 import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, OPERATORS } from "./tiles.ts";
 
+/**
+ * OpenCelliD as it was in February 2021, with every antenna reported since its beginning. Its own
+ * site only gives the last 18 months.
+ */
+const SOURCE = "https://datasets.clickhouse.com/cell_towers.csv.xz";
 /** What is sent, along with its rules. */
 const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
-/** Latitude up to which there are maps. */
-const MAPPED = 85;
 /** Fewer antennas than this mean a broken copy, which must not empty the map. */
 const FEWEST = 10_000_000;
 /** Files across the world. */
 const FILES = 2 ** ANTENNAS_ZOOM;
 
 /** Puts numbers in any order. */
-function mix(values: number[]) {
+function shuffle(values: number[]) {
   for (let i = values.length - 1; i > 0; i--) {
     const other = Math.floor(Math.random() * (i + 1));
     [values[i], values[other]] = [values[other], values[i]];
@@ -51,12 +57,13 @@ const operatorOf = (network: string) => {
 const PIXELS = ANTENNAS_SIZE * ANTENNAS_SIZE;
 const files = new Map<number, Set<number>>();
 let count = 0;
-// The technology, the country, the network, the longitude and the latitude of an antenna on each
-// line.
-for await (const line of createInterface({ input: process.stdin })) {
-  const [technology, country, network, lon, lat] = line.replaceAll('"', "").split(",");
+const source = join(tmpdir(), "antennas.csv.xz");
+await download(SOURCE, source);
+const { stdout } = spawn("xz", ["--decompress", "--stdout", source]);
+for await (const line of createInterface({ input: stdout })) {
+  const [technology, country, network, , , , lon, lat] = line.replaceAll('"', "").split(",", 8);
   const generation = GENERATIONS[technology];
-  if (!generation || !(Math.abs(+lat) < MAPPED && Math.abs(+lon) < 180)) continue;
+  if (!generation || !(Math.abs(+lat) < LAST_LATITUDE && Math.abs(+lon) < 180)) continue;
   count++;
   const [x, y] = toTile([+lon, +lat], ANTENNAS_ZOOM);
   const [column, row] = [Math.floor(x), Math.floor(y)];
@@ -81,7 +88,7 @@ for (const [key, file] of files) {
   writeFileSync(
     name,
     new Uint16Array(
-      mix([...file]).flatMap((antenna) => {
+      shuffle([...file]).flatMap((antenna) => {
         const pixel = antenna % PIXELS;
         return [
           pixel % ANTENNAS_SIZE,

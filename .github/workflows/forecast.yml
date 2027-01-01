@@ -18,26 +18,13 @@ permissions:
   contents: read
 
 jobs:
-  cut:
-    # For a push that changes how the code is written and nothing of what it gives.
-    if: ${{ !contains(github.event.head_commit.message, '[same data]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup
-      # The tools of ECMWF, to unpack the files.
-      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libeccodes-tools
-      - run: npm run cut -w @hikairn/forecast
-      - uses: ./.github/actions/pack
-        with:
-          folder: packages/forecast/public
-
-  send:
-    needs: cut
-    uses: ./.github/workflows/send.yml
+  data:
+    uses: ./.github/workflows/data.yml
     with:
+      package: packages/forecast
       project: hikairn-forecast
+      # To unpack the files of the forecast.
+      tools: libeccodes-tools
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "cut": "node webcams/cut.ts"
+  },
   "exports": {
     ".": "./src/App.tsx",
     "./colors": "./src/colors.ts",

@@ -17,7 +17,7 @@ export const TILE_SIZE = 512;
 export const EARTH_RADIUS = 6_371_008.8;
 export const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
 /** Latitude where flat maps end, in degrees. Further to a pole, the map keeps the same scale. */
-const LAST_LATITUDE = 85.051129;
+export const LAST_LATITUDE = 85.051129;
 /** Meters on the ground for the width of the world, at a latitude. */
 export const worldMeters = (latitude: number) =>
   EARTH_CIRCUMFERENCE * Math.cos(radians(Math.min(Math.abs(latitude), LAST_LATITUDE)));

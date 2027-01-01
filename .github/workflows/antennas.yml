@@ -23,34 +23,10 @@ permissions:
   contents: read
 
 jobs:
-  cut:
-    # For a push that changes how the code is written and nothing of what it gives.
-    if: ${{ !contains(github.event.head_commit.message, '[same data]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        # A failure anywhere in a chain of commands stops the job.
-        shell: bash
-    env:
-      # OpenCelliD as it was in February 2021, with every antenna reported since its beginning. Its
-      # own site only gives the last 18 months.
-      SOURCE: https://datasets.clickhouse.com/cell_towers.csv.xz
-    steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup
-      # The technology, the country, the network, the longitude and the latitude.
-      - run:
-          curl --fail --silent --show-error --location --retry 3 "$SOURCE" | xz --decompress --stdout |
-          cut --delimiter=, --fields=1,2,3,7,8 | npm run cut -w @hikairn/coverage
-      - uses: ./.github/actions/pack
-        with:
-          folder: packages/coverage/public
-
-  send:
-    needs: cut
-    uses: ./.github/workflows/send.yml
+  data:
+    uses: ./.github/workflows/data.yml
     with:
+      package: packages/coverage
       project: hikairn-antennas
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

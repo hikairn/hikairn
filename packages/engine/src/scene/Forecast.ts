@@ -10,6 +10,13 @@ import { Tiles } from "./Tiles.ts";
  * ones.
  */
 const ROOM = 16;
+/**
+ * How much of the ground is hidden by the last value of a layer, which comes from nothing at its
+ * first one, then by a layer that shows at any value.
+ */
+export const HIDES = { most: 0.85, even: 0.65 };
+/** What a part of the way to the last value hides. It comes quickly at first. */
+export const hiddenAt = (part: number) => HIDES.most * Math.sqrt(part);
 /** What can have other colors, as the shader counts it. */
 const OTHERS = { none: 0, steep: 1, frozen: 2 };
 /** In place of the picture of a tile: nothing to show, or nobody knows. */
@@ -55,12 +62,9 @@ const int STEEP = ${OTHERS.steep};
 const int FROZEN = ${OTHERS.frozen};
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** It appears between these parts of the first value. */
-const vec2 APPEARS = vec2(0.85, 1.15);
-/** How much of the ground is hidden, from the first value to the last. */
-const vec2 HIDDEN = vec2(0.5, 0.75);
-/** The same on steep slopes, then where nobody knows. */
-const vec2 HIDES = vec2(0.65, 0.55);
+/** How much of the ground is hidden by the last value, then by what shows at any value. */
+const float HIDES = ${HIDES.most};
+const float HIDES_EVEN = ${HIDES.even};
 /**
  * Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as
  * much.
@@ -103,27 +107,27 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
         u_forecastPlace.w),
       0.0);
   float land = u_forecastOnLand ? 1.0 - water : 1.0;
-  hidden = land * HIDES.y;
+  hidden = land * HIDES_EVEN;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
   vec2 reach = abs(cell.g) * u_forecastReach;
   float value = clamp(line, cell.b - reach.x, cell.b + reach.y) / cell.a;
   float share;
   if (u_forecastEven) {
-    share = (value - u_forecastEnds.x) / (u_forecastEnds.y - u_forecastEnds.x);
+    share = clamp((value - u_forecastEnds.x) / (u_forecastEnds.y - u_forecastEnds.x), 0.0, 1.0);
   } else {
-    float part = max(value, 0.0) / u_forecastEnds.x;
-    land *= smoothstep(APPEARS.x, APPEARS.y, part);
     // Twice as much is the same change, whether there is little or a lot.
-    share = log(part) / log(u_forecastEnds.y / u_forecastEnds.x);
+    share = clamp(
+      log(max(value, u_forecastEnds.x) / u_forecastEnds.x)
+        / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
+    // The same as hiddenAt.
+    hidden = land * HIDES * sqrt(share);
   }
-  share = clamp(share, 0.0, 1.0);
   vec3 ink = inkAt(u_forecastInks, share);
   if (u_others == FROZEN)
     ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
-  // On a dark map, the colors are darker too.
-  hidden = land * mix(HIDDEN.x, HIDDEN.y, share);
   if (hidden == 0.0) return painted;
+  // On a dark map, the colors are darker too.
   vec3 color = mix(painted, u_snowColor * ink, hidden);
   if (u_others != STEEP || piece.w < 0.0) return color;
   float slope =
@@ -133,7 +137,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   float step = degree * (slope - u_slopes.x);
   vec3 steep = u_snowColor
     * inkAt(u_otherInks, (floor(step) + smoothstep(1.0 - degree, 1.0, fract(step))) / 3.0);
-  return mix(color, mix(painted, steep, HIDES.x),
+  return mix(color, mix(painted, steep, HIDES_EVEN),
     land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
 }`;
 

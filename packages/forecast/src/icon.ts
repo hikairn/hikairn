@@ -1,10 +1,8 @@
-import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import PQueue from "p-queue";
-import { insist } from "@hikairn/engine";
+import { download, run } from "@hikairn/engine/download";
 import { readField } from "./grib.ts";
 import { hourOf, timeOf } from "./tiles.ts";
 
@@ -46,34 +44,6 @@ function addressOf(name: FieldName, start: number, hours: number) {
   return `${SOURCE}/${FIELDS[name]}/r/${from}/s/PT${String(hours).padStart(3, "0")}H00M.grib2`;
 }
 
-/** Longest that a file takes, then how long it is asked for again, in milliseconds. */
-const [LONGEST, PATIENCE] = [60_000, 600_000];
-async function download(address: string) {
-  const end = Date.now() + PATIENCE;
-  const file = await insist(
-    async () => {
-      const answer = await fetch(address, { signal: AbortSignal.timeout(LONGEST) });
-      if (!answer.ok) throw new Error(`${answer.status} for ${address}`);
-      return new Uint8Array(await answer.arrayBuffer());
-    },
-    () => Date.now() < end,
-  );
-  if (!file) throw new Error(`Nothing came from ${address}`);
-  return file;
-}
-
-const run = promisify(execFile);
-/** Numbers of a file, which only ecCodes can unpack. */
-async function unpack(file: Uint8Array) {
-  const folder = await mkdtemp(join(tmpdir(), "forecast-"));
-  const [packed, plain] = ["packed", "plain"].map((name) => join(folder, name));
-  await writeFile(packed, file);
-  await run("grib_set", ["-r", "-s", "packingType=grid_ieee", packed, plain]);
-  const field = readField(await readFile(plain));
-  await rm(folder, { recursive: true });
-  return field;
-}
-
 /** Start of the last forecast that is all there, up to some hours after it. */
 export async function findLast(lastHour: (start: number) => number) {
   const last = Math.floor(hourOf(Date.now()) / EVERY) * EVERY;
@@ -94,4 +64,13 @@ const queue = new PQueue({ concurrency: 8 });
 export const openForecast =
   (start: number) =>
   (name: FieldName, hours = 0) =>
-    queue.add(async () => unpack(await download(addressOf(name, start, hours))));
+    queue.add(async () => {
+      const folder = await mkdtemp(join(tmpdir(), "forecast-"));
+      const [packed, plain] = [join(folder, "packed"), join(folder, "plain")];
+      await download(addressOf(name, start, hours), packed);
+      // Only ecCodes can unpack these numbers.
+      await run("grib_set", ["-r", "-s", "packingType=grid_ieee", packed, plain]);
+      const field = readField(await readFile(plain));
+      await rm(folder, { recursive: true });
+      return field;
+    });

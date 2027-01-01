@@ -1,13 +1,19 @@
 import { NOTFOUND, Resolver } from "node:dns/promises";
-import { writeFileSync } from "node:fs";
-import { json } from "node:stream/consumers";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Feature } from "geojson";
 import PQueue from "p-queue";
+import { download } from "@hikairn/engine/download";
 import { DIGITS } from "../src/data/link.ts";
 import { WEBCAMS } from "../src/data/sources.ts";
 import { webcamsOf } from "../src/data/webcams.ts";
 
+/** The public server of Overpass, which answers this in about 20 seconds. */
+const SOURCE = "https://overpass-api.de/api/interpreter";
+const QUERY =
+  '[out:json][timeout:180];(nwr["contact:webcam"];nwr[surveillance=webcam];);out tags center;';
 /** What is sent, along with its rules. */
 const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 /** Fewer webcams than this mean a broken answer, which must not empty the map. */
@@ -19,7 +25,10 @@ type Place = { lon: number; lat: number };
 /** What Overpass knows of a place. A building or an area has a center instead of a position. */
 type Element = (Place | { center: Place }) & { tags: Record<string, string> };
 
-const { elements } = (await json(process.stdin)) as { elements: Element[] };
+const source = join(tmpdir(), "webcams.json");
+// The server asks to know who calls.
+await download(SOURCE, source, "--user-agent", "hikairn.com", "--data-urlencode", `data=${QUERY}`);
+const { elements } = JSON.parse(readFileSync(source, "utf8")) as { elements: Element[] };
 const found = elements.flatMap((element) => {
   const { lon, lat } = "center" in element ? element.center : element;
   return webcamsOf(element.tags).map((url) => ({
