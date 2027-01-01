@@ -1,3 +1,4 @@
+import { LAYERS } from "@hikairn/forecast";
 import { SCALE } from "@hikairn/coverage";
 import type { LonLat } from "@hikairn/engine";
 import { CloudRain, CloudSnow } from "lucide-react";
@@ -27,7 +28,7 @@ function ForecastFigure({ point, altitude }: Props) {
       (async () => (altitude === null ? null : workshop.forecastAt(layer, step, point, altitude))),
     [layer, step, point, altitude],
   );
-  const { name, figure = name, frozen, even, write } = LOOKS[layer];
+  const { name, figure = name, frozen, write } = LOOKS[layer];
   const falls = !!frozen && !!found && found.over > 0;
   const Kind = falls ? CloudSnow : CloudRain;
   return (
@@ -37,7 +38,7 @@ function ForecastFigure({ point, altitude }: Props) {
           {frozen && !!found.value && (
             <Kind className="size-4" aria-label={falls ? t.skies.snow : t.skies.rain} />
           )}
-          {`${found.value || even ? "≈ " : ""}${write(found.value, format, falls, t)}`}
+          {`${found.value || LAYERS[layer].lapse ? "≈ " : ""}${write(found.value, format, falls, t)}`}
         </span>
       )}
     </Figure>

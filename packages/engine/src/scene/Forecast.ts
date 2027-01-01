@@ -2,7 +2,7 @@ import { allHeldBy, heldBy, type Place } from "@hikairn/engine";
 import { laid, type Look } from "./look.ts";
 import { createTexture, sendLayer } from "./pictures.ts";
 import { Relay } from "./Relay.ts";
-import type { ForecastSource } from "./source.ts";
+import { type ForecastSource, INKS } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
 /**
@@ -34,20 +34,20 @@ uniform float u_tileMeters;
 uniform vec2 u_forecastReach;
 /** Whether it lies on the ground, and so never on water. */
 uniform bool u_forecastOnLand;
-/** Color where nobody knows, with how much of the ground it hides. */
+/** Color where nobody knows. All of them are already as weak as what they hide. */
 uniform vec4 u_unknownColor;
 /** Values from which it shows, then from which it looks the same. */
 uniform vec2 u_forecastEnds;
 /** Whether it changes as much with each unit between them. */
 uniform bool u_forecastEven;
-/** Colors from the first value to the last, each with how much of the ground it hides. */
-uniform vec4 u_forecastInks[4];
+/** Colors from the first value to the last. */
+uniform vec4 u_forecastInks[${INKS}];
 /**
  * Which ones have other colors, and these. For steep slopes, they go from an angle to another, in
  * degrees.
  */
 uniform int u_others;
-uniform vec4 u_otherInks[4];
+uniform vec4 u_otherInks[${INKS}];
 uniform vec2 u_slopes;
 
 const int STEEP = ${OTHERS.steep};
@@ -60,10 +60,10 @@ const float ASIDE = 10.0;
  */
 const float MIXED = 200.0;
 
-/** One of four colors in a row, or between two of them. */
-vec4 inkAt(vec4 inks[4], float part) {
-  float place = clamp(part, 0.0, 1.0) * 3.0;
-  int ink = min(int(place), 2);
+/** Color at a part of a scale. */
+vec4 inkAt(vec4 inks[${INKS}], float part) {
+  float place = clamp(part, 0.0, 1.0) * ${INKS - 1}.0;
+  int ink = min(int(place), ${INKS - 2});
   return mix(inks[ink], inks[ink + 1], place - float(ink));
 }
 
@@ -98,7 +98,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   float land = u_forecastOnLand ? 1.0 - water : 1.0;
   if (cell.a < 0.5) {
     hidden = land * u_unknownColor.a;
-    return mix(painted, u_unknownColor.rgb, hidden);
+    return painted * (1.0 - hidden) + land * u_unknownColor.rgb;
   }
   float line = cell.r + cell.g * height;
   vec2 reach = abs(cell.g) * u_forecastReach;
@@ -118,16 +118,13 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   if (u_others == STEEP && piece.w >= 0.0) {
     float slope =
       slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
-    // Each color holds until a degree before the next one.
-    float degree = 3.0 / (u_slopes.y - u_slopes.x);
-    float step = degree * (slope - u_slopes.x);
-    vec4 steep = inkAt(u_otherInks, (floor(step) + smoothstep(1.0 - degree, 1.0, fract(step))) / 3.0);
-    // It comes with the snow, and as fast as its second color.
-    float there = min(ink.a / u_forecastInks[1].a, 1.0);
+    vec4 steep = inkAt(u_otherInks, (slope - u_slopes.x) / (u_slopes.y - u_slopes.x));
+    // It comes with the snow, and is all there long before the deepest.
+    float there = min(3.0 * share, 1.0);
     ink = mix(ink, steep, there * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
   }
   hidden = land * ink.a;
-  return mix(painted, ink.rgb, hidden);
+  return painted * (1.0 - hidden) + land * ink.rgb;
 }`;
 
 /** Forecast of a tile, then its picture once it is on the graphics card. */

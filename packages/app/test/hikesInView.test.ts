@@ -61,4 +61,11 @@ test("the volunteers who run the service of hikes are never asked more than six 
 
   useStore.setState({ list: null });
   expect(useStore.getState()).toMatchObject({ hikeTiles: [], hikes: null });
+  // From far away too, where nothing is looked at.
+  useStore.setState({ list: "nearby" });
+  lookAt(placesFrom(2125, 10));
+  await vi.waitFor(() => expect(useStore.getState().hikes).not.toBeNull());
+  lookAt([]);
+  useStore.setState({ list: null });
+  expect(useStore.getState()).toMatchObject({ hikeTiles: [], hikes: null });
 });

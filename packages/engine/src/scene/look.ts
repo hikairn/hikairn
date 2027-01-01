@@ -2,8 +2,6 @@ import { brightness, CONTRAST, GAMMA, GRAY } from "./tone.ts";
 
 /** Red, green and blue from 0 to 1. */
 export const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-/** The same with how much it hides, which comes last. */
-const toRgba = (hex: string) => [...toRgb(hex), parseInt(hex.slice(7), 16) / 255];
 
 /** What the scene has to know of the map that it lights. Colors are those of things in full light. */
 export interface Look {
@@ -29,15 +27,19 @@ export function exposureOf({ bare }: Look) {
   return (GRAY / reflected) * (reflected / GRAY) ** (1 / CONTRAST ** 2);
 }
 
-/** The color to lay on the ground, with what it hides, for it to show as it is in full light. */
+/**
+ * The color to lay on the ground, for it to show as it is in full light, already as weak as what it
+ * hides, which comes last.
+ */
 export function laid(hex: string, look: Look) {
+  const hides = parseInt(hex.slice(7), 16) / 255;
   const light = toRgb(hex).map((value) => value ** GAMMA);
-  // What the tone does to a light, backward.
+  // What the tone does to a light, backward, but for the brightest ones that it holds back.
   const whole = (brightness(light) * GRAY ** (CONTRAST - 1)) ** (1 / CONTRAST);
-  const wider = (whole / GRAY) ** (CONTRAST - 1);
+  const wider = (whole / GRAY) ** (CONTRAST - 1) || 1;
   const color = light.map(
     (value) =>
       ((GRAY * (value / wider / GRAY) ** (1 / CONTRAST)) / exposureOf(look)) ** (1 / GAMMA),
   );
-  return [...color, toRgba(hex)[3]];
+  return [...color.map((value) => value * hides), hides];
 }

@@ -48,10 +48,14 @@ export function TimeChoice({ time, onChange, layer }: Props) {
   const dates = Array.from({ length: layer ? DAYS : 0 }, (_, i) => dateAfter(now.day, i));
   /** The time, or from when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
-  /** Minutes of today that are over. A forecast says nothing of them. */
-  const over = () => {
-    const start = clockAt(timeOf(stepAt(layer!, hourOf(Date.now())) * LAYERS[layer!].hours), place);
-    return start.day === now.day ? start.minutes : 0;
+  /** Minutes of the day when the step of a forecast starts, and those between two of them. */
+  const apart = layer ? LAYERS[layer].hours * 60 : STEP;
+  const startOf = (time: number) =>
+    clockAt(timeOf(stepAt(layer!, hourOf(time)) * LAYERS[layer!].hours), place);
+  /** A forecast says nothing of what is over. */
+  const least = () => {
+    const start = startOf(Date.now());
+    return clock.day === now.day && start.day === now.day ? start.minutes : start.minutes % apart;
   };
   const chosen =
     step === undefined
@@ -97,10 +101,10 @@ export function TimeChoice({ time, onChange, layer }: Props) {
           <Slider
             aria-label={t.time}
             aria-valuetext={chosen}
-            min={layer && clock.day === now.day ? over() : 0}
+            min={layer ? least() : 0}
             max={DAY - 1}
-            step={STEP}
-            value={[clock.minutes]}
+            step={apart}
+            value={[layer ? startOf(time ?? Date.now()).minutes : clock.minutes]}
             onValueChange={([minutes]) => onChange(clock.toTime(clock.day, minutes))}
           />
           {!layer && clock.sunrise !== null && clock.sunset !== null && (

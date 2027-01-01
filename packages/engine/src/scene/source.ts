@@ -58,8 +58,10 @@ export interface CoverSource {
 }
 
 type Ends = readonly [first: number, last: number];
-/** Colors from one end to the other. Their alpha tells how much of the ground each one hides. */
-type Inks = readonly [string, string, string, string];
+/** Colors of a scale, from one end to the other. One of them is at each half and at each third. */
+export const INKS = 19;
+/** So many colors. Their alpha tells how much of the ground each one hides. */
+type Inks = readonly string[];
 
 /** A layer of the forecast for some time, all over the world. Colors are written as in style sheets. */
 export interface ForecastSource {

@@ -6,6 +6,8 @@ import { read, write, type Written } from "./written.ts";
 export type Ask = <Answer>(method: string, path: string, body?: object) => Promise<Answer>;
 /** What the server refuses, and would refuse again. */
 export class Refusal extends Error {}
+/** The account holds no more. */
+export class Full extends Error {}
 
 /** What the server tells of a hike without its trace. */
 interface News {
@@ -65,7 +67,13 @@ export async function sync(ask: Ask, me: string, version: number): Promise<numbe
   for (const hike of await waitingFor(me).toArray()) {
     const { id, changed = hike.made } = hike;
     const body = { changed, hike: write(hike) };
-    if (!(await unlessRefused(ask("PUT", pathOf(id), body)))) continue;
+    const answer = await unlessRefused(ask("PUT", pathOf(id), body)).catch((error) => {
+      if (error instanceof Full) return "full";
+      throw error;
+    });
+    // The server would count all the hikes again for each of the others, and refuse them too.
+    if (answer === "full") break;
+    if (!answer) continue;
     await saved.where({ id }).modify((now) => {
       now.owner = me;
       // It may have changed again meanwhile.

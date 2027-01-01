@@ -5,7 +5,7 @@ import { type Blends, COUNTED, type Triangles } from "./triangles.ts";
  * Depth of snow from which a triangle is a glacier, in meters. The model gives 40 m to most of
  * them.
  */
-const GLACIER = 10;
+const GLACIER = LAYERS.snow.value.most;
 /** Share of land from which a triangle tells about the snow. */
 const LAND = 0.5;
 /**

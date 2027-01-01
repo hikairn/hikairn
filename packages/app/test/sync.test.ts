@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from "vitest";
 import { addMissing, gone, remove, saved } from "../src/data/database.ts";
 import { type Me, type Preferences, syncPreferences } from "../src/data/preferences.ts";
 import type { Saved } from "../src/data/saved.ts";
-import { type Ask, Refusal, release, sync } from "../src/data/sync.ts";
+import { type Ask, Full, Refusal, release, sync } from "../src/data/sync.ts";
 import { pack } from "../src/data/trace.ts";
 import { type Written, write } from "../src/data/written.ts";
 
@@ -106,6 +106,26 @@ test("a hike that is refused does not hold the others back", async () => {
   await sync(picky, "me", 0);
   expect([...kept.keys()]).toEqual(["b"]);
   expect((await saved.get("a"))!.sent).toBeFalsy();
+});
+
+test("a full account is asked once, and still gives what it has", async () => {
+  const { ask } = account();
+  await addMissing([hikeOf("there")]);
+  await sync(ask, "me", 0);
+  await saved.clear();
+  await addMissing([hikeOf("a"), hikeOf("b"), hikeOf("c")]);
+  let sent = 0;
+  await sync(
+    (async (method, path, body) => {
+      if (method !== "PUT") return ask(method, path, body);
+      sent++;
+      throw new Full();
+    }) as Ask,
+    "me",
+    0,
+  );
+  expect(sent).toBe(1);
+  expect(await names()).toEqual(["a", "b", "c", "there"]);
 });
 
 test("a hike that is damaged in the account stays there, and the others come", async () => {

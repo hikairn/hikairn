@@ -1,4 +1,4 @@
-import { type Ask, Refusal } from "../data/sync.ts";
+import { type Ask, Full, Refusal } from "../data/sync.ts";
 
 /** Asks the server of the accounts, as the one that a session is for. */
 export async function askWith<Answer>(
@@ -12,6 +12,7 @@ export async function askWith<Answer>(
   });
   if (response.ok) return response.json();
   const { status } = response;
+  if (status === 403) throw new Full();
   // Without a good session, or after too many requests, all is refused, and it can work later.
   const isRefused = status >= 400 && status < 500 && ![401, 429].includes(status);
   throw new (isRefused ? Refusal : Error)(`${method} ${path}: ${status}`);

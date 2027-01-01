@@ -3,6 +3,7 @@ import { Tiles } from "@hikairn/engine/scene";
 import type { Hike } from "../data/hikes.ts";
 import { hikeQueue, rating } from "../data/rating.ts";
 import { during } from "../loading.ts";
+import { walkOf } from "../open.ts";
 import { tellLate, useStore } from "../store.ts";
 import { hikeTilesOf } from "../zooms.ts";
 
@@ -19,7 +20,7 @@ const tiles = new Tiles<Hike[]>({
 /** Tiles where the map shows trails, then those of the hikes that are asked for there. */
 let [shown, seen]: Place[][] = [[], []];
 /** Hikes only matter to who looks at their list. Nothing is asked of them otherwise, nor shown. */
-const wanted = () => useStore.getState().list === "nearby";
+const wanted = (state = useStore.getState()) => state.list === "nearby" && !walkOf(state);
 
 /** Joins the parts that a hike has in several tiles. */
 function join(tiles: Hike[][]) {
@@ -64,6 +65,9 @@ function ask() {
   tiles.want(seen);
   show();
 }
-useStore.subscribe(({ list }, before) => {
-  if (list !== before.list) ask();
+useStore.subscribe((state, before) => {
+  if (wanted(state) === wanted(before)) return;
+  ask();
+  // From far away, nothing was asked for, and what is known must go too.
+  show();
 });

@@ -52,7 +52,7 @@ npm run format   # puts the files in shape
 npm run build    # static site in apps/web/dist
 ```
 
-A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The forecast, the antennas and the webcams each have a site of their own, which their workflow sends when they change. The workflows need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can only edit Cloudflare Pages, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`, then `APP_KEY` and `APP_KEY_PASSWORD`, which sign the Android app. If this key is lost, everyone has to install the app again.
+A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The forecast, the antennas and the webcams each have a site of their own, which their workflow sends when they change. The workflows need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can edit Cloudflare Pages, and the server of the accounts with its database, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`, then `APP_KEY` and `APP_KEY_PASSWORD`, which sign the Android app. If this key is lost, everyone has to install the app again.
 
 A push that changes the code of the antennas, the forecast or the webcams computes them again. When their result stays the same, write `[same data]` in the message of the last commit to skip this.
 

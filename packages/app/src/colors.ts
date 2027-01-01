@@ -1,4 +1,15 @@
-import { clamp, exposureAt, levelIn, radians, stepOf, type Track } from "@hikairn/engine";
+import { exposureAt, levelIn, stepOf, type Track } from "@hikairn/engine";
+import { INKS } from "@hikairn/engine/scene/source";
+import {
+  type Color,
+  converter,
+  formatHex8,
+  interpolateWithPremultipliedAlpha,
+  modeOklab,
+  modeOklch,
+  modeRgb,
+  useMode,
+} from "culori/fn";
 
 export type ColorMode = "grade" | "exposure" | "slope";
 
@@ -13,95 +24,101 @@ export const [INK, PAPER] = ["#1c1e1d", "#ffffff"];
 export const OWN_COLOR = "#1476ff";
 
 /**
- * Lightness and strength of what the weather paints on each map. They are far from its ground, and
- * a layer comes from nothing to them, so that it changes evenly for the eye. `soft` is for what is
- * common and harmless. `middle` is for a temperature that is neither cold nor hot, and `end` for
- * one that is.
+ * Lightness and strength of what is laid on each map, far from its ground to be seen. `soft` is for
+ * what is common and harmless.
  */
 const PAINTS = {
-  light: { full: [0.38, 0.13], soft: [0.7, 0.03], middle: [0.8, 0.14], end: [0.5, 0.15] },
-  dark: { full: [0.76, 0.11], soft: [0.66, 0.02], middle: [0.58, 0.12], end: [0.8, 0.12] },
+  light: { full: [0.38, 0.13], soft: [0.6, 0.02] },
+  dark: { full: [0.76, 0.11], soft: [0.66, 0.02] },
   // Photos are dark too.
-  satellite: { full: [0.88, 0.1], soft: [0.66, 0.02], middle: [0.56, 0.12], end: [0.8, 0.12] },
+  satellite: { full: [0.88, 0.1], soft: [0.66, 0.02] },
 } as const;
-/** How much of the ground is hidden by the last value of a layer, then by what always shows. */
-const [MOST, ALWAYS] = [0.85, 0.65];
 export type Ground = keyof typeof PAINTS;
-/** Colors from the first value to the last, each with how much of the ground it hides. */
-type Four<Value> = readonly [Value, Value, Value, Value];
-export type Inks = Four<string>;
+/** How much of the ground a scale hides where it is the strongest, then what never lets it show. */
+const [MOST, ALWAYS] = [0.85, 0.65];
 
-/** A color of the OKLCH space, whose lightness is that which eyes see: https://oklch.com. */
-function colorAt(lightness: number, strength: number, hue: number) {
-  const [a, b] = [strength * Math.cos(radians(hue)), strength * Math.sin(radians(hue))];
-  const [l, m, s] = [
-    lightness + 0.3963377774 * a + 0.2158037573 * b,
-    lightness - 0.1055613458 * a - 0.0638541728 * b,
-    lightness - 0.0894841775 * a - 1.291485548 * b,
-  ].map((part) => part ** 3);
-  const channels = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ].map((part) => {
-    const light = clamp(part);
-    const channel = light <= 0.0031308 ? 12.92 * light : 1.055 * light ** (1 / 2.4) - 0.055;
-    return Math.round(255 * channel)
-      .toString(16)
-      .padStart(2, "0");
-  });
-  return `#${channels.join("")}`;
-}
-
-const withAlpha = (color: string, alpha: number) =>
-  color +
-  Math.round(255 * alpha)
-    .toString(16)
-    .padStart(2, "0");
-
-/** What comes from nothing, by its hues. */
-const growing =
-  (hues: Four<number>, paint: "full" | "soft" = "full") =>
-  (ground: Ground) => {
-    const [lightness, strength] = PAINTS[ground][paint];
-    return hues.map((hue, i) =>
-      withAlpha(colorAt(lightness, strength, hue), (MOST * i) / (hues.length - 1)),
-    ) as unknown as Inks;
-  };
-
-export const snowInks = growing([240, 245, 255, 265]);
-export const rainInks = growing([213, 224, 245, 261]);
-/** What falls as snow, among the rain. Nearer to purple, some could not tell them apart. */
-export const flakeInks = growing([340, 342, 342, 338]);
-/** Far from the colors of the trails. */
-export const gustInks = growing([153, 168, 190, 235]);
-export const cloudInks = growing([256, 256, 256, 256], "soft");
-export const stormInks = growing([352, 355, 356, 347]);
-/** From the cold to the heat. */
-export const warmthInks = (ground: Ground) => {
-  const { middle, end } = PAINTS[ground];
-  return (
-    [
-      [end, 264],
-      [middle, 228],
-      [middle, 76],
-      [end, 28],
-    ] as const
-  ).map(([[lightness, strength], hue]) =>
-    withAlpha(colorAt(lightness, strength, hue), ALWAYS),
-  ) as unknown as Inks;
-};
+for (const mode of [modeRgb, modeOklab, modeOklch]) useMode(mode);
+const toOklab = converter("oklab");
 /**
- * Of steep slopes, each from an angle of the French and Swiss maps. Each is much darker than the
- * one before, for all eyes.
+ * Colors of a scale on a map, from its start to its end, each with how much of the ground it hides.
+ * It goes through some stops: a place from 0 to 1, then a hue, a color, or `null` for bare ground.
+ * A color hides more as it is further from bare ground, so that it all changes evenly for the eye.
  */
-export const SLOPE_INKS = ["#ffe894", "#e6ab58", "#b8452c", "#641a18"].map((color) =>
-  withAlpha(color, ALWAYS),
-) as unknown as Inks;
+const scaleOf =
+  (
+    stops: readonly (readonly [at: number, paint: number | string | null])[],
+    paint: Paint = "full",
+  ) =>
+  (ground: Ground): string[] => {
+    const bare = stops.filter(([, color]) => color === null).map(([at]) => at);
+    const away = (at: number) => Math.min(...bare.map((one) => Math.abs(at - one)));
+    const furthest = Math.max(...stops.map(([at]) => away(at)));
+    const [l, c] = PAINTS[ground][paint];
+    const colors = stops.map(([at, color]): [Color, number] => [
+      {
+        ...toOklab(typeof color === "string" ? color : { mode: "oklch", l, c, h: color ?? 0 })!,
+        alpha: bare.length ? (MOST * away(at)) / furthest : ALWAYS,
+      },
+      at,
+    ]);
+    const colorAt = interpolateWithPremultipliedAlpha(colors, "oklab");
+    // At its very start, culori 4 divides the first color by an alpha that it was not multiplied by.
+    return Array.from({ length: INKS }, (_, i) =>
+      formatHex8(i ? colorAt(i / (INKS - 1)) : colors[0][0]),
+    );
+  };
+type Paint = keyof (typeof PAINTS)[Ground];
+
+/** What is laid on the map, by hues of the OKLCH space: https://oklch.com. */
+export const SCALES = {
+  rain: scaleOf([
+    [0, null],
+    [1, 250],
+  ]),
+  /** What falls as snow, among the rain. Nearer to purple, some could not tell them apart. */
+  flakes: scaleOf([
+    [0, null],
+    [1, 340],
+  ]),
+  storms: scaleOf([
+    [0, null],
+    [1, 353],
+  ]),
+  /** From the cold to the heat. */
+  temperature: scaleOf([
+    [0, 264],
+    [0.5, null],
+    [1, 28],
+  ]),
+  clouds: scaleOf(
+    [
+      [0, null],
+      [1, 256],
+    ],
+    "soft",
+  ),
+  /** Far from the colors of the trails. */
+  gusts: scaleOf([
+    [0, null],
+    [0.5, 168],
+    [1, 240],
+  ]),
+  snow: scaleOf([
+    [0, null],
+    [1, 260],
+  ]),
+  /** Of steep slopes, as on the French and Swiss maps, which people know. */
+  slopes: scaleOf([
+    [0, "#ffe894"],
+    [1 / 3, "#e6ab58"],
+    [2 / 3, "#b8452c"],
+    [1, "#641a18"],
+  ]),
+};
 /** Where nobody knows the forecast. */
-export const UNKNOWN_INK = withAlpha(unknownColor, ALWAYS);
-/** Color of the phone reception, whose strength alone changes. */
-export const RECEPTION_COLOR = "#4678eb";
+export const UNKNOWN_INK = formatHex8({ ...toOklab(unknownColor)!, alpha: ALWAYS });
+/** Color of the phone reception, and how much of the ground it hides where phones find the most. */
+export const RECEPTION = { color: "#4678eb", most: 0.28 };
 /** Steps of the ramp that are too light for a white text. */
 const LIGHT_STEPS = 2;
 

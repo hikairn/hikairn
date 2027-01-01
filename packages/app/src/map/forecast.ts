@@ -1,18 +1,6 @@
 import type { ForecastSource } from "@hikairn/engine/scene";
 import { FORECAST_ZOOM, type LayerName, LAYERS, SAMPLES, SNOW_COVER } from "@hikairn/forecast";
-import {
-  cloudInks,
-  flakeInks,
-  type Ground,
-  gustInks,
-  type Inks,
-  rainInks,
-  SLOPE_INKS,
-  snowInks,
-  stormInks,
-  UNKNOWN_INK,
-  warmthInks,
-} from "../colors.ts";
+import { type Ground, SCALES, UNKNOWN_INK } from "../colors.ts";
 import { workshop } from "../data/workshop.ts";
 import type { formatter, Strings } from "../i18n.ts";
 
@@ -33,10 +21,8 @@ export interface Measure {
 /** All that the app says and shows of a layer. */
 interface Look extends Pick<ForecastSource, "even" | "onLand"> {
   /** Its colors on each map, then those of what falls as snow. */
-  inks: (ground: Ground) => Inks;
-  frozen?: (ground: Ground) => Inks;
-  /** Whether it shows at any value, and does not come from nothing at the first one. */
-  always?: true;
+  inks: (ground: Ground) => string[];
+  frozen?: (ground: Ground) => string[];
   name: (t: Strings) => string;
   /** What its value at a point is called, when it has a name of its own. */
   figure?: (t: Strings) => string;
@@ -66,8 +52,8 @@ export const LOOKS: Record<LayerName, Look> = {
   rain: {
     name: (t) => t.rain,
     figure: (t) => t.fall,
-    inks: rainInks,
-    frozen: flakeInks,
+    inks: SCALES.rain,
+    frozen: SCALES.flakes,
     marks: [0.5, 2, 5, 10, 30],
     measure: ({ rain }) => rain,
     write: (value, { measure, measures }, falls) => {
@@ -81,7 +67,7 @@ export const LOOKS: Record<LayerName, Look> = {
   storms: {
     name: (t) => t.storms,
     figure: (t) => t.stormRisk,
-    inks: stormInks,
+    inks: SCALES.storms,
     marks: STORMS,
     names: (t) => t.risks,
     write: (value, _, __, t) =>
@@ -89,9 +75,8 @@ export const LOOKS: Record<LayerName, Look> = {
   },
   temperature: {
     name: (t) => t.temperature,
-    inks: warmthInks,
+    inks: SCALES.temperature,
     even: true,
-    always: true,
     marks: [-20, 0, 10, 20, 30, 40],
     measure: ({ degrees, toDegrees }) => ({ unit: degrees, convert: toDegrees }),
     write: (value, { number, measures: { degrees, toDegrees } }) =>
@@ -99,7 +84,7 @@ export const LOOKS: Record<LayerName, Look> = {
   },
   clouds: {
     name: (t) => t.clouds,
-    inks: cloudInks,
+    inks: SCALES.clouds,
     even: true,
     marks: [0, 25, 50, 75, 100],
     measure: () => PERCENT,
@@ -107,14 +92,14 @@ export const LOOKS: Record<LayerName, Look> = {
   },
   gusts: {
     name: (t) => t.gusts,
-    inks: gustInks,
+    inks: SCALES.gusts,
     marks: [30, 45, 60, 80, 120],
     measure: ({ speed }) => speed,
     write: (value, { measure }) => measure("speed", value),
   },
   snow: {
     name: (t) => t.snowCover,
-    inks: snowInks,
+    inks: SCALES.snow,
     onLand: true,
     marks: [SNOW_COVER, 0.2, 0.5, 1, 4],
     measure: ({ snow }) => snow,
@@ -147,7 +132,7 @@ export const forecastOf = (
   even: LOOKS[layer].even,
   inks: LOOKS[layer].inks(on),
   frozen: LOOKS[layer].frozen?.(on),
-  steep: LOOKS[layer].avalanches && steep ? { slopes: SLOPES, inks: SLOPE_INKS } : undefined,
+  steep: LOOKS[layer].avalanches && steep ? { slopes: SLOPES, inks: SCALES.slopes(on) } : undefined,
   unknown: UNKNOWN_INK,
   tile: (zoom, x, y) => workshop.forecast(layer, step, zoom, x, y),
 });

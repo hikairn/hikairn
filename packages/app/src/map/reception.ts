@@ -2,7 +2,7 @@ import { SIZE, ZOOM } from "@hikairn/coverage";
 import type { LonLat } from "@hikairn/engine";
 import { type CoverSource, toRgb } from "@hikairn/engine/scene";
 import { wrap } from "comlink";
-import { RECEPTION_COLOR } from "../colors.ts";
+import { RECEPTION } from "../colors.ts";
 import type { ReceptionApi } from "../data/reception.worker.ts";
 import type { Networks } from "../networks.ts";
 import { shownAt } from "./fading.ts";
@@ -21,8 +21,8 @@ const reception = () => (worker ??= start());
 export const receptionOf = (networks: Networks): CoverSource => ({
   turn: "reception",
   shownAt,
-  inside: 0.28,
-  color: toRgb(RECEPTION_COLOR),
+  inside: RECEPTION.most,
+  color: toRgb(RECEPTION.color),
   zoom: ZOOM,
   size: SIZE,
   picture: (x, y) => reception().paint(x, y, networks),

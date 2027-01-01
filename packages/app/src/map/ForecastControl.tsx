@@ -2,42 +2,35 @@ import { tileAt } from "@hikairn/engine";
 import { FORECAST_ZOOM, type LayerName, LAYERS, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
-import { SLOPE_INKS } from "../colors.ts";
+import { SCALES } from "../colors.ts";
 import { workshop } from "../data/workshop.ts";
 import { useI18n } from "../i18n.ts";
 import { Notes } from "../ui/notes.tsx";
-import { useParts, useStore } from "../store.ts";
+import { useStore } from "../store.ts";
 import { Gradients } from "../ui/gradient.tsx";
 import { Picker } from "../ui/picker.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
-import { useStep } from "../useStep.ts";
+import { useChosen, useStep } from "../useStep.ts";
 import { endsOf, FRESH, LOOKS, type Measure, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./PaintPopover.tsx";
-import { type Palette, palettes } from "./style/index.ts";
 import { TimeChoice } from "./TimeControl.tsx";
 import { usePalette } from "./usePalette.ts";
+import { useRow } from "./useRow.ts";
 
-/** Slope from which each color shows, then where it starts in the legend. */
-const slopeAt = (step: number) =>
-  SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
-const partOf = (step: number) => step / SLOPE_INKS.length;
-
-/** Colors in a row over bare ground, as they are on the map. */
-const rowOf = (inks: readonly string[], on: Palette) => ({
-  backgroundImage: `linear-gradient(to right, ${inks.join()})`,
-  backgroundColor: palettes[on].bare,
-});
+/** Slopes written under their colors, in degrees. */
+const STEEP = [30, 35, 40, 45];
 
 /** What the colors of a layer mean. */
 function Legend({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
-  const palette = usePalette();
-  const { inks, frozen, marks, measure, names, even, always } = LOOKS[layer];
+  const [palette, rowOf] = [usePalette(), useRow()];
+  const { inks, frozen, marks, measure, names, even } = LOOKS[layer];
+  const { lapse, value } = LAYERS[layer];
   const [least, most] = endsOf(layer);
-  // Nothing is over a whole sky. A temperature is kept as the altitude where it freezes.
-  const largest = always ? Infinity : LAYERS[layer].value.most;
+  // A temperature is kept as the altitude where it freezes, and nothing is over a whole sky.
+  const largest = lapse ? Infinity : value.most;
   const placeOf = (value: number) =>
     even ? (value - least) / (most - least) : Math.log(value / least) / Math.log(most / least);
   /**
@@ -53,7 +46,7 @@ function Legend({ layer }: { layer: LayerName }) {
       label: [
         i === marks.length - 1 && value < largest && "≥",
         // Under the first value, the others do not show.
-        !i && always && "≤",
+        !i && lapse && "≤",
         format.number(convert(value * worth), digits),
         !i && unit,
       ]
@@ -65,7 +58,7 @@ function Legend({ layer }: { layer: LayerName }) {
       scales={[
         {
           label: frozen && t.skies.rain,
-          look: rowOf(inks(palette), palette),
+          look: rowOf(inks(palette)),
           marks: measure
             ? written(measure(format.measures))
             : marks.map((value, i) => ({ at: placeOf(value), label: names!(t)[i] })),
@@ -74,7 +67,7 @@ function Legend({ layer }: { layer: LayerName }) {
           ? [
               {
                 label: t.skies.snow,
-                look: rowOf(frozen(palette), palette),
+                look: rowOf(frozen(palette)),
                 marks: written({ ...format.measures.snow, digits: 1 }, FRESH),
               },
             ]
@@ -87,7 +80,7 @@ function Legend({ layer }: { layer: LayerName }) {
 /** Slopes under the snow where avalanches start. */
 function Steep() {
   const { t } = useI18n();
-  const palette = usePalette();
+  const [palette, rowOf] = [usePalette(), useRow()];
   const steep = useStore((state) => state.steep);
   return (
     <div className="grid gap-2">
@@ -100,11 +93,11 @@ function Steep() {
         <Gradients
           scales={[
             {
-              look: rowOf(
-                SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`),
-                palette,
-              ),
-              marks: SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` })),
+              look: rowOf(SCALES.slopes(palette)),
+              marks: STEEP.map((slope, i) => ({
+                at: (slope - SLOPES[0]) / (SLOPES[1] - SLOPES[0]),
+                label: `${i === STEEP.length - 1 ? "≥ " : ""}${slope}°`,
+              })),
             },
           ]}
         />
@@ -141,7 +134,7 @@ function LayerNotes({ layer }: { layer: LayerName }) {
 /** Shows a layer of the forecast on the map, at a time that is chosen here. */
 export function ForecastControl() {
   const { t } = useI18n();
-  const { layer, forecastTime } = useParts("layer", "forecastTime");
+  const layer = useStore((state) => state.layer);
   return (
     <PaintPopover
       icon={CloudSun}
@@ -163,7 +156,7 @@ export function ForecastControl() {
     >
       <Suspense fallback={<Skeleton className="h-24" />}>
         <TimeChoice
-          time={forecastTime}
+          time={useChosen(layer)}
           onChange={(value) => useStore.setState({ forecastTime: value })}
           layer={layer}
         />
