@@ -222,8 +222,9 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   );
   const step = useStep(layer);
   useEffect(
-    () => ground.setForecast(painted === "forecast" ? forecastOf(layer, step, steep) : null),
-    [ground, painted, layer, step, steep],
+    () =>
+      ground.setForecast(painted === "forecast" ? forecastOf(layer, step, steep, palette) : null),
+    [ground, painted, layer, step, steep, palette],
   );
   useTrails(map, trails);
   useEffect(() => {

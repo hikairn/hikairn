@@ -1,4 +1,4 @@
-import { clamp, exposureAt, levelIn, mix, radians, stepOf, type Track } from "@hikairn/engine";
+import { clamp, exposureAt, levelIn, radians, stepOf, type Track } from "@hikairn/engine";
 
 export type ColorMode = "grade" | "exposure" | "slope";
 
@@ -13,16 +13,22 @@ export const [INK, PAPER] = ["#1c1e1d", "#ffffff"];
 export const OWN_COLOR = "#1476ff";
 
 /**
- * How light, then how strong the colors of everything painted on the ground are, from the least to
- * the most. Each layer only chooses its hues, so that they all look as strong.
+ * Lightness and strength of what the weather paints on each map. They are far from its ground, and
+ * a layer comes from nothing to them, so that it changes evenly for the eye. `middle` is for a
+ * temperature that is neither cold nor hot, and `end` for one that is.
  */
-const SHADES = [
-  [0.93, 0.04],
-  [0.76, 0.11],
-  [0.56, 0.15],
-  [0.36, 0.12],
-] as const;
+const PAINTS = {
+  light: { full: [0.38, 0.13], middle: [0.8, 0.14], end: [0.5, 0.15] },
+  dark: { full: [0.76, 0.11], middle: [0.58, 0.12], end: [0.8, 0.12] },
+  // Photos are dark too.
+  satellite: { full: [0.88, 0.1], middle: [0.56, 0.12], end: [0.8, 0.12] },
+} as const;
+/** How much of the ground is hidden by the last value of a layer, then by what always shows. */
+const [MOST, ALWAYS] = [0.85, 0.65];
+export type Ground = keyof typeof PAINTS;
+/** Colors from the first value to the last, each with how much of the ground it hides. */
 type Four<Value> = readonly [Value, Value, Value, Value];
+export type Inks = Four<string>;
 
 /** A color of the OKLCH space, whose lightness is that which eyes see: https://oklch.com. */
 function colorAt(lightness: number, strength: number, hue: number) {
@@ -46,29 +52,53 @@ function colorAt(lightness: number, strength: number, hue: number) {
   return `#${channels.join("")}`;
 }
 
-/** Colors from some hues, each one at its shade or between two of them. */
-const inksOf = (hues: Four<number>, shades: Four<number> = [0, 1, 2, 3], strength = 1) =>
-  hues.map((hue, i) => {
-    const shade = Math.min(Math.floor(shades[i]), SHADES.length - 2);
-    const [lightness, full] = [0, 1].map((part) =>
-      mix(SHADES[shade][part], SHADES[shade + 1][part], shades[i] - shade),
-    );
-    return colorAt(lightness, full * strength, hue);
-  }) as unknown as Four<string>;
+const withAlpha = (color: string, alpha: number) =>
+  color +
+  Math.round(255 * alpha)
+    .toString(16)
+    .padStart(2, "0");
 
-export const SNOW_INKS = inksOf([240, 245, 255, 265]);
-export const RAIN_INKS = inksOf([213, 224, 245, 261]);
+/** What comes from nothing, by its hues. */
+const growing =
+  (hues: Four<number>, strength = 1) =>
+  (ground: Ground) => {
+    const [lightness, full] = PAINTS[ground].full;
+    return hues.map((hue, i) =>
+      withAlpha(colorAt(lightness, full * strength, hue), (MOST * i) / (hues.length - 1)),
+    ) as unknown as Inks;
+  };
+
+export const snowInks = growing([240, 245, 255, 265]);
+export const rainInks = growing([213, 224, 245, 261]);
 /** What falls as snow, among the rain. Nearer to purple, some could not tell them apart. */
-export const FLAKE_INKS = inksOf([340, 342, 342, 338]);
+export const flakeInks = growing([340, 342, 342, 338]);
 /** Far from the colors of the trails. */
-export const GUST_INKS = inksOf([153, 168, 190, 235]);
-/** Dark from the start, as what they hide already goes from nothing to a whole sky. */
-export const CLOUD_INKS = inksOf([256, 256, 256, 256], [1.2, 1.5, 1.8, 2.1], 0.15);
-export const STORM_INKS = inksOf([352, 355, 356, 347]);
-/** From the cold to the heat, which both get stronger away from the middle. */
-export const WARMTH_INKS = inksOf([264, 228, 76, 28], [2.4, 0.7, 0.7, 2.4]);
-/** Of steep slopes, each from an angle of the French and Swiss maps. */
-export const SLOPE_INKS = inksOf([95, 74, 34, 26]);
+export const gustInks = growing([153, 168, 190, 235]);
+export const cloudInks = growing([256, 256, 256, 256], 0.15);
+export const stormInks = growing([352, 355, 356, 347]);
+/** From the cold to the heat. */
+export const warmthInks = (ground: Ground) => {
+  const { middle, end } = PAINTS[ground];
+  return (
+    [
+      [end, 264],
+      [middle, 228],
+      [middle, 76],
+      [end, 28],
+    ] as const
+  ).map(([[lightness, strength], hue]) =>
+    withAlpha(colorAt(lightness, strength, hue), ALWAYS),
+  ) as unknown as Inks;
+};
+/**
+ * Of steep slopes, each from an angle of the French and Swiss maps. Each is much darker than the
+ * one before, for all eyes.
+ */
+export const SLOPE_INKS = ["#ffe894", "#e6ab58", "#b8452c", "#641a18"].map((color) =>
+  withAlpha(color, ALWAYS),
+) as unknown as Inks;
+/** Where nobody knows the forecast. */
+export const UNKNOWN_INK = withAlpha(unknownColor, ALWAYS);
 /** Color of the phone reception, whose strength alone changes. */
 export const RECEPTION_COLOR = "#4678eb";
 /** Steps of the ramp that are too light for a white text. */

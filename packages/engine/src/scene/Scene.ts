@@ -30,7 +30,11 @@ export class Scene extends SceneLayer {
       ground,
       ground: { view, uniforms },
     } = this;
-    this.drape.draw(view, { ...uniforms, ...ground.covered(view), ...ground.forecast.uniforms });
+    this.drape.draw(view, {
+      ...uniforms,
+      ...ground.covered(view),
+      ...ground.forecast.uniformsFor(ground.look),
+    });
     this.buildings.draw(view, uniforms, ground.range);
     gl.useProgram(this.sky.program);
     gl.bindVertexArray(withoutCorners(gl));

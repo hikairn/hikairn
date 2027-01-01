@@ -13,9 +13,9 @@ import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { useStep } from "../useStep.ts";
-import { endsOf, FRESH, hidesOf, LOOKS, type Measure, SLOPES } from "./forecast.ts";
+import { endsOf, FRESH, LOOKS, type Measure, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./PaintPopover.tsx";
-import { palettes } from "./style/index.ts";
+import { type Palette, palettes } from "./style/index.ts";
 import { TimeChoice } from "./TimeControl.tsx";
 import { usePalette } from "./usePalette.ts";
 
@@ -24,20 +24,16 @@ const slopeAt = (step: number) =>
   SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
 const partOf = (step: number) => step / SLOPE_INKS.length;
 
-/** Colors in a row, as they are on the map, where they let the ground show. */
-function useInks() {
-  const { snow } = palettes[usePalette()];
-  return (inks: readonly string[], hides: readonly number[] = [1, 1]) => ({
-    background: `linear-gradient(to right, ${inks.join()}) ${snow}`,
-    backgroundBlendMode: "multiply",
-    maskImage: `linear-gradient(to right, ${hides.map((part) => `rgb(0 0 0 / ${part})`).join()})`,
-  });
-}
+/** Colors in a row over bare ground, as they are on the map. */
+const rowOf = (inks: readonly string[], on: Palette) => ({
+  backgroundImage: `linear-gradient(to right, ${inks.join()})`,
+  backgroundColor: palettes[on].bare,
+});
 
 /** What the colors of a layer mean. */
 function Legend({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
-  const look = useInks();
+  const palette = usePalette();
   const { inks, frozen, marks, measure, names, even, always } = LOOKS[layer];
   const [least, most] = endsOf(layer);
   // Nothing is over a whole sky. A temperature is kept as the altitude where it freezes.
@@ -69,7 +65,7 @@ function Legend({ layer }: { layer: LayerName }) {
       scales={[
         {
           label: frozen && t.skies.rain,
-          look: look(inks, hidesOf(layer)),
+          look: rowOf(inks(palette), palette),
           marks: measure
             ? written(measure(format.measures))
             : marks.map((value, i) => ({ at: placeOf(value), label: names!(t)[i] })),
@@ -78,7 +74,7 @@ function Legend({ layer }: { layer: LayerName }) {
           ? [
               {
                 label: t.skies.snow,
-                look: look(frozen, hidesOf(layer)),
+                look: rowOf(frozen(palette), palette),
                 marks: written({ ...format.measures.snow, digits: 1 }, FRESH),
               },
             ]
@@ -91,7 +87,7 @@ function Legend({ layer }: { layer: LayerName }) {
 /** Slopes under the snow where avalanches start. */
 function Steep() {
   const { t } = useI18n();
-  const look = useInks();
+  const palette = usePalette();
   const steep = useStore((state) => state.steep);
   return (
     <div className="grid gap-2">
@@ -104,8 +100,9 @@ function Steep() {
         <Gradients
           scales={[
             {
-              look: look(
+              look: rowOf(
                 SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`),
+                palette,
               ),
               marks: SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` })),
             },

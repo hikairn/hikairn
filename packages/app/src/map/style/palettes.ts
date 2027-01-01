@@ -8,7 +8,6 @@ export const palettes = {
   light: {
     air: 1,
     bare: "#d6d0bf",
-    snow: "#fbfcfe",
     sand: "#dccfae",
     ice: "#e9eef2",
     wood: "#8c9f7b",
@@ -29,7 +28,6 @@ export const palettes = {
   dark: {
     air: 0.15,
     bare: "#3b3b37",
-    snow: "#a9b1b8",
     sand: "#4a4336",
     ice: "#727b80",
     wood: "#2e3a32",
@@ -54,7 +52,6 @@ export const palettes = {
   satellite: {
     air: 1,
     bare: "#7d7a68",
-    snow: "#f4f7fa",
     building: "#8d867b",
     contour: "#f4f1ea",
     ink: PAPER,

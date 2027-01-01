@@ -1,8 +1,8 @@
 import { allHeldBy, heldBy, type Place } from "@hikairn/engine";
-import { toRgb } from "./look.ts";
+import { laid, type Look } from "./look.ts";
 import { createTexture, sendLayer } from "./pictures.ts";
 import { Relay } from "./Relay.ts";
-import type { ForecastSource, Four } from "./source.ts";
+import type { ForecastSource } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
 /**
@@ -10,8 +10,6 @@ import { Tiles } from "./Tiles.ts";
  * ones.
  */
 const ROOM = 16;
-/** How much of the ground is hidden where nobody knows, as by steep slopes. */
-const HIDES = 0.65;
 /** What can have other colors, as the shader counts it. */
 const OTHERS = { none: 0, steep: 1, frozen: 2 };
 /** In place of the picture of a tile: nothing to show, or nobody knows. */
@@ -36,9 +34,8 @@ uniform float u_tileMeters;
 uniform vec2 u_forecastReach;
 /** Whether it lies on the ground, and so never on water. */
 uniform bool u_forecastOnLand;
-/** Bright ground on this map, which all these colors darken. */
-uniform vec3 u_snowColor;
-uniform vec3 u_unknownColor;
+/** Color where nobody knows, with how much of the ground it hides. */
+uniform vec4 u_unknownColor;
 /** Values from which it shows, then from which it looks the same. */
 uniform vec2 u_forecastEnds;
 /** Whether it changes as much with each unit between them. */
@@ -57,8 +54,6 @@ const int STEEP = ${OTHERS.steep};
 const int FROZEN = ${OTHERS.frozen};
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** How much of the ground is hidden where nobody knows, as by steep slopes. */
-const float HIDES = ${HIDES};
 /**
  * Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as
  * much.
@@ -101,8 +96,10 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
         u_forecastPlace.w),
       0.0);
   float land = u_forecastOnLand ? 1.0 - water : 1.0;
-  hidden = land * HIDES;
-  if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
+  if (cell.a < 0.5) {
+    hidden = land * u_unknownColor.a;
+    return mix(painted, u_unknownColor.rgb, hidden);
+  }
   float line = cell.r + cell.g * height;
   vec2 reach = abs(cell.g) * u_forecastReach;
   float value = clamp(line, cell.b - reach.x, cell.b + reach.y) / cell.a;
@@ -130,8 +127,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
     ink = mix(ink, steep, there * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
   }
   hidden = land * ink.a;
-  // On a dark map, the colors are darker too.
-  return mix(painted, u_snowColor * ink.rgb, hidden);
+  return mix(painted, ink.rgb, hidden);
 }`;
 
 /** Forecast of a tile, then its picture once it is on the graphics card. */
@@ -240,29 +236,25 @@ export class Forecast {
   at = (tile: Place) => this.sheets.shown?.at(tile) ?? { ...tile, layer: NOTHING };
 
   /** What the shader needs besides the place of each tile. */
-  get uniforms() {
+  uniformsFor(look: Look) {
     const { shown } = this.sheets;
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: { ends, even = false, reach, onLand = false, inks, hides, steep, frozen, unknown },
+      source: { ends, even = false, reach, onLand = false, inks, steep, frozen, unknown },
     } = shown;
-    const inksOf = (inks: Four<string>, hides: Four<number>) =>
-      inks.flatMap((ink, i) => [...toRgb(ink), hides[i]]);
+    const others = steep?.inks ?? frozen;
     return {
       u_forecast: texture,
       u_forecastEnds: ends,
       u_forecastEven: even,
       u_forecastReach: reach,
       u_forecastOnLand: onLand,
-      u_forecastInks: inksOf(inks, hides),
-      u_unknownColor: toRgb(unknown),
+      u_forecastInks: inks.flatMap((ink) => laid(ink, look)),
+      u_unknownColor: laid(unknown, look),
       u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none,
-      ...(frozen && { u_otherInks: inksOf(frozen, hides) }),
-      ...(steep && {
-        u_otherInks: inksOf(steep.inks, [HIDES, HIDES, HIDES, HIDES]),
-        u_slopes: steep.slopes,
-      }),
+      ...(others && { u_otherInks: others.flatMap((ink) => laid(ink, look)) }),
+      ...(steep && { u_slopes: steep.slopes }),
     };
   }
 }

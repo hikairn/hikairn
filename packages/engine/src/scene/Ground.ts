@@ -107,7 +107,7 @@ export class Ground implements Known {
   ready = false;
   /** Time chosen for the light, or nothing for the usual morning. */
   private moment: number | null = null;
-  private look!: Look;
+  look!: Look;
   readonly source: GroundSource;
 
   /** Called each time that the ground shows, after there was nothing. */
@@ -430,7 +430,6 @@ export class Ground implements Known {
       u_exposed: exposureOf(look),
       u_airShown: look.air,
       u_wall: toRgb(look.wall),
-      u_snowColor: toRgb(look.snow),
       u_contour: toRgb(look.contours.color),
       u_contours: look.contours.at(this.map.getZoom()),
     };

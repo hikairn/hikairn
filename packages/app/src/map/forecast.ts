@@ -1,15 +1,17 @@
-import type { ForecastSource, Four } from "@hikairn/engine/scene";
+import type { ForecastSource } from "@hikairn/engine/scene";
 import { FORECAST_ZOOM, type LayerName, LAYERS, SAMPLES, SNOW_COVER } from "@hikairn/forecast";
 import {
-  CLOUD_INKS,
-  FLAKE_INKS,
-  GUST_INKS,
-  RAIN_INKS,
+  cloudInks,
+  flakeInks,
+  type Ground,
+  gustInks,
+  type Inks,
+  rainInks,
   SLOPE_INKS,
-  SNOW_INKS,
-  STORM_INKS,
-  unknownColor,
-  WARMTH_INKS,
+  snowInks,
+  stormInks,
+  UNKNOWN_INK,
+  warmthInks,
 } from "../colors.ts";
 import { workshop } from "../data/workshop.ts";
 import type { formatter, Strings } from "../i18n.ts";
@@ -29,7 +31,10 @@ export interface Measure {
 }
 
 /** All that the app says and shows of a layer. */
-interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "onLand"> {
+interface Look extends Pick<ForecastSource, "even" | "onLand"> {
+  /** Its colors on each map, then those of what falls as snow. */
+  inks: (ground: Ground) => Inks;
+  frozen?: (ground: Ground) => Inks;
   /** Whether it shows at any value, and does not come from nothing at the first one. */
   always?: true;
   name: (t: Strings) => string;
@@ -61,8 +66,8 @@ export const LOOKS: Record<LayerName, Look> = {
   rain: {
     name: (t) => t.rain,
     figure: (t) => t.fall,
-    inks: RAIN_INKS,
-    frozen: FLAKE_INKS,
+    inks: rainInks,
+    frozen: flakeInks,
     marks: [0.5, 2, 5, 10, 30],
     measure: ({ rain }) => rain,
     write: (value, { measure, measures }, falls) => {
@@ -76,7 +81,7 @@ export const LOOKS: Record<LayerName, Look> = {
   storms: {
     name: (t) => t.storms,
     figure: (t) => t.stormRisk,
-    inks: STORM_INKS,
+    inks: stormInks,
     marks: STORMS,
     names: (t) => t.risks,
     write: (value, _, __, t) =>
@@ -84,7 +89,7 @@ export const LOOKS: Record<LayerName, Look> = {
   },
   temperature: {
     name: (t) => t.temperature,
-    inks: WARMTH_INKS,
+    inks: warmthInks,
     even: true,
     always: true,
     marks: [-20, 0, 10, 20, 30, 40],
@@ -94,7 +99,7 @@ export const LOOKS: Record<LayerName, Look> = {
   },
   clouds: {
     name: (t) => t.clouds,
-    inks: CLOUD_INKS,
+    inks: cloudInks,
     even: true,
     marks: [0, 25, 50, 75, 100],
     measure: () => PERCENT,
@@ -102,14 +107,14 @@ export const LOOKS: Record<LayerName, Look> = {
   },
   gusts: {
     name: (t) => t.gusts,
-    inks: GUST_INKS,
+    inks: gustInks,
     marks: [30, 45, 60, 80, 120],
     measure: ({ speed }) => speed,
     write: (value, { measure }) => measure("speed", value),
   },
   snow: {
     name: (t) => t.snowCover,
-    inks: SNOW_INKS,
+    inks: snowInks,
     onLand: true,
     marks: [SNOW_COVER, 0.2, 0.5, 1, 4],
     measure: ({ snow }) => snow,
@@ -121,16 +126,6 @@ export const endsOf = (layer: LayerName): [first: number, last: number] => [
   LOOKS[layer].marks[0],
   LOOKS[layer].marks.at(-1)!,
 ];
-/** How much of the ground is hidden by the last color of a layer, then by one that always shows. */
-const [MOST, ALWAYS] = [0.85, 0.65];
-/** How much of the ground each color hides. */
-export const hidesOf = (layer: LayerName) => {
-  const { always, even } = LOOKS[layer];
-  return [0, 1 / 3, 2 / 3, 1].map((part) =>
-    // What doubles at each step would hardly show at first.
-    always ? ALWAYS : MOST * (even ? part : Math.sqrt(part)),
-  ) as unknown as Four<number>;
-};
 /**
  * Slopes between which their color changes, in degrees. Most avalanches start from the first one
  * on.
@@ -138,17 +133,21 @@ export const hidesOf = (layer: LayerName) => {
 export const SLOPES = [30, 45] as const;
 
 /** A layer for a step, laid on the ground, with the steep slopes of the snow or not. */
-export const forecastOf = (layer: LayerName, step: number, steep: boolean): ForecastSource => ({
+export const forecastOf = (
+  layer: LayerName,
+  step: number,
+  steep: boolean,
+  on: Ground,
+): ForecastSource => ({
   finest: FORECAST_ZOOM,
   samples: SAMPLES,
   reach: LAYERS[layer].reach,
   onLand: LOOKS[layer].onLand,
   ends: endsOf(layer),
   even: LOOKS[layer].even,
-  inks: LOOKS[layer].inks,
-  hides: hidesOf(layer),
-  frozen: LOOKS[layer].frozen,
+  inks: LOOKS[layer].inks(on),
+  frozen: LOOKS[layer].frozen?.(on),
   steep: LOOKS[layer].avalanches && steep ? { slopes: SLOPES, inks: SLOPE_INKS } : undefined,
-  unknown: unknownColor,
+  unknown: UNKNOWN_INK,
   tile: (zoom, x, y) => workshop.forecast(layer, step, zoom, x, y),
 });

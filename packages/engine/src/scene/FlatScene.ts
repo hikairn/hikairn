@@ -37,7 +37,7 @@ export class FlatScene extends SceneLayer {
       ...ground.uniformsAt(origin),
       ...view.uniforms,
       ...ground.covered(view),
-      ...ground.forecast.uniforms,
+      ...ground.forecast.uniformsFor(ground.look),
       u_painted: this.painted,
     });
     for (const tile of ground.surface.tiles) {
