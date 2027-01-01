@@ -1,7 +1,7 @@
 import { Preferences } from "@hikairn/app/preferences";
 import type { Trace } from "@hikairn/app/trace";
 import { Written, write } from "@hikairn/app/written";
-import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { type DrizzleD1Database, drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -46,12 +46,15 @@ const NOTHING = {
   estimated: false,
   stops: null,
 };
-/** Most bytes for the traces of one person, about 600 walks. All share one database. */
-const ROOM = 1e6;
+/**
+ * Most that one person keeps, as all share one database: bytes of traces and stops, which are about
+ * 600 walks, then hikes with those that were removed.
+ */
+const [ROOM, MOST] = [1e6, 2000];
 
 /**
  * Writes a change of a hike, unless a later one is already there. Tells whether it was written. One
- * without a trace is removed.
+ * without a trace is removed, which leaves nothing of a hike that never came here.
  */
 async function change(
   db: DrizzleD1Database,
@@ -71,15 +74,21 @@ async function change(
       .update(users)
       .set({ version: sql`${users.version} + 1` })
       .where(eq(users.id, owner)),
-    db
-      .insert(hikes)
-      .values({ owner, id, version, removed, ...about })
-      .onConflictDoUpdate({
-        target: [hikes.owner, hikes.id],
-        set: { version, removed, ...about },
-        setWhere: gt(sql`excluded.changed`, hikes.changed),
-      })
-      .returning({ id: hikes.id }),
+    removed
+      ? db
+          .update(hikes)
+          .set({ version, removed, ...about })
+          .where(and(eq(hikes.owner, owner), eq(hikes.id, id), lt(hikes.changed, about.changed)))
+          .returning({ id: hikes.id })
+      : db
+          .insert(hikes)
+          .values({ owner, id, version, removed, ...about })
+          .onConflictDoUpdate({
+            target: [hikes.owner, hikes.id],
+            set: { version, removed, ...about },
+            setWhere: gt(sql`excluded.changed`, hikes.changed),
+          })
+          .returning({ id: hikes.id }),
     trace
       ? db
           .insert(traces)
@@ -184,12 +193,19 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
       if (id !== hike.id) return c.json({ error: "unreadable" }, 400);
       // Only the devices read what is in it, which takes longer than this server is given.
       const trace = Uint8Array.fromBase64(hike.trace);
+      const stops = hike.stops.length ? hike.stops : null;
       const others = await db
-        .select({ bytes: sql<number>`coalesce(sum(length(${traces.trace})), 0)` })
-        .from(traces)
-        .where(and(eq(traces.owner, owner), ne(traces.id, id)))
+        .select({
+          count: count(),
+          bytes: sql<number>`coalesce(sum(coalesce(length(${traces.trace}), 0)
+            + coalesce(length(${hikes.stops}), 0)), 0)`,
+        })
+        .from(hikes)
+        .leftJoin(traces, and(eq(traces.owner, hikes.owner), eq(traces.id, hikes.id)))
+        .where(and(eq(hikes.owner, owner), ne(hikes.id, id)))
         .get();
-      if (others!.bytes + trace.length > ROOM) return c.json({ error: "no room" }, 403);
+      const bytes = others!.bytes + trace.length + JSON.stringify(stops ?? "").length;
+      if (bytes > ROOM || others!.count >= MOST) return c.json({ error: "no room" }, 403);
 
       const { hours = null, ...figures } = hike.summary;
       const isKept = await change(
@@ -203,7 +219,7 @@ export const createApp = (keysOf: (issuer: string) => JWTVerifyGetKey) => {
           outing: !!hike.outing,
           ...figures,
           hours,
-          stops: hike.stops.length ? hike.stops : null,
+          stops,
         },
         trace,
       );

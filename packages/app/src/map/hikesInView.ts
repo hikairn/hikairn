@@ -33,12 +33,9 @@ function join(tiles: Hike[][]) {
 function show() {
   tellLate(wanted, tiles.failing);
   if (!seen.length) return;
-  const hikeTiles = tiles.inView;
-  const hikes = join(hikeTiles);
-  useStore.setState({
-    hikeTiles,
-    hikes: hikes.length || hikeTiles.length === seen.length ? hikes : null,
-  });
+  const hikes = join(tiles.inView);
+  const isWhole = tiles.inView.length === seen.length;
+  useStore.setState({ hikes: hikes.length || isWhole ? hikes : null });
 }
 
 const keyOf = (places: Place[]) => places.map(({ x, y }) => `${x}/${y}`).join();

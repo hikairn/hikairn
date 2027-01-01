@@ -12,8 +12,8 @@ export async function askWith<Answer>(
   });
   if (response.ok) return response.json();
   const { status } = response;
-  // Without a good session, all is refused, and it can work later.
-  const isRefused = status >= 400 && status < 500 && status !== 401;
+  // Without a good session, or after too many requests, all is refused, and it can work later.
+  const isRefused = status >= 400 && status < 500 && ![401, 429].includes(status);
   throw new (isRefused ? Refusal : Error)(`${method} ${path}: ${status}`);
 }
 

@@ -168,8 +168,6 @@ export interface State {
   ready: { route?: { name: string; track: Track } } | null;
   /** Marked hikes around the place that is looked at, or `null` while they are not known. */
   hikes: Hike[] | null;
-  /** The same, as they came for each tile. */
-  hikeTiles: Hike[][];
   /** Those under the pointer. */
   pointed: Hike[];
   /** Hike pointed at in the list. */
@@ -355,7 +353,6 @@ export const useStore = create<State>()(
         position: null,
         outing: null,
         hikes: null,
-        hikeTiles: [],
         focus: null,
         route: null,
         past: [],

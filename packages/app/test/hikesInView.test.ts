@@ -51,8 +51,7 @@ test("the volunteers who run the service of hikes are never asked more than six 
   // The map moves on before most of its tiles had their turn.
   lookAt(placesFrom(2125, 10));
   await opened;
-  await vi.waitFor(() => expect(useStore.getState().hikeTiles).toHaveLength(10));
+  await vi.waitFor(() => expect(service.asked).toHaveLength(6 + 2 + 10));
   expect(service.most()).toBe(6);
   expect(service.asked.slice(6, 8).sort()).toEqual(["rate/7", "sketch/7"]);
-  expect(service.asked).toHaveLength(6 + 2 + 10);
 });

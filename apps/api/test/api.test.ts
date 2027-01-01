@@ -188,13 +188,31 @@ test("nobody fills the database alone, and can always change what is there", asy
   const put = async (id: string, changed = NOW) =>
     (await vic("PUT", `/hikes/${id}`, { changed, hike: hikeOf(id) })).status;
   expect(await put("v")).toBe(200);
-  const room = env.DB.prepare(
-    "insert into traces (owner, id, trace) select owner, ?, zeroblob(99000) from hikes where id = 'v'",
+  const big = [
+    "insert into hikes (owner, id, version, changed) select id, ?, 1, 0 from users where clerk = 'vic'",
+    "insert into traces (owner, id, trace) select id, ?, zeroblob(99000) from users where clerk = 'vic'",
+  ].map((statement) => env.DB.prepare(statement));
+  await env.DB.batch(
+    Array.from({ length: 11 }, (_, i) => big.map((one) => one.bind(`big${i}`))).flat(),
   );
-  await env.DB.batch(Array.from({ length: 11 }, (_, i) => room.bind(`big${i}`)));
   expect(await put("w")).toBe(403);
   await vic("DELETE", "/hikes/big1", { changed: NOW });
   expect(await put("v", NOW + 1)).toBe(200);
+});
+
+test("nobody keeps hikes without end, and a hike that never came leaves nothing", async () => {
+  const max = await person("max");
+  expect((await max("DELETE", "/hikes/never", { changed: NOW })).body).toEqual({ kept: false });
+  expect((await max("GET", "/hikes")).body).toEqual([]);
+  await max("PUT", "/hikes/first", { changed: NOW, hike: hikeOf("first") });
+  const more = env.DB.prepare(
+    "insert into hikes (owner, id, version, changed, removed) select id, ?, 1, 0, true from users where clerk = 'max'",
+  );
+  await env.DB.batch(Array.from({ length: 1999 }, (_, i) => more.bind(`gone${i}`)));
+  const put = (id: string, changed = NOW) =>
+    max("PUT", `/hikes/${id}`, { changed, hike: hikeOf(id) });
+  expect((await put("last")).status).toBe(403);
+  expect((await put("first", NOW + 1)).body).toEqual({ kept: true });
 });
 
 test("someone who leaves takes everything away", async () => {
