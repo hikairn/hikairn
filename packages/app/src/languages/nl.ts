@@ -185,7 +185,6 @@ export default {
   removeStop: "Dit punt verwijderen",
   comeBack: "Hierheen terug",
   start: "Start",
-  finish: "Einde",
   closeLoop: "Terug naar de start",
   sameWayBack: "Zelfde weg terug",
   save: "Toevoegen aan mijn tochten om te doen",

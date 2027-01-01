@@ -1,4 +1,4 @@
-import { ClerkProvider, useAuth, useUser } from "@clerk/react";
+import { ClerkFailed, ClerkLoaded, ClerkProvider, useAuth, useUser } from "@clerk/react";
 import { liveQuery } from "dexie";
 import { use, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -6,6 +6,7 @@ import { askPhone, onPhone } from "../data/phone.ts";
 import { syncPreferences } from "../data/preferences.ts";
 import { countWaiting, sync } from "../data/sync.ts";
 import { addressIn, type Locale, locales, useI18n } from "../i18n.ts";
+import { AccountFailed } from "../panel/AccountPage.tsx";
 import { accountOf, changeAccount, forgetAccount, type State, useStore } from "../store.ts";
 import { ask } from "./ask.ts";
 import { openSignIn } from "./clerk.ts";
@@ -136,7 +137,10 @@ export function Session() {
       appearance={look}
     >
       <Keeper />
-      {room && createPortal(<Manage />, room)}
+      <ClerkLoaded>{room && createPortal(<Manage />, room)}</ClerkLoaded>
+      <ClerkFailed>
+        <AccountFailed />
+      </ClerkFailed>
     </ClerkProvider>
   );
 }

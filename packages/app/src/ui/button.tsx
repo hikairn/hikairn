@@ -29,7 +29,7 @@ export const buttonVariants = cva(
 
 /** A ring that opens around an icon alone. */
 const RING =
-  "relative after:absolute after:inset-0 after:animate-ring after:rounded-full after:border-2 after:border-current";
+  "relative after:absolute after:inset-0 after:opacity-0 after:animate-ring after:rounded-full after:border-2 after:border-current";
 
 /**
  * A `lively` one gives something at once and leaves the screen as it is, so its icon bounces for an

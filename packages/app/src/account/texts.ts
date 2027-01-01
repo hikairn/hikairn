@@ -1,5 +1,6 @@
 import type { ClerkProvider } from "@clerk/react";
 import type { ComponentProps } from "react";
+import { once } from "../data/memory.ts";
 import type { Locale } from "../i18n.ts";
 
 type LocalizationResource = NonNullable<ComponentProps<typeof ClerkProvider>["localization"]>;
@@ -14,8 +15,4 @@ const texts = {
   nl: () => import("@clerk/localizations/nl-NL").then(({ nlNL }) => nlNL),
   pt: () => import("@clerk/localizations/pt-PT").then(({ ptPT }) => ptPT),
 } satisfies Record<Locale, () => Promise<LocalizationResource>>;
-const loaded = new Map<Locale, Promise<LocalizationResource>>();
-export const textsOf = (locale: Locale) => {
-  if (!loaded.has(locale)) loaded.set(locale, texts[locale]());
-  return loaded.get(locale)!;
-};
+export const textsOf = once((locale: Locale): Promise<LocalizationResource> => texts[locale]());

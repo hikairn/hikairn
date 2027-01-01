@@ -60,7 +60,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
         )}
       />
       {(stop || place || found.hikes.length > 0) && (
-        <ul className="floating absolute top-4 left-4 w-max max-w-72 px-3 py-2">
+        <ul className="floating absolute top-4 left-4 w-max max-w-menu px-3 py-2">
           {stop && <li>{t.comeBack}</li>}
           {place && <li className="truncate font-semibold">{titleOf(place, t)}</li>}
           {found.hikes.slice(0, NAMED).map(({ id, name }) => (

@@ -11,6 +11,7 @@ import { readField } from "./grib.ts";
 import { aloft, depthOf, Model, mostOf, speedOf, type Step } from "./model.ts";
 import {
   FORECAST_ZOOM,
+  AIR,
   FORECAST,
   hourOf,
   type LayerName,
@@ -129,8 +130,7 @@ const model = new Model(
   (await ground("z")).map((value) => value / GRAVITY),
   await ground("lsm"),
 );
-for (const layer of Object.keys(LAYERS))
-  rmSync(join(PUBLIC, layer), { recursive: true, force: true });
+rmSync(join(PUBLIC, FORECAST.split("/")[1]), { recursive: true, force: true });
 
 /** Stops when a layer does not look as it usually does. */
 function check(layer: LayerName, about: Step) {
@@ -227,7 +227,7 @@ const meanOf = (one: Air["temperature"], other: Air["temperature"]) =>
 const warmthOf = (before: Air, after: Air) =>
   meanOf(before.temperature, after.temperature).map((kelvin) => kelvin - FREEZING);
 /** How each layer of the air is worked out for a step, from its start and its end. */
-const AIR: { [layer in LayerName]?: (before: Air, after: Air) => Step } = {
+const MAKE: Record<Exclude<LayerName, "snow">, (before: Air, after: Air) => Step> = {
   rain: (before, after) => model.rainOf(waterOf(before, after), warmthOf(before, after)),
   gusts: (before, after) =>
     model.gustsOf(mostOf(before.gusts, after.gusts), mostOf(before.wind, after.wind)),
@@ -237,9 +237,9 @@ const AIR: { [layer in LayerName]?: (before: Air, after: Air) => Step } = {
     model.stormsOf(meanOf(before.energy, after.energy), waterOf(before, after)),
 };
 let air = await readAir(0);
-for (let step = 0; step < LAYERS.rain.steps; step++) {
-  const [before, after] = [air, await readAir((step + 1) * LAYERS.rain.hours)];
-  for (const [layer, make] of Object.entries(AIR))
+for (let step = 0; step < AIR.steps; step++) {
+  const [before, after] = [air, await readAir((step + 1) * AIR.hours)];
+  for (const [layer, make] of Object.entries(MAKE))
     write(layer as LayerName, starts.air, step, make(before, after));
   air = after;
 }

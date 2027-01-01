@@ -9,20 +9,24 @@ export const MESSAGE =
  * Where a message shows, over the map and in the middle of its bottom, whatever it tells. It fades
  * as the rest does, and what it told stays meanwhile.
  */
-export function MessagePlace({ children, className, ...props }: ComponentProps<"div">) {
+export function MessagePlace({ children, className }: ComponentProps<"div">) {
   const last = useRef<ReactNode>(null);
   if (children) last.current = children;
   return (
-    <div
-      role="status"
-      className={cn(
-        "z-panel flex justify-center transition-[opacity,visibility]",
-        !children && "invisible opacity-0",
-        className,
-      )}
-      {...props}
-    >
-      {typeof last.current === "string" ? <p className={MESSAGE}>{last.current}</p> : last.current}
+    // It is always there, for screen readers to hear what comes in it.
+    <div role="status" className={cn("z-panel flex justify-center", className)}>
+      <div
+        className={cn(
+          "transition-[opacity,display] transition-discrete starting:opacity-0",
+          !children && "hidden opacity-0",
+        )}
+      >
+        {typeof last.current === "string" ? (
+          <p className={MESSAGE}>{last.current}</p>
+        ) : (
+          last.current
+        )}
+      </div>
     </div>
   );
 }

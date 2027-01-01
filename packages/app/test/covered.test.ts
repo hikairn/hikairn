@@ -3,6 +3,10 @@ import { expect, test, vi } from "vitest";
 import { type Cells, clearance } from "../src/map/cells.ts";
 
 vi.stubGlobal("screen", { width: 1280, height: 800 });
+/** What the sheet takes, as the state tells it. */
+let panelHeight = 0;
+vi.mock("../src/store.ts", () => ({ useStore: { getState: () => ({ panelHeight }) } }));
+vi.stubGlobal("innerHeight", 700);
 const { holdMiddle } = await import("../src/map/maplibre/gestures.ts");
 
 /** A box on the screen, from its left, top, right and bottom. */
@@ -24,15 +28,12 @@ const phone = {
 };
 /** The space left on a phone by a sheet with its top at some height. */
 const under = (sheet?: number) => {
-  const open = sheet !== undefined && {
-    ...box(0, sheet, 400, 700),
-    parentElement: box(0, 100, 400, 700),
-  };
+  panelHeight = 700 - (sheet ?? 700);
   return clearance(
     phone as unknown as MapLibre,
     {
       view: { current: box(10, 100, 340, 650) },
-      panel: { current: open || null },
+      panel: { current: sheet === undefined ? null : box(0, sheet, 400, 700) },
     } as unknown as Cells,
   );
 };
@@ -41,7 +42,7 @@ test("a sheet counts for what it covers, and for its usual height when it covers
   expect(under()).toEqual({ top: 100, right: 60, bottom: 50, left: 10 });
   expect(under(600).bottom).toBe(100);
   expect(under(430).bottom).toBe(270);
-  expect(under(100).bottom).toBe(270);
+  expect(under(100).bottom).toBe(0.45 * 700);
 });
 
 test("movements go by the middle of what is not covered, unless they tell a place of their own", () => {

@@ -11,8 +11,8 @@ const [GUSTS, STRONG_GUSTS] = [60, 80];
 const DEEP_SNOW = 0.3;
 /** Share of the sky from which clouds hide what is around, in percent. */
 const CLOUDY = 60;
-/** Rough ceiling of low cloud and of middle cloud, in meters. */
-const [LOW_CLOUD, MIDDLE_CLOUD] = [2500, 6000];
+/** Ceiling of low cloud and of middle cloud as Open-Meteo counts them, in meters. */
+const [LOW_CLOUD, MIDDLE_CLOUD] = [3000, 8000];
 /** Layer of cloud that wraps a place at some altitude. */
 export const cloudAt = (altitude: number) =>
   altitude < LOW_CLOUD

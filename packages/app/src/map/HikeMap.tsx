@@ -3,7 +3,7 @@ import { MapPin } from "lucide-react";
 import type { Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { boundsOf } from "@hikairn/engine";
-import { isPanelOpen } from "../back.ts";
+import { closeMenu, isMenuOpen } from "../back.ts";
 import { isSign } from "../colors.ts";
 import { createPortal } from "react-dom";
 import { addressIn, useI18n } from "../i18n.ts";
@@ -129,12 +129,14 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     });
 
   const walking = !!useWalk();
-  /** Whether the touch that starts closes a panel, which is then all that it does. */
+  /** Whether the touch that starts closes a menu, which is then all that it does. */
   const closing = useRef(false);
   const click = useEffectEvent(({ target, lngLat, point, originalEvent }: MapMouseEvent) => {
-    // A touch in a pocket must not change what is followed.
-    if (walking || closing.current || originalEvent.target !== target.getCanvas()) return;
+    if (closing.current) return closeMenu();
+    if (originalEvent.target !== target.getCanvas()) return;
     if (touched) return setTouched(null);
+    // A touch in a pocket must not change what is followed.
+    if (walking) return;
     const state = useStore.getState();
     const { addStop, route } = state;
     const planning = isPlanning(state);
@@ -258,7 +260,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
         className="absolute! inset-0"
         ref={container}
         onPointerDownCapture={() => {
-          closing.current = isPanelOpen();
+          closing.current = isMenuOpen();
         }}
       />
       {createPortal(

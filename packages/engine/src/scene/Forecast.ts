@@ -30,10 +30,8 @@ uniform highp sampler2DArray u_forecast;
 uniform vec4 u_forecastPlace;
 /** Width of the tile, in meters. */
 uniform float u_tileMeters;
-/** How far over a sample its line goes on, in meters, or less than 0 when there is no end. */
-uniform float u_forecastReach;
-/** What is left however low the ground, or all of the value if there is less. */
-uniform float u_forecastRemains;
+/** How far under and over a sample its line goes on, in meters. */
+uniform vec2 u_forecastReach;
 /** Whether it lies on the ground, and so never on water. */
 uniform bool u_forecastOnLand;
 /** Bright ground on this map, which all these colors darken. */
@@ -57,6 +55,8 @@ const int STEEP = ${OTHERS.steep};
 const int FROZEN = ${OTHERS.frozen};
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
+/** It appears between these parts of the first value. */
+const vec2 APPEARS = vec2(0.85, 1.15);
 /** How much of the ground is hidden, from the first value to the last. */
 const vec2 HIDDEN = vec2(0.5, 0.75);
 /** The same on steep slopes, then where nobody knows. */
@@ -88,8 +88,7 @@ float slopeIn(vec2 pixel, int layer, float meters) {
 
 /**
  * Color of a part of the tile, which is also given by its piece of ground and its place there.
- * It also tells how much of the ground is hidden, as these
- * colors must be read at night too.
+ * It also tells how much of the ground is hidden, as these colors must be read at night too.
  */
 vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, float water,
   out float hidden) {
@@ -107,16 +106,16 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   hidden = land * HIDES.y;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
-  float value = max(line, min(cell.b, u_forecastRemains * cell.a));
-  if (u_forecastReach >= 0.0) value = min(value, cell.b + cell.g * u_forecastReach);
-  value /= cell.a;
+  vec2 reach = abs(cell.g) * u_forecastReach;
+  float value = clamp(line, cell.b - reach.x, cell.b + reach.y) / cell.a;
   float share;
   if (u_forecastEven) {
     share = (value - u_forecastEnds.x) / (u_forecastEnds.y - u_forecastEnds.x);
   } else {
-    land *= smoothstep(0.85, 1.15, value / u_forecastEnds.x);
+    float part = max(value, 0.0) / u_forecastEnds.x;
+    land *= smoothstep(APPEARS.x, APPEARS.y, part);
     // Twice as much is the same change, whether there is little or a lot.
-    share = log(value / u_forecastEnds.x) / log(u_forecastEnds.y / u_forecastEnds.x);
+    share = log(part) / log(u_forecastEnds.y / u_forecastEnds.x);
   }
   share = clamp(share, 0.0, 1.0);
   vec3 ink = inkAt(u_forecastInks, share);
@@ -130,9 +129,10 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   float slope =
     slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
   // Each color holds until a degree before the next one.
-  float step = 3.0 * (slope - u_slopes.x) / (u_slopes.y - u_slopes.x);
+  float degree = 3.0 / (u_slopes.y - u_slopes.x);
+  float step = degree * (slope - u_slopes.x);
   vec3 steep = u_snowColor
-    * inkAt(u_otherInks, (floor(step) + smoothstep(0.8, 1.0, fract(step))) / 3.0);
+    * inkAt(u_otherInks, (floor(step) + smoothstep(1.0 - degree, 1.0, fract(step))) / 3.0);
   return mix(color, mix(painted, steep, HIDES.x),
     land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
 }`;
@@ -248,17 +248,7 @@ export class Forecast {
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: {
-        ends,
-        even = false,
-        reach = -1,
-        remains = 1e6,
-        onLand = false,
-        inks,
-        steep,
-        frozen,
-        unknown,
-      },
+      source: { ends, even = false, reach, onLand = false, inks, steep, frozen, unknown },
     } = shown;
     const others = steep?.inks ?? frozen;
     return {
@@ -266,7 +256,6 @@ export class Forecast {
       u_forecastEnds: ends,
       u_forecastEven: even,
       u_forecastReach: reach,
-      u_forecastRemains: remains,
       u_forecastOnLand: onLand,
       u_forecastInks: inks.flatMap(toRgb),
       u_unknownColor: toRgb(unknown),

@@ -1,5 +1,6 @@
 import { MapPin } from "lucide-react";
 import { useState } from "react";
+import { useMenu } from "../back.ts";
 import { findPlaces, type Town } from "../data/places.ts";
 import { useI18n } from "../i18n.ts";
 import { Logo } from "../Logo.tsx";
@@ -29,6 +30,8 @@ export function Search() {
     setQuery("");
   };
   const message = places === null ? t.searchFailed : places?.length === 0 ? t.noPlace : null;
+  const isOpen = !!message || !!places?.length;
+  useMenu(isOpen, () => setQuery(""));
 
   return (
     <form
@@ -51,7 +54,7 @@ export function Search() {
         aria-label={t.search}
         onChange={(event) => setQuery(event.target.value)}
       />
-      {(message || !!places?.length) && (
+      {isOpen && (
         <div className="floating absolute inset-x-0 top-12 z-menu animate-in fade-in max-h-[calc(100dvh-3rem-2*var(--spacing-side))] overflow-y-auto border p-1">
           {message && <p className="p-2 text-muted-foreground">{message}</p>}
           {places?.map((place) => (

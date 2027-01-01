@@ -4,8 +4,6 @@
 
 @source ".";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-/* A phone, upright or on its side, where the height is what lacks. */
-@custom-variant phone (@media (width < 40rem) or (height < 30rem));
 
 /* The look is defined here, and pages and components use these names. The interface is black and
    white, with colors only on the map and the logo. */
@@ -48,13 +46,14 @@
 }
 
 @theme static {
-  /* From this width, panels open at the left and no longer at the bottom. It takes in phones on
-     their side. */
+  /* From this width, panels open at the left and no longer at the bottom. */
   --breakpoint-md: 40rem;
   /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and
      between those of a small panel, 2 from an icon or a label to what it goes with, 1 in small
      text. */
   --spacing-edge: 1rem;
+  /* Width of the small panels: menus, and what a place tells. */
+  --spacing-menu: 18rem;
   /* Between the sides of the screen and what floats over the map. */
   --spacing-side: 0.75rem;
   /* Between what floats over the map. */

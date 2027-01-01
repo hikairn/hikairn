@@ -38,14 +38,17 @@ interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "onLand
   /** What they are written in, unless they are named. */
   measure?: (measures: Format["measures"]) => Measure;
   /** What each one means, for what has no measure that people know. */
-  names?: (t: Strings) => readonly string[];
+  names?: (t: Strings) => Strings["risks"];
   /** Writes its value at a point, where it may fall as snow. */
   write: (value: number, format: Format, falls: boolean, t: Strings) => string;
   /** Whether to warn of avalanches, and to show the slopes where they start. */
   avalanches?: true;
 }
 
-/** What storms can take from the air, in J for each square meter, from a low risk to the highest. */
+/**
+ * What storms can take from the air, in J for each square meter, from a low risk to the highest. We
+ * chose these, as no service gives any.
+ */
 const STORMS = [200, 1000, 5000, 25_000];
 
 /**
@@ -125,7 +128,6 @@ export const forecastOf = (layer: LayerName, step: number, steep: boolean): Fore
   finest: FORECAST_ZOOM,
   samples: SAMPLES,
   reach: LAYERS[layer].reach,
-  remains: Number.isFinite(LAYERS[layer].remains) ? LAYERS[layer].remains : undefined,
   onLand: LOOKS[layer].onLand,
   ends: endsOf(layer),
   even: LOOKS[layer].even,

@@ -2,10 +2,11 @@ import { cn } from "cn";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 import { useOpen } from "../back.ts";
+import { OPENS } from "../map/cells.ts";
 
 /**
  * Name of the part of the map that panels stay in, for them never to hide the search over it, nor
- * the scale, the credits and the bars under it. On a phone on its side, they need this room too.
+ * the scale, the credits and the bars under it.
  */
 const STAGE = "stage";
 /** Name of the part that nothing else covers, for the panels that are not beside the map. */
@@ -15,12 +16,8 @@ const TOOLS = "tools";
 /** Pixels between it and its button, which are those between the buttons beside the map. */
 const apart = () => parseFloat(getComputedStyle(document.getElementById(TOOLS)!).rowGap);
 
-function Popover({
-  open,
-  onOpenChange,
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  const [isOpen, setOpen] = useOpen(open, onOpenChange);
+function Popover({ onOpenChange, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const [isOpen, setOpen] = useOpen(onOpenChange);
   return <PopoverPrimitive.Root open={isOpen} onOpenChange={setOpen} {...props} />;
 }
 
@@ -65,7 +62,7 @@ const PopoverClose = PopoverPrimitive.Close;
 type PanelProps = React.ComponentProps<typeof PopoverPrimitive.Content> & { beside?: boolean };
 
 /**
- * What opens. On phones, it leaves half of the map in view, and what is longer scrolls. It only
+ * What opens. On phones, it takes no more than the panel does, and what is longer scrolls. It only
  * looks for the stage then, as the page is not there yet when a button first shows.
  */
 function Panel({ className, align = "start", beside, ...props }: PanelProps) {
@@ -75,9 +72,10 @@ function Panel({ className, align = "start", beside, ...props }: PanelProps) {
       sideOffset={apart()}
       collisionBoundary={document.getElementById(beside ? STAGE : VIEW)}
       className={cn(
-        "floating z-menu max-h-(--radix-popover-content-available-height) max-md:max-h-[min(var(--radix-popover-content-available-height),58dvh)] max-w-[calc(100vw-2*var(--spacing-side))] overflow-y-auto overscroll-contain p-edge text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "floating z-menu max-h-(--radix-popover-content-available-height) max-md:max-h-[min(var(--radix-popover-content-available-height),var(--opens))] max-w-[calc(100vw-2*var(--spacing-side))] overflow-y-auto overscroll-contain p-edge text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className,
       )}
+      style={{ "--opens": OPENS } as React.CSSProperties}
       {...props}
     />
   );

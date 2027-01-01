@@ -184,7 +184,6 @@ export default {
   removeStop: "Diesen Punkt entfernen",
   comeBack: "Hierher zurück",
   start: "Start",
-  finish: "Ziel",
   closeLoop: "Zurück zum Start",
   sameWayBack: "Gleicher Weg zurück",
   save: "Zu meinen geplanten Touren",

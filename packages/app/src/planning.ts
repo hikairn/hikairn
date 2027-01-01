@@ -89,7 +89,7 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
 
   const actions = {
     addStop: async (point, leg) => {
-      set({ list: "route", selection: null, preview: null });
+      get().open("route");
       const stop = await snap(point);
       const stops = get().route?.stops ?? [];
       if (stop) setStops(stops.toSpliced(leg === undefined ? stops.length : leg + 1, 0, stop));
@@ -106,7 +106,7 @@ export function createPlanning(set: (change: Partial<State>) => void, get: () =>
       const { selection } = get();
       if (!selection?.stops) return;
       const { name, saved, stops, track } = selection;
-      set({ list: "route", selection: null });
+      get().open("route");
       change({ name, saved, stops, track, legs: [] });
     },
 

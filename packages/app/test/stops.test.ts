@@ -67,7 +67,7 @@ vi.stubGlobal("screen", { width: 1280, height: 800 });
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
 const { createRoot } = await import("react-dom/client");
-const { isPanelOpen } = await import("../src/back.ts");
+const { isMenuOpen } = await import("../src/back.ts");
 const { formatter, I18n } = await import("../src/i18n.ts");
 const { default: t } = await import("../src/languages/en.ts");
 const { RouteMarkers } = await import("../src/map/RouteMarkers.tsx");
@@ -100,9 +100,9 @@ test("the panel of a stop closes once it is used", async () => {
     ),
   );
   await touch(t.stop(1));
-  expect(isPanelOpen()).toBe(true);
+  expect(isMenuOpen()).toBe(true);
   await touch(t.removeStop);
   expect(useStore.getState().route?.stops).toEqual(stops.slice(1));
-  expect(isPanelOpen()).toBe(false);
+  expect(isMenuOpen()).toBe(false);
   await act(async () => root.unmount());
 });

@@ -1,4 +1,4 @@
-import { Settings as Gear } from "lucide-react";
+import { Settings as Gear, Monitor, Moon, Sun } from "lucide-react";
 import { Suspense } from "react";
 import { addressIn, type Locale, locales, nameOf, useI18n } from "../i18n.ts";
 import { later } from "../loading.ts";
@@ -58,9 +58,9 @@ export function Settings() {
             value={theme}
             onChange={chooseTheme}
             options={[
-              ["system", t.system],
-              ["light", t.light],
-              ["dark", t.dark],
+              ["system", <Monitor key="system" />, t.system],
+              ["light", <Sun key="light" />, t.light],
+              ["dark", <Moon key="dark" />, t.dark],
             ]}
           />
         }

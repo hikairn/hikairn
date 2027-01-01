@@ -57,7 +57,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
   return (
     <section
       aria-label={outing.name}
-      className="grid animate-in gap-4 p-edge fade-in slide-in-from-bottom-4 md:phone:w-(--panel) md:phone:content-start md:phone:overflow-y-auto"
+      className="grid animate-in gap-4 p-edge fade-in slide-in-from-bottom-4"
     >
       {strayed && (
         <p

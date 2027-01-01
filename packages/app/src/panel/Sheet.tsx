@@ -10,20 +10,14 @@ import {
   useState,
 } from "react";
 import { useI18n } from "../i18n.ts";
-import { BESIDE_MAP, type Cells } from "../map/cells.ts";
+import { type Cells, OPENS, opensAt } from "../map/cells.ts";
 import { useStore } from "../store.ts";
 
-/** Shares that it settles at: its head alone, whatever that takes, along with the map, or all. */
-const STOPS = [0, BESIDE_MAP, 1];
+/** Where it settles: its head alone, whatever that takes, along with the map, or all. */
+const STOPS = ["0px", OPENS, "100%"];
 const [HEAD, USUAL] = [0, 1];
 /** Pixels under which a finger only touched the handle. */
 const STILL = 5;
-
-const closestTo = (share: number) =>
-  STOPS.reduce(
-    (best, stop, i) => (Math.abs(stop - share) < Math.abs(STOPS[best] - share) ? i : best),
-    0,
-  );
 
 /**
  * What is open over the map: a column on wide screens, and at the bottom of phones a sheet that a
@@ -45,27 +39,15 @@ export function Sheet({
   const [stop, setStop] = useState(low ? HEAD : USUAL);
   const [pulled, setPulled] = useState<number | null>(null);
   const [head, setHead] = useState(0);
-  const pull = useRef({ from: 0, share: 0, moved: false });
+  const pull = useRef({ from: 0, height: 0, moved: false });
+  /** What it takes at each of its stops, in pixels. */
+  const heights = () => [head, opensAt(), sheet.current!.parentElement!.clientHeight];
 
-  // As the map does, it tells where it is once it has moved, not on the way.
+  // It tells where it goes once a finger leaves it, not on the way.
   const isHeld = pulled !== null;
   useEffect(() => {
-    if (isHeld) return;
-    const panel = sheet.current!;
-    const settle = () => {
-      const isMoving = panel
-        .getAnimations()
-        .some((one) => one instanceof CSSTransition && one.transitionProperty === "max-height");
-      if (!isMoving) useStore.setState({ panelHeight: panel.offsetHeight });
-    };
-    const watch = new ResizeObserver(settle);
-    watch.observe(panel);
-    panel.addEventListener("transitionend", settle);
-    return () => {
-      watch.disconnect();
-      panel.removeEventListener("transitionend", settle);
-    };
-  }, [isHeld]);
+    if (!isHeld) useStore.setState({ panelHeight: heights()[stop] });
+  }, [isHeld, stop, head]);
   useEffect(() => () => void useStore.setState({ panelHeight: 0 }), []);
 
   // The head changes with what is open, which can come later, and with what it tells.
@@ -82,21 +64,19 @@ export function Sheet({
   const start = (event: PointerEvent) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     // What is shorter than its stop starts from where it is.
-    pull.current = {
-      from: event.clientY,
-      share: sheet.current!.offsetHeight / sheet.current!.parentElement!.clientHeight,
-      moved: false,
-    };
+    pull.current = { from: event.clientY, height: sheet.current!.offsetHeight, moved: false };
   };
   const move = (event: PointerEvent) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const { from, share } = pull.current;
+    const { from, height } = pull.current;
     if (Math.abs(event.clientY - from) > STILL) pull.current.moved = true;
-    if (pull.current.moved)
-      setPulled(clamp(share + (from - event.clientY) / sheet.current!.parentElement!.clientHeight));
+    if (pull.current.moved) setPulled(clamp(height + from - event.clientY, head, heights().at(-1)));
   };
   const end = () => {
-    if (pulled !== null) setStop(closestTo(pulled));
+    if (pulled !== null) {
+      const away = heights().map((height) => Math.abs(height - pulled));
+      setStop(away.indexOf(Math.min(...away)));
+    }
     setPulled(null);
   };
   // A pull ends with a click too.
@@ -107,10 +87,12 @@ export function Sheet({
   return (
     <aside
       ref={sheet}
-      style={{ "--height": `max(${head}px, ${(pulled ?? STOPS[stop]) * 100}%)` } as CSSProperties}
+      style={
+        { "--height": `max(${head}px, ${isHeld ? `${pulled}px` : STOPS[stop]})` } as CSSProperties
+      }
       className={cn(
-        "z-panel floating flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none md:[grid-area:panel] md:self-start md:phone:row-end-[-1]",
-        !isHeld && "transition-[max-height]!",
+        "z-panel floating flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none md:[grid-area:panel] md:self-start",
+        !isHeld && "transition-[max-height]",
       )}
     >
       {/* The head goes up under it: its buttons are taller than what shows of them. */}
@@ -130,7 +112,7 @@ export function Sheet({
         key={name}
         className={cn(
           "overscroll-contain",
-          STOPS[stop] || isHeld
+          stop !== HEAD || isHeld
             ? "overflow-y-auto"
             : "overflow-hidden max-md:touch-none md:overflow-y-auto",
         )}

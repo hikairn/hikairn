@@ -76,10 +76,8 @@ export interface ForecastSource {
    * height over the altitude from which it snows.
    */
   tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
-  /** How far over a sample the line goes on, in meters. Without it, there is no end. */
-  reach?: number;
-  /** What is left however low the ground, or all of the value if there is less. */
-  remains?: number;
+  /** How far under and over a sample the line goes on, in meters. */
+  reach: readonly [under: number, over: number];
   /** Whether it lies on the ground, and so never on water. */
   onLand?: boolean;
   /**

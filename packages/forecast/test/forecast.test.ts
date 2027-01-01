@@ -15,6 +15,7 @@ import {
 } from "../src/model.ts";
 import {
   FORECAST,
+  FORECAST_ZOOM,
   hourOf,
   isFresh,
   type LayerName,
@@ -108,7 +109,7 @@ describe("the files of the site", () => {
       const at = (height: number) => valueIn("snow", numbers, place(i), height)!.value;
       expect(at(altitude)).toBeCloseTo(value, 1);
       // It goes along its line lower down, and no further higher up.
-      expect(at(altitude - 500)).toBeCloseTo(Math.max(value - 500 * gain, Math.min(value, 0.1)), 1);
+      expect(at(altitude - 500)).toBeCloseTo(Math.max(value - 500 * gain, 0), 1);
       expect(at(altitude + 1000)).toBe(at(altitude));
     }
     expect(valueIn("snow", numbers, [0, 0.5], 1000)).toBeNull();
@@ -119,15 +120,32 @@ describe("the files of the site", () => {
   });
 
   it("keep their format as long as their address, for the site that is online to read them", () => {
-    const format = createHash("sha256");
-    for (const layer of Object.keys(LAYERS) as LayerName[])
-      format.update(pack(layer, start, sample));
-    expect([FORECAST, format.digest("hex").slice(0, 12)]).toMatchInlineSnapshot(`
-      [
-        "/{layer}/{step}/{z}/{x}/{y}.bin",
-        "95846071fdb7",
-      ]
+    // What is written, then how it is read.
+    const formatOf = (layer: LayerName) => {
+      return createHash("sha256")
+        .update(pack(layer, start, sample))
+        .update(JSON.stringify(LAYERS[layer]))
+        .digest("hex")
+        .slice(0, 8);
+    };
+    const formats = (Object.keys(LAYERS) as LayerName[]).map((layer) => [layer, formatOf(layer)]);
+    expect({ address: FORECAST, ...Object.fromEntries(formats) }).toMatchInlineSnapshot(`
+      {
+        "address": "/v2/{layer}/{step}/{z}/{x}/{y}.bin",
+        "clouds": "0880bb6c",
+        "gusts": "554149f7",
+        "rain": "809f5000",
+        "snow": "2c6f1c6b",
+        "storms": "1f15c3e7",
+        "temperature": "ebcfc1d5",
+      }
     `);
+  });
+
+  it("are few enough for a site of Cloudflare", () => {
+    const tiles = (4 ** (FORECAST_ZOOM + 1) - 1) / 3;
+    const steps = Object.values(LAYERS).reduce((sum, layer) => sum + layer.steps, 0);
+    expect(tiles * steps).toBeLessThan(20_000);
   });
 
   it("are counted from 1970, in steps of a day or of three hours", async () => {
@@ -182,8 +200,9 @@ describe("the snow at the altitude of a place", () => {
     expect((await at(summit, 45, 1500))!).toBeLessThan((await at(summit, 45, 2000))!);
   });
 
-  it("never goes away where the model has some", async () => {
-    expect(await at(summit, 45, 0)).toBeCloseTo(LAYERS.snow.remains, 1);
+  it("goes away lower down, and is not in a valley where the model has none", async () => {
+    expect(await at(summit, 45, 0)).toBe(0);
+    for (const height of [300, 500]) expect(await at(0.6, 45, height)).toBeLessThan(0.05);
   });
 
   it("is that of the model on a plain", async () => {

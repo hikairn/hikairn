@@ -41,7 +41,10 @@ export function TimeChoice({ time, onChange, layer }: Props) {
   if (!place) return null;
   const now = clockAt(Date.now(), place);
   const clock = time === null ? now : clockAt(time, place);
-  const isNow = now.day === clock.day && Math.abs(now.minutes - clock.minutes) < STEP;
+  // The forecast follows the present by itself, and the sun stays where it was set.
+  const isNow = layer
+    ? time === null
+    : now.day === clock.day && Math.abs(now.minutes - clock.minutes) < STEP;
   const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
   /** The time, or from when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));

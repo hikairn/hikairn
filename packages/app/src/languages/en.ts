@@ -62,7 +62,7 @@ const en = {
   storms: "Storms",
   stormRisk: "Risk of storms",
   noRisk: "None",
-  risks: ["Low", "Moderate", "High", "Very high"],
+  risks: ["Low", "Moderate", "High", "Very high"] as [string, string, string, string],
   steepSnow: (degrees: number) => `Slopes from ${degrees}°`,
   snowSafety: "Read the official avalanche bulletin before you leave.",
   avalanches:
@@ -185,7 +185,6 @@ const en = {
   removeStop: "Remove this point",
   comeBack: "Come back here",
   start: "Start",
-  finish: "Finish",
   closeLoop: "Back to the start",
   sameWayBack: "Same way back",
   save: "Add to my hikes to walk",

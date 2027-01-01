@@ -33,7 +33,7 @@ import {
 } from "./data/saved.ts";
 import { cut, hoursOf, linesOf, pack, type Trace, unpack } from "./data/trace.ts";
 import { type Range, USUAL } from "./limits.ts";
-import { openOf } from "./open.ts";
+import { openOf, type PanelName } from "./open.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
 import type { Strings } from "./i18n.ts";
@@ -191,8 +191,10 @@ export interface State {
   setLog: (log: Partial<State["log"]>) => void;
   /** Hides some things of the legend, or shows them again. */
   toggleShown: (names: string[]) => void;
-  /** Opens a list, leaving the hike being looked at, or closes it. */
-  toggleList: (list: NonNullable<State["list"]>) => void;
+  /** Opens something in the panel. A list closes all that was over it. */
+  open: (name: Exclude<PanelName, "result">) => void;
+  /** Closes what the panel shows, for what is under it to show again. */
+  close: () => void;
   moveTo: (area: LonLat[], zoom: number) => void;
   /** Opens the route and adds a stop at its end, or in one of its legs. */
   addStop: (point: LonLat, leg?: number) => Promise<void>;
@@ -232,7 +234,6 @@ export interface State {
   rename: (name: string) => Promise<void>;
   /** Only keeps what is between two distances of the hike that is looked at, for good. */
   shorten: () => Promise<void>;
-  close: () => void;
 }
 
 /** Who is signed in, or `null`. */
@@ -385,9 +386,11 @@ export const useStore = create<State>()(
           set({ hidden: others.length < hidden.length ? others : [...hidden, ...names] });
         },
 
-        toggleList: (wanted) => {
+        open: (name) => set(name === "ready" ? { ready: {} } : { ...CLOSED, list: name }),
+        close: () => {
           const open = openOf(get());
-          set({ ...CLOSED, list: open === wanted ? null : wanted });
+          if (open === "ready") set({ ready: null });
+          else set(open === "result" ? CLOSED : { list: null, preview: null });
         },
 
         moveTo: (area, zoom) => {
@@ -513,8 +516,6 @@ export const useStore = create<State>()(
         tune: (change) => set({ ...change, tuned: Date.now() }),
 
         setLog: (change) => set({ log: { ...get().log, ...change } }),
-
-        close: () => set(CLOSED),
       };
     },
     {

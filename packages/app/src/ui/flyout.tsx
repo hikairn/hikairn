@@ -30,7 +30,7 @@ export function Flyout({
         {button}
       </PopoverTrigger>
       <PopoverContent
-        className={cn("grid w-72 gap-3", className)}
+        className={cn("grid w-menu gap-3", className)}
         side={beside ? "left" : undefined}
         beside={beside}
         aria-label={label}

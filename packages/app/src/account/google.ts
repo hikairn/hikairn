@@ -33,8 +33,8 @@ async function signIn() {
 }
 
 function fail(error: Error & { errors?: { code: string }[] }) {
-  // The user closed the window of Google.
-  if (/cancel/i.test(error.message)) return;
+  // The user closed the window of Google, of which an older app says nothing.
+  if (!error.message || /cancel/i.test(error.message)) return;
   // The message shows over the map.
   window.Clerk?.closeSignIn();
   // What Google or Clerk said of it, for the user to tell us.

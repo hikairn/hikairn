@@ -60,14 +60,14 @@ export function PointPopup({
       focusAfterOpen: false,
       closeOnClick: false,
       closeButton: false,
-      maxWidth: "18rem",
+      maxWidth: "var(--spacing-menu)",
       anchor,
     })
       .setLngLat(point)
       .setDOMContent(content)
       .addTo(map);
     const frame = popup.getElement();
-    // The bars would cover its end where the screen is short, as when a phone turns.
+    // The bars would cover its end where the screen is short.
     const resized = new ResizeObserver(() => {
       const { width, height, right } = map.getContainer().getBoundingClientRect();
       // It goes over the buttons beside the map, up to where they end.

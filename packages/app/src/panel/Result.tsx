@@ -15,7 +15,7 @@ export function Result() {
   const hike = useStore((state) => state.selection);
   if (!hike) return null;
   const { saved, track, rough, needs, stops, name = t.route } = hike;
-  const { close, editRoute } = useStore.getState();
+  const { editRoute } = useStore.getState();
   return (
     <>
       <PanelHead
@@ -25,7 +25,6 @@ export function Result() {
           </span>
         }
         below={<KeepButtons {...hike} name={name} />}
-        onClose={close}
       />
       <div className="grid gap-4 p-edge">
         {stops && (

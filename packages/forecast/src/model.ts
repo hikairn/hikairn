@@ -28,7 +28,7 @@ const FLAT = 100;
 const NARROWEST = 80;
 
 /** How far over its ground the wind of the free air is read, in meters. */
-const REACH = LAYERS.gusts.reach!;
+const REACH = LAYERS.gusts.reach[1];
 /**
  * Strongest gust for a mean wind over land. Published values go from 1.52 on a coast to 1.66
  * inland, for ten minutes: Harper, Kepert and Ginger, for the World Meteorological Organization.

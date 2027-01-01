@@ -12,6 +12,8 @@ on:
         packages/coverage/src/cut.ts,
         packages/coverage/src/networks.ts,
         packages/coverage/src/tiles.ts,
+        packages/engine/src/tiles.ts,
+        packages/engine/src/zooms.ts,
         packages/coverage/public/_headers,
       ]
 

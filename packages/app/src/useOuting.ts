@@ -6,6 +6,7 @@ import { describe, openSaved, protect, thin } from "./data/saved.ts";
 import { hoursOf, pack, unpack } from "./data/trace.ts";
 import { useI18n } from "./i18n.ts";
 import type { FromPhone } from "./messages.ts";
+import { walkOf } from "./open.ts";
 import { useStore } from "./store.ts";
 
 export const lineOf = ({ parts }: Outing) => parts.flat().map(({ at }): LonLat => at);
@@ -77,8 +78,7 @@ function receive({ detail }: CustomEvent<FromPhone>) {
 }
 
 /** The walk under way, if there is one. */
-export const useWalk = () =>
-  useStore(({ outing }) => (outing?.state === "finished" ? null : outing));
+export const useWalk = () => useStore(walkOf);
 
 /** Follows what the phone records. */
 export function useOuting() {
@@ -95,6 +95,8 @@ export function useRecord() {
   const { t, format } = useI18n();
   const away = useStore((state) => state.away);
   return (route?: { name: string; track: Track }) => {
+    // The phone holds one walk, and the last one is still to be kept here.
+    if (useStore.getState().outing) return useStore.setState({ notice: "outingWaiting" });
     askPhone({
       type: "start",
       name: route?.name ?? t.outingOn(format.moment(Date.now(), "day")),

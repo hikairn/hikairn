@@ -5,7 +5,7 @@ import { clamp } from "@hikairn/engine";
  * their own, as they change four times a day. The address of a layer must change with its format:
  * an older app then finds no file and shows no forecast.
  */
-export const FORECAST = "/{layer}/{step}/{z}/{x}/{y}.bin";
+export const FORECAST = "/v2/{layer}/{step}/{z}/{x}/{y}.bin";
 /**
  * Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the
  * model about 10 km. Finer ones err as much.
@@ -50,67 +50,58 @@ interface Layer {
    * altitudes, so nothing is lost.
    */
   altitude: readonly [lowest: number, step: number];
-  /** However low the ground, this much of the value is left, or all of it if there is less. */
-  remains: number;
-  /**
-   * How far over the altitude of its samples the value goes on along its line, in meters. Without
-   * it, there is no end.
-   */
-  reach?: number;
+  /** How far under and over the altitude of its samples a value follows its line, in meters. */
+  reach: readonly [under: number, over: number];
 }
 
 /** How much warmer it gets with each meter of altitude, in degrees, in the standard atmosphere. */
 export const LAPSE = -0.0065;
-/** Less than any value. It can be read between two samples. */
-const LEAST = -1000;
+/** Meters that no ground is away from a sample, for a line that goes on. */
+const ENDLESS = 100_000;
+/** Steps of the layers of the air, which are worked out together. */
+export const AIR = { hours: 3, steps: 32 };
+/** What is the same at any altitude. */
+const ANYWHERE = { altitude: [0, 1], reach: [0, 0] } as const;
 
 const layers = {
   /** Depth in meters. */
   snow: {
     hours: 24,
     steps: 8,
-    value: { most: 5, steps: 127, power: 2 },
+    value: { most: 10, steps: 180, power: 2 },
     gain: { most: 0.01, steps: 127, power: 2 },
     altitude: [0, 32],
-    remains: 0.1,
-    reach: 0,
+    // Nothing is known over the highest ground around, where its samples are.
+    reach: [ENDLESS, 0],
   },
   /** Water that falls, in mm, with the altitude from which it falls as snow. */
   rain: {
-    hours: 3,
-    steps: 32,
+    ...AIR,
     value: { most: 100, steps: 40, power: 2 },
     altitude: [-400, 200],
-    remains: Infinity,
-    reach: 0,
+    reach: [0, 0],
   },
   /** Strongest gusts, in km/h. */
   gusts: {
-    hours: 3,
-    steps: 32,
+    ...AIR,
     value: { most: 400, steps: 80, power: 1 },
     gain: { most: 0.4, steps: 40, power: 1 },
     altitude: [0, 128],
-    remains: Infinity,
-    reach: 1000,
+    reach: [0, 1000],
   },
   /** Share of the sky that clouds cover, in percent, at any altitude. */
   clouds: {
-    hours: 3,
-    steps: 32,
+    ...AIR,
     value: { most: 100, steps: 100, power: 1 },
-    altitude: [0, 1],
-    remains: Infinity,
-    reach: 0,
+    ...ANYWHERE,
   },
   /** In degrees, by the altitude where it freezes. */
   temperature: {
-    hours: 3,
-    steps: 32,
+    ...AIR,
     value: { most: 1, steps: 1, power: 1 },
     lapse: LAPSE,
     altitude: [-10_800, 80],
-    remains: Infinity,
+    reach: [ENDLESS, ENDLESS],
   },
   /**
    * Energy that storms can take from the air, in J for each square meter: the one that lifts a
@@ -118,12 +109,10 @@ const layers = {
    * 2014, https://doi.org/10.1126/science.1259100.
    */
   storms: {
-    hours: 3,
-    steps: 32,
-    value: { most: 100_000, steps: 250, power: 4 },
-    altitude: [0, 1],
-    remains: Infinity,
-    reach: 0,
+    ...AIR,
+    // More would not fit in the numbers of the graphics card.
+    value: { most: 50_000, steps: 250, power: 4 },
+    ...ANYWHERE,
   },
 } satisfies Record<string, Layer>;
 export type LayerName = keyof typeof layers;
@@ -133,7 +122,7 @@ export const LAYERS: Record<LayerName, Layer> = layers;
  * the end of the last one.
  */
 export const daysOf = (layer: LayerName) => (LAYERS[layer].hours * LAYERS[layer].steps) / 24 - 1;
-/** Hours after which a forecast is too old to say anything. */
+/** Hours after which a forecast is too old to say anything. We chose three days. */
 const LASTS = 72;
 
 const HOUR = 3600 * 1000;
@@ -196,7 +185,7 @@ export function pack(layer: LayerName, start: number, at: (sample: number) => Sa
       bytes[place] = UNKNOWN;
       continue;
     }
-    const altitude = Math.round(Math.max(sample.altitude - lowest, 0) / step);
+    const altitude = clamp(Math.round((sample.altitude - lowest) / step), 0, 255);
     bytes[place] = write(
       sample.value + (lowest + altitude * step - sample.altitude) * sample.gain,
       value,
@@ -242,7 +231,7 @@ export function numbersOf(layer: LayerName, bytes: Uint8Array) {
     if (bytes[place] === UNKNOWN) continue;
     const altitude = lowest + bytes[place + 2 * PLANE] * step;
     if (lapse) {
-      numbers.set([-lapse * altitude, lapse, LEAST, 1], 4 * i);
+      numbers.set([-lapse * altitude, lapse, 0, 1], 4 * i);
       continue;
     }
     const here = read(bytes[place], value);
@@ -281,15 +270,9 @@ export function valueIn(
     ),
   );
   if (known < 0.5) return null;
-  const { reach, remains } = LAYERS[layer];
+  const [under, over] = LAYERS[layer].reach.map((meters) => Math.abs(gain) * meters);
   const line = start + gain * height;
-  return {
-    value:
-      clamp(
-        line,
-        Math.min(here, remains * known),
-        reach === undefined ? Infinity : here + gain * reach,
-      ) / known,
-    over: line,
-  };
+  const value = clamp(line, here - under, here + over) / known;
+  // Only a temperature goes below 0.
+  return { value: LAYERS[layer].lapse ? value : Math.max(value, 0), over: line };
 }

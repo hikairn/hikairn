@@ -29,25 +29,30 @@ export function useBack(isOpen: boolean, close: () => void) {
   }, [isOpen]);
 }
 
-/** How many menus and small panels are open that a touch of the map closes. */
-let panels = 0;
-export const isPanelOpen = () => panels > 0;
+/** How to close each menu that is open, which a touch of the map does. */
+const menus: (() => void)[] = [];
+export const isMenuOpen = () => menus.length > 0;
+export const closeMenu = () => menus.at(-1)?.();
 
-/** Whether a menu or a small panel is open, for one that opens by itself as for one that is told to. */
-export function useOpen(given?: boolean, onChange?: (open: boolean) => void) {
-  const [own, setOwn] = useState(false);
-  const isOpen = given ?? own;
-  const change = (value: boolean) => {
-    setOwn(value);
-    onChange?.(value);
-  };
-  useBack(isOpen, () => change(false));
+/** Lets a touch of the map and the back button close a menu. */
+export function useMenu(isOpen: boolean, close: () => void) {
+  const last = useEffectEvent(close);
+  useBack(isOpen, close);
   useEffect(() => {
     if (!isOpen) return;
-    panels++;
-    return () => {
-      panels--;
-    };
+    const menu = () => last();
+    menus.push(menu);
+    return () => void menus.splice(menus.indexOf(menu), 1);
   }, [isOpen]);
+}
+
+/** Whether a menu is open. */
+export function useOpen(onChange?: (open: boolean) => void) {
+  const [isOpen, setOpen] = useState(false);
+  const change = (value: boolean) => {
+    setOpen(value);
+    onChange?.(value);
+  };
+  useMenu(isOpen, () => change(false));
   return [isOpen, change] as const;
 }

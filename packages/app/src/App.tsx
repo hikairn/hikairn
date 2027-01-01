@@ -1,8 +1,8 @@
 import { cn } from "cn";
-import { Disc, Footprints, List, Waypoints } from "lucide-react";
+import { Disc, Footprints, List, type LucideIcon, Waypoints } from "lucide-react";
 import {
+  type ComponentType,
   lazy,
-  type ReactNode,
   Suspense,
   use,
   useEffect,
@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import { useShallow } from "zustand/react/shallow";
 import { useBack } from "./back.ts";
 import { Broken } from "./Broken.tsx";
 import { onPhone } from "./data/phone.ts";
@@ -23,18 +24,18 @@ import { MapOptions } from "./map/MapOptions.tsx";
 import { TiltControl } from "./map/TiltControl.tsx";
 import { useZoomHint } from "./map/useZoomHint.tsx";
 import { Account } from "./panel/Account.tsx";
-import { AccountPage } from "./panel/AccountPage.tsx";
+import { AccountFailed, AccountPage } from "./panel/AccountPage.tsx";
 import { useAppOffer } from "./panel/GetApp.tsx";
-import { openOf } from "./open.ts";
+import { openOf, type PanelName } from "./open.ts";
 import { Hikes } from "./panel/Hikes.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
-import { closeReady, ReadyPanel } from "./panel/ReadyPanel.tsx";
+import { ReadyPanel } from "./panel/ReadyPanel.tsx";
 import { Result } from "./panel/Result.tsx";
 import { RoutePanel } from "./panel/RoutePanel.tsx";
 import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
 import { Sheet } from "./panel/Sheet.tsx";
-import { useParts, useStore } from "./store.ts";
+import { type State, useStore } from "./store.ts";
 import { Button } from "./ui/button.tsx";
 import { Dot } from "./ui/dot.tsx";
 import { STAGE, TOOLS, VIEW } from "./ui/popover.tsx";
@@ -45,14 +46,45 @@ const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
 
+/** What the panel can show, with the button that opens it, in the order of these buttons. */
+const PANELS: Record<
+  PanelName,
+  {
+    Shown: ComponentType;
+    /** Whether it opens low, for what the map matters more. */
+    low?: true;
+    button?: {
+      icon: LucideIcon;
+      label: (t: Strings) => string;
+      /** Whether a dot tells that there is something in it. */
+      holds?: (state: State) => boolean;
+      /** Whether only the app of the phone can do it. */
+      onPhone?: true;
+    };
+  }
+> = {
+  nearby: { Shown: Hikes, button: { icon: List, label: (t) => t.hikes } },
+  route: {
+    Shown: RoutePanel,
+    low: true,
+    button: { icon: Waypoints, label: (t) => t.itinerary, holds: ({ route }) => !!route },
+  },
+  ready: { Shown: ReadyPanel, button: { icon: Disc, label: (t) => t.record, onPhone: true } },
+  saved: { Shown: Saved, button: { icon: Footprints, label: (t) => t.saved } },
+  account: { Shown: AccountPage },
+  result: { Shown: Result },
+};
+
 /**
- * Opens the lists and the route, and starts a walk on the phone. Over the map on wide screens, and
- * in a bar under it on phones, where thumbs are, or beside it when they are on their side.
+ * The buttons of the panels: over the map on wide screens, and in a bar under it on narrow ones,
+ * where thumbs are.
  */
 function Places({ bar }: { bar?: boolean }) {
   const { t } = useI18n();
-  const { route, toggleList } = useParts("route", "toggleList");
-  const open = useStore(openOf);
+  const shown = useStore(openOf);
+  const held = useStore(
+    useShallow((state) => Object.values(PANELS).map(({ button }) => button?.holds?.(state))),
+  );
   const look = bar
     ? ({
         variant: "ghost",
@@ -60,41 +92,24 @@ function Places({ bar }: { bar?: boolean }) {
           "min-h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight aria-expanded:bg-selected [&_svg]:size-5!",
       } as const)
     : ({ variant: "floating", className: "" } as const);
-  const place = (
-    name: NonNullable<ReturnType<typeof openOf>>,
-    label: string,
-    icon: ReactNode,
-    toggle: () => void,
-  ) => (
-    <Button
-      {...look}
-      className={cn("relative", look.className)}
-      aria-expanded={open === name}
-      onClick={toggle}
-    >
-      {icon}
-      {label}
-    </Button>
-  );
-  return (
-    <>
-      {place("nearby", t.hikes, <List />, () => toggleList("nearby"))}
-      {place(
-        "route",
-        t.itinerary,
-        <>
-          <Waypoints />
-          {route && <Dot />}
-        </>,
-        () => toggleList("route"),
-      )}
-      {onPhone &&
-        place("ready", t.record, <Disc />, () =>
-          useStore.setState({ ready: open === "ready" ? null : {} }),
-        )}
-      {place("saved", t.saved, <Footprints />, () => toggleList("saved"))}
-    </>
-  );
+  return (Object.keys(PANELS) as Exclude<PanelName, "result">[]).map((name, i) => {
+    const { button } = PANELS[name];
+    if (!button || (button.onPhone && !onPhone)) return null;
+    const { open, close } = useStore.getState();
+    return (
+      <Button
+        key={name}
+        {...look}
+        className={cn("relative", look.className)}
+        aria-expanded={shown === name}
+        onClick={() => (shown === name ? close() : open(name))}
+      >
+        <button.icon />
+        {held[i] && <Dot />}
+        {button.label(t)}
+      </Button>
+    );
+  });
 }
 
 /** Tells that something is loading, whatever it is. What is quick never shows it. */
@@ -113,52 +128,41 @@ function Loading() {
   );
 }
 
-/** Time that a message stays, in milliseconds, unless it tells of something that lasts. */
+/** Time that a message stays, in milliseconds, then those that stay until something else is done. */
 const READ = 8000;
+const LASTING: State["notice"][] = ["outingWaiting", "eraseFailed"];
 
-/** What an action of the user gave, or a service that does not answer. */
+/** What an action of the user gave. */
 function useNotice() {
   const { t } = useI18n();
   const notice = useStore((state) => state.notice);
-  const isLate = useStore((state) => state.late.some((useful) => useful()));
   useEffect(() => {
-    if (!notice || notice === "outingWaiting") return;
+    if (!notice || LASTING.includes(notice)) return;
     const timer = setTimeout(() => useStore.setState({ notice: null }), READ);
     return () => clearTimeout(timer);
   }, [notice]);
-  const told = typeof notice === "function" ? notice(t) : notice && t[notice];
-  return told || (isLate && t.failing);
+  return typeof notice === "function" ? notice(t) : notice && t[notice];
+}
+
+/** A service that does not answer. */
+function useLate() {
+  const { t } = useI18n();
+  return useStore((state) => state.late.some((useful) => useful())) && t.failing;
 }
 
 /** All that the app has to tell, one thing at a time. */
 function Status({ className }: { className?: string }) {
   // The first one that has something to tell, from what matters most.
-  const message = [useNotice(), useZoomHint(), useAppOffer()].find(Boolean);
+  const message = [useNotice(), useLate(), useZoomHint(), useAppOffer()].find(Boolean);
   return <MessagePlace className={className}>{message}</MessagePlace>;
 }
 
-/** What can be open beside the map. */
-const PANELS = {
-  nearby: Hikes,
-  route: RoutePanel,
-  saved: Saved,
-  account: AccountPage,
-  result: Result,
-  ready: ReadyPanel,
-};
-
 /** What is open beside the map. It only opens on demand. */
 function Panel({ panel }: { panel: Cells["panel"] }) {
-  const { selection, list, ready } = useParts("selection", "list", "ready");
   const open = useStore(openOf);
-  const { toggleList, close } = useStore.getState();
-  useBack(!!list, () => toggleList(list!));
-  useBack(!!selection, close);
-  useBack(!!ready, closeReady);
+  useBack(!!open, useStore.getState().close);
   if (!open) return null;
-  const Shown = PANELS[open];
-  // The map matters more while a route is made on it.
-  const low = open === "route";
+  const { Shown, low = false } = PANELS[open];
   return (
     <Sheet key={String(low)} panel={panel} name={open} low={low}>
       <Suspense>
@@ -169,9 +173,8 @@ function Panel({ panel }: { panel: Cells["panel"] }) {
 }
 
 /**
- * A map with everything else floating over it, in a single grid. On phones, the main buttons are
- * under it, or beside it when they are on their side. While a walk is recorded, the panels are
- * hidden.
+ * A map with everything else floating over it, in a single grid. On narrow screens, the main
+ * buttons are under it. While a walk is recorded, the panels are hidden.
  */
 function Everything({ locale, strings }: { locale: Locale; strings: Promise<Strings> }) {
   const t = use(strings);
@@ -179,7 +182,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const walk = useWalk();
   const units = useStore((state) => state.units);
   const hasAccount = useStore((state) => !!state.account);
-  const isOpen = !!useStore(openOf) && !walk;
+  const isOpen = useStore((state) => !!openOf(state));
   /** How many maps were made. */
   const [maps, anotherMap] = useReducer((made: number) => made + 1, 0);
   const cells: Cells = {
@@ -192,15 +195,18 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   return (
     <I18n value={i18n}>
       {hasAccount && (
-        <Suspense>
-          <Session />
-        </Suspense>
+        // Without it, the map still works.
+        <ErrorBoundary fallback={<AccountFailed />}>
+          <Suspense>
+            <Session />
+          </Suspense>
+        </ErrorBoundary>
       )}
-      <div className="flex h-dvh flex-col overflow-hidden md:phone:flex-row-reverse">
-        <div className="relative isolate min-h-0 min-w-0 flex-1">
+      <div className="flex h-dvh flex-col overflow-hidden">
+        <div className="relative isolate min-h-0 flex-1">
           <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
-          <div className="group pointer-events-none absolute inset-0 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[minmax(0,var(--panel))_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']">
-            <div id={STAGE} className="col-[1/-1] row-[2/-2] md:phone:row-[2/-1]" />
+          <div className="group pointer-events-none absolute inset-0 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_tools']">
+            <div id={STAGE} className="col-[1/-1] row-[2/-2]" />
             {!walk && <Search />}
             {/* A walk leaves the room of the search and of the panel. */}
             <div
@@ -211,12 +217,12 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
             >
               <div
                 className={cn(
-                  "flex flex-wrap content-start gap-apart md:min-h-10",
+                  "flex flex-wrap content-start gap-apart",
                   walk ? "max-md:[grid-area:search]" : "max-md:[grid-area:bar]",
                 )}
               >
                 {!walk && (
-                  <div className="contents phone:hidden">
+                  <div className="contents max-md:hidden">
                     <Places />
                   </div>
                 )}
@@ -231,12 +237,10 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 )}
               />
             </div>
-            {/* Two columns where the height lacks, down to the credits. Safari would only count the
-                width of one. */}
             <div
               ref={cells.tools}
               id={TOOLS}
-              className="flex min-h-0 flex-col flex-wrap-reverse content-start gap-apart [grid-area:tools] md:phone:row-end-[-1] md:phone:mb-8 md:phone:w-22"
+              className="flex min-h-0 flex-col gap-apart [grid-area:tools]"
             >
               <div className={BLOCK}>
                 <Account />
@@ -258,20 +262,17 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-apart" />
               </div>
             </div>
-            {/* On phones, what is open goes over all that is under the search, and a message over what is
-                open. */}
+            {/* A message shows in the middle of the map, over the panel on narrow screens. */}
             <div
               className={cn(
-                "flex min-h-0 flex-col justify-end md:contents",
-                isOpen
-                  ? "max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side"
-                  : "max-md:[grid-area:view]",
+                "flex min-h-0 flex-col justify-end max-md:-mx-side max-md:col-span-full md:contents",
+                isOpen ? "max-md:row-[3/-1] max-md:-mb-side" : "max-md:row-3",
               )}
             >
               <Status
                 className={cn(
-                  "md:row-2 md:self-end",
-                  isOpen ? "max-md:mx-side max-md:mb-2 md:col-2" : "md:col-[1/3]",
+                  "px-side md:row-2 md:self-end",
+                  isOpen ? "max-md:*:mb-2 md:col-[2/-1]" : "md:col-[1/-1]",
                 )}
               />
               {!walk && <Panel panel={cells.panel} />}
@@ -282,7 +283,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
         {walk ? (
           <OutingSheet outing={walk} />
         ) : (
-          <nav className="hidden border-t phone:flex md:w-22 md:flex-col md:border-t-0 md:border-r">
+          <nav className="flex border-t md:hidden">
             <Places bar />
           </nav>
         )}

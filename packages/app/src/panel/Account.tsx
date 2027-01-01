@@ -58,11 +58,7 @@ function SignedIn({ account }: { account: Known }) {
       </div>
       <div className="-mx-2 grid">
         <PopoverClose asChild>
-          <Button
-            variant="ghost"
-            size="row"
-            onClick={() => useStore.setState({ list: "account", selection: null })}
-          >
+          <Button variant="ghost" size="row" onClick={() => useStore.getState().open("account")}>
             <UserRoundCog />
             {t.myAccount}
           </Button>

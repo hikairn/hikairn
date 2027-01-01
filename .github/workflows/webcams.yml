@@ -9,7 +9,13 @@ on:
   push:
     branches: [main]
     paths:
-      [.github/workflows/webcams.yml, packages/app/webcams/**, packages/app/src/data/webcams.ts]
+      [
+        .github/workflows/webcams.yml,
+        packages/app/webcams/**,
+        packages/app/src/data/webcams.ts,
+        packages/app/src/data/link.ts,
+        packages/app/src/data/sources.ts,
+      ]
 
 concurrency: webcams
 

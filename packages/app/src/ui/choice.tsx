@@ -5,7 +5,8 @@ import { ToggleGroup, ToggleGroupItem } from "./toggle-group.tsx";
 interface Props<Value extends string> {
   label: string;
   value: Value;
-  options: readonly (readonly [value: Value, content: ReactNode])[];
+  /** What each one shows, then its name when that is only a picture. */
+  options: readonly (readonly [value: Value, content: ReactNode, name?: string])[];
   onChange: (value: Value) => void;
   small?: boolean;
   className?: string;
@@ -31,12 +32,14 @@ export function Choice<Value extends string>({
       value={value}
       onValueChange={(next) => next && onChange(next as Value)}
     >
-      {options.map(([option, content]) => (
+      {options.map(([option, content, name]) => (
         <ToggleGroupItem
           key={option}
           value={option}
+          aria-label={name}
+          title={name}
           className={cn(
-            "flex-1 border border-l-0 px-2 first:border-l hover:text-foreground dark:not-data-[state=on]:bg-border/30",
+            "min-w-10 flex-1 border border-l-0 px-2 first:border-l hover:text-foreground dark:not-data-[state=on]:bg-border/30",
             small && "h-(--small)",
           )}
         >

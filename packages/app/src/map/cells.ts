@@ -1,8 +1,12 @@
 import type { Map as MapLibre, PaddingOptions } from "maplibre-gl";
 import type { RefObject } from "react";
+import { useStore } from "../store.ts";
 
-/** Share of the room under the search that a panel takes on phones, to be read along with the map. */
-export const BESIDE_MAP = 0.45;
+/** Share of the height of a phone that what opens takes, for the map to keep the rest. */
+const SHARE = 0.45;
+/** The same for a style, then in pixels. */
+export const OPENS = `${SHARE * 100}dvh`;
+export const opensAt = () => SHARE * innerHeight;
 
 /** Buttons in one block, which look like those of MapLibre. */
 export const BLOCK = "maplibregl-ctrl maplibregl-ctrl-group";
@@ -35,10 +39,10 @@ export function clearance(
   const whole = map.getContainer().getBoundingClientRect();
   const free = view.current!.getBoundingClientRect();
   const open = panel.current?.getBoundingClientRect();
-  const room = panel.current?.parentElement!.getBoundingClientRect();
+  const { panelHeight } = useStore.getState();
   const bottom =
-    open && room && open.right > free.left
-      ? Math.min(free.bottom, Math.max(open.top, room.bottom - BESIDE_MAP * room.height))
+    open && open.right > free.left
+      ? Math.min(free.bottom, open.bottom - Math.min(panelHeight, opensAt()))
       : free.bottom;
   return {
     top: free.top - whole.top + around,

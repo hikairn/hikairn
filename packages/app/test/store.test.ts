@@ -115,6 +115,30 @@ it("leaves out a late answer for a route whose stops have changed since", async 
   expect(store.getState().route).toMatchObject({ stops: [a, b], track: trackOf(a, b) });
 });
 
+describe("the panel", () => {
+  it("shows what was opened last, over what it goes back to", async () => {
+    const store = await start();
+    const { openOf } = await import("../src/open.ts");
+    const shown = () => openOf(store.getState());
+    const { open, close, addStop } = store.getState();
+    store.setState({ selection: { name: "A hike" } });
+    open("ready");
+    expect(shown()).toBe("ready");
+    close();
+    expect(shown()).toBe("result");
+    for (const list of ["nearby", "saved", "account"] as const) {
+      open("ready");
+      open(list);
+      expect(shown()).toBe(list);
+    }
+    open("ready");
+    await addStop([7, 46]);
+    expect(shown()).toBe("route");
+    close();
+    expect(shown()).toBeNull();
+  });
+});
+
 describe("a walk", () => {
   const line: LonLat[] = [0, 1, 2, 3, 4].map((i) => [8.05 + i / 100, 46.4]);
   const times = line.map((_, i) => 1_784_000_000_000 + i * 3_600_000);
