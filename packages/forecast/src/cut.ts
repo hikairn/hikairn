@@ -1,19 +1,14 @@
-import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
-import PQueue from "p-queue";
 import { fillIn, fromTile, squareOf } from "@hikairn/engine";
-import { readField } from "./grib.ts";
+import { findLast, openForecast } from "./icon.ts";
 import { Model, mostOf, sampleOf, speedOf, type Step } from "./model.ts";
 import {
   AIR,
   FORECAST,
   FORECAST_ZOOM,
-  hourOf,
   type LayerName,
   LAYERS,
   pack,
@@ -23,83 +18,15 @@ import {
 } from "./tiles.ts";
 import { type Blends, Triangles } from "./triangles.ts";
 
-/** Forecasts of the ICON model for the whole world, from the German weather service. */
-const SOURCE = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p";
 /** What is sent, along with its rules. */
 const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
-/** Hours between two forecasts, and how many of them are kept there. */
-const [EVERY, KEPT] = [6, 4];
 /** How hard files are compressed. The most, 9, takes five times as long to save 3 %. */
 const PRESSED = 7;
 /** Degrees at which water freezes, from the lowest temperature that there is. */
 const FREEZING = 273.15;
-/** Level of the model whose wind is that of the free air, about 1000 m over the mountains. */
-const FREE = 106;
-/** What is read, by its name there. The levels of the model follow the ground. */
-const FIELDS = {
-  height: "HSURF",
-  land: "FR_LAND",
-  latitude: "CLAT",
-  longitude: "CLON",
-  bottom: `HHL/lvt1/150/lv1/${FREE + 1}`,
-  top: `HHL/lvt1/150/lv1/${FREE}`,
-  fallen: "TOT_PREC",
-  temperature: "T_2M",
-  clouds: "CLCT",
-  energy: "CAPE_ML",
-  gusts: "VMAX_10M",
-  east: `U/lvt1/150/lv1/${FREE}`,
-  north: `V/lvt1/150/lv1/${FREE}`,
-  snow: "H_SNOW",
-};
-type FieldName = keyof typeof FIELDS;
-
-/** Files loaded and unpacked at the same time. */
-const queue = new PQueue({ concurrency: 8 });
-
-const work = mkdtempSync(join(tmpdir(), "forecast-"));
-const run = promisify(execFile);
-const curl = async (...args: string[]) =>
-  (await run("curl", ["--silent", "--show-error", "--retry", "5", "--retry-all-errors", ...args]))
-    .stdout;
-const isThere = async (address: string) =>
-  (await curl("--head", "--output", "/dev/null", "--write-out", "%{http_code}", address)) === "200";
-
-/** Address of a field some hours after the start of a forecast. */
-function addressOf(name: FieldName, start: number, hours: number) {
-  const from = encodeURIComponent(new Date(timeOf(start)).toISOString().slice(0, 16));
-  return `${SOURCE}/${FIELDS[name]}/r/${from}/s/PT${String(hours).padStart(3, "0")}H00M.grib2`;
-}
-
-/** Hours from the start of a forecast to the end of the last step of the air. */
-const lastHour = (start: number) => AIR.hours * (stepAt("rain", start) + AIR.steps) - start;
-
-/** Start of the last forecast that is all there. */
-async function findLast() {
-  const last = Math.floor(hourOf(Date.now()) / EVERY) * EVERY;
-  for (let i = 0; i < KEPT; i++) {
-    const start = last - i * EVERY;
-    const ends = (["fallen", "temperature", "clouds", "energy", "gusts", "north"] as const).map(
-      (name) => isThere(addressOf(name, start, lastHour(start))),
-    );
-    if ((await Promise.all(ends)).every(Boolean)) return start;
-  }
-  throw new Error("No forecast goes far enough.");
-}
-
-const start = await findLast();
-/** A field some hours after the start, triangle by triangle. */
-const read = (name: FieldName, hours = 0) =>
-  queue.add(async () => {
-    const [packed, plain] = ["packed", "plain"].map((state) =>
-      join(work, `${name}-${hours}-${state}`),
-    );
-    await curl("--fail", "--output", packed, addressOf(name, start, hours));
-    await run("grib_set", ["-r", "-s", "packingType=grid_ieee", packed, plain]);
-    const field = readField(readFileSync(plain));
-    for (const file of [packed, plain]) rmSync(file);
-    return field;
-  });
+/** It must go as far as the end of the last step of the air. */
+const start = await findLast((start) => AIR.hours * (stepAt("rain", start) + AIR.steps) - start);
+const read = openForecast(start);
 /** The mean of two times. */
 const meanOf = (one: Float32Array, other: Float32Array) =>
   one.map((value, i) => (value + other[i]) / 2);
@@ -226,5 +153,4 @@ for (let step = 0; step < AIR.steps; step++) {
     write(layer as LayerName, step, make(before, after, gusts), everywhere);
   before = after;
 }
-rmSync(work, { recursive: true });
 console.log(`Forecast of ${new Date(timeOf(start)).toISOString()}`);
