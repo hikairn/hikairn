@@ -23,7 +23,7 @@ export function SendPlace({ place, name, altitude, children, ...props }: Props) 
     <Button variant="outline" onClick={() => send(write())} {...props}>
       {copied ? (
         <>
-          <ClipboardCheck />
+          <ClipboardCheck className="animate-pop" />
           {t.copied}
         </>
       ) : (

@@ -48,11 +48,24 @@ export const Chip = (props: ComponentProps<typeof Button>) => (
 
 /**
  * A button that only shows an icon, and says what it does to those who point at it or cannot see
- * it.
+ * it. Its icon bounces once it has `done` it.
  */
 export const IconButton = ({
   label,
+  done,
+  className,
   ...props
-}: ComponentProps<typeof Button> & { label: string }) => (
-  <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />
+}: ComponentProps<typeof Button> & { label: string; done?: boolean }) => (
+  <Button
+    variant="ghost"
+    size="icon"
+    aria-label={label}
+    title={label}
+    className={cn(
+      done &&
+        "relative after:absolute after:inset-0 after:animate-ring after:rounded-full after:border-2 after:border-current [&_svg]:animate-pop",
+      className,
+    )}
+    {...props}
+  />
 );
