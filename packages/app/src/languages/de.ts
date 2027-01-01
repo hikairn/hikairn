@@ -210,6 +210,7 @@ export default {
 
   outingOn: (day) => `Tour vom ${day}`,
   record: "Aufzeichnen",
+  startRecording: "Aufzeichnung starten",
   follow: "Folgen und aufzeichnen",
   recording: "Deine Tour wird aufgezeichnet",
   recordUse:

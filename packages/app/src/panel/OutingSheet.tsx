@@ -98,12 +98,12 @@ export function OutingSheet({ outing }: { outing: Outing }) {
           onConfirm={discard}
         />
         {recording ? (
-          <Button size="large" onClick={() => askPhone({ type: "pause" })}>
+          <Button lively size="large" onClick={() => askPhone({ type: "pause" })}>
             <Pause />
             {t.pause}
           </Button>
         ) : (
-          <Button size="large" onClick={() => askPhone({ type: "resume" })}>
+          <Button lively size="large" onClick={() => askPhone({ type: "resume" })}>
             <Play />
             {t.resume}
           </Button>

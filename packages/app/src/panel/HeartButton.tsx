@@ -10,7 +10,7 @@ export function HeartButton({
 }: Omit<ComponentProps<typeof IconButton>, "label"> & { liked: boolean }) {
   const { t } = useI18n();
   return (
-    <IconButton label={liked ? t.unsave : t.save} aria-pressed={liked} {...props}>
+    <IconButton lively label={liked ? t.unsave : t.save} aria-pressed={liked} {...props}>
       <Heart className={liked ? "fill-current" : undefined} />
     </IconButton>
   );

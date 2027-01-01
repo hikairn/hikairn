@@ -3,10 +3,11 @@ import { rating } from "./data/rating.ts";
 import { describe, openSaved } from "./data/saved.ts";
 import { limitsOf } from "./limits.ts";
 import { during } from "./loading.ts";
+import { openOf } from "./open.ts";
 import type { Route, State } from "./store.ts";
 
 /** Whether a touch on the map adds a stop: the route is open, and nothing is over it. */
-export const isPlanning = ({ list, selection }: State) => list === "route" && !selection;
+export const isPlanning = (state: State) => openOf(state) === "route";
 
 /**
  * The places that a route goes through, once each, in the order of their numbers. A loop holds its

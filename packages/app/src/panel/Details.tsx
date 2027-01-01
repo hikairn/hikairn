@@ -18,7 +18,6 @@ import { Level } from "../Level.tsx";
 import { isOver, limitsOf } from "../limits.ts";
 import { useParts, useStore } from "../store.ts";
 import { useAnswer } from "../useAnswer.ts";
-import { useRecord } from "../useOuting.ts";
 import { Button } from "../ui/button.tsx";
 import { Choice } from "../ui/choice.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
@@ -79,7 +78,6 @@ export function Details({
 }) {
   const { t, format } = useI18n();
   const { range, outing } = useParts("range", "outing");
-  const record = useRecord();
   const limits = limitsOf(range);
   const summary = useMemo(() => summarize(track), [track]);
   const hours = useHours()(summary);
@@ -167,7 +165,7 @@ export function Details({
         </Card>
       )}
       {onPhone && !outing && !rough && (
-        <Button aria-expanded={false} onClick={() => record({ name, track })}>
+        <Button onClick={() => useStore.setState({ ready: { route: { name, track } } })}>
           <Navigation />
           {t.follow}
         </Button>

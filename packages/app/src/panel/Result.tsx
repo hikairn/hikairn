@@ -1,6 +1,6 @@
 import { Waypoints } from "lucide-react";
 import { useI18n } from "../i18n.ts";
-import { type Selection, useStore } from "../store.ts";
+import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Skeleton } from "../ui/skeleton.tsx";
 import { Card } from "./Card.tsx";
@@ -10,8 +10,10 @@ import { PanelHead } from "./PanelHead.tsx";
 import { Name } from "./Name.tsx";
 
 /** A hike under its name. The rest comes as it is worked out. */
-export function Result(hike: Selection) {
+export function Result() {
   const { t } = useI18n();
+  const hike = useStore((state) => state.selection);
+  if (!hike) return null;
   const { saved, track, rough, needs, stops, name = t.route } = hike;
   const { close, editRoute } = useStore.getState();
   return (

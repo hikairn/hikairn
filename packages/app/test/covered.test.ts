@@ -24,12 +24,15 @@ const phone = {
 };
 /** The space left on a phone by a sheet with its top at some height. */
 const under = (sheet?: number) => {
-  const lastElementChild = sheet === undefined ? null : box(0, sheet, 400, 700);
+  const open = sheet !== undefined && {
+    ...box(0, sheet, 400, 700),
+    parentElement: box(0, 100, 400, 700),
+  };
   return clearance(
     phone as unknown as MapLibre,
     {
       view: { current: box(10, 100, 340, 650) },
-      panel: { current: { ...box(0, 100, 400, 700), lastElementChild } },
+      panel: { current: open || null },
     } as unknown as Cells,
   );
 };

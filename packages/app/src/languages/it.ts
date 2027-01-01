@@ -211,6 +211,7 @@ export default {
 
   outingOn: (day) => `Uscita del ${day}`,
   record: "Registra",
+  startRecording: "Avvia la registrazione",
   follow: "Segui e registra",
   recording: "La tua uscita è in registrazione",
   recordUse:

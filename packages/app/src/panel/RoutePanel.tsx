@@ -45,7 +45,7 @@ export function RoutePanel() {
           )
         }
       >
-        <IconButton label={t.undo} disabled={!past.length} onClick={undo}>
+        <IconButton lively label={t.undo} disabled={!past.length} onClick={undo}>
           <Undo2 />
         </IconButton>
         {route && (
@@ -70,6 +70,7 @@ export function RoutePanel() {
         {open && (
           <div className="flex flex-wrap gap-2">
             <Button
+              lively
               variant="secondary"
               className="flex-1"
               onClick={() => setStops([...stops, stops[0]])}
@@ -78,6 +79,7 @@ export function RoutePanel() {
               {t.closeLoop}
             </Button>
             <Button
+              lively
               variant="secondary"
               className="flex-1"
               onClick={() => setStops([...stops, ...stops.slice(0, -1).reverse()])}

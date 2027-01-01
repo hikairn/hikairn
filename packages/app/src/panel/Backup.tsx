@@ -29,7 +29,7 @@ export function Backup() {
   return (
     <Field label={t.saved} note={t.backupUse}>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" size="small" onClick={keep}>
+        <Button lively variant="outline" size="small" onClick={keep}>
           <Download />
           {t.exportAll}
         </Button>

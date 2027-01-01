@@ -11,14 +11,12 @@ import { Level } from "../Level.tsx";
 import { SendPlace } from "../SendPlace.tsx";
 import { useParts } from "../store.ts";
 import { Button, buttonVariants } from "../ui/button.tsx";
+import { STAGE } from "../ui/popover.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { Figure } from "./Figure.tsx";
 import { LayerFigures } from "./LayerFigures.tsx";
 import { type Target, titleOf } from "./targets.ts";
-
-/** Pixels to the right side of the map. It goes over the buttons there. */
-const SIDE = 12;
 
 /**
  * What is known about a touched point, with the hikes that pass there and the option to start a
@@ -71,8 +69,10 @@ export function PointPopup({
     const frame = popup.getElement();
     // The bars would cover its end where the screen is short, as when a phone turns.
     const resized = new ResizeObserver(() => {
-      const clear = { ...clearance(map, cells), right: SIDE };
-      const { width, height } = map.getContainer().getBoundingClientRect();
+      const { width, height, right } = map.getContainer().getBoundingClientRect();
+      // It goes over the buttons beside the map, up to where they end.
+      const side = right - document.getElementById(STAGE)!.getBoundingClientRect().right;
+      const clear = { ...clearance(map, cells), right: side };
       frame.style.maxHeight = `${height - clear.top - clear.bottom}px`;
       const box = frame.getBoundingClientRect();
       const missing = (start: number, end: number, least: number, most: number) =>

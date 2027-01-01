@@ -16,10 +16,10 @@ export interface Cells {
   tools: RefObject<HTMLDivElement | null>;
   /** The scale and the credits. */
   credits: RefObject<HTMLDivElement | null>;
-  /** What nothing covers, except a panel on phones. */
+  /** What nothing covers, except the panel on phones. */
   view: RefObject<HTMLDivElement | null>;
-  /** Holds what is open, which goes over the view on phones. */
-  panel: RefObject<HTMLDivElement | null>;
+  /** What is open, which goes over the view on phones. */
+  panel: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -34,10 +34,10 @@ export function clearance(
 ): Required<PaddingOptions> {
   const whole = map.getContainer().getBoundingClientRect();
   const free = view.current!.getBoundingClientRect();
-  const room = panel.current!.getBoundingClientRect();
-  const open = panel.current!.lastElementChild?.getBoundingClientRect();
+  const open = panel.current?.getBoundingClientRect();
+  const room = panel.current?.parentElement!.getBoundingClientRect();
   const bottom =
-    open && open.right > free.left
+    open && room && open.right > free.left
       ? Math.min(free.bottom, Math.max(open.top, room.bottom - BESIDE_MAP * room.height))
       : free.bottom;
   return {

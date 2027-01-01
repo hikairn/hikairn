@@ -33,6 +33,7 @@ import {
 } from "./data/saved.ts";
 import { cut, hoursOf, linesOf, pack, type Trace, unpack } from "./data/trace.ts";
 import { type Range, USUAL } from "./limits.ts";
+import { openOf } from "./open.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
 import type { Strings } from "./i18n.ts";
@@ -142,8 +143,6 @@ export interface State {
   away: number | null;
   /** Whether the site still offers the phone app over the map. */
   offersApp: boolean;
-  /** Whether the user was told that a recording goes on with the screen off. */
-  knowsRecording: boolean;
   /**
    * The account that this device follows, or `asked` while the user signs in. Nothing is asked to
    * the service of the accounts without one.
@@ -165,6 +164,8 @@ export interface State {
   position: Sent | null;
   /** Walk that the phone records. */
   outing: Outing | null;
+  /** A walk about to be recorded, along a route if there is one. It starts when the user says so. */
+  ready: { route?: { name: string; track: Track } } | null;
   /** Marked hikes around the place that is looked at, or `null` while they are not known. */
   hikes: Hike[] | null;
   /** The same, as they came for each tile. */
@@ -255,6 +256,7 @@ export const shownOf = ({ selection, route }: State): Selection | null => select
 
 /** What is left when nothing is looked at. */
 const CLOSED = {
+  ready: null,
   selection: null,
   preview: null,
   pointed: [],
@@ -343,7 +345,6 @@ export const useStore = create<State>()(
         tuned: 0,
         away: AWAY,
         offersApp: true,
-        knowsRecording: false,
         account: null,
         accountRoom: null,
         area: [],
@@ -385,9 +386,8 @@ export const useStore = create<State>()(
         },
 
         toggleList: (wanted) => {
-          const { selection, list, close } = get();
-          if (selection) close();
-          set({ list: selection || list !== wanted ? wanted : null, preview: null });
+          const open = openOf(get());
+          set({ ...CLOSED, list: open === wanted ? null : wanted });
         },
 
         moveTo: (area, zoom) => {
@@ -536,7 +536,6 @@ export const useStore = create<State>()(
         tuned,
         away,
         offersApp,
-        knowsRecording,
         account,
       }) => ({
         basemap,
@@ -554,7 +553,6 @@ export const useStore = create<State>()(
         tuned,
         away,
         offersApp,
-        knowsRecording,
         account: account === "asked" ? null : account,
         // The app always opens on the map.
         list: list === "nearby" || list === "saved" ? list : null,

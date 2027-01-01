@@ -211,6 +211,7 @@ export default {
 
   outingOn: (day) => `Tocht van ${day}`,
   record: "Opnemen",
+  startRecording: "Opname starten",
   follow: "Volgen en opnemen",
   recording: "Je tocht wordt opgenomen",
   recordUse:

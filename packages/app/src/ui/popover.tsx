@@ -12,8 +12,8 @@ const STAGE = "stage";
 const VIEW = "view";
 /** Name of the part that holds the buttons beside the map. */
 const TOOLS = "tools";
-/** Pixels between it and its button: `apart` in the theme, which this library cannot read. */
-const APART = 8;
+/** Pixels between it and its button, which are those between the buttons beside the map. */
+const apart = () => parseFloat(getComputedStyle(document.getElementById(TOOLS)!).rowGap);
 
 function Popover({
   open,
@@ -33,7 +33,7 @@ function placeOf(button: Element, beside: boolean) {
   const place = (beside ? document.getElementById(TOOLS)! : button).getBoundingClientRect();
   const stage = document.getElementById(STAGE)?.getBoundingClientRect();
   if (!stage) return place;
-  const top = beside ? stage.top : Math.min(place.top, stage.bottom + APART);
+  const top = beside ? stage.top : Math.min(place.top, stage.bottom + apart());
   return new DOMRect(place.left, top, place.width, Math.max(place.bottom - top, 0));
 }
 
@@ -72,7 +72,7 @@ function Panel({ className, align = "start", beside, ...props }: PanelProps) {
   return (
     <PopoverPrimitive.Content
       align={align}
-      sideOffset={APART}
+      sideOffset={apart()}
       collisionBoundary={document.getElementById(beside ? STAGE : VIEW)}
       className={cn(
         "floating z-menu max-h-(--radix-popover-content-available-height) max-md:max-h-[min(var(--radix-popover-content-available-height),58dvh)] max-w-[calc(100vw-2*var(--spacing-side))] overflow-y-auto overscroll-contain p-edge text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",

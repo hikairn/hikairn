@@ -61,7 +61,6 @@ describe("the settings", () => {
       pace: 3.5,
       away: null,
       offersApp: false,
-      knowsRecording: true,
       list: "saved",
     } satisfies Partial<State>;
     (await start()).setState(left as Partial<State>);

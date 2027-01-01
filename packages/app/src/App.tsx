@@ -25,19 +25,21 @@ import { useZoomHint } from "./map/useZoomHint.tsx";
 import { Account } from "./panel/Account.tsx";
 import { AccountPage } from "./panel/AccountPage.tsx";
 import { useAppOffer } from "./panel/GetApp.tsx";
+import { openOf } from "./open.ts";
 import { Hikes } from "./panel/Hikes.tsx";
 import { OutingSheet } from "./panel/OutingSheet.tsx";
+import { closeReady, ReadyPanel } from "./panel/ReadyPanel.tsx";
 import { Result } from "./panel/Result.tsx";
 import { RoutePanel } from "./panel/RoutePanel.tsx";
 import { Search } from "./panel/Search.tsx";
 import { Settings } from "./panel/Settings.tsx";
 import { Sheet } from "./panel/Sheet.tsx";
-import { type State, useParts, useStore } from "./store.ts";
+import { useParts, useStore } from "./store.ts";
 import { Button } from "./ui/button.tsx";
 import { Dot } from "./ui/dot.tsx";
 import { STAGE, TOOLS, VIEW } from "./ui/popover.tsx";
 import { MessagePlace } from "./ui/message.tsx";
-import { useOuting, useRecord, useWalk } from "./useOuting.ts";
+import { useOuting, useWalk } from "./useOuting.ts";
 
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
@@ -49,13 +51,8 @@ const Session = lazy(async () => ({ default: (await import("./account/Session.ts
  */
 function Places({ bar }: { bar?: boolean }) {
   const { t } = useI18n();
-  const { list, selection, route, toggleList } = useParts(
-    "list",
-    "selection",
-    "route",
-    "toggleList",
-  );
-  const record = useRecord();
+  const { route, toggleList } = useParts("route", "toggleList");
+  const open = useStore(openOf);
   const look = bar
     ? ({
         variant: "ghost",
@@ -63,12 +60,17 @@ function Places({ bar }: { bar?: boolean }) {
           "min-h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-1! text-xs leading-tight aria-expanded:bg-selected [&_svg]:size-5!",
       } as const)
     : ({ variant: "floating", className: "" } as const);
-  const place = (name: NonNullable<State["list"]>, label: string, icon: ReactNode) => (
+  const place = (
+    name: NonNullable<ReturnType<typeof openOf>>,
+    label: string,
+    icon: ReactNode,
+    toggle: () => void,
+  ) => (
     <Button
       {...look}
       className={cn("relative", look.className)}
-      aria-expanded={list === name && !selection}
-      onClick={() => toggleList(name)}
+      aria-expanded={open === name}
+      onClick={toggle}
     >
       {icon}
       {label}
@@ -76,7 +78,7 @@ function Places({ bar }: { bar?: boolean }) {
   );
   return (
     <>
-      {place("nearby", t.hikes, <List />)}
+      {place("nearby", t.hikes, <List />, () => toggleList("nearby"))}
       {place(
         "route",
         t.itinerary,
@@ -84,15 +86,13 @@ function Places({ bar }: { bar?: boolean }) {
           <Waypoints />
           {route && <Dot />}
         </>,
+        () => toggleList("route"),
       )}
-      {onPhone && (
-        // It opens the walk, as the others open their list.
-        <Button {...look} aria-expanded={false} onClick={() => record()}>
-          <Disc />
-          {t.record}
-        </Button>
-      )}
-      {place("saved", t.saved, <Footprints />)}
+      {onPhone &&
+        place("ready", t.record, <Disc />, () =>
+          useStore.setState({ ready: open === "ready" ? null : {} }),
+        )}
+      {place("saved", t.saved, <Footprints />, () => toggleList("saved"))}
     </>
   );
 }
@@ -137,32 +137,33 @@ function Status({ className }: { className?: string }) {
   return <MessagePlace className={className}>{message}</MessagePlace>;
 }
 
-const LISTS = {
+/** What can be open beside the map. */
+const PANELS = {
   nearby: Hikes,
   route: RoutePanel,
   saved: Saved,
   account: AccountPage,
+  result: Result,
+  ready: ReadyPanel,
 };
 
 /** What is open beside the map. It only opens on demand. */
-function Panel() {
-  const { selection, list } = useParts("selection", "list");
+function Panel({ panel }: { panel: Cells["panel"] }) {
+  const { selection, list, ready } = useParts("selection", "list", "ready");
+  const open = useStore(openOf);
   const { toggleList, close } = useStore.getState();
   useBack(!!list, () => toggleList(list!));
   useBack(!!selection, close);
-  if (!selection && !list) return null;
-  const List = LISTS[list!];
+  useBack(!!ready, closeReady);
+  if (!open) return null;
+  const Shown = PANELS[open];
   // The map matters more while a route is made on it.
-  const low = !selection && list === "route";
+  const low = open === "route";
   return (
-    <Sheet key={String(low)} name={selection ? "result" : list!} low={low}>
-      {selection ? (
-        <Result {...selection} />
-      ) : (
-        <Suspense>
-          <List />
-        </Suspense>
-      )}
+    <Sheet key={String(low)} panel={panel} name={open} low={low}>
+      <Suspense>
+        <Shown />
+      </Suspense>
     </Sheet>
   );
 }
@@ -178,7 +179,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const walk = useWalk();
   const units = useStore((state) => state.units);
   const hasAccount = useStore((state) => !!state.account);
-  const open = useStore(({ list, selection }) => !!list || !!selection);
+  const isOpen = !!useStore(openOf) && !walk;
   /** How many maps were made. */
   const [maps, anotherMap] = useReducer((made: number) => made + 1, 0);
   const cells: Cells = {
@@ -225,12 +226,10 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 ref={cells.view}
                 id={VIEW}
                 className={cn(
-                  "flex items-end justify-center max-md:[grid-area:view] md:flex-1",
-                  !walk && !open && "md:-ml-[calc(var(--panel)+var(--spacing-apart))]",
+                  "max-md:[grid-area:view] md:flex-1",
+                  !walk && !isOpen && "md:-ml-[calc(var(--panel)+var(--spacing-apart))]",
                 )}
-              >
-                <Status className={cn(open && "max-md:hidden")} />
-              </div>
+              />
             </div>
             {/* Two columns where the height lacks, down to the credits. Safari would only count the
                 width of one. */}
@@ -259,14 +258,23 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                 <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-apart" />
               </div>
             </div>
-            {/* On phones, it goes over all that is under the search. */}
+            {/* On phones, what is open goes over all that is under the search, and a message over what is
+                open. */}
             <div
-              ref={cells.panel}
-              className="z-panel flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel] md:phone:row-end-[-1]"
+              className={cn(
+                "flex min-h-0 flex-col justify-end md:contents",
+                isOpen
+                  ? "max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side"
+                  : "max-md:[grid-area:view]",
+              )}
             >
-              {/* On phones, a message goes over what is open. */}
-              {open && !walk && <Status className="mb-2 md:hidden" />}
-              {!walk && <Panel />}
+              <Status
+                className={cn(
+                  "md:row-2 md:self-end",
+                  isOpen ? "max-md:mx-side max-md:mb-2 md:col-2" : "md:col-[1/3]",
+                )}
+              />
+              {!walk && <Panel panel={cells.panel} />}
             </div>
           </div>
           <Loading />

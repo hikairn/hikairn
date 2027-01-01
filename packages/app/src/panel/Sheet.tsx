@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { useI18n } from "../i18n.ts";
-import { BESIDE_MAP } from "../map/cells.ts";
+import { BESIDE_MAP, type Cells } from "../map/cells.ts";
 import { useStore } from "../store.ts";
 
 /** Shares that it settles at: its head alone, whatever that takes, along with the map, or all. */
@@ -30,16 +30,17 @@ const closestTo = (share: number) =>
  * handle makes higher or lower. It opens `low` when the map matters more.
  */
 export function Sheet({
+  panel: sheet,
   name,
   low,
   children,
 }: {
+  panel: Cells["panel"];
   name: string;
   low: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const sheet = useRef<HTMLElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [stop, setStop] = useState(low ? HEAD : USUAL);
   const [pulled, setPulled] = useState<number | null>(null);
@@ -108,7 +109,7 @@ export function Sheet({
       ref={sheet}
       style={{ "--height": `max(${head}px, ${(pulled ?? STOPS[stop]) * 100}%)` } as CSSProperties}
       className={cn(
-        "floating flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none",
+        "z-panel floating flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none md:[grid-area:panel] md:self-start md:phone:row-end-[-1]",
         !isHeld && "transition-[max-height]!",
       )}
     >

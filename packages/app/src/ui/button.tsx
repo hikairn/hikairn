@@ -32,16 +32,17 @@ const RING =
   "relative after:absolute after:inset-0 after:animate-ring after:rounded-full after:border-2 after:border-current";
 
 /**
- * Its icon bounces when it does something. When it opens something, which it then tells as
- * `aria-expanded`, this is answer enough.
+ * A `lively` one gives something at once and leaves the screen as it is, so its icon bounces for an
+ * answer.
  */
 export function Button({
   className,
   variant,
   size,
+  lively,
   onClick,
   ...props
-}: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
+}: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { lively?: boolean }) {
   const [moving, setMoving] = useState(false);
   return (
     <button
@@ -50,7 +51,7 @@ export function Button({
         moving && ["[&_svg]:animate-pop", size === "icon" && RING],
       )}
       onClick={(event) => {
-        if (!event.currentTarget.hasAttribute("aria-expanded")) setMoving(true);
+        if (lively) setMoving(true);
         onClick?.(event);
       }}
       onAnimationEnd={() => setMoving(false)}

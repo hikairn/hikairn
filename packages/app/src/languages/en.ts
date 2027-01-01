@@ -210,6 +210,7 @@ const en = {
 
   outingOn: (day: string) => `Walk of ${day}`,
   record: "Record",
+  startRecording: "Start recording",
   follow: "Follow and record",
   recording: "Recording your walk",
   recordUse:
