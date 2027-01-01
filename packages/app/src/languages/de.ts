@@ -58,7 +58,7 @@ export default {
   webcamOn: (site) => `Webcam auf ${site}`,
   technology: "Technik des Netzes",
   operators: "Anbieter",
-  snowCover: "Schnee",
+  snowCover: "Schneehöhe",
   clouds: "Wolken",
   storms: "Gewitter",
   stormRisk: "Gewitterrisiko",

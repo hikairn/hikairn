@@ -57,6 +57,27 @@ function weightsFor(cell: number) {
   );
 }
 
+/** The highest value of what is as far around each cell. */
+function highestAround(field: Field): Field {
+  const [reach, across] = [(weightsFor(CELL).length - 1) / 2, new Float32Array(field.length)];
+  for (let row = 0; row < ROWS; row++) {
+    const latitude = Math.min(Math.abs(90 - row / PER_DEGREE), NARROWEST);
+    const wide = (weightsFor(CELL * Math.cos(radians(latitude))).length - 1) / 2;
+    for (let column = 0; column < COLUMNS; column++) {
+      let most = -Infinity;
+      for (let i = -wide; i <= wide; i++)
+        most = Math.max(most, field[row * COLUMNS + modulo(column + i, COLUMNS)]);
+      across[row * COLUMNS + column] = most;
+    }
+  }
+  return each(field.length, (i) => {
+    let most = across[i];
+    for (let row = -reach; row <= reach; row++)
+      most = Math.max(most, across[i + row * COLUMNS] ?? -Infinity);
+    return most;
+  });
+}
+
 /** Weighted sum of what is around each cell. */
 function sumAround(field: Field): Field {
   const sum = new Float32Array(field.length);
@@ -143,6 +164,8 @@ export class Model {
   readonly altitudes: Field;
   /** Where the free air starts, `REACH` meters over the ground of the model. */
   readonly free: Field;
+  /** The highest ground of the model around each cell. */
+  private tops: Field;
   private heights: Field;
   private share: Field;
   private land: Field;
@@ -161,12 +184,14 @@ export class Model {
     this.altitudes = each(land.length, (i) =>
       land[i] || !count[i] ? altitudes[i] : sum[i] / count[i],
     );
+    this.tops = highestAround(this.altitudes);
   }
 
   /**
    * The snow of a day, from its depth in each cell. It goes on over the water beside the land, up
    * to the shore as the map draws it. Its gain with each meter of altitude is that of the straight
-   * line closest to the cells around. The gain is never below 0.
+   * line closest to the cells around, up to the highest of them, as nothing is known over it. The
+   * gain is never below 0.
    */
   snowOf(depths: Field): Step {
     const { land, altitudes } = this;
@@ -178,21 +203,19 @@ export class Model {
       around((i) => altitudes[i] ** 2),
     ];
     const [depth, both] = [around((i) => depths[i]), around((i) => depths[i] * altitudes[i])];
+    const gains = each(land.length, (i) => {
+      if (!count[i]) return 0;
+      const spread = square[i] / count[i] - (height[i] / count[i]) ** 2;
+      const shared = both[i] / count[i] - (height[i] / count[i]) * (depth[i] / count[i]);
+      return spread < FLAT ** 2 ? 0 : Math.max(shared / spread, 0);
+    });
     return {
-      values: each(land.length, (i) =>
-        land[i] || Number.isNaN(depths[i]) ? depths[i] : depth[i] / count[i],
-      ),
-      gains: each(land.length, (i) => {
-        if (!count[i]) return 0;
-        const spread = square[i] / count[i] - (height[i] / count[i]) ** 2;
-        return spread < FLAT ** 2
-          ? 0
-          : Math.max(
-              (both[i] / count[i] - (height[i] / count[i]) * (depth[i] / count[i])) / spread,
-              0,
-            );
+      values: each(land.length, (i) => {
+        const own = land[i] || Number.isNaN(depths[i]) ? depths[i] : depth[i] / count[i];
+        return own + gains[i] * (this.tops[i] - altitudes[i]);
       }),
-      altitudes,
+      gains,
+      altitudes: this.tops,
     };
   }
 
@@ -253,12 +276,13 @@ export class Model {
   }
 
   /** Share of the land that has snow, each cell counting for its width. */
-  shareUnder({ values }: Step) {
+  shareUnder({ values, gains, altitudes }: Step) {
     let [all, white] = [0, 0];
     this.land.forEach((land, i) => {
       const width = land * Math.cos(radians(90 - Math.floor(i / COLUMNS) / PER_DEGREE));
       all += width;
-      if (!(values[i] < SNOW_COVER)) white += width;
+      const own = values[i] - gains[i] * (altitudes[i] - this.altitudes[i]);
+      if (!(own < SNOW_COVER)) white += width;
     });
     return white / all;
   }

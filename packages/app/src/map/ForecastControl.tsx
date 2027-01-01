@@ -51,7 +51,15 @@ function Legend({ layer }: { layer: LayerName }) {
   ) =>
     marks.map((value, i) => ({
       at: placeOf(value),
-      label: `${format.number(convert(value * worth), digits)}${i ? "" : ` ${unit}`}`,
+      label: [
+        i === marks.length - 1 && "≥",
+        // Under the first value, a layer does not show, unless it goes below 0.
+        !i && even && "≤",
+        format.number(convert(value * worth), digits),
+        !i && unit,
+      ]
+        .filter(Boolean)
+        .join(" "),
     }));
   return (
     <Gradients

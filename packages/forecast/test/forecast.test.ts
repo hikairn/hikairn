@@ -105,11 +105,11 @@ describe("the files of the site", () => {
     const numbers = numbersOf("snow", file);
     for (const i of [11, 12, 40_011, 40_012, SAMPLES * SAMPLES - 1]) {
       const { value, gain, altitude } = sample(i)!;
-      for (const above of [0, 1000])
-        expect(valueIn("snow", numbers, place(i), altitude + above)!.value).toBeCloseTo(
-          value + above * gain,
-          1,
-        );
+      const at = (height: number) => valueIn("snow", numbers, place(i), height)!.value;
+      expect(at(altitude)).toBeCloseTo(value, 1);
+      // It goes along its line lower down, and no further higher up.
+      expect(at(altitude - 500)).toBeCloseTo(Math.max(value - 500 * gain, Math.min(value, 0.1)), 1);
+      expect(at(altitude + 1000)).toBe(at(altitude));
     }
     expect(valueIn("snow", numbers, [0, 0.5], 1000)).toBeNull();
   });
@@ -174,9 +174,11 @@ describe("the snow at the altitude of a place", () => {
   };
   const summit = 0.2;
 
-  it("gets deeper higher up", async () => {
+  it("gets deeper higher up, as far as the highest ground around", async () => {
     expect(await at(summit, 45, 2500)).toBeCloseTo(1.5, 1);
-    expect((await at(summit, 45, 3000))! - (await at(summit, 45, 2500))!).toBeGreaterThan(0.3);
+    expect(await at(summit, 45, 4000)).toBe(await at(summit, 45, 2500));
+    // In the valley beside it too.
+    expect(Math.abs((await at(0.6, 45, 2500))! - 1.5)).toBeLessThan(0.1);
     expect((await at(summit, 45, 1500))!).toBeLessThan((await at(summit, 45, 2000))!);
   });
 
@@ -309,12 +311,12 @@ describe("what a layer says between samples", () => {
     const numbers = new Float32Array(4 * SAMPLES * SAMPLES);
     for (let sample = 0; sample < SAMPLES * SAMPLES; sample++) {
       const column = sample % SAMPLES;
-      if (column < SAMPLES / 2) numbers.set([column / SAMPLES, 0.001, 0, 1], 4 * sample);
+      if (column < SAMPLES / 2) numbers.set([column / SAMPLES, 0.001, -10, 1], 4 * sample);
     }
-    expect(valueIn("snow", numbers, [10.5 / (SAMPLES - 1), 0.3], 0)!.value).toBeCloseTo(
+    expect(valueIn("temperature", numbers, [10.5 / (SAMPLES - 1), 0.3], 0)!.value).toBeCloseTo(
       10.5 / SAMPLES,
     );
-    expect(valueIn("snow", numbers, [0, 1], 1000)!.value).toBeCloseTo(1);
-    expect(valueIn("snow", numbers, [1, 1], 1000)).toBeNull();
+    expect(valueIn("temperature", numbers, [0, 1], 1000)!.value).toBeCloseTo(1);
+    expect(valueIn("temperature", numbers, [1, 1], 1000)).toBeNull();
   });
 });

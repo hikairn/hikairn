@@ -59,7 +59,7 @@ export default {
   webcamOn: (site) => `Webcam op ${site}`,
   technology: "Technologie",
   operators: "Providers",
-  snowCover: "Sneeuw",
+  snowCover: "Sneeuwhoogte",
   clouds: "Bewolking",
   storms: "Onweer",
   stormRisk: "Kans op onweer",

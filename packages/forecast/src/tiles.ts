@@ -53,8 +53,8 @@ interface Layer {
   /** However low the ground, this much of the value is left, or all of it if there is less. */
   left: number;
   /**
-   * How far over the ground of the model the value goes on along its line, in meters. Without it,
-   * there is no end.
+   * How far over the altitude of its samples the value goes on along its line, in meters. Without
+   * it, there is no end.
    */
   reach?: number;
 }
@@ -73,6 +73,7 @@ const layers = {
     gain: { most: 0.01, steps: 127, power: 2 },
     altitude: [0, 32],
     left: 0.1,
+    reach: 0,
   },
   /** Water that falls, in mm, with the altitude from which it falls as snow. */
   rain: {
@@ -225,8 +226,8 @@ export const isFresh = (bytes: Uint8Array, hour: number) => hour - startOf(bytes
 
 /**
  * Four numbers for each sample: the value that its line would give at the level of the sea, what it
- * gains with each meter, the least that is left, then 1 where all this is known and 0 elsewhere.
- * All of them can be read between two samples.
+ * gains with each meter, its value there, then 1 where all this is known and 0 elsewhere. All of
+ * them can be read between two samples.
  */
 export function numbersOf(layer: LayerName, bytes: Uint8Array) {
   const {
@@ -234,7 +235,6 @@ export function numbersOf(layer: LayerName, bytes: Uint8Array) {
     gain,
     lapse,
     altitude: [lowest, step],
-    left,
   } = LAYERS[layer];
   const numbers = new Float32Array(4 * PLANE);
   for (let i = 0; i < PLANE; i++) {
@@ -247,7 +247,7 @@ export function numbersOf(layer: LayerName, bytes: Uint8Array) {
     }
     const here = read(bytes[place], value);
     const more = gain ? read(bytes[place + PLANE], gain) : Number(here > 0);
-    numbers.set([(gain ? here : 0) - more * altitude, more, Math.min(here, left), 1], 4 * i);
+    numbers.set([(gain ? here : 0) - more * altitude, more, here, 1], 4 * i);
   }
   return numbers;
 }
@@ -273,7 +273,7 @@ export function valueIn(
     (1 - right) * below,
     right * below,
   ];
-  const [start, gain, least, known] = [0, 1, 2, 3].map((number) =>
+  const [start, gain, here, known] = [0, 1, 2, 3].map((number) =>
     corners.reduce(
       (sum, share, i) =>
         sum + share * numbers[4 * ((row + (i >> 1)) * SAMPLES + column + (i % 2)) + number],
@@ -281,10 +281,15 @@ export function valueIn(
     ),
   );
   if (known < 0.5) return null;
-  const { reach } = LAYERS[layer];
+  const { reach, left } = LAYERS[layer];
   const line = start + gain * height;
   return {
-    value: clamp(line, least, reach === undefined ? Infinity : least + gain * reach) / known,
+    value:
+      clamp(
+        line,
+        Math.min(here, left * known),
+        reach === undefined ? Infinity : here + gain * reach,
+      ) / known,
     over: line,
   };
 }

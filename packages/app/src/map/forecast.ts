@@ -81,7 +81,7 @@ export const LOOKS: Record<LayerName, Look> = {
     name: (t) => t.temperature,
     inks: WARMTH_INKS,
     even: true,
-    marks: [-20, -10, 0, 10, 20, 30],
+    marks: [-20, -10, 0, 10, 20, 30, 40],
     measure: ({ degrees, toDegrees }) => ({ unit: degrees, convert: toDegrees }),
     write: (value, { number, measures: { degrees, toDegrees } }) =>
       `${number(toDegrees(value))} ${degrees}`,
@@ -124,6 +124,7 @@ export const forecastOf = (layer: LayerName, step: number, steep: boolean): Fore
   finest: FORECAST_ZOOM,
   samples: SAMPLES,
   reach: LAYERS[layer].reach,
+  left: Number.isFinite(LAYERS[layer].left) ? LAYERS[layer].left : undefined,
   ends: endsOf(layer),
   even: LOOKS[layer].even,
   inks: LOOKS[layer].inks,

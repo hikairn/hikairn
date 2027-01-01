@@ -57,7 +57,7 @@ const en = {
   webcamOn: (site: string) => `Webcam on ${site}`,
   technology: "Technology",
   operators: "Operators",
-  snowCover: "Snow",
+  snowCover: "Snow depth",
   clouds: "Clouds",
   storms: "Storms",
   stormRisk: "Risk of storms",

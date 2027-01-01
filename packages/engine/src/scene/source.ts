@@ -71,13 +71,15 @@ export interface ForecastSource {
   samples: number;
   /**
    * Four numbers for each sample, row by row, or `null` where nobody knows: the value at the level
-   * of the sea, along a line that goes on under it, what each meter of altitude adds, the least
-   * value, then 1, or four times 0 where nobody knows. Where `frozen` counts, the line is the
+   * of the sea, along a line that goes on under it, what each meter of altitude adds, the value of
+   * the sample, then 1, or four times 0 where nobody knows. Where `frozen` counts, the line is the
    * height over the altitude from which it snows.
    */
   tile(zoom: number, x: number, y: number): Promise<Float32Array | null>;
-  /** How far over the least value the line goes on, in meters. Without it, there is no end. */
+  /** How far over a sample the line goes on, in meters. Without it, there is no end. */
   reach?: number;
+  /** What is left however low the ground, or all of the value if there is less. */
+  left?: number;
   /**
    * Values from which it shows, then from which it looks the same. In between, it changes as much
    * each time that it is so many times higher.

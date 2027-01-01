@@ -22,16 +22,18 @@ const [NOTHING, UNKNOWN] = [-1, -2];
  */
 export const forecastShader = `
 /**
- * For each sample: the value at the level of the sea, what each meter of altitude adds, the least
- * value, then 1 where all this is known.
+ * For each sample: the value at the level of the sea, what each meter of altitude adds, the value
+ * there, then 1 where all this is known.
  */
 uniform highp sampler2DArray u_forecast;
 /** The tile in the forecast that holds it: its corner, its width, then the picture of this forecast. */
 uniform vec4 u_forecastPlace;
 /** Width of the tile, in meters. */
 uniform float u_tileMeters;
-/** How far over the least value its line goes on, in meters, or less than 0 when there is no end. */
+/** How far over a sample its line goes on, in meters, or less than 0 when there is no end. */
 uniform float u_forecastReach;
+/** What is left however low the ground, or all of the value if there is less. */
+uniform float u_forecastLeft;
 /** Bright ground on this map, which all these colors darken. */
 uniform vec3 u_snowColor;
 uniform vec3 u_unknownColor;
@@ -103,7 +105,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   hidden = land * HIDES.y;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
-  float value = max(line, cell.b);
+  float value = max(line, min(cell.b, u_forecastLeft * cell.a));
   if (u_forecastReach >= 0.0) value = min(value, cell.b + cell.g * u_forecastReach);
   value /= cell.a;
   float share;
@@ -244,7 +246,7 @@ export class Forecast {
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: { ends, even = false, reach = -1, inks, steep, frozen, unknown },
+      source: { ends, even = false, reach = -1, left = 1e6, inks, steep, frozen, unknown },
     } = shown;
     const others = steep?.inks ?? frozen;
     return {
@@ -252,6 +254,7 @@ export class Forecast {
       u_forecastEnds: ends,
       u_forecastEven: even,
       u_forecastReach: reach,
+      u_forecastLeft: left,
       u_forecastInks: inks.flatMap(toRgb),
       u_unknownColor: toRgb(unknown),
       u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none,
