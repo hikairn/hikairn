@@ -8,8 +8,7 @@ import { gzipSync } from "node:zlib";
 import PQueue from "p-queue";
 import { fillIn, fromTile, squareOf } from "@hikairn/engine";
 import { readField } from "./grib.ts";
-import { closestTo } from "./grid.ts";
-import { Model, mostOf, speedOf, type Step } from "./model.ts";
+import { Model, mostOf, sampleOf, speedOf, type Step } from "./model.ts";
 import {
   AIR,
   FORECAST,
@@ -22,6 +21,7 @@ import {
   stepAt,
   timeOf,
 } from "./tiles.ts";
+import { type Blends, Triangles } from "./triangles.ts";
 
 /** Forecasts of the ICON model for the whole world, from the German weather service. */
 const SOURCE = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p";
@@ -88,8 +88,8 @@ async function findLast() {
 }
 
 const start = await findLast();
-/** A field as the model gives it, triangle by triangle. */
-const load = (name: FieldName, hours = 0) =>
+/** A field some hours after the start, triangle by triangle. */
+const read = (name: FieldName, hours = 0) =>
   queue.add(async () => {
     const [packed, plain] = ["packed", "plain"].map((state) =>
       join(work, `${name}-${hours}-${state}`),
@@ -100,28 +100,36 @@ const load = (name: FieldName, hours = 0) =>
     for (const file of [packed, plain]) rmSync(file);
     return field;
   });
-const closest = closestTo(await load("latitude"), await load("longitude"));
-/** A field on our grid. */
-const read = async (name: FieldName, hours = 0) => {
-  const field = await load(name, hours);
-  return new Float32Array(closest.length).map((_, i) => field[closest[i]]);
-};
-
 /** The mean of two times. */
 const meanOf = (one: Float32Array, other: Float32Array) =>
   one.map((value, i) => (value + other[i]) / 2);
-const model = new Model(
-  await read("height"),
-  await read("land"),
-  meanOf(await read("bottom"), await read("top")),
-);
+const triangles = new Triangles(await read("latitude"), await read("longitude"));
+const model = new Model(triangles, {
+  height: await read("height"),
+  land: await read("land"),
+  free: meanOf(await read("bottom"), await read("top")),
+});
+
+/** Samples of the finest tiles across the world, which are all those of the others too. */
+const ACROSS = 2 ** FORECAST_ZOOM * (SAMPLES - 1);
+/** What counts at each of them, row by row. */
+const blend = (among?: (triangle: number) => boolean) =>
+  triangles.blend(
+    (ACROSS + 1) * ACROSS,
+    (i) => fromTile([(i % ACROSS) / ACROSS, Math.floor(i / ACROSS) / ACROSS], 0),
+    among,
+  );
+const everywhere = blend();
+// The snow of a shore is that of its land.
+const onLand = blend(model.hasSnow);
 rmSync(join(PUBLIC, FORECAST.split("/")[1]), { recursive: true, force: true });
 
+/** Share of the triangles, which are all as large. */
 const shareOf = ({ values }: Step, counts: (value: number) => boolean) =>
   values.filter(counts).length / values.length;
 /**
  * Shares outside of which a forecast is broken: land under snow, which goes from about 10 to 50 %
- * with the season, then cells where some rain falls, and those that clouds mostly cover.
+ * with the season, then places where some rain falls, and those that clouds mostly cover.
  */
 const USUAL: {
   [layer in LayerName]?: [share: (about: Step) => number, least: number, most: number];
@@ -137,24 +145,23 @@ function check(layer: LayerName, about: Step) {
   const [shareIn, least, most] = usual;
   const share = shareIn(about);
   if (!(share > least && share < most))
-    throw new Error(`${layer} on ${Math.round(share * 100)} % of the cells.`);
+    throw new Error(`${layer} on ${Math.round(share * 100)} % of the world.`);
 }
 
 /** Writes the tiles of a layer for a step, counted from the start of the forecast. */
-function write(layer: LayerName, step: number, about: Step) {
+function write(layer: LayerName, step: number, about: Step, blends: Blends) {
   if (!step) check(layer, about);
   let size = 0;
   for (let zoom = 0; zoom <= FORECAST_ZOOM; zoom++) {
+    const apart = 2 ** (FORECAST_ZOOM - zoom);
     for (const [x, y] of squareOf(0, 0, 2 ** zoom)) {
-      const places = Array.from({ length: SAMPLES }, (_, i) =>
-        fromTile([x + i / (SAMPLES - 1), y + i / (SAMPLES - 1)], zoom),
-      );
-      const file = gzipSync(
-        pack(layer, start, (sample) =>
-          model.at(about, places[sample % SAMPLES][0], places[Math.floor(sample / SAMPLES)][1]),
-        ),
-        { level: PRESSED },
-      );
+      const sampleAt = (sample: number) => {
+        const column = (x * (SAMPLES - 1) + (sample % SAMPLES)) * apart;
+        const row = (y * (SAMPLES - 1) + Math.floor(sample / SAMPLES)) * apart;
+        // The last column of the world is its first one again.
+        return sampleOf(about, blends, row * ACROSS + (column % ACROSS));
+      };
+      const file = gzipSync(pack(layer, start, sampleAt), { level: PRESSED });
       const name =
         PUBLIC + fillIn(FORECAST, { layer, step: stepAt(layer, start) + step, z: zoom, x, y });
       mkdirSync(dirname(name), { recursive: true });
@@ -169,7 +176,7 @@ function write(layer: LayerName, step: number, about: Step) {
 const NOON = 12;
 for (let step = 0; step < LAYERS.snow.steps; step++) {
   const noon = LAYERS.snow.hours * (stepAt("snow", start) + step) + NOON - start;
-  write("snow", step, model.snowOf(await read("snow", Math.max(noon, 0))));
+  write("snow", step, model.snowOf(await read("snow", Math.max(noon, 0))), onLand);
 }
 
 /** What makes the layers of the air at an hour. */
@@ -216,7 +223,7 @@ for (let step = 0; step < AIR.steps; step++) {
   // The next one comes while this one is worked out.
   if (step + 1 < AIR.steps) coming = readStep(step + 1);
   for (const [layer, make] of Object.entries(MAKE))
-    write(layer as LayerName, step, make(before, after, gusts));
+    write(layer as LayerName, step, make(before, after, gusts), everywhere);
   before = after;
 }
 rmSync(work, { recursive: true });

@@ -2,8 +2,7 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
-import { closestTo, COLUMNS, PER_DEGREE, ROWS } from "../src/grid.ts";
-import { Model, mostOf, speedOf, type Step } from "../src/model.ts";
+import { lineThrough, Model, mostOf, sampleOf, speedOf, type Step } from "../src/model.ts";
 import {
   FORECAST,
   FORECAST_ZOOM,
@@ -19,14 +18,31 @@ import {
   stepAt,
   valueIn,
 } from "../src/tiles.ts";
+import { type Blends, Triangles } from "../src/triangles.ts";
 
-const field = (value: (longitude: number, latitude: number) => number) =>
-  new Float32Array(COLUMNS * ROWS).map((_, i) =>
-    value((i % COLUMNS) / PER_DEGREE - 180, 90 - Math.floor(i / COLUMNS) / PER_DEGREE),
+/** Triangles every 0.1 degree, in a band from the west to the east. */
+const [WEST, EAST, SOUTH, NORTH] = [-4, 24, 44.5, 45.5];
+const places = Array.from({ length: (EAST - WEST) * 10 }, (_, x) =>
+  Array.from({ length: (NORTH - SOUTH) * 10 }, (_, y) => [WEST + x / 10, SOUTH + y / 10] as const),
+).flat();
+const triangles = new Triangles(
+  new Float32Array(places.map(([, latitude]) => latitude)),
+  new Float32Array(places.map(([longitude]) => longitude)),
+);
+const field = (value: (longitude: number) => number) =>
+  new Float32Array(places.map(([longitude]) => value(longitude)));
+/** The same everywhere. */
+const even = (value: number) => field(() => value);
+/** The triangles that count at the first place, and how much. */
+const countedAt = ({ triangles, shares }: Blends) =>
+  [...triangles].flatMap((triangle, i) => (triangle < 0 ? [] : [[triangle, shares[i]] as const]));
+/** What a step says of a place in the middle of the band. */
+const sampleAt = (step: Step, longitude: number, among?: (triangle: number) => boolean) =>
+  sampleOf(
+    step,
+    triangles.blend(1, () => [longitude, 45], among),
+    0,
   );
-
-/** A world where every cell is the same. */
-const even = (value: number) => new Float32Array(COLUMNS * ROWS).fill(value);
 
 describe("the files of the model", () => {
   /** A file with a single field of some numbers, as ecCodes writes it. */
@@ -57,26 +73,65 @@ describe("the files of the model", () => {
     expect([...readField(write([0, 0.125, 10_000]))]).toEqual([0, 0.125, 10_000]);
     expect(() => readField(write([1], 42))).toThrow("packed");
   });
+});
 
-  it("go from triangles to our grid, up to the poles and across the 180th meridian", () => {
-    // One every half a degree, which is enough to tell them apart.
-    const [across, down] = [720, 361];
-    const all = Array.from({ length: across * down }, (_, i) => i);
-    const latitudes = new Float32Array(all.map((i) => 90 - Math.floor(i / across) / 2));
-    const longitudes = new Float32Array(all.map((i) => (i % across) / 2 - 179.9));
-    const closest = closestTo(latitudes, longitudes);
-    const at = (longitude: number, latitude: number) => {
-      const column = Math.round((longitude + 180) * PER_DEGREE) % COLUMNS;
-      const i = closest[Math.round((90 - latitude) * PER_DEGREE) * COLUMNS + column];
-      return [+longitudes[i].toFixed(1), latitudes[i]];
-    };
-    expect(at(7, 46)).toEqual([7.1, 46]);
-    expect(at(-180, 10)).toEqual([-179.9, 10]);
-    expect(at(179.75, 10)).toEqual([179.6, 10]);
-    expect(at(0, 90)[1]).toBe(90);
-    expect(at(0, -90)[1]).toBe(-90);
-    // It looks for millions of cells.
-  }, 30_000);
+describe("the triangles of the model", () => {
+  const at = (longitude: number, latitude: number, all = triangles) =>
+    countedAt(all.blend(1, () => [longitude, latitude]));
+
+  it("count more as they are closer, and make 1 together", () => {
+    const counted = at(7.02, 45.01);
+    expect(counted).toHaveLength(3);
+    expect(counted.reduce((sum, [, share]) => sum + share, 0)).toBeCloseTo(1);
+    const [closest, share] = counted[0];
+    expect(places[closest].map((part) => +part.toFixed(1))).toEqual([7, 45]);
+    expect(share).toBeGreaterThan(0.5);
+  });
+
+  it("are found across the 180th meridian and close to the poles, and nowhere else", () => {
+    const around = (longitudes: number[], latitude: number) =>
+      new Triangles(new Float32Array(4).fill(latitude), new Float32Array(longitudes));
+    expect(at(180, 10, around([179.9, -179.9, 179.8, -179.8], 10))).toHaveLength(3);
+    expect(at(0, 85, around([2, -2, 3, -3], 85))).toHaveLength(3);
+    expect(at(100, 45)).toHaveLength(0);
+  });
+
+  it("know those around them", () => {
+    const found = new Map<number, number>();
+    triangles.eachAround(
+      10_000,
+      () => true,
+      (i, around) => found.set(i, around.length),
+    );
+    expect(found.size).toBe(places.length);
+    // Itself, and the ones to the west and to the east, which are 8 km away. The others are at 11.
+    expect(found.get(triangles.blend(1, () => [7, 45]).triangles[0])).toBe(3);
+  });
+});
+
+describe("the line through some points", () => {
+  it("follows them as far as they follow one", () => {
+    const along = lineThrough([
+      [0, 1],
+      [10, 2],
+      [20, 3],
+    ]);
+    expect(along.middle).toEqual([10, 2]);
+    expect(along.rise).toBeCloseTo(0.1);
+    expect(
+      lineThrough([
+        [0, 1],
+        [10, 9],
+        [20, 1],
+      ]).rise,
+    ).toBeCloseTo(0);
+    expect(
+      lineThrough([
+        [5, 1],
+        [5, 9],
+      ]).rise,
+    ).toBe(0);
+  });
 });
 
 const opened = (bytes: Uint8Array) => open(new Blob([new Uint8Array(gzipSync(bytes))]).stream());
@@ -160,94 +215,82 @@ describe("the files of the site", () => {
 describe("the snow at the altitude of a place", () => {
   /**
    * Ridges every 0.8 degree and valleys, from 500 to 2500 m in the west, a plain in the east, then
-   * the sea. From 1000 m on, there are 10 cm more each 100 m.
+   * glaciers and the sea. There are 10 cm more each 100 m.
    */
   const altitudeAt = (longitude: number) =>
     longitude < 10 ? 1500 + 1000 * Math.sin((longitude / 0.8) * 2 * Math.PI) : 200;
-  let model: Model;
-  let day: Step;
-  beforeAll(() => {
-    model = new Model(
-      field(altitudeAt),
-      field((longitude) => (longitude > -60 && longitude < 20 ? 0.8 : 0)),
-      even(3000),
-    );
-    day = model.snowOf(
-      field((longitude, latitude) =>
-        latitude > 70
-          ? 40
-          : longitude < 10
-            ? Math.max(altitudeAt(longitude) - 1000, 0) * 0.001
-            : 0.1,
-      ),
-    );
+  const model = new Model(triangles, {
+    height: field(altitudeAt),
+    free: even(3000),
+    land: field((longitude) => (longitude < 20 ? 0.8 : 0)),
   });
+  const day = model.snowOf(
+    field((longitude) =>
+      longitude < 10 ? (altitudeAt(longitude) - 500) * 0.001 : longitude < 15 ? 0.1 : 40,
+    ),
+  );
   /** As the map works it out. */
-  const at = async (longitude: number, latitude: number, height: number) => {
-    const snow = model.at(day, longitude, latitude);
+  const at = async (longitude: number, height: number) => {
+    const snow = sampleAt(day, longitude, model.hasSnow);
     return snow && (await say("snow", snow, height)).value;
   };
-  const summit = 0.2;
+  const [summit, valley] = [0.2, 0.6];
 
-  it("gets deeper higher up, as far as the highest ground around", async () => {
-    expect(await at(summit, 45, 2500)).toBeCloseTo(1.5, 1);
-    expect(await at(summit, 45, 4000)).toBe(await at(summit, 45, 2500));
-    // In the valley beside it too.
-    expect(Math.abs((await at(0.6, 45, 2500))! - 1.5)).toBeLessThan(0.1);
-    expect((await at(summit, 45, 1500))!).toBeLessThan((await at(summit, 45, 2000))!);
-  });
-
-  it("goes away lower down, and is not in a valley where the model has none", async () => {
-    expect(await at(summit, 45, 0)).toBe(0);
-    for (const height of [300, 500]) expect(await at(0.6, 45, height)).toBeLessThan(0.05);
+  it("follows its line, from nothing as far as the highest ground around", async () => {
+    for (const place of [summit, valley]) {
+      expect(await at(place, 300)).toBeLessThan(0.05);
+      expect(Math.abs((await at(place, 1500))! - 1)).toBeLessThan(0.1);
+      expect(Math.abs((await at(place, 2500))! - 2)).toBeLessThan(0.1);
+      expect(await at(place, 4000)).toBe(await at(place, 2500));
+    }
   });
 
   it("is that of the model on a plain", async () => {
-    for (const height of [0, 3000]) expect(await at(15, 45, height)).toBeCloseTo(0.1, 2);
+    for (const height of [0, 3000]) expect(await at(12.5, height)).toBeCloseTo(0.1, 2);
   });
 
-  it("goes on up to the shore, and is unknown at sea and on glaciers", async () => {
-    expect(await at(20.2, 45, 0)).toBeCloseTo(0.1, 2);
-    expect(await at(40, 45, 0)).toBeNull();
-    expect(await at(0, 80, 0)).toBeNull();
+  it("is unknown on glaciers, and goes on up to a shore", async () => {
+    expect(await at(17, 0)).toBeNull();
+    expect(sampleAt(day, 22, model.hasSnow)).toBeNull();
+    expect(countedAt(triangles.blend(1, () => [20.1, 45], model.hasSnow))).toHaveLength(3);
   });
 
   it("covers a share of the land that can be checked", () => {
-    expect(model.shareUnder(day)).toBeCloseTo(0.7, 1);
+    expect(model.shareUnder(day)).toBeGreaterThan(0.8);
   });
 });
 
 describe("the gusts at the altitude of a place", () => {
-  const model = new Model(
-    field(() => 1500),
-    field((longitude) => Number(longitude < 0)),
-    even(2500),
-  );
+  const model = new Model(triangles, {
+    height: even(1500),
+    free: even(2500),
+    land: field((longitude) => Number(longitude < 10)),
+  });
   /** 10 m/s on the ground of the model, and wind of 20 m/s in the air over it. */
   const gusts = model.gustsOf(even(10), even(20));
   const at = async (longitude: number, height: number) =>
-    (await say("gusts", model.at(gusts, longitude, 45)!, height)).value;
+    (await say("gusts", sampleAt(gusts, longitude)!, height)).value;
 
   it("are those of the model on its ground and lower down", async () => {
-    for (const height of [0, 1500]) expect(await at(-50, height)).toBeCloseTo(36, -1);
+    for (const height of [0, 1500]) expect(await at(5, height)).toBeCloseTo(36, -1);
   });
 
   it("grow up to those of the free air, and no more over it", async () => {
-    expect(await at(-50, 2500)).toBeCloseTo(20 * 1.6 * 3.6, -1);
-    expect(await at(-50, 2000)).toBeCloseTo((36 + 115) / 2, -1);
-    expect(await at(-50, 6000)).toBeCloseTo(await at(-50, 2700), 5);
+    expect(await at(5, 2500)).toBeCloseTo(20 * 1.6 * 3.6, -1);
+    expect(await at(5, 2000)).toBeCloseTo((36 + 115) / 2, -1);
+    expect(await at(5, 6000)).toBeCloseTo(await at(5, 2700), 5);
   });
 
   it("never get weaker higher up, and do not change at sea", async () => {
-    expect(model.at(model.gustsOf(even(10), even(1)), -50, 45)!.gain).toBe(0);
-    expect(await at(50, 4000)).toBeCloseTo(36, -1);
+    expect(sampleAt(model.gustsOf(even(10), even(1)), 5)!.gain).toBe(0);
+    expect(await at(15, 4000)).toBeCloseTo(36, -1);
   });
 });
 
 describe("the rain", () => {
-  const model = new Model(even(1000), even(1), even(2000));
+  const model = new Model(triangles, { height: even(1000), free: even(2000), land: even(1) });
   const rain = (water: number, temperature: number) =>
-    model.at(model.rainOf(even(water), even(temperature)), 8, 46)!;
+    sampleAt(model.rainOf(even(water), even(temperature)), 8)!;
 
   it("falls as much at any altitude, and as snow where it is under a degree", async () => {
     for (const height of [0, 1500, 2700, 4000]) {
@@ -264,9 +307,9 @@ describe("the rain", () => {
 });
 
 describe("the temperature", () => {
-  const model = new Model(even(1000), even(1), even(2000));
+  const model = new Model(triangles, { height: even(1000), free: even(2000), land: even(1) });
   const warmth = async (degrees: number, height: number) => {
-    const sample = model.at(model.temperatureOf(even(degrees)), 8, 46)!;
+    const sample = sampleAt(model.temperatureOf(even(degrees)), 8)!;
     return (await say("temperature", sample, height)).value;
   };
 
@@ -282,9 +325,9 @@ describe("the temperature", () => {
 });
 
 describe("the storms", () => {
-  const model = new Model(even(1000), even(1), even(2000));
+  const model = new Model(triangles, { height: even(1000), free: even(2000), land: even(1) });
   const risk = async (energy: number, water: number) =>
-    (await say("storms", model.at(model.stormsOf(even(energy), even(water)), 8, 46)!, 2000)).value;
+    (await say("storms", sampleAt(model.stormsOf(even(energy), even(water)), 8)!, 2000)).value;
 
   it("need energy in the air and rain", async () => {
     expect(await risk(2000, 0)).toBe(0);
