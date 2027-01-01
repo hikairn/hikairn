@@ -75,7 +75,7 @@ function Places({ bar }: { bar?: boolean }) {
         </>,
       )}
       {onPhone && (
-        <Button {...look} onClick={() => record()}>
+        <Button {...look} lively onClick={() => record()}>
           <Disc />
           {t.record}
         </Button>
@@ -179,7 +179,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
         <div className="relative min-h-0 flex-1">
           <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
           <div className="pointer-events-none absolute inset-0 z-1 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[var(--panel)_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']">
-            <div id={STAGE} className="col-[1/-1] row-[1/-2]" />
+            <div id={STAGE} className="col-[1/-1] row-[2/-2]" />
             {!walk && <Search />}
             {/* A walk leaves the room of the search and of the panel. */}
             <div

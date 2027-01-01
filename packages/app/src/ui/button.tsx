@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 
 export const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium transition-all focus-ring disabled:pointer-events-none disabled:opacity-50 focus-visible:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -27,13 +27,34 @@ export const buttonVariants = cva(
   },
 );
 
+/** A ring that opens around an icon alone. */
+const RING =
+  "relative after:absolute after:inset-0 after:animate-ring after:rounded-full after:border-2 after:border-current";
+
+/** When it is `lively`, its icon bounces each time that it does something. */
 export function Button({
   className,
   variant,
   size,
+  lively,
+  onClick,
   ...props
-}: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
-  return <button className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+}: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { lively?: boolean }) {
+  const [moving, setMoving] = useState(false);
+  return (
+    <button
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        moving && ["[&_svg]:animate-pop", size === "icon" && RING],
+      )}
+      onClick={(event) => {
+        if (lively) setMoving(true);
+        onClick?.(event);
+      }}
+      onAnimationEnd={() => setMoving(false)}
+      {...props}
+    />
+  );
 }
 
 /** A small button that stays pressed while what it names is chosen, for any number of them. */
@@ -48,24 +69,11 @@ export const Chip = (props: ComponentProps<typeof Button>) => (
 
 /**
  * A button that only shows an icon, and says what it does to those who point at it or cannot see
- * it. Its icon bounces once it has `done` it.
+ * it.
  */
 export const IconButton = ({
   label,
-  done,
-  className,
   ...props
-}: ComponentProps<typeof Button> & { label: string; done?: boolean }) => (
-  <Button
-    variant="ghost"
-    size="icon"
-    aria-label={label}
-    title={label}
-    className={cn(
-      done &&
-        "relative after:absolute after:inset-0 after:animate-ring after:rounded-full after:border-2 after:border-current [&_svg]:animate-pop",
-      className,
-    )}
-    {...props}
-  />
+}: ComponentProps<typeof Button> & { label: string }) => (
+  <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />
 );

@@ -35,16 +35,16 @@ export function KeepButtons({
         onClick={() => useStore.getState().toggleSaved(name)}
       />
       <IconButton
+        lively
         label={copied ? t.copied : t.sendHike}
-        done={copied}
         disabled={!ready}
         onClick={() => send(`${name}\n${linkToHike(name, track!.points)}`)}
       >
         {copied ? <ClipboardCheck /> : <Send />}
       </IconButton>
       <IconButton
+        lively
         label={t.exportGpx}
-        done={downloaded}
         disabled={!ready}
         onClick={() => {
           download(name, "gpx", toGpx(name, partsOf(track!, trace)));

@@ -55,7 +55,10 @@ export function OutingSheet({ outing }: { outing: Outing }) {
     [t.climb, format.height(ascent)],
   ] as const;
   return (
-    <section aria-label={outing.name} className="grid gap-4 p-edge">
+    <section
+      aria-label={outing.name}
+      className="grid animate-in gap-4 p-edge fade-in slide-in-from-bottom-4"
+    >
       {strayed && (
         <p
           role="alert"
@@ -74,6 +77,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
         {/* One cannot finish by mistake, as it takes a pause first. */}
         {!recording && (
           <Button
+            lively
             variant="secondary"
             size="large"
             className="col-span-2"
@@ -95,12 +99,12 @@ export function OutingSheet({ outing }: { outing: Outing }) {
           onConfirm={discard}
         />
         {recording ? (
-          <Button size="large" onClick={() => askPhone({ type: "pause" })}>
+          <Button lively size="large" onClick={() => askPhone({ type: "pause" })}>
             <Pause />
             {t.pause}
           </Button>
         ) : (
-          <Button size="large" onClick={() => askPhone({ type: "resume" })}>
+          <Button lively size="large" onClick={() => askPhone({ type: "resume" })}>
             <Play />
             {t.resume}
           </Button>

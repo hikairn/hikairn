@@ -23,7 +23,7 @@ const MENU_STYLES = [
 const { PUBLIC_CLERK_KEY } = loadEnv("production", import.meta.dirname, "PUBLIC_");
 const ACCOUNT_SERVER = `https://${atob(PUBLIC_CLERK_KEY.split("_")[2]).slice(0, -1)}`;
 /** What Clerk uses to tell people from robots. */
-const ROBOTS = ["https://*.protect.clerk.com", "https://challenges.cloudflare.com"];
+const ROBOTS = ["https://*.protect.clerk.com:*", "https://challenges.cloudflare.com"];
 /** Clerk starts from an empty style, then adds its rules by code. */
 const EMPTY_STYLE = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
 /**

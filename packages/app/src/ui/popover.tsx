@@ -1,11 +1,12 @@
+import { clamp } from "@hikairn/engine";
 import { cn } from "cn";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 import { useOpen } from "../back.ts";
 
 /**
- * Name of the part of the map that panels stay in, for them never to hide the scale, the credits
- * and the bars under it.
+ * Name of the part of the map that panels stay in, for them never to hide the search over it, nor
+ * the scale, the credits and the bars under it.
  */
 const STAGE = "stage";
 /** Pixels between it and its button: `apart` in the theme, which this library cannot read. */
@@ -22,16 +23,15 @@ function Popover({
 }
 
 /**
- * The place of a button. When it is under the stage, it counts from there, for its panel to open
- * over all that is around it.
+ * The place of a button. Over or under the stage, it counts from there, for its panel to open in it
+ * and hide nothing of what is around the button.
  */
 function placeOf(button: Element) {
   const place = button.getBoundingClientRect();
-  const start =
-    (document.getElementById(STAGE)?.getBoundingClientRect().bottom ?? Infinity) + APART;
-  return place.top > start
-    ? new DOMRect(place.left, start, place.width, place.bottom - start)
-    : place;
+  const stage = document.getElementById(STAGE)?.getBoundingClientRect();
+  if (!stage) return place;
+  const top = clamp(place.top, stage.top, stage.bottom + APART);
+  return new DOMRect(place.left, top, place.width, Math.max(place.bottom - top, 0));
 }
 
 function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {

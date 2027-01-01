@@ -58,7 +58,7 @@ export function ProfileCard({ track }: { track: Track }) {
             onValueChange={choose}
           />
           <p className="caption">{t.shortenUse}</p>
-          <Button disabled={from === 0 && to === total} onClick={shorten}>
+          <Button lively disabled={from === 0 && to === total} onClick={shorten}>
             <Scissors />
             {t.keepOnly(format.length(to - from))}
           </Button>

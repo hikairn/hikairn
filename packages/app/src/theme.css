@@ -103,7 +103,7 @@
   @apply outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
 }
 
-/* What was just done, everywhere: its icon bounces, in a ring that opens. */
+/* A lively button, when it does something: its icon bounces, in a ring that opens. */
 @theme {
   --animate-pop: pop 0.45s ease-out;
   --animate-ring: ring 0.5s ease-out both;
