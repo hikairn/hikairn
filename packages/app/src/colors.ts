@@ -34,6 +34,7 @@ const PAINTS = {
   satellite: { full: [0.88, 0.1], soft: [0.66, 0.02] },
 } as const;
 export type Ground = keyof typeof PAINTS;
+type Paint = keyof (typeof PAINTS)[Ground];
 /** How much of the ground a scale hides where it is the strongest, then what never lets it show. */
 const [MOST, ALWAYS] = [0.85, 0.65];
 
@@ -62,7 +63,6 @@ const scaleOf =
     );
     return Array.from({ length: INKS }, (_, i) => formatHex8(colorAt(i / (INKS - 1))));
   };
-type Paint = keyof (typeof PAINTS)[Ground];
 
 /**
  * What is laid on the map, by hues of the OKLCH space: https://oklch.com. What comes from nothing

@@ -14,6 +14,17 @@ const SIZE = SPAN * TILE_SIZE;
 const MEASURED = 85;
 const [, EDGE] = toTile([0, MEASURED], 0);
 
+/** Tells where the relief was measured. Beyond, up to the poles, the ground goes on as it is. */
+export const measuredShader = `
+${placeShader}
+bool measuredAt(vec2 place) { return abs(u_origin + place.y - 0.5) < 0.5 - ${EDGE}; }
+
+/** How far south the last row that was measured is from a row beyond it, for pixels this wide. */
+float toMeasured(float row, float pixel) {
+  float edge = ${EDGE} + 1.5 * pixel;
+  return max(edge - u_origin - row, 0.0) - max(u_origin + row - 1.0 + edge, 0.0);
+}`;
+
 /** Reads the heights of one piece. */
 export const pieceShader = `
 /** Pixels across a piece. */
@@ -37,7 +48,7 @@ float heightIn(vec2 pixel, int layer) {
 
 /** Reads the ground around the camera. Level 0 is the finest. */
 export const groundShader = `
-${placeShader}
+${measuredShader}
 const int LEVELS = ${LEVELS};
 const int SIZE = ${SIZE};
 const int SPAN = ${SPAN};
@@ -49,14 +60,9 @@ uniform ivec4 u_layers[${(LEVELS * SPAN * SPAN) / 4}];
 uniform float u_pixels;
 ${pieceShader}
 
-/** Whether the relief was measured at a place. Beyond, up to the poles, the ground is flat and open. */
-bool measuredAt(vec2 place) { return abs(u_origin + place.y - 0.5) < 0.5 - ${EDGE}; }
-
 vec2 pixelOf(vec2 place, int level) {
   float scale = u_pixels * exp2(-float(level));
-  // From the last pixels that were measured to the pole, the ground goes on as it is.
-  float edge = ${EDGE} + 1.5 / scale;
-  place.y += max(edge - u_origin - place.y, 0.0) - max(u_origin + place.y - 1.0 + edge, 0.0);
+  place.y += toMeasured(place.y, 1.0 / scale);
   return place * scale + u_windows[level];
 }
 /** Picture that holds the piece of a pixel, or -1. */
