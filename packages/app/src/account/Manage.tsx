@@ -1,9 +1,10 @@
 import { useReverification, useUser } from "@clerk/react";
 import { isClerkAPIResponseError, isReverificationCancelledError } from "@clerk/react/errors";
 import { insist } from "@hikairn/engine";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Camera } from "lucide-react";
 import { type ReactNode, use, useEffect, useState } from "react";
-import { release, sendAgain, sync } from "../data/sync.ts";
+import { countWaiting, release, sendAgain, sync } from "../data/sync.ts";
 import { useI18n } from "../i18n.ts";
 import { accountOf, changeAccount, forgetAccount, useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
@@ -46,6 +47,8 @@ export function Manage() {
   const { t } = useI18n();
   const { user } = useUser();
   const account = useStore(accountOf);
+  // Without a network, or when the account is full.
+  const waiting = useLiveQuery(() => countWaiting(account?.id ?? ""), [account?.id]);
   const tryTo = useTry();
   const [message, setMessage] = useState<string>();
   const tell = async (work: Work) => {
@@ -102,7 +105,7 @@ export function Manage() {
         </PopoverContent>
       </Popover>
       <p role="status" className="caption empty:hidden">
-        {message}
+        {message ?? (!!waiting && t.waiting(waiting))}
       </p>
     </div>
   );

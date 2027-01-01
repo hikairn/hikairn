@@ -16,7 +16,7 @@ import {
 import type { Saved } from "./saved.ts";
 import { traceIn } from "./trace.ts";
 
-/** Letters of a name, and of a trace: more than a walk of a week takes. */
+/** Letters of a name, and of a trace, far more than a walk takes. */
 const [NAME, TRACE] = [200, 2 ** 20];
 
 /** A hike as text, in a file as on its way to the server. */

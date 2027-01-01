@@ -273,6 +273,10 @@ export default {
   newPassword: "Nieuw wachtwoord",
   choose: "Kies er een",
   cancel: "Annuleren",
+  waiting: (count: number) =>
+    count === 1
+      ? "1 wijziging staat nog niet in je account."
+      : `${count} wijzigingen staan nog niet in je account.`,
   leave: "Mijn account verwijderen",
   leaveUse: "Je account en de tochten erin worden gewist. Die op dit apparaat blijven.",
   accountFailed: "Dat is niet gelukt. Probeer het zo nog eens.",

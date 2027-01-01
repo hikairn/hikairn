@@ -274,6 +274,10 @@ export default {
   newPassword: "Nouveau mot de passe",
   choose: "En choisir un",
   cancel: "Annuler",
+  waiting: (count: number) =>
+    count === 1
+      ? "1 changement n'est pas encore dans ton compte."
+      : `${count} changements ne sont pas encore dans ton compte.`,
   leave: "Supprimer mon compte",
   leaveUse: "Ton compte et ses randos seront effacés. Celles de cet appareil restent.",
   accountFailed: "Ça n'a pas marché. Réessaie dans un moment.",

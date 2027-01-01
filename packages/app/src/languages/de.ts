@@ -273,6 +273,10 @@ export default {
   newPassword: "Neues Passwort",
   choose: "Eines wählen",
   cancel: "Abbrechen",
+  waiting: (count: number) =>
+    count === 1
+      ? "1 Änderung ist noch nicht in deinem Konto."
+      : `${count} Änderungen sind noch nicht in deinem Konto.`,
   leave: "Mein Konto löschen",
   leaveUse: "Dein Konto und seine Touren werden gelöscht. Die auf diesem Gerät bleiben.",
   accountFailed: "Das hat nicht geklappt. Versuche es gleich noch einmal.",

@@ -47,8 +47,8 @@ const NOTHING = {
   estimated: false,
   stops: null,
 };
-/** Most bytes for the traces of one person, which is thousands of walks. All share one database. */
-const ROOM = 20e6;
+/** Most bytes for the traces of one person, about 600 walks. All share one database. */
+const ROOM = 1e6;
 
 /**
  * Writes a change of a hike, unless a later one is already there. Tells whether it was written. One

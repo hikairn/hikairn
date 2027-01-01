@@ -271,6 +271,10 @@ const en = {
   newPassword: "New password",
   choose: "Choose one",
   cancel: "Cancel",
+  waiting: (count: number) =>
+    count === 1
+      ? "1 change is not in your account yet."
+      : `${count} changes are not in your account yet.`,
   leave: "Delete my account",
   leaveUse: "Your account and its hikes will be erased. Those of this device stay.",
   accountFailed: "This did not work. Try again in a moment.",

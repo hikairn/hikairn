@@ -201,7 +201,7 @@ test("nobody fills the database alone, and can always change what is there", asy
     (await vic("PUT", `/hikes/${id}`, { changed, heart: false, hike: hikeOf(id) })).status;
   expect(await put("v")).toBe(200);
   const room = env.DB.prepare(
-    "insert into traces (owner, id, trace) select owner, ?, zeroblob(1900000) from hikes where id = 'v'",
+    "insert into traces (owner, id, trace) select owner, ?, zeroblob(99000) from hikes where id = 'v'",
   );
   await env.DB.batch(Array.from({ length: 11 }, (_, i) => room.bind(`big${i}`)));
   expect(await put("w")).toBe(403);
