@@ -240,7 +240,8 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
             <div
               ref={cells.tools}
               id={TOOLS}
-              className="gives-room flex min-h-0 flex-col flex-wrap-reverse content-start gap-apart [grid-area:tools] md:phone:row-end-[-1] md:phone:mb-8 md:phone:w-22"
+              data-parts
+              className="*:gives-room flex min-h-0 flex-col flex-wrap-reverse content-start gap-apart [grid-area:tools] md:phone:row-end-[-1] md:phone:mb-8 md:phone:w-22"
             >
               <div className={BLOCK}>
                 <Account />

@@ -1,9 +1,13 @@
 /** What opens over the map, and what it can cover. What is open at the side is among both. */
 const [panels, others] = [new Set<Element>(), new Set<Element>()];
 
+/** Each part of a column of buttons gives its own room, as the column goes lower than they do. */
+const partsOf = (other: Element) =>
+  other.hasAttribute("data-parts") ? [...other.children] : [other];
+
 /** Tells each of the others whether a panel covers it, which then `gives-room` in the theme. */
 function settle() {
-  for (const other of others) {
+  for (const other of [...others].flatMap(partsOf)) {
     const { left, top, right, bottom } = other.getBoundingClientRect();
     const isCovered = [...panels].some((panel) => {
       const over = panel.getBoundingClientRect();
