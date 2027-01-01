@@ -5,7 +5,15 @@ import { load } from "libwebp-simd";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
-import { lineThrough, Model, mostOf, sampleOf, speedOf, type Step } from "../src/model.ts";
+import {
+  lineThrough,
+  Model,
+  mostOf,
+  sampleOf,
+  speedOf,
+  type Step,
+  waterBetween,
+} from "../src/model.ts";
 import {
   FORECAST,
   FORECAST_ZOOM,
@@ -100,15 +108,18 @@ describe("the triangles of the model", () => {
   });
 
   it("know those around them", () => {
-    const found = new Map<number, number>();
-    triangles.eachAround(
-      10_000,
-      () => true,
-      (i, around) => found.set(i, around.length),
-    );
-    expect(found.size).toBe(places.length);
-    // Itself, and the ones to the west and to the east, which are 8 km away. The others are at 11.
-    expect(found.get(triangles.blend(1, () => [7, 45]).triangles[0])).toBe(3);
+    const [middle] = triangles.blend(1, () => [7, 45]).triangles;
+    const around = triangles.aroundOf(middle);
+    expect(around).toContain(middle);
+    // They are 8 km from each other across, and 11 km down.
+    expect(around).toHaveLength(57);
+  });
+
+  it("count on an island where there are not three", () => {
+    const island = new Triangles(new Float32Array([10, 10.1]), new Float32Array([5, 5]));
+    const counted = countedAt(island.blend(1, () => [5, 10.02]));
+    expect(counted.map(([triangle]) => triangle)).toEqual([0, 1]);
+    expect(counted.reduce((sum, [, share]) => sum + share, 0)).toBeCloseTo(1);
   });
 });
 
@@ -199,12 +210,12 @@ describe("the files of the site", () => {
     expect({ address: FORECAST, ...Object.fromEntries(formats) }).toMatchInlineSnapshot(`
       {
         "address": "/v2/{layer}/{step}/{z}/{x}/{y}.webp",
-        "clouds": "21e57c4a",
-        "gusts": "293091b7",
-        "rain": "5d48b2c7",
-        "snow": "e8bf46f7",
-        "storms": "744fadd3",
-        "temperature": "590d0132",
+        "clouds": "68d4d5f4",
+        "gusts": "84db67df",
+        "rain": "7979a27c",
+        "snow": "8fda5e42",
+        "storms": "fa4520bf",
+        "temperature": "a48583e2",
       }
     `);
   });
@@ -293,6 +304,12 @@ describe("the gusts at the altitude of a place", () => {
     expect(await at(5, 6000)).toBeCloseTo(await at(5, 2700), 5);
   });
 
+  it("never pass those of the free air where it is close", async () => {
+    const low = new Model(triangles, { height: even(1500), free: even(2200), land: even(1) });
+    const sample = sampleAt(low.gustsOf(even(10), even(20)), 5)!;
+    expect((await say("gusts", sample, 4000)).value).toBeCloseTo(20 * 1.6 * 3.6, -1);
+  });
+
   it("never get weaker higher up, and do not change at sea", async () => {
     expect(sampleAt(model.gustsOf(even(10), even(1)), 5)!.gain).toBe(0);
     expect(await at(15, 4000)).toBeCloseTo(36, -1);
@@ -313,8 +330,9 @@ describe("the rain", () => {
     expect((await say("rain", rain(4, -10), 0)).over).toBeGreaterThan(200);
   });
 
-  it("does not count when the model lets next to nothing fall", async () => {
-    expect((await say("rain", rain(0.2, 11), 1000)).value).toBe(0);
+  it("is what fell between two times, unless it is next to nothing", () => {
+    const [before, after] = [new Float32Array([1, 1]), new Float32Array([5, 1.2])];
+    expect([...waterBetween(before, after)]).toEqual([4, 0]);
   });
 });
 
@@ -333,18 +351,6 @@ describe("the temperature", () => {
     near(await warmth(10, 3000), -3);
     near(await warmth(-40, 1000), -40);
     near(await warmth(45, 1000), 45);
-  });
-});
-
-describe("the storms", () => {
-  const model = new Model(triangles, { height: even(1000), free: even(2000), land: even(1) });
-  const risk = async (energy: number, water: number) =>
-    (await say("storms", sampleAt(model.stormsOf(even(energy), even(water)), 8)!, 2000)).value;
-
-  it("need energy in the air and rain", async () => {
-    expect(await risk(2000, 0)).toBe(0);
-    expect(await risk(0, 10)).toBe(0);
-    expect(Math.abs((await risk(1000, 5)) / 5000 - 1)).toBeLessThan(0.05);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { ForecastSource } from "@hikairn/engine/scene";
+import type { ForecastSource, Four } from "@hikairn/engine/scene";
 import { FORECAST_ZOOM, type LayerName, LAYERS, SAMPLES, SNOW_COVER } from "@hikairn/forecast";
 import {
   CLOUD_INKS,
@@ -29,7 +29,9 @@ export interface Measure {
 }
 
 /** All that the app says and shows of a layer. */
-interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "always" | "onLand"> {
+interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even" | "onLand"> {
+  /** Whether it shows at any value, and does not come from nothing at the first one. */
+  always?: true;
   name: (t: Strings) => string;
   /** What its value at a point is called, when it has a name of its own. */
   figure?: (t: Strings) => string;
@@ -119,6 +121,16 @@ export const endsOf = (layer: LayerName): [first: number, last: number] => [
   LOOKS[layer].marks[0],
   LOOKS[layer].marks.at(-1)!,
 ];
+/** How much of the ground is hidden by the last color of a layer, then by one that always shows. */
+const [MOST, ALWAYS] = [0.85, 0.65];
+/** How much of the ground each color hides. */
+export const hidesOf = (layer: LayerName) => {
+  const { always, even } = LOOKS[layer];
+  return [0, 1 / 3, 2 / 3, 1].map((part) =>
+    // What doubles at each step would hardly show at first.
+    always ? ALWAYS : MOST * (even ? part : Math.sqrt(part)),
+  ) as unknown as Four<number>;
+};
 /**
  * Slopes between which their color changes, in degrees. Most avalanches start from the first one
  * on.
@@ -133,8 +145,8 @@ export const forecastOf = (layer: LayerName, step: number, steep: boolean): Fore
   onLand: LOOKS[layer].onLand,
   ends: endsOf(layer),
   even: LOOKS[layer].even,
-  always: LOOKS[layer].always,
   inks: LOOKS[layer].inks,
+  hides: hidesOf(layer),
   frozen: LOOKS[layer].frozen,
   steep: LOOKS[layer].avalanches && steep ? { slopes: SLOPES, inks: SLOPE_INKS } : undefined,
   unknown: unknownColor,

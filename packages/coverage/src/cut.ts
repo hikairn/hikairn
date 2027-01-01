@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -59,8 +60,9 @@ const files = new Map<number, Set<number>>();
 let count = 0;
 const source = join(tmpdir(), "antennas.csv.xz");
 await download(SOURCE, source);
-const { stdout } = spawn("xz", ["--decompress", "--stdout", source]);
-for await (const line of createInterface({ input: stdout })) {
+const unpack = spawn("xz", ["--decompress", "--stdout", source]);
+const ended = once(unpack, "close");
+for await (const line of createInterface({ input: unpack.stdout })) {
   const [technology, country, network, , , , lon, lat] = line.replaceAll('"', "").split(",", 8);
   const generation = GENERATIONS[technology];
   if (!generation || !(Math.abs(+lat) < LAST_LATITUDE && Math.abs(+lon) < 180)) continue;
@@ -76,6 +78,7 @@ for await (const line of createInterface({ input: stdout })) {
       Math.floor((x - column) * ANTENNAS_SIZE),
   );
 }
+if ((await ended)[0]) throw new Error("The copy is damaged.");
 if (count < FEWEST) throw new Error(`Only ${count} antennas.`);
 if (operators.size > MOST_OPERATORS) throw new Error(`${operators.size} operators do not fit.`);
 

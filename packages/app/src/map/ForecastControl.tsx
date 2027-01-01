@@ -1,5 +1,4 @@
 import { tileAt } from "@hikairn/engine";
-import { hiddenAt } from "@hikairn/engine/scene";
 import { FORECAST_ZOOM, type LayerName, LAYERS, timeOf } from "@hikairn/forecast";
 import { CloudSun } from "lucide-react";
 import { Suspense } from "react";
@@ -14,7 +13,7 @@ import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { useStep } from "../useStep.ts";
-import { endsOf, FRESH, LOOKS, type Measure, SLOPES } from "./forecast.ts";
+import { endsOf, FRESH, hidesOf, LOOKS, type Measure, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./PaintPopover.tsx";
 import { palettes } from "./style/index.ts";
 import { TimeChoice } from "./TimeControl.tsx";
@@ -25,15 +24,13 @@ const slopeAt = (step: number) =>
   SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
 const partOf = (step: number) => step / SLOPE_INKS.length;
 
-/** Places along a row of colors where what they hide is given, which changes smoothly between them. */
-const PLACES = Array.from({ length: 11 }, (_, i) => i / 10);
 /** Colors in a row, as they are on the map, where they let the ground show. */
 function useInks() {
   const { snow } = palettes[usePalette()];
-  return (inks: readonly string[], about: Parameters<typeof hiddenAt>[1]) => ({
+  return (inks: readonly string[], hides: readonly number[] = [1, 1]) => ({
     background: `linear-gradient(to right, ${inks.join()}) ${snow}`,
     backgroundBlendMode: "multiply",
-    maskImage: `linear-gradient(to right, ${PLACES.map((part) => `rgb(0 0 0 / ${hiddenAt(part, about)})`).join()})`,
+    maskImage: `linear-gradient(to right, ${hides.map((part) => `rgb(0 0 0 / ${part})`).join()})`,
   });
 }
 
@@ -72,7 +69,7 @@ function Legend({ layer }: { layer: LayerName }) {
       scales={[
         {
           label: frozen && t.skies.rain,
-          look: look(inks, { even, always }),
+          look: look(inks, hidesOf(layer)),
           marks: measure
             ? written(measure(format.measures))
             : marks.map((value, i) => ({ at: placeOf(value), label: names!(t)[i] })),
@@ -81,7 +78,7 @@ function Legend({ layer }: { layer: LayerName }) {
           ? [
               {
                 label: t.skies.snow,
-                look: look(frozen, { even, always }),
+                look: look(frozen, hidesOf(layer)),
                 marks: written({ ...format.measures.snow, digits: 1 }, FRESH),
               },
             ]
@@ -109,7 +106,6 @@ function Steep() {
             {
               look: look(
                 SLOPE_INKS.map((ink, i) => `${ink} ${100 * partOf(i)}% ${100 * partOf(i + 1)}%`),
-                { always: true },
               ),
               marks: SLOPE_INKS.map((_, i) => ({ at: partOf(i), label: `${slopeAt(i)}°` })),
             },

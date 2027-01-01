@@ -58,8 +58,12 @@ interface Layer {
 export const LAPSE = -0.0065;
 /** Meters that no ground is away from a sample, for a line that goes on. */
 const ENDLESS = 100_000;
+/** Whole days that the forecast tells, today being the first. */
+export const DAYS = 3;
+/** One more is kept, as a forecast can already be a day old by the end of the last one. */
+const KEPT = DAYS + 1;
 /** Steps of the layers of the air, which are worked out together. */
-export const AIR = { hours: 3, steps: 32 };
+export const AIR = { hours: 3, steps: (KEPT * 24) / 3 };
 /** What is the same at any altitude. */
 const ANYWHERE = { altitude: [0, 1], reach: [0, 0] } as const;
 
@@ -67,7 +71,7 @@ const layers = {
   /** Depth in meters. */
   snow: {
     hours: 24,
-    steps: 4,
+    steps: KEPT,
     value: { most: 10, steps: 180, power: 2 },
     gain: { most: 0.01, steps: 127, power: 2 },
     altitude: [0, 32],
@@ -117,13 +121,8 @@ const layers = {
 } satisfies Record<string, Layer>;
 export type LayerName = keyof typeof layers;
 export const LAYERS: Record<LayerName, Layer> = layers;
-/**
- * Whole days that a layer tells, today being the first. Its forecast can already be a day old by
- * the end of the last one.
- */
-export const daysOf = (layer: LayerName) => (LAYERS[layer].hours * LAYERS[layer].steps) / 24 - 1;
-/** Hours after which a forecast is too old to say anything. We chose three days. */
-const LASTS = 72;
+/** Hours after which a forecast is too old to say anything. */
+const LASTS = 24 * DAYS;
 
 const HOUR = 3600 * 1000;
 /** Hours from 1970 to a time. */
@@ -164,13 +163,11 @@ export function pack(layer: LayerName, start: number, at: (sample: number) => Sa
     gain,
     altitude: [lowest, step],
   } = LAYERS[layer];
-  const pixels = new Uint8Array(4 * PICTURE.width * PICTURE.height);
+  // All of them show, as a picture could lose the others.
+  const pixels = new Uint8Array(4 * PICTURE.width * PICTURE.height).fill(UNKNOWN);
   for (let i = 0; i < PLANE; i++) {
     const sample = at(i);
-    if (!sample) {
-      pixels[4 * i] = UNKNOWN;
-      continue;
-    }
+    if (!sample) continue;
     const height = clamp(Math.round((sample.altitude - lowest) / step), 0, 255);
     const here = write(
       sample.value + (lowest + height * step - sample.altitude) * sample.gain,
@@ -181,8 +178,6 @@ export function pack(layer: LayerName, start: number, at: (sample: number) => Sa
     pixels.set([here, more, (gain ? more : here) && height], 4 * i);
   }
   pixels.set([start >> 16, start >> 8, start], 4 * PLANE);
-  // A picture whose pixels do not show could lose them.
-  for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
   return pixels;
 }
 

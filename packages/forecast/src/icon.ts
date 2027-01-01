@@ -53,6 +53,8 @@ export async function findLast(lastHour: (start: number) => number) {
         fetch(addressOf(name, start, lastHour(start)), { method: "HEAD" }),
       ),
     );
+    const broken = answers.find(({ ok, status }) => !ok && status !== 404);
+    if (broken) throw new Error(`${broken.status} from ${broken.url}`);
     if (answers.every(({ ok }) => ok)) return start;
   }
   throw new Error("No forecast goes far enough.");

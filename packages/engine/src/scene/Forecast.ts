@@ -2,7 +2,7 @@ import { allHeldBy, heldBy, type Place } from "@hikairn/engine";
 import { toRgb } from "./look.ts";
 import { createTexture, sendLayer } from "./pictures.ts";
 import { Relay } from "./Relay.ts";
-import type { ForecastSource } from "./source.ts";
+import type { ForecastSource, Four } from "./source.ts";
 import { Tiles } from "./Tiles.ts";
 
 /**
@@ -10,14 +10,8 @@ import { Tiles } from "./Tiles.ts";
  * ones.
  */
 const ROOM = 16;
-/**
- * How much of the ground is hidden by the last value of a layer, which comes from nothing at its
- * first one, then by a layer that shows at any value.
- */
-const HIDES = { most: 0.85, always: 0.65 };
-/** What a part of the way to the last value of a layer hides. */
-export const hiddenAt = (part: number, { even, always }: Pick<ForecastSource, "even" | "always">) =>
-  always ? HIDES.always : HIDES.most * (even ? part : Math.sqrt(part));
+/** How much of the ground is hidden where nobody knows, as by steep slopes. */
+const HIDES = 0.65;
 /** What can have other colors, as the shader counts it. */
 const OTHERS = { none: 0, steep: 1, frozen: 2 };
 /** In place of the picture of a tile: nothing to show, or nobody knows. */
@@ -47,26 +41,24 @@ uniform vec3 u_snowColor;
 uniform vec3 u_unknownColor;
 /** Values from which it shows, then from which it looks the same. */
 uniform vec2 u_forecastEnds;
-/** Whether it changes as much with each unit between them, then whether it shows at any value. */
+/** Whether it changes as much with each unit between them. */
 uniform bool u_forecastEven;
-uniform bool u_forecastAlways;
-/** Colors from the first value to the last. */
-uniform vec3 u_forecastInks[4];
+/** Colors from the first value to the last, each with how much of the ground it hides. */
+uniform vec4 u_forecastInks[4];
 /**
  * Which ones have other colors, and these. For steep slopes, they go from an angle to another, in
  * degrees.
  */
 uniform int u_others;
-uniform vec3 u_otherInks[4];
+uniform vec4 u_otherInks[4];
 uniform vec2 u_slopes;
 
 const int STEEP = ${OTHERS.steep};
 const int FROZEN = ${OTHERS.frozen};
 /** Distance over which a slope is measured on each side, in meters, so that a rock is not one. */
 const float ASIDE = 10.0;
-/** How much of the ground is hidden by the last value, then by what shows at any value. */
-const float HIDES = ${HIDES.most};
-const float HIDES_ALWAYS = ${HIDES.always};
+/** How much of the ground is hidden where nobody knows, as by steep slopes. */
+const float HIDES = ${HIDES};
 /**
  * Around the altitude where rain turns into snow, both can sheet, in meters. The forecast errs as
  * much.
@@ -74,7 +66,7 @@ const float HIDES_ALWAYS = ${HIDES.always};
 const float MIXED = 200.0;
 
 /** One of four colors in a row, or between two of them. */
-vec3 inkAt(vec3 inks[4], float part) {
+vec4 inkAt(vec4 inks[4], float part) {
   float place = clamp(part, 0.0, 1.0) * 3.0;
   int ink = min(int(place), 2);
   return mix(inks[ink], inks[ink + 1], place - float(ink));
@@ -109,7 +101,7 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
         u_forecastPlace.w),
       0.0);
   float land = u_forecastOnLand ? 1.0 - water : 1.0;
-  hidden = land * HIDES_ALWAYS;
+  hidden = land * HIDES;
   if (cell.a < 0.5) return mix(painted, u_unknownColor, hidden);
   float line = cell.r + cell.g * height;
   vec2 reach = abs(cell.g) * u_forecastReach;
@@ -123,24 +115,23 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
       log(max(value, u_forecastEnds.x) / u_forecastEnds.x)
         / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
   }
-  // The same as hiddenAt.
-  if (!u_forecastAlways) hidden = land * HIDES * (u_forecastEven ? share : sqrt(share));
-  vec3 ink = inkAt(u_forecastInks, share);
+  vec4 ink = inkAt(u_forecastInks, share);
   if (u_others == FROZEN)
     ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
-  if (hidden == 0.0) return painted;
+  if (u_others == STEEP && piece.w >= 0.0) {
+    float slope =
+      slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
+    // Each color holds until a degree before the next one.
+    float degree = 3.0 / (u_slopes.y - u_slopes.x);
+    float step = degree * (slope - u_slopes.x);
+    vec4 steep = inkAt(u_otherInks, (floor(step) + smoothstep(1.0 - degree, 1.0, fract(step))) / 3.0);
+    // It comes with the snow, and as fast as its second color.
+    float there = min(ink.a / u_forecastInks[1].a, 1.0);
+    ink = mix(ink, steep, there * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
+  }
+  hidden = land * ink.a;
   // On a dark map, the colors are darker too.
-  vec3 color = mix(painted, u_snowColor * ink, hidden);
-  if (u_others != STEEP || piece.w < 0.0) return color;
-  float slope =
-    slopeIn(inside * float(ACROSS), int(piece.w), u_tileMeters / (piece.z * float(ACROSS)));
-  // Each color holds until a degree before the next one.
-  float degree = 3.0 / (u_slopes.y - u_slopes.x);
-  float step = degree * (slope - u_slopes.x);
-  vec3 steep = u_snowColor
-    * inkAt(u_otherInks, (floor(step) + smoothstep(1.0 - degree, 1.0, fract(step))) / 3.0);
-  return mix(color, mix(painted, steep, HIDES_ALWAYS),
-    land * smoothstep(u_slopes.x - 1.0, u_slopes.x, slope));
+  return mix(painted, u_snowColor * ink.rgb, hidden);
 }`;
 
 /** Forecast of a tile, then its picture once it is on the graphics card. */
@@ -254,31 +245,24 @@ export class Forecast {
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: {
-        ends,
-        even = false,
-        always = false,
-        reach,
-        onLand = false,
-        inks,
-        steep,
-        frozen,
-        unknown,
-      },
+      source: { ends, even = false, reach, onLand = false, inks, hides, steep, frozen, unknown },
     } = shown;
-    const others = steep?.inks ?? frozen;
+    const inksOf = (inks: Four<string>, hides: Four<number>) =>
+      inks.flatMap((ink, i) => [...toRgb(ink), hides[i]]);
     return {
       u_forecast: texture,
       u_forecastEnds: ends,
       u_forecastEven: even,
-      u_forecastAlways: always,
       u_forecastReach: reach,
       u_forecastOnLand: onLand,
-      u_forecastInks: inks.flatMap(toRgb),
+      u_forecastInks: inksOf(inks, hides),
       u_unknownColor: toRgb(unknown),
       u_others: steep ? OTHERS.steep : frozen ? OTHERS.frozen : OTHERS.none,
-      ...(others && { u_otherInks: others.flatMap(toRgb) }),
-      ...(steep && { u_slopes: steep.slopes }),
+      ...(frozen && { u_otherInks: inksOf(frozen, hides) }),
+      ...(steep && {
+        u_otherInks: inksOf(steep.inks, [HIDES, HIDES, HIDES, HIDES]),
+        u_slopes: steep.slopes,
+      }),
     };
   }
 }

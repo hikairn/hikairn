@@ -1,11 +1,11 @@
-import { EARTH_RADIUS, modulo, radians } from "@hikairn/engine";
+import { EARTH_CIRCUMFERENCE, EARTH_RADIUS, modulo, radians } from "@hikairn/engine";
 
-/**
- * Side of the squares that triangles are sorted in, in degrees. Nothing further than this is looked
- * for around a place.
- */
-const SQUARE = 0.5;
-const [ACROSS, DOWN] = [360 / SQUARE, 180 / SQUARE];
+/** How far around a triangle others can be looked for, in meters. */
+export const AROUND = 40_000;
+/** Squares that triangles are sorted in, none of which is narrower than that from north to south. */
+const DOWN = Math.floor(EARTH_CIRCUMFERENCE / 2 / AROUND);
+const ACROSS = 2 * DOWN;
+const SQUARE = 180 / DOWN;
 
 /** How many triangles count at a place. */
 export const COUNTED = 3;
@@ -20,7 +20,6 @@ export interface Blends {
 
 /** The triangles of the model, which are all as large, by where their centers are in degrees. */
 export class Triangles {
-  readonly count: number;
   private latitudes: Float32Array;
   private longitudes: Float32Array;
   /** The same on a sphere whose radius is 1, three numbers for each. */
@@ -30,11 +29,10 @@ export class Triangles {
   private near = { square: -1, triangles: [] as number[] };
 
   constructor(latitudes: Float32Array, longitudes: Float32Array) {
-    this.count = latitudes.length;
     this.latitudes = latitudes;
     this.longitudes = longitudes;
-    this.places = new Float64Array(3 * this.count);
-    for (let i = 0; i < this.count; i++) {
+    this.places = new Float64Array(3 * latitudes.length);
+    for (let i = 0; i < latitudes.length; i++) {
       this.places.set(onSphere(latitudes[i], longitudes[i]), 3 * i);
       this.squares[squareOf(latitudes[i], longitudes[i])].push(i);
     }
@@ -46,7 +44,8 @@ export class Triangles {
     if (square !== this.near.square) {
       const [column, row] = [square % ACROSS, Math.floor(square / ACROSS)];
       // Squares get narrower toward the poles, so more of them are as close.
-      const wide = Math.min(Math.ceil(1 / Math.cos(radians(latitude))), ACROSS / 2);
+      const closest = Math.max(Math.abs(90 - row * SQUARE), Math.abs(90 - (row + 1) * SQUARE));
+      const wide = Math.min(Math.ceil(1 / Math.cos(radians(closest))), ACROSS / 2);
       const triangles = [];
       for (let y = Math.max(row - 1, 0); y <= Math.min(row + 1, DOWN - 1); y++)
         for (let x = column - wide; x <= column + wide; x++)
@@ -61,24 +60,13 @@ export class Triangles {
     return x * this.places[3 * i] + y * this.places[3 * i + 1] + z * this.places[3 * i + 2];
   }
 
-  /** Goes through some triangles, each one with those of them that are so many meters around it. */
-  eachAround(
-    meters: number,
-    among: (triangle: number) => boolean,
-    work: (triangle: number, around: number[]) => void,
-  ) {
-    const least = Math.cos(meters / EARTH_RADIUS);
-    // Square by square, as what is around is then only looked for once.
-    for (const square of this.squares)
-      for (const i of square) {
-        if (!among(i)) continue;
-        const place = onSphere(this.latitudes[i], this.longitudes[i]);
-        const around = this.around(this.latitudes[i], this.longitudes[i]);
-        work(
-          i,
-          around.filter((other) => this.closeness(place, other) >= least && among(other)),
-        );
-      }
+  /** Those that are so close to one of them, itself among them. */
+  aroundOf(triangle: number) {
+    const [latitude, longitude] = [this.latitudes[triangle], this.longitudes[triangle]];
+    const [place, least] = [onSphere(latitude, longitude), Math.cos(AROUND / EARTH_RADIUS)];
+    return this.around(latitude, longitude).filter(
+      (other) => this.closeness(place, other) >= least,
+    );
   }
 
   /**
@@ -105,7 +93,8 @@ export class Triangles {
         for (let rank = COUNTED; rank && found[rank - 1].close < close; rank--)
           [found[rank - 1], found[rank]] = [found[rank], found[rank - 1]];
       }
-      if (found[COUNTED].triangle < 0) continue;
+      // Where there are fewer, as on an island, those missing are as far as can be.
+      if (found[0].triangle < 0) continue;
       const away = found.map(({ close }) => Math.acos(Math.min(close, 1)));
       const shares = away.slice(0, COUNTED).map((one) => away[COUNTED] - one);
       const all = shares.reduce((sum, share) => sum + share);

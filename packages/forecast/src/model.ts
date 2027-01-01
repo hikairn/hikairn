@@ -1,4 +1,4 @@
-import { LAPSE, type Sample, SNOW_COVER } from "./tiles.ts";
+import { LAPSE, LAYERS, type Sample, SNOW_COVER } from "./tiles.ts";
 import { type Blends, COUNTED, type Triangles } from "./triangles.ts";
 
 /**
@@ -8,11 +8,6 @@ import { type Blends, COUNTED, type Triangles } from "./triangles.ts";
 const GLACIER = 10;
 /** Share of land from which a triangle tells about the snow. */
 const LAND = 0.5;
-/**
- * How far around a triangle the snow tells how it changes with the altitude, in meters. Against 127
- * stations of the Swiss Alps, 30 km and 60 km do as well.
- */
-const AROUND = 40_000;
 /**
  * Strongest gust for a mean wind over land. Published values go from 1.52 on a coast to 1.66
  * inland, for ten minutes: Harper, Kepert and Ginger, for the World Meteorological Organization.
@@ -75,6 +70,19 @@ export interface Step {
   altitudes: Field;
 }
 
+/** What falls between two times, in mm, from what has fallen since the start. */
+export const waterBetween = (before: Field, after: Field) =>
+  each(after.length, (i) => {
+    const water = after[i] - before[i];
+    return water < DRY ? 0 : water;
+  });
+
+/** A step whose values are the same at any altitude. */
+export function level(values: Field): Step {
+  const none = new Float32Array(values.length);
+  return { values, gains: none, altitudes: none };
+}
+
 /** Works out how the forecast changes with the altitude around each triangle. */
 export class Model {
   private triangles: Triangles;
@@ -96,21 +104,21 @@ export class Model {
 
   /**
    * The snow of a day, from its depth. It follows the line of the triangles around, up to the
-   * highest of them, as nothing is known over it. It never gets thinner higher up.
+   * highest of them, as nothing is known over it. It never gets thinner higher up. Against 127
+   * stations of the Swiss Alps, 30 km around do as well as 60.
    */
   snowOf(depths: Field): Step {
     const values = new Float32Array(depths.length).fill(NaN);
     const [gains, altitudes] = [new Float32Array(values.length), new Float32Array(values.length)];
-    this.triangles.eachAround(
-      AROUND,
-      (i) => this.hasSnow(i) && depths[i] < GLACIER,
-      (i, around) => {
-        const line = lineThrough(around.map((other) => [this.height[other], depths[other]]));
-        gains[i] = Math.max(line.rise, 0);
-        altitudes[i] = Math.max(...around.map((other) => this.height[other]));
-        values[i] = line.middle[1] + gains[i] * (altitudes[i] - line.middle[0]);
-      },
-    );
+    const isKnown = (i: number) => this.hasSnow(i) && depths[i] < GLACIER;
+    for (let i = 0; i < depths.length; i++) {
+      if (!isKnown(i)) continue;
+      const around = this.triangles.aroundOf(i).filter(isKnown);
+      const line = lineThrough(around.map((other) => [this.height[other], depths[other]]));
+      gains[i] = Math.max(line.rise, 0);
+      altitudes[i] = Math.max(...around.map((other) => this.height[other]));
+      values[i] = line.middle[1] + gains[i] * (altitudes[i] - line.middle[0]);
+    }
     return { values, gains, altitudes };
   }
 
@@ -124,7 +132,9 @@ export class Model {
       values: each(gusts.length, (i) => gusts[i] * KMH),
       gains: each(gusts.length, (i) =>
         this.land[i]
-          ? (Math.max(wind[i] * GUSTY - gusts[i], 0) * KMH) / (this.free[i] - this.height[i])
+          ? (Math.max(wind[i] * GUSTY - gusts[i], 0) * KMH) /
+            // The line goes on for so many meters, and must not pass the wind of the free air.
+            Math.max(this.free[i] - this.height[i], LAYERS.gusts.reach[1])
           : 0,
       ),
       altitudes: this.height,
@@ -137,8 +147,7 @@ export class Model {
    */
   rainOf(water: Field, temperatures: Field): Step {
     return {
-      values: each(water.length, (i) => (water[i] < DRY ? 0 : water[i])),
-      gains: new Float32Array(water.length),
+      ...level(water),
       altitudes: each(water.length, (i) => this.height[i] - (temperatures[i] - SNOWS) / LAPSE),
     };
   }
@@ -149,26 +158,6 @@ export class Model {
       values: new Float32Array(temperatures.length).fill(1),
       gains: new Float32Array(temperatures.length),
       altitudes: each(temperatures.length, (i) => this.height[i] - temperatures[i] / LAPSE),
-    };
-  }
-
-  /** What storms can take from the air, from its energy in J/kg and the water that falls, in mm. */
-  stormsOf(energy: Field, water: Field): Step {
-    const none = new Float32Array(water.length);
-    return {
-      values: each(water.length, (i) => Math.max(energy[i], 0) * (water[i] < DRY ? 0 : water[i])),
-      gains: none,
-      altitudes: none,
-    };
-  }
-
-  /** The clouds of a step, in percent of the sky, from those at its start and at its end. */
-  cloudsOf(before: Field, after: Field): Step {
-    const none = new Float32Array(before.length);
-    return {
-      values: each(before.length, (i) => (before[i] + after[i]) / 2),
-      gains: none,
-      altitudes: none,
     };
   }
 

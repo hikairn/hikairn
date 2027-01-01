@@ -11,6 +11,8 @@ on:
     paths:
       [
         .github/workflows/webcams.yml,
+        .github/workflows/data.yml,
+        packages/engine/src/download.ts,
         packages/app/webcams/**,
         packages/app/src/data/webcams.ts,
         packages/app/src/data/link.ts,

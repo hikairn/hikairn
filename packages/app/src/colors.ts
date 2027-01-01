@@ -58,8 +58,8 @@ const inksOf = (hues: Four<number>, shades: Four<number> = [0, 1, 2, 3], strengt
 
 export const SNOW_INKS = inksOf([240, 245, 255, 265]);
 export const RAIN_INKS = inksOf([213, 224, 245, 261]);
-/** What falls as snow, among the rain. */
-export const FLAKE_INKS = inksOf([320, 320, 316, 310]);
+/** What falls as snow, among the rain. Nearer to purple, some could not tell them apart. */
+export const FLAKE_INKS = inksOf([340, 342, 342, 338]);
 /** Far from the colors of the trails. */
 export const GUST_INKS = inksOf([153, 168, 190, 235]);
 /** A veil, which hides more and more and hardly changes. */

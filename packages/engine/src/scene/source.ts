@@ -59,7 +59,7 @@ export interface CoverSource {
 
 type Ends = readonly [first: number, last: number];
 /** Colors from one end to the other. */
-type Inks = readonly [string, string, string, string];
+export type Four<Value> = readonly [Value, Value, Value, Value];
 
 /** A layer of the forecast for some time, all over the world. Colors are written as in style sheets. */
 export interface ForecastSource {
@@ -87,14 +87,14 @@ export interface ForecastSource {
   ends: Ends;
   /** Whether it changes as much with each unit, and not each time that the value doubles. */
   even?: boolean;
-  /** Whether it shows at any value, and does not come from nothing at the first one. */
-  always?: boolean;
   /** Colors from one to the other. */
-  inks: Inks;
+  inks: Four<string>;
+  /** How much of the ground each of them hides, from 0 to 1. */
+  hides: Four<number>;
   /** Colors of the slopes that are steep enough for avalanches, between two slopes in degrees. */
-  steep?: { slopes: Ends; inks: Inks };
+  steep?: { slopes: Ends; inks: Four<string> };
   /** Colors of what falls as snow. */
-  frozen?: Inks;
+  frozen?: Four<string>;
   /** Color where nobody knows. */
   unknown: string;
 }

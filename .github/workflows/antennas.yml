@@ -9,6 +9,8 @@ on:
     paths:
       [
         .github/workflows/antennas.yml,
+        .github/workflows/data.yml,
+        packages/engine/src/download.ts,
         packages/coverage/src/cut.ts,
         packages/coverage/src/networks.ts,
         packages/coverage/src/tiles.ts,

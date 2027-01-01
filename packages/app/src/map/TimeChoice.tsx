@@ -1,4 +1,4 @@
-import { daysOf, hourOf, type LayerName, LAYERS, stepAt, timeOf } from "@hikairn/forecast";
+import { DAYS, hourOf, type LayerName, LAYERS, stepAt, timeOf } from "@hikairn/forecast";
 import { clockAt } from "../data/clock.ts";
 import { useI18n } from "../i18n.ts";
 import { Days } from "../ui/days.tsx";
@@ -45,7 +45,7 @@ export function TimeChoice({ time, onChange, layer }: Props) {
   const isNow = layer
     ? time === null
     : now.day === clock.day && Math.abs(now.minutes - clock.minutes) < STEP;
-  const dates = Array.from({ length: layer ? daysOf(layer) : 0 }, (_, i) => dateAfter(now.day, i));
+  const dates = Array.from({ length: layer ? DAYS : 0 }, (_, i) => dateAfter(now.day, i));
   /** The time, or from when to when the forecast that shows is. */
   const step = layer && stepAt(layer, hourOf(time ?? Date.now()));
   /** Minutes of today that are over. A forecast says nothing of them. */

@@ -91,6 +91,6 @@ The relief does not show the width of a trail, handrails or overhangs.
 - Open photos are about 10 m per pixel in most countries.
 - The relief is coarse in the Himalaya, the Atlas and the Caucasus, where exposure stays unknown.
 - The map is laid from above, so it stretches on cliffs.
-- Against 150 Swiss stations, the relief brings the error of the gusts on summits from 14 to 8 km/h. On summits, a fifth to a half of the gusts over 60 km/h are still given below that speed. In valleys, nearly all of them are.
-- The snow model sees squares of about 10 km. Against 82 stations of the Swiss Alps, the depth at the altitude of the place is wrong by 24 cm on average. Thin snow on plains is often missed, and nothing is known on large glaciers.
+- Against 34 Swiss summits on the morning of January 1, 2027, the relief brings the error of the gusts from 18 to 13 km/h. In valleys, they were given 60 % too strong that day.
+- The weather model sees triangles of about 13 km. Against 127 stations of the Swiss Alps on January 1, 2027, the depth of the snow at the altitude of the place is wrong by 32 cm on average, for 87 cm of snow. Nothing is known on large glaciers.
 - The antennas date from 2021, and some are misplaced by a few hundred meters.

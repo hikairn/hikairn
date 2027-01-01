@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { fillIn, fromTile, squareOf } from "@hikairn/engine";
 import sharp, { type OutputInfo } from "sharp";
 import { findLast, openForecast } from "./icon.ts";
-import { Model, mostOf, sampleOf, speedOf, type Step } from "./model.ts";
+import { level, Model, mostOf, sampleOf, speedOf, type Step, waterBetween } from "./model.ts";
 import {
   AIR,
   FORECAST,
@@ -111,12 +111,14 @@ for (let step = 0; step < LAYERS.snow.steps; step++) {
 
 /** What makes the layers of the air at an hour. */
 async function readAir(hours: number) {
-  const [fallen, temperature, clouds, energy, east, north] = await Promise.all(
-    (["fallen", "temperature", "clouds", "energy", "east", "north"] as const).map((name) =>
-      read(name, hours),
-    ),
-  );
-  return { fallen, temperature, clouds, energy, wind: speedOf(east, north) };
+  const [fallen, temperature, clouds, energy, wind] = await Promise.all([
+    read("fallen", hours),
+    read("temperature", hours),
+    read("clouds", hours),
+    read("energy", hours),
+    Promise.all([read("east", hours), read("north", hours)]).then((parts) => speedOf(...parts)),
+  ]);
+  return { fallen, temperature, clouds, energy, wind };
 }
 type Air = Awaited<ReturnType<typeof readAir>>;
 /** The strongest gusts of a step, from those of each of its hours. */
@@ -126,9 +128,6 @@ const gustsIn = async (step: number) =>
       Array.from({ length: AIR.hours }, (_, i) => read("gusts", step * AIR.hours + i + 1)),
     )),
   );
-/** What falls between two times, in mm. */
-const waterOf = (before: Air, after: Air) =>
-  after.fallen.map((water, i) => water - before.fallen[i]);
 /** In degrees. */
 const warmthOf = (before: Air, after: Air) =>
   meanOf(before.temperature, after.temperature).map((kelvin) => kelvin - FREEZING);
@@ -137,12 +136,15 @@ const MAKE: Record<
   Exclude<LayerName, "snow">,
   (before: Air, after: Air, gusts: Float32Array<ArrayBuffer>) => Step
 > = {
-  rain: (before, after) => model.rainOf(waterOf(before, after), warmthOf(before, after)),
+  rain: (before, after) =>
+    model.rainOf(waterBetween(before.fallen, after.fallen), warmthOf(before, after)),
   gusts: (before, after, gusts) => model.gustsOf(gusts, mostOf(before.wind, after.wind)),
-  clouds: (before, after) => model.cloudsOf(before.clouds, after.clouds),
+  clouds: (before, after) => level(meanOf(before.clouds, after.clouds)),
   temperature: (before, after) => model.temperatureOf(warmthOf(before, after)),
-  storms: (before, after) =>
-    model.stormsOf(mostOf(before.energy, after.energy), waterOf(before, after)),
+  storms: (before, after) => {
+    const water = waterBetween(before.fallen, after.fallen);
+    return level(mostOf(before.energy, after.energy).map((energy, i) => energy * water[i]));
+  },
 };
 /** All that a step needs besides its start. */
 const readStep = (step: number) =>

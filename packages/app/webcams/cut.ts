@@ -26,8 +26,9 @@ type Place = { lon: number; lat: number };
 type Element = (Place | { center: Place }) & { tags: Record<string, string> };
 
 const source = join(tmpdir(), "webcams.json");
-// The server asks to know who calls.
-await download(SOURCE, source, "--user-agent", "hikairn.com", "--data-urlencode", `data=${QUERY}`);
+// The server asks to know who calls. It can be busy, and says nothing while it looks.
+const request = ["--user-agent", "hikairn.com", "--data-urlencode", `data=${QUERY}`];
+await download(SOURCE, source, ...request, "--speed-time", "180", "--retry-delay", "60");
 const { elements } = JSON.parse(readFileSync(source, "utf8")) as { elements: Element[] };
 const found = elements.flatMap((element) => {
   const { lon, lat } = "center" in element ? element.center : element;

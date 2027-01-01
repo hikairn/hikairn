@@ -10,7 +10,13 @@ on:
   push:
     branches: [main]
     paths:
-      [.github/workflows/forecast.yml, packages/forecast/src/*, packages/forecast/public/_headers]
+      [
+        .github/workflows/forecast.yml,
+        .github/workflows/data.yml,
+        packages/engine/src/download.ts,
+        packages/forecast/src/*,
+        packages/forecast/public/_headers,
+      ]
 
 concurrency: forecast
 
