@@ -1,4 +1,4 @@
-import { type LonLat, rulerAt, summarize, type Track } from "@hikairn/engine";
+import { type LonLat, type Position, rulerAt, summarize, type Track } from "@hikairn/engine";
 import simplify from "simplify-js";
 import { type Trace, traceOf } from "./trace.ts";
 
@@ -44,7 +44,7 @@ export interface Saved {
 export const openSaved = async () => (await import("./database.ts")).saved;
 
 /** Removes the points that do not change the shape. */
-export function thin(points: Track["points"], tolerance = TOLERANCE) {
+export function thin(points: readonly Position[], tolerance = TOLERANCE) {
   const { kx, ky } = rulerAt(points[0]);
   return simplify(
     points.map(([lon, lat]) => ({ x: lon * kx, y: lat * ky })),

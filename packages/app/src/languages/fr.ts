@@ -188,6 +188,7 @@ export default {
     "Rien ici pour l'instant. Touche le cœur d'une rando ou d'un itinéraire pour le retrouver ici.",
   panelHeight: "Hauteur du panneau",
   activities: "Activités",
+  statistics: "Statistiques",
   nonePeriod: "Aucune sortie sur cette période.",
   noneWalked:
     "Aucune sortie pour l'instant. Enregistre une marche avec l'app du téléphone, et tu la retrouveras ici avec tes statistiques.",
@@ -306,7 +307,7 @@ export default {
   visibilities: ["", "Évidente", "À suivre", "À chercher"],
   visibilityPartly: (length) => `Non renseignée sur ${length}.`,
   visibilityUnknown: "OpenStreetMap ne dit pas si le sentier est bien visible.",
-  showPassage: "Voir sur la carte",
+  showOnMap: "Voir sur la carte",
   profile: "Profil d'altitude",
   profileHint: "Glisse sur le profil pour suivre l'itinéraire sur la carte.",
   shorten: "Raccourcir",

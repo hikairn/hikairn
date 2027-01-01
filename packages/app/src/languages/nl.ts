@@ -188,6 +188,7 @@ export default {
     "Hier staat nog niets. Tik op het hart van een tocht of route om die hier terug te vinden.",
   panelHeight: "Hoogte van het paneel",
   activities: "Activiteiten",
+  statistics: "Statistieken",
   nonePeriod: "Geen activiteit in deze periode.",
   noneWalked:
     "Nog geen tocht gelopen. Neem er een op met de telefoon-app, dan staat hij hier met je statistieken.",
@@ -305,7 +306,7 @@ export default {
   visibilities: ["", "Duidelijk", "Let goed op", "Moeilijk te vinden"],
   visibilityPartly: (length) => `Niet aangegeven over ${length}.`,
   visibilityUnknown: "OpenStreetMap zegt niet hoe zichtbaar het pad is.",
-  showPassage: "Op de kaart tonen",
+  showOnMap: "Op de kaart tonen",
   profile: "Hoogteprofiel",
   profileHint: "Schuif over het profiel om de route op de kaart te volgen.",
   shorten: "Inkorten",

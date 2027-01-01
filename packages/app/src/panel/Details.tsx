@@ -103,7 +103,7 @@ export function Details({
     });
   const passageButton = (passage: Passage) => (
     <Button variant="link" className="min-h-0 p-0" onClick={() => showPassage(passage)}>
-      {t.showPassage}
+      {t.showOnMap}
     </Button>
   );
   const gradeName = `T${grade.level}`;

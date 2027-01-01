@@ -9,6 +9,8 @@ import { loadGround } from "./groundTile.ts";
 import { openMap } from "./paint.ts";
 import type { Api as RatingApi } from "./rating.worker.ts";
 import { PARK_CLASS, PARK_LAYER } from "./sources.ts";
+import { thin } from "./saved.ts";
+import { linesOf, type Trace, unpack } from "./trace.ts";
 import { trailLines, type TrailSet } from "./trails.ts";
 import { PARK_TILES_ZOOM } from "../zooms.ts";
 
@@ -29,6 +31,10 @@ const api = {
     const ground = await loadGround(z, x, y);
     return ground && transfer(ground, [ground.heights.buffer, ground.water.buffer]);
   },
+
+  /** Where some walks go, each one in parts, without what does not change their shape. */
+  outline: (traces: Trace[]) =>
+    traces.map((trace) => linesOf(unpack(trace)).map((line) => thin(line))),
 
   async buildings(x: number, y: number) {
     const shapes = await loadBuildings(x, y);

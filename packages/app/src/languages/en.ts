@@ -187,6 +187,7 @@ const en = {
   noneSaved: "Nothing here yet. Touch the heart of a hike or of a route to find it here.",
   panelHeight: "Height of the panel",
   activities: "Activities",
+  statistics: "Statistics",
   nonePeriod: "No walk in this period.",
   noneWalked:
     "No walk yet. Record one with the phone app, and it will show here with your statistics.",
@@ -303,7 +304,7 @@ const en = {
   visibilities: ["", "Obvious", "Needs attention", "Hard to find"],
   visibilityPartly: (length: string) => `Not mapped over ${length}.`,
   visibilityUnknown: "OpenStreetMap does not say how visible the trail is.",
-  showPassage: "Show on the map",
+  showOnMap: "Show on the map",
   profile: "Elevation profile",
   profileHint: "Slide along the profile to follow the route on the map.",
   shorten: "Shorten",

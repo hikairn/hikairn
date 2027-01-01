@@ -30,6 +30,7 @@ import { STAGE } from "./ui/popover.tsx";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Activities = later(async () => (await import("./panel/Activities.tsx")).Activities);
+const Walks = later(async () => (await import("./panel/Walks.tsx")).Walks);
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
 /** Not loaded with the rest, as it asks something to the service of the accounts. */
 const Session = lazy(async () => ({ default: (await import("./account/Session.tsx")).Session }));
@@ -126,17 +127,18 @@ const LISTS = {
   route: RoutePanel,
   saved: Saved,
   account: AccountPage,
+  walked: Walks,
 };
 
 /** What is open beside the map. It only opens on demand. */
 function Panel() {
-  const { selection, list } = useParts("selection", "list");
+  const { selection, list, log } = useParts("selection", "list", "log");
   const { toggleList, close } = useStore.getState();
   useBack(!!list, () => toggleList(list!));
   useBack(!!selection, close);
-  // What was walked has a page of its own.
-  if (!selection && (!list || list === "walked")) return null;
-  const List = LISTS[list as keyof typeof LISTS];
+  // The statistics of what was walked have a page of their own.
+  if (!selection && (!list || (list === "walked" && !log.onMap))) return null;
+  const List = LISTS[list!];
   // The map matters more while a route is made on it.
   const low = !selection && list === "route";
   return (
@@ -163,7 +165,8 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
   const units = useStore((state) => state.units);
   const hasAccount = useStore((state) => !!state.account);
   const open = useStore(({ list, selection }) => !!list || !!selection);
-  const paged = useStore(({ list, selection }) => list === "walked" && !selection) && !walk;
+  const paged =
+    useStore(({ list, selection, log }) => list === "walked" && !log.onMap && !selection) && !walk;
   /** How many maps were made. */
   const [maps, anotherMap] = useReducer((made: number) => made + 1, 0);
   const cells: Cells = {

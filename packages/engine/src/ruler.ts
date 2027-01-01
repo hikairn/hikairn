@@ -1,7 +1,7 @@
 import CheapRuler from "cheap-ruler";
 import type { LonLat } from "./track.ts";
 
-type Position = readonly [lon: number, lat: number, ...rest: number[]];
+export type Position = readonly [lon: number, lat: number, ...rest: number[]];
 
 /** Measures in meters around a place. */
 export const rulerAt = ([, lat]: Position) => new CheapRuler(lat, "meters");

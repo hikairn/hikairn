@@ -1,4 +1,4 @@
-import type { Track } from "@hikairn/engine";
+import type { LonLat, Track } from "@hikairn/engine";
 import { INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type {
@@ -38,7 +38,11 @@ export const wayFeature = (track: Track | undefined) =>
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
-const overlaySources = ["way", "cursor", "webcams"] as const;
+/** Where walks start, which tells where they are from so far that their lines are too small. */
+export const startsOf = (walks: LonLat[][][]) =>
+  collection(walks.map(([[start]]) => pointFeature(start)));
+
+const overlaySources = ["way", "starts", "cursor", "webcams"] as const;
 /** Points, or the address of a file of them. */
 type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
@@ -58,6 +62,18 @@ const overlayLayers: LayerSpecification[] = [
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
       "icon-padding": 0,
+    },
+  },
+  {
+    id: "starts",
+    type: "circle",
+    source: "starts",
+    paint: {
+      "circle-radius": 4,
+      "circle-color": INK,
+      "circle-stroke-color": PAPER,
+      "circle-stroke-width": 2,
+      "circle-pitch-alignment": "map",
     },
   },
   {

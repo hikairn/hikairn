@@ -188,6 +188,7 @@ export default {
     "Ainda não há nada aqui. Toca no coração de uma caminhada ou de um percurso para o encontrares aqui.",
   panelHeight: "Altura do painel",
   activities: "Atividades",
+  statistics: "Estatísticas",
   nonePeriod: "Nenhuma saída neste período.",
   noneWalked:
     "Ainda não há nenhuma saída. Grava uma com a app do telemóvel e ela aparece aqui com as tuas estatísticas.",
@@ -306,7 +307,7 @@ export default {
   visibilities: ["", "Evidente", "Requer atenção", "Difícil de encontrar"],
   visibilityPartly: (length) => `Não indicada ao longo de ${length}.`,
   visibilityUnknown: "O OpenStreetMap não diz se o trilho se vê bem.",
-  showPassage: "Ver no mapa",
+  showOnMap: "Ver no mapa",
   profile: "Perfil de altitude",
   profileHint: "Desliza sobre o perfil para seguir o percurso no mapa.",
   shorten: "Encurtar",

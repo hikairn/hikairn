@@ -188,6 +188,7 @@ export default {
     "Ancora niente qui. Tocca il cuore di un'escursione o di un percorso per ritrovarlo qui.",
   panelHeight: "Altezza del pannello",
   activities: "Attività",
+  statistics: "Statistiche",
   nonePeriod: "Nessuna uscita in questo periodo.",
   noneWalked:
     "Ancora nessuna uscita. Registrane una con l'app del telefono e la ritroverai qui con le tue statistiche.",
@@ -306,7 +307,7 @@ export default {
   visibilities: ["", "Evidente", "Richiede attenzione", "Difficile da trovare"],
   visibilityPartly: (length) => `Non indicata per ${length}.`,
   visibilityUnknown: "OpenStreetMap non dice quanto è visibile il sentiero.",
-  showPassage: "Mostra sulla mappa",
+  showOnMap: "Mostra sulla mappa",
   profile: "Profilo altimetrico",
   profileHint: "Scorri sul profilo per seguire il percorso sulla mappa.",
   shorten: "Accorcia",

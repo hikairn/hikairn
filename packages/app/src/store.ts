@@ -109,7 +109,15 @@ export interface State {
   /** Where the page of the account goes, as it is drawn from inside what Clerk gives. */
   accountRoom: HTMLElement | null;
   /** Which statistics of the walks show. Without a moment, they are those of now. */
-  log: { span: Span; at: number | null; measure: Measure };
+  log: {
+    span: Span;
+    at: number | null;
+    measure: Measure;
+    /** Whether the walks show together on the map, instead of their statistics. */
+    onMap: boolean;
+  };
+  /** The lines of these walks, each one in parts. */
+  walks: LonLat[][][];
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
@@ -305,7 +313,8 @@ export const useStore = create<State>()(
         moment: null,
         forecastTime: null,
         list: null,
-        log: { span: "year", at: null, measure: "distance" },
+        log: { span: "year", at: null, measure: "distance", onMap: false },
+        walks: [],
         units: usualUnits(),
         weight: 70,
         pace: USUAL_PACE,

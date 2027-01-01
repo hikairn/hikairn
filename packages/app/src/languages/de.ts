@@ -187,6 +187,7 @@ export default {
     "Noch nichts hier. Tippe auf das Herz einer Tour oder Route, um sie hier wiederzufinden.",
   panelHeight: "Höhe des Fensters",
   activities: "Aktivitäten",
+  statistics: "Statistik",
   nonePeriod: "Keine Aktivität in diesem Zeitraum.",
   noneWalked:
     "Noch keine Tour gegangen. Zeichne eine mit der Handy-App auf, dann erscheint sie hier mit deiner Statistik.",
@@ -306,7 +307,7 @@ export default {
   visibilities: ["", "Eindeutig", "Aufmerksamkeit nötig", "Schwer zu finden"],
   visibilityPartly: (length) => `Auf ${length} nicht erfasst.`,
   visibilityUnknown: "OpenStreetMap sagt nicht, wie gut der Weg sichtbar ist.",
-  showPassage: "Auf der Karte zeigen",
+  showOnMap: "Auf der Karte zeigen",
   profile: "Höhenprofil",
   profileHint: "Fahre über das Profil, um der Route auf der Karte zu folgen.",
   shorten: "Kürzen",
