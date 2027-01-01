@@ -96,10 +96,11 @@ export function Sheet({
         pulled === null && "transition-[max-height,opacity,visibility]!",
       )}
     >
+      {/* The head goes up under it: its buttons are taller than what shows of them. */}
       <button
         type="button"
         aria-label={t.panelHeight}
-        className="grid h-6 w-full shrink-0 touch-none place-items-center focus-ring md:hidden"
+        className="relative z-1 -mb-2 grid h-6 w-full shrink-0 touch-none place-items-center focus-ring md:hidden"
         onPointerDown={start}
         onPointerMove={move}
         onPointerUp={end}
