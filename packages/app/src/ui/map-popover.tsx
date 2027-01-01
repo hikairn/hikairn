@@ -39,7 +39,7 @@ interface Props {
 /** A button of the map that opens a panel beside it, which starts with a switch for what it shows. */
 export const MapPopover = ({ icon, label, on, onSwitch, title, onOpenChange, children }: Props) => (
   <Flyout
-    side="left"
+    beside
     label={label}
     stays
     onOpenChange={onOpenChange}

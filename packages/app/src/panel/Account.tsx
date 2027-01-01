@@ -21,7 +21,7 @@ export function Account() {
   const { t } = useI18n();
   const account = useStore(accountOf);
   return (
-    <Flyout label={account ? t.account : t.signIn} side="left" button={<MapButton icon={Mine} />}>
+    <Flyout label={account ? t.account : t.signIn} beside button={<MapButton icon={Mine} />}>
       {account ? <SignedIn account={account} /> : <SignedOut />}
     </Flyout>
   );

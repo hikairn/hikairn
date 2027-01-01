@@ -9,6 +9,8 @@ interface Props extends Omit<ComponentProps<typeof PopoverContent>, "aria-label"
   onOpenChange?: (open: boolean) => void;
   /** Whether it stays open while the map is moved and touched. */
   stays?: boolean;
+  /** Whether its button is one of those beside the map. */
+  beside?: boolean;
 }
 
 /** The map, and its buttons that open nothing. */
@@ -27,17 +29,19 @@ export function Flyout({
   button,
   onOpenChange,
   stays,
+  beside,
   children,
   className,
   ...content
 }: Props) {
   return (
     <Popover onOpenChange={onOpenChange} stays={stays}>
-      <PopoverTrigger asChild aria-label={label} title={label}>
+      <PopoverTrigger asChild beside={beside} aria-label={label} title={label}>
         {button}
       </PopoverTrigger>
       <PopoverContent
         className={cn("grid w-72 gap-3", className)}
+        side={beside ? "left" : undefined}
         aria-label={label}
         onInteractOutside={stays ? stayOver : undefined}
         {...content}

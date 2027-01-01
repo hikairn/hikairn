@@ -36,7 +36,7 @@ export function Settings() {
   const theme = useThemeChoice();
   const { unit, size } = measuresOf(units).weight;
   return (
-    <Flyout label={t.settings} side="left" button={<MapButton icon={Gear} />}>
+    <Flyout label={t.settings} beside button={<MapButton icon={Gear} />}>
       <Field
         label={t.language}
         chosen={

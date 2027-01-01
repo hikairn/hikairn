@@ -1,4 +1,3 @@
-import { clamp } from "@hikairn/engine";
 import { cn } from "cn";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
@@ -23,18 +22,22 @@ function Popover({
 }
 
 /**
- * The place of a button. Over or under the stage, it counts from there, for its panel to open in it
- * and hide nothing of what is around the button.
+ * The place of a button. Under the stage, it counts from there, for its panel to open over all that
+ * is around it. Those `beside` the map all count from the top, for their panels to open at one
+ * place.
  */
-function placeOf(button: Element) {
+function placeOf(button: Element, beside: boolean) {
   const place = button.getBoundingClientRect();
   const stage = document.getElementById(STAGE)?.getBoundingClientRect();
   if (!stage) return place;
-  const top = clamp(place.top, stage.top, stage.bottom + APART);
+  const top = beside ? stage.top : Math.min(place.top, stage.bottom + APART);
   return new DOMRect(place.left, top, place.width, Math.max(place.bottom - top, 0));
 }
 
-function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+function PopoverTrigger({
+  beside = false,
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Trigger> & { beside?: boolean }) {
   const button = React.useRef<HTMLButtonElement>(null);
   // The library follows the button by its `contextElement`.
   const [anchor] = React.useState(() => ({
@@ -42,7 +45,7 @@ function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trig
       get contextElement() {
         return button.current;
       },
-      getBoundingClientRect: () => placeOf(button.current!),
+      getBoundingClientRect: () => placeOf(button.current!, beside),
     },
   }));
   return (
