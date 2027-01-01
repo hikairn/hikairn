@@ -104,7 +104,7 @@ jobs:
           wrangler d1 migrations apply hikairn --remote
           wrangler deploy dist/worker.js --no-bundle
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SERVER_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   send:

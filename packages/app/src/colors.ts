@@ -4,7 +4,7 @@ import {
   type Color,
   converter,
   formatHex8,
-  interpolateWithPremultipliedAlpha,
+  interpolate,
   modeOklab,
   modeOklch,
   modeRgb,
@@ -25,10 +25,10 @@ export const OWN_COLOR = "#1476ff";
 
 /**
  * Lightness and strength of what is laid on each map, far from its ground to be seen. `soft` is for
- * what is common and harmless.
+ * what is common and harmless, and shows on the sea too.
  */
 const PAINTS = {
-  light: { full: [0.38, 0.13], soft: [0.6, 0.02] },
+  light: { full: [0.38, 0.13], soft: [0.9, 0.01] },
   dark: { full: [0.76, 0.11], soft: [0.66, 0.02] },
   // Photos are dark too.
   satellite: { full: [0.88, 0.1], soft: [0.66, 0.02] },
@@ -40,79 +40,77 @@ const [MOST, ALWAYS] = [0.85, 0.65];
 for (const mode of [modeRgb, modeOklab, modeOklch]) useMode(mode);
 const toOklab = converter("oklab");
 /**
- * Colors of a scale on a map, from its start to its end, each with how much of the ground it hides.
- * It goes through some stops: a place from 0 to 1, then a hue, a color, or `null` for bare ground.
- * A color hides more as it is further from bare ground, so that it all changes evenly for the eye.
+ * Colors of a scale on a map, from its start to its end. It goes through some stops: a place from 0
+ * to 1, a hue or a color, then how much of the ground it hides there.
  */
 const scaleOf =
   (
-    stops: readonly (readonly [at: number, paint: number | string | null])[],
+    stops: readonly (readonly [at: number, paint: number | string, hides: number])[],
     paint: Paint = "full",
   ) =>
   (ground: Ground): string[] => {
-    const bare = stops.filter(([, color]) => color === null).map(([at]) => at);
-    const away = (at: number) => Math.min(...bare.map((one) => Math.abs(at - one)));
-    const furthest = Math.max(...stops.map(([at]) => away(at)));
     const [l, c] = PAINTS[ground][paint];
-    const colors = stops.map(([at, color]): [Color, number] => [
-      {
-        ...toOklab(typeof color === "string" ? color : { mode: "oklch", l, c, h: color ?? 0 })!,
-        alpha: bare.length ? (MOST * away(at)) / furthest : ALWAYS,
-      },
-      at,
-    ]);
-    const colorAt = interpolateWithPremultipliedAlpha(colors, "oklab");
-    // At its very start, culori 4 divides the first color by an alpha that it was not multiplied by.
-    return Array.from({ length: INKS }, (_, i) =>
-      formatHex8(i ? colorAt(i / (INKS - 1)) : colors[0][0]),
+    const colorAt = interpolate(
+      stops.map(([at, color, alpha]): [Color, number] => [
+        {
+          ...toOklab(typeof color === "string" ? color : { mode: "oklch", l, c, h: color })!,
+          alpha,
+        },
+        at,
+      ]),
+      "oklab",
     );
+    return Array.from({ length: INKS }, (_, i) => formatHex8(colorAt(i / (INKS - 1))));
   };
 type Paint = keyof (typeof PAINTS)[Ground];
 
-/** What is laid on the map, by hues of the OKLCH space: https://oklch.com. */
+/**
+ * What is laid on the map, by hues of the OKLCH space: https://oklch.com. What comes from nothing
+ * hides the ground evenly more, for it to change evenly for the eye.
+ */
 export const SCALES = {
   rain: scaleOf([
-    [0, null],
-    [1, 250],
+    [0, 250, 0],
+    [1, 250, MOST],
   ]),
   /** What falls as snow, among the rain. Nearer to purple, some could not tell them apart. */
   flakes: scaleOf([
-    [0, null],
-    [1, 340],
+    [0, 340, 0],
+    [1, 340, MOST],
   ]),
   storms: scaleOf([
-    [0, null],
-    [1, 353],
+    [0, 353, 0],
+    [1, 353, MOST],
   ]),
-  /** From the cold to the heat. */
+  /** From the cold to the heat, through what is mild. */
   temperature: scaleOf([
-    [0, 264],
-    [0.5, null],
-    [1, 28],
+    [0, 264, MOST],
+    [0.5, 150, 0.3],
+    [1, 28, MOST],
   ]),
   clouds: scaleOf(
     [
-      [0, null],
-      [1, 256],
+      [0, 256, 0],
+      [1, 256, MOST],
     ],
     "soft",
   ),
   /** Far from the colors of the trails. */
   gusts: scaleOf([
-    [0, null],
-    [0.5, 168],
-    [1, 240],
+    [0, 168, 0],
+    [0.5, 168, MOST / 2],
+    [1, 240, MOST],
   ]),
   snow: scaleOf([
-    [0, null],
-    [1, 260],
+    [0, 260, 0],
+    [1, 260, MOST],
   ]),
   /** Of steep slopes, as on the French and Swiss maps, which people know. */
   slopes: scaleOf([
-    [0, "#ffe894"],
-    [1 / 3, "#e6ab58"],
-    [2 / 3, "#b8452c"],
-    [1, "#641a18"],
+    [0, "#ffe894", ALWAYS],
+    [1 / 3, "#e6ab58", ALWAYS],
+    [2 / 3, "#b8452c", ALWAYS],
+    [1, "#641a18", ALWAYS],
   ]),
 };
 /** Where nobody knows the forecast. */
