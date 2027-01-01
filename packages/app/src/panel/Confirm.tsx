@@ -3,6 +3,7 @@ import { Collapsible } from "radix-ui";
 import { type ReactElement, useState } from "react";
 import { useBack } from "../back.ts";
 import { useI18n } from "../i18n.ts";
+import { Buttons } from "../ui/buttons.tsx";
 import { Button } from "../ui/button.tsx";
 
 /**
@@ -38,12 +39,11 @@ export function Confirm({
         className="col-span-full grid basis-full animate-in gap-3 fade-in"
       >
         <p>{question}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="min-w-fit flex-1" onClick={() => setOpen(false)}>
+        <Buttons>
+          <Button variant="outline" onClick={() => setOpen(false)}>
             {t.cancel}
           </Button>
           <Button
-            className="min-w-fit flex-1"
             onClick={() => {
               setOpen(false);
               onConfirm();
@@ -52,7 +52,7 @@ export function Confirm({
             <Trash2 />
             {label}
           </Button>
-        </div>
+        </Buttons>
       </Collapsible.Content>
     </Collapsible.Root>
   );

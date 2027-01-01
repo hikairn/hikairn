@@ -10,6 +10,7 @@ import { useI18n } from "../i18n.ts";
 import { Level } from "../Level.tsx";
 import { SendPlace } from "../SendPlace.tsx";
 import { useParts } from "../store.ts";
+import { Buttons } from "../ui/buttons.tsx";
 import { Button, buttonVariants } from "../ui/button.tsx";
 import { STAGE } from "../ui/popover.tsx";
 import { useAnswer } from "../useAnswer.ts";
@@ -162,18 +163,20 @@ export function PointPopup({
           </ul>
         </div>
       )}
-      <Button
-        onClick={() => {
-          addStop(point);
-          onClose();
-        }}
-      >
-        <Route />
-        {route ? t.addHere : t.startHere}
-      </Button>
-      <SendPlace place={{ at: point, time }} name={title} altitude={altitude ?? undefined}>
-        {t.send}
-      </SendPlace>
+      <Buttons className="flex-col">
+        <Button
+          onClick={() => {
+            addStop(point);
+            onClose();
+          }}
+        >
+          <Route />
+          {route ? t.addHere : t.startHere}
+        </Button>
+        <SendPlace place={{ at: point, time }} name={title} altitude={altitude ?? undefined}>
+          {t.send}
+        </SendPlace>
+      </Buttons>
     </div>,
     content,
   );

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { askPhone } from "../data/phone.ts";
 import { rating } from "../data/rating.ts";
 import { useI18n } from "../i18n.ts";
+import { Buttons } from "../ui/buttons.tsx";
 import { Button } from "../ui/button.tsx";
 import { Confirm } from "./Confirm.tsx";
 import { useStore } from "../store.ts";
@@ -68,7 +69,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
         </p>
       )}
       <FigureGrid figures={figures} large />
-      <div className="grid grid-cols-2 gap-2 gives-way">
+      <Buttons className="grid grid-cols-2 gives-way">
         {last && (
           <SendPlace place={last} size="large" className="col-span-2">
             {t.sendPosition}
@@ -108,7 +109,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
             {t.resume}
           </Button>
         )}
-      </div>
+      </Buttons>
     </section>
   );
 }

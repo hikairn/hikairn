@@ -49,8 +49,8 @@
   /* From this width, panels open at the left and no longer at the bottom. */
   --breakpoint-md: 40rem;
   /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and
-     between those of a small panel, 2 from an icon or a label to what it goes with, 1 in small
-     text. */
+     between those of a small panel, 2 between buttons and from an icon or a label to what it goes
+     with, 1 in small text. */
   --spacing-edge: 1rem;
   /* Width of the small panels: menus, and what a place tells. */
   --spacing-menu: 18rem;

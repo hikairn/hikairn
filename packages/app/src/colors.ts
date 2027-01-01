@@ -97,9 +97,9 @@ export const SCALES = {
   ),
   /** Far from the colors of the trails. */
   gusts: scaleOf([
-    [0, 168, 0],
-    [0.5, 168, MOST / 2],
-    [1, 240, MOST],
+    [0, "#4fb096", 0],
+    [0.5, "#2f9a8c", 0.75],
+    [1, "#123f5c", MOST],
   ]),
   snow: scaleOf([
     [0, 260, 0],

@@ -3,6 +3,7 @@ import { ArrowLeftRight, LocateFixed, Repeat, Trash2, Undo2 } from "lucide-react
 import { useMemo } from "react";
 import { useI18n } from "../i18n.ts";
 import { useParts } from "../store.ts";
+import { Buttons } from "../ui/buttons.tsx";
 import { Button, IconButton } from "../ui/button.tsx";
 import { Details } from "./Details.tsx";
 import { Figures } from "./Figures.tsx";
@@ -68,26 +69,20 @@ export function RoutePanel() {
           </div>
         )}
         {open && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              lively
-              variant="secondary"
-              className="flex-1"
-              onClick={() => setStops([...stops, stops[0]])}
-            >
+          <Buttons>
+            <Button lively variant="secondary" onClick={() => setStops([...stops, stops[0]])}>
               <Repeat />
               {t.closeLoop}
             </Button>
             <Button
               lively
               variant="secondary"
-              className="flex-1"
               onClick={() => setStops([...stops, ...stops.slice(0, -1).reverse()])}
             >
               <ArrowLeftRight />
               {t.sameWayBack}
             </Button>
-          </div>
+          </Buttons>
         )}
         {track && <Details name={name} track={track} rough={false} needs={needs} />}
       </div>
