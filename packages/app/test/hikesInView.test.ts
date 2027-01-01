@@ -40,7 +40,10 @@ test("the volunteers who run the service of hikes are never asked more than six 
   const { HIKE_TILES_ZOOM } = await import("../src/zooms.ts");
   const placesFrom = (first: number, count: number) =>
     Array.from({ length: count }, (_, i) => ({ zoom: HIKE_TILES_ZOOM, x: first + i, y: 1460 }));
+  // Nobody looks at their list yet.
   lookAt(placesFrom(2100, 30));
+  expect(service.asked).toHaveLength(0);
+  useStore.setState({ list: "nearby" });
   const line: [number, number][] = [
     [6.2, 45.8],
     [6.3, 45.9],
@@ -51,7 +54,11 @@ test("the volunteers who run the service of hikes are never asked more than six 
   // The map moves on before most of its tiles had their turn.
   lookAt(placesFrom(2125, 10));
   await opened;
-  await vi.waitFor(() => expect(service.asked).toHaveLength(6 + 2 + 10));
+  await vi.waitFor(() => expect(useStore.getState().hikeTiles).toHaveLength(10));
   expect(service.most()).toBe(6);
   expect(service.asked.slice(6, 8).sort()).toEqual(["rate/7", "sketch/7"]);
+  expect(service.asked).toHaveLength(6 + 2 + 10);
+
+  useStore.setState({ list: null });
+  expect(useStore.getState()).toMatchObject({ hikeTiles: [], hikes: null });
 });

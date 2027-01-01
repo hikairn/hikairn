@@ -36,8 +36,11 @@ import { GROWING, WAY_WIDTHS } from "../style/lines.ts";
  * shadow.
  */
 const BAND: Levels = { ...UNRATED, band: true };
+/** Strength of the glow of the hikes, then of those under the pointer. */
+const GLOW = 0.8;
+const POINTED_GLOW = 1;
 /** Widths where lines start to get wider and where they stop, in points. */
-const WIDTHS = { ...WAY_WIDTHS, glow: [6, 15] } as const;
+const WIDTHS = { ...WAY_WIDTHS, glow: [5, 13], pointedGlow: [6, 15] } as const;
 /** The same for the route and for what was walked, which show at any zoom and at any distance. */
 const [OWN_EDGE, OWN_LINE] = [9, 5.5];
 /** Strength of what is being cut, and of the walks that are not pointed at while one is. */
@@ -84,6 +87,8 @@ export class TrailLayer extends GroundLayer {
   private cut: Own = { lines: [] };
   private walked: Own = { lines: [] };
   private faded: Own = { lines: [] };
+  /** The band under the hikes of each tile. */
+  private hikes = new Map<Hike[], Own>();
   private pointed: Own = { lines: [] };
   /** Shapes that are no longer shown. */
   private old: Shape[] = [];
@@ -138,7 +143,18 @@ export class TrailLayer extends GroundLayer {
       );
   }
 
-  /** Outlines the ways of the hikes under the pointer. */
+  /** Outlines the ways that belong to hikes. */
+  setHikes(tiles: Hike[][]) {
+    const before = this.hikes;
+    this.hikes = new Map(
+      tiles.map((hikes) => [hikes, before.get(hikes) ?? { lines: bandOf(hikes) }]),
+    );
+    for (const [hikes, { drawn }] of before)
+      if (drawn && !this.hikes.has(hikes)) this.old.push(drawn.shape);
+    this.map?.triggerRepaint();
+  }
+
+  /** The same, more strongly, for those under the pointer. */
   setPointed(hikes: Hike[]) {
     this.replace("pointed", bandOf(hikes));
   }
@@ -248,8 +264,9 @@ export class TrailLayer extends GroundLayer {
     const pixelRatio = this.map.getPixelRatio();
     const context = gl as unknown as WebGLRenderingContext;
 
-    const pointed = shown ? this.seen(this.pointed) : [];
-    shapes.prepare([...places, ...pointed, ...faded, ...cut, ...own]);
+    const glows = (hikes: Own[]) => (shown ? hikes.flatMap((own) => this.seen(own)) : []);
+    const [hikes, pointed] = [glows([...this.hikes.values()]), glows([this.pointed])];
+    shapes.prepare([...places, ...hikes, ...pointed, ...faded, ...cut, ...own]);
     gl.useProgram(program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -282,10 +299,12 @@ export class TrailLayer extends GroundLayer {
     };
     const grow = ([far, near]: readonly [number, number]) =>
       mix(far, near, clamp((zoom - GROWING[0]) / (GROWING[1] - GROWING[0])));
-    if (pointed.length) {
-      twgl.setUniforms(program, { u_glow: true, u_opacity: strength });
+    if (hikes.length || pointed.length) {
+      twgl.setUniforms(program, { u_glow: true, u_opacity: GLOW * strength });
       this.startGlow(gl);
-      drawAll(pointed, 0, grow(WIDTHS.glow));
+      drawAll(hikes, 0, grow(WIDTHS.glow));
+      twgl.setUniforms(program, { u_opacity: POINTED_GLOW * strength });
+      drawAll(pointed, 0, grow(WIDTHS.pointedGlow));
       this.endGlow(gl);
       gl.useProgram(program.program);
       gl.depthMask(false);
