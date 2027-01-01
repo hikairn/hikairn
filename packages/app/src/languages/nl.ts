@@ -73,14 +73,14 @@ export default {
   fall: "Regen of sneeuw in 3 u",
   forecastLimits: {
     temperature:
-      "Een schatting per vak van 10 km, voor de hoogte van elke plek. Koude kommen in de ochtend en zon op een helling ziet ze niet.",
+      "Een schatting per vak van 13 km, voor de hoogte van elke plek. Koude kommen in de ochtend en zon op een helling ziet ze niet.",
     storms:
-      "Een kans per vak van 10 km, uit de energie van de lucht en de regen. Onweer kan elders of op een ander uur losbarsten.",
+      "Een kans per vak van 13 km, uit de energie van de lucht en de regen. Onweer kan elders of op een ander uur losbarsten.",
     snow: "Een schatting zonder wind en oude sneeuwvelden, die een dun laagje kan missen.",
-    rain: "Een schatting voor vakken van 10 km, die een losse onweersbui kan missen.",
-    gusts: "Een schatting voor vakken van 10 km, die windstoten bij onweer en in dalen vaak mist.",
+    rain: "Een schatting voor vakken van 13 km, die een losse onweersbui kan missen.",
+    gusts: "Een schatting voor vakken van 13 km, die windstoten bij onweer en in dalen vaak mist.",
     clouds:
-      "Een schatting voor vakken van 10 km, die mist in dalen vaak mist. Ook een sluier hoog boven de toppen telt mee.",
+      "Een schatting voor vakken van 13 km, die mist in dalen vaak mist. Ook een sluier hoog boven de toppen telt mee.",
   },
   noForecast: "Waar het grijs is, is er geen verwachting.",
   calculated: (time) => `Laatst berekend: ${time}`,

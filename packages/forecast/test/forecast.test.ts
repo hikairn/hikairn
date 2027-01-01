@@ -2,17 +2,8 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readField } from "../src/grib.ts";
-import {
-  aloft,
-  COLUMNS,
-  depthOf,
-  Model,
-  mostOf,
-  PER_DEGREE,
-  ROWS,
-  speedOf,
-  type Step,
-} from "../src/model.ts";
+import { closestTo, COLUMNS, PER_DEGREE, ROWS } from "../src/grid.ts";
+import { Model, mostOf, speedOf, type Step } from "../src/model.ts";
 import {
   FORECAST,
   FORECAST_ZOOM,
@@ -34,16 +25,19 @@ const field = (value: (longitude: number, latitude: number) => number) =>
     value((i % COLUMNS) / PER_DEGREE - 180, 90 - Math.floor(i / COLUMNS) / PER_DEGREE),
   );
 
+/** A world where every cell is the same. */
+const even = (value: number) => new Float32Array(COLUMNS * ROWS).fill(value);
+
 describe("the files of the model", () => {
-  /** A file with a single field, as ecCodes writes it. */
-  function write(west: number, packing: number) {
+  /** A file with a single field of some numbers, as ecCodes writes it. */
+  function write(numbers: number[], packing = 4) {
     const sections = [
       [1, 21],
-      [3, 72],
+      [3, 35],
       [4, 34],
       [5, 12],
       [6, 6],
-      [7, 5 + 4 * COLUMNS * ROWS],
+      [7, 5 + 4 * numbers.length],
     ];
     const file = new Uint8Array(16 + sections.reduce((sum, [, length]) => sum + length, 0) + 4);
     const view = new DataView(file.buffer);
@@ -51,32 +45,38 @@ describe("the files of the model", () => {
     for (const [section, length] of sections) {
       view.setUint32(at, length);
       view.setUint8(at + 4, section);
-      if (section === 3)
-        for (const [place, value] of [
-          [30, COLUMNS],
-          [34, ROWS],
-          [46, 90e6],
-          [50, west * 1e6],
-        ])
-          view.setUint32(at + place, value);
+      if (section === 3) view.setUint32(at + 6, numbers.length);
       if (section === 5) view.setUint16(at + 9, packing);
-      if (section === 7)
-        for (let i = 0; i < COLUMNS * ROWS; i++) view.setFloat32(at + 5 + 4 * i, i / 8);
+      if (section === 7) numbers.forEach((number, i) => view.setFloat32(at + 5 + 4 * i, number));
       at += length;
     }
     return file;
   }
 
-  it("are read number by number", () => {
-    const numbers = readField(write(180, 4));
-    expect(numbers.length).toBe(COLUMNS * ROWS);
-    expect([numbers[0], numbers[1], numbers[80_000]]).toEqual([0, 0.125, 10_000]);
+  it("are read number by number, unless they are packed", () => {
+    expect([...readField(write([0, 0.125, 10_000]))]).toEqual([0, 0.125, 10_000]);
+    expect(() => readField(write([1], 42))).toThrow("packed");
   });
 
-  it("are refused when they are packed or on another grid", () => {
-    expect(() => readField(write(180, 42))).toThrow("packed");
-    expect(() => readField(write(0, 4))).toThrow("grid");
-  });
+  it("go from triangles to our grid, up to the poles and across the 180th meridian", () => {
+    // One every half a degree, which is enough to tell them apart.
+    const [across, down] = [720, 361];
+    const all = Array.from({ length: across * down }, (_, i) => i);
+    const latitudes = new Float32Array(all.map((i) => 90 - Math.floor(i / across) / 2));
+    const longitudes = new Float32Array(all.map((i) => (i % across) / 2 - 179.9));
+    const closest = closestTo(latitudes, longitudes);
+    const at = (longitude: number, latitude: number) => {
+      const column = Math.round((longitude + 180) * PER_DEGREE) % COLUMNS;
+      const i = closest[Math.round((90 - latitude) * PER_DEGREE) * COLUMNS + column];
+      return [+longitudes[i].toFixed(1), latitudes[i]];
+    };
+    expect(at(7, 46)).toEqual([7.1, 46]);
+    expect(at(-180, 10)).toEqual([-179.9, 10]);
+    expect(at(179.75, 10)).toEqual([179.6, 10]);
+    expect(at(0, 90)[1]).toBe(90);
+    expect(at(0, -90)[1]).toBe(-90);
+    // It looks for millions of cells.
+  }, 30_000);
 });
 
 const opened = (bytes: Uint8Array) => open(new Blob([new Uint8Array(gzipSync(bytes))]).stream());
@@ -135,7 +135,7 @@ describe("the files of the site", () => {
         "clouds": "0880bb6c",
         "gusts": "554149f7",
         "rain": "809f5000",
-        "snow": "2c6f1c6b",
+        "snow": "b99b5f47",
         "storms": "1f15c3e7",
         "temperature": "ebcfc1d5",
       }
@@ -170,18 +170,15 @@ describe("the snow at the altitude of a place", () => {
     model = new Model(
       field(altitudeAt),
       field((longitude) => (longitude > -60 && longitude < 20 ? 0.8 : 0)),
-    );
-    const water = field((longitude, latitude) =>
-      latitude > 70
-        ? 10
-        : longitude < 10
-          ? Math.max(altitudeAt(longitude) - 1000, 0) * 0.0003
-          : 0.03,
+      even(3000),
     );
     day = model.snowOf(
-      depthOf(
-        water,
-        field(() => 300),
+      field((longitude, latitude) =>
+        latitude > 70
+          ? 40
+          : longitude < 10
+            ? Math.max(altitudeAt(longitude) - 1000, 0) * 0.001
+            : 0.1,
       ),
     );
   });
@@ -215,26 +212,16 @@ describe("the snow at the altitude of a place", () => {
     expect(await at(0, 80, 0)).toBeNull();
   });
 
-  it("is the deepest of the start and of the end of a day", () => {
-    expect([...mostOf(new Float32Array([1, 0, NaN]), new Float32Array([0, 2, 1]))]).toEqual([
-      1,
-      2,
-      NaN,
-    ]);
-  });
-
   it("covers a share of the land that can be checked", () => {
     expect(model.shareUnder(day)).toBeCloseTo(0.7, 1);
   });
 });
 
-/** A world where every cell is the same. */
-const even = (value: number) => new Float32Array(COLUMNS * ROWS).fill(value);
-
 describe("the gusts at the altitude of a place", () => {
   const model = new Model(
     field(() => 1500),
     field((longitude) => Number(longitude < 0)),
+    even(2500),
   );
   /** 10 m/s on the ground of the model, and wind of 20 m/s in the air over it. */
   const gusts = model.gustsOf(even(10), even(20));
@@ -258,7 +245,7 @@ describe("the gusts at the altitude of a place", () => {
 });
 
 describe("the rain", () => {
-  const model = new Model(even(1000), even(1));
+  const model = new Model(even(1000), even(1), even(2000));
   const rain = (water: number, temperature: number) =>
     model.at(model.rainOf(even(water), even(temperature)), 8, 46)!;
 
@@ -277,7 +264,7 @@ describe("the rain", () => {
 });
 
 describe("the temperature", () => {
-  const model = new Model(even(1000), even(1));
+  const model = new Model(even(1000), even(1), even(2000));
   const warmth = async (degrees: number, height: number) => {
     const sample = model.at(model.temperatureOf(even(degrees)), 8, 46)!;
     return (await say("temperature", sample, height)).value;
@@ -295,7 +282,7 @@ describe("the temperature", () => {
 });
 
 describe("the storms", () => {
-  const model = new Model(even(1000), even(1));
+  const model = new Model(even(1000), even(1), even(2000));
   const risk = async (energy: number, water: number) =>
     (await say("storms", model.at(model.stormsOf(even(energy), even(water)), 8, 46)!, 2000)).value;
 
@@ -306,22 +293,11 @@ describe("the storms", () => {
   });
 });
 
-describe("the free air", () => {
-  it("is read between its levels, and is that of the last one beyond them", () => {
-    const levels = [
-      [800, 5],
-      [1500, 10],
-      [3000, 25],
-    ].map(([height, value]) => ({ heights: even(height), values: even(value) }));
-    expect(
-      [0, 800, 1150, 2000, 9000].map((altitude) => +aloft(even(altitude), levels)[0].toFixed(2)),
-    ).toEqual([5, 5, 7.5, 15, 25]);
-  });
-
-  it("blows as much whichever its direction", () => {
-    expect(speedOf(new Float32Array([3, -3]), new Float32Array([4, 0]))).toEqual(
-      new Float32Array([5, 3]),
-    );
+describe("what the model gives", () => {
+  it("is put together from several fields", () => {
+    const [one, other] = [new Float32Array([3, -3]), new Float32Array([4, 0])];
+    expect(speedOf(one, other)).toEqual(new Float32Array([5, 3]));
+    expect(mostOf(one, other)).toEqual(new Float32Array([4, 0]));
   });
 });
 

@@ -64,7 +64,7 @@ A push that changes the code of the antennas, the forecast or the webcams comput
 |---|---|
 | `packages/engine` | Ratings, routes and GPX, and the landscape renderer |
 | `packages/coverage` | Phone reception |
-| `packages/forecast` | Rain, storms, temperature, clouds, gusts and snow, from the forecast of ECMWF |
+| `packages/forecast` | Rain, storms, temperature, clouds, gusts and snow, from the forecast of the German weather service |
 | `packages/wasm` | The heaviest work, in WebAssembly: pictures, relief and falls from the trails |
 | `packages/app` | The interface, in React and [MapLibre](https://maplibre.org) |
 | `apps/web` | The site, in Astro |
@@ -77,7 +77,7 @@ The principles of the project and its next steps are in [PRODUCT.md](PRODUCT.md)
 
 ## Sources
 
-[OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the rain, the storms, the temperature, the clouds, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas. The signs of the map come from [Pinhead](https://pinhead.ink), in the public domain.
+[OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [Deutscher Wetterdienst](https://www.dwd.de/EN/ourservices/opendata/opendata.html) (CC BY 4.0, changed to fit the relief) for the rain, the storms, the temperature, the clouds, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas. The signs of the map come from [Pinhead](https://pinhead.ink), in the public domain.
 
 ---
 

@@ -72,15 +72,15 @@ export default {
   fall: "Chuva ou neve em 3 h",
   forecastLimits: {
     temperature:
-      "Uma estimativa por quadrados de 10 km, para a altitude de cada lugar. Não vê as covas frias da manhã nem o sol numa encosta.",
+      "Uma estimativa por quadrados de 13 km, para a altitude de cada lugar. Não vê as covas frias da manhã nem o sol numa encosta.",
     storms:
-      "Um risco por quadrados de 10 km, a partir da energia do ar e da chuva. Uma trovoada pode rebentar noutro lugar ou a outra hora.",
+      "Um risco por quadrados de 13 km, a partir da energia do ar e da chuva. Uma trovoada pode rebentar noutro lugar ou a outra hora.",
     snow: "Uma estimativa sem o vento nem os nevados antigos, que pode não ver uma camada fina.",
-    rain: "Uma estimativa por quadrados de 10 km, que pode não ver uma trovoada isolada.",
+    rain: "Uma estimativa por quadrados de 13 km, que pode não ver uma trovoada isolada.",
     gusts:
-      "Uma estimativa por quadrados de 10 km, a que escapam muitas vezes as rajadas de trovoada e de vale.",
+      "Uma estimativa por quadrados de 13 km, a que escapam muitas vezes as rajadas de trovoada e de vale.",
     clouds:
-      "Uma estimativa por quadrados de 10 km, a que escapa muitas vezes o nevoeiro dos vales. Um véu muito acima dos cumes também conta.",
+      "Uma estimativa por quadrados de 13 km, a que escapa muitas vezes o nevoeiro dos vales. Um véu muito acima dos cumes também conta.",
   },
   noForecast: "Onde está cinzento, não há previsão.",
   calculated: (time) => `Último cálculo: ${time}`,

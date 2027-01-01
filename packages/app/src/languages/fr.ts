@@ -73,15 +73,15 @@ export default {
   fall: "Pluie ou neige en 3 h",
   forecastLimits: {
     temperature:
-      "Une estimation par carrés de 10 km, pour l'altitude de chaque lieu. Elle ne voit ni les creux froids du matin ni le soleil sur une pente.",
+      "Une estimation par carrés de 13 km, pour l'altitude de chaque lieu. Elle ne voit ni les creux froids du matin ni le soleil sur une pente.",
     storms:
-      "Un risque par carrés de 10 km, d'après l'énergie de l'air et la pluie. Un orage peut éclater ailleurs ou à une autre heure.",
+      "Un risque par carrés de 13 km, d'après l'énergie de l'air et la pluie. Un orage peut éclater ailleurs ou à une autre heure.",
     snow: "Une estimation sans le vent ni les vieux névés, qui peut manquer une fine couche.",
-    rain: "Une estimation par carrés de 10 km, qui peut manquer un orage isolé.",
+    rain: "Une estimation par carrés de 13 km, qui peut manquer un orage isolé.",
     gusts:
-      "Une estimation par carrés de 10 km, qui manque souvent les rafales d'orage et de vallée.",
+      "Une estimation par carrés de 13 km, qui manque souvent les rafales d'orage et de vallée.",
     clouds:
-      "Une estimation par carrés de 10 km, qui manque souvent le brouillard des vallées. Un voile bien au-dessus des sommets compte aussi.",
+      "Une estimation par carrés de 13 km, qui manque souvent le brouillard des vallées. Un voile bien au-dessus des sommets compte aussi.",
   },
   noForecast: "En gris, il n'y a pas de prévision.",
   calculated: (time) => `Dernier calcul : ${time}`,

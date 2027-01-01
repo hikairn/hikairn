@@ -72,15 +72,15 @@ export default {
   fall: "Lluvia o nieve en 3 h",
   forecastLimits: {
     temperature:
-      "Una estimación por cuadrados de 10 km, para la altitud de cada lugar. No ve las hondonadas frías de la mañana ni el sol en una ladera.",
+      "Una estimación por cuadrados de 13 km, para la altitud de cada lugar. No ve las hondonadas frías de la mañana ni el sol en una ladera.",
     storms:
-      "Un riesgo por cuadrados de 10 km, según la energía del aire y la lluvia. Una tormenta puede estallar en otro lugar o a otra hora.",
+      "Un riesgo por cuadrados de 13 km, según la energía del aire y la lluvia. Una tormenta puede estallar en otro lugar o a otra hora.",
     snow: "Una estimación sin el viento ni los neveros viejos, que puede no ver una capa fina.",
-    rain: "Una estimación por cuadrados de 10 km, que puede no ver una tormenta aislada.",
+    rain: "Una estimación por cuadrados de 13 km, que puede no ver una tormenta aislada.",
     gusts:
-      "Una estimación por cuadrados de 10 km, a la que se le escapan a menudo las rachas de tormenta y de valle.",
+      "Una estimación por cuadrados de 13 km, a la que se le escapan a menudo las rachas de tormenta y de valle.",
     clouds:
-      "Una estimación por cuadrados de 10 km, a la que se le escapa a menudo la niebla de los valles. También cuenta un velo muy por encima de las cumbres.",
+      "Una estimación por cuadrados de 13 km, a la que se le escapa a menudo la niebla de los valles. También cuenta un velo muy por encima de las cumbres.",
   },
   noForecast: "Donde está gris, no hay previsión.",
   calculated: (time) => `Último cálculo: ${time}`,

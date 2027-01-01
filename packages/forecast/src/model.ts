@@ -1,18 +1,9 @@
 import { EARTH_CIRCUMFERENCE, mix, modulo, radians } from "@hikairn/engine";
-import { LAPSE, LAYERS, type Sample, SNOW_COVER } from "./tiles.ts";
+import { COLUMNS, PER_DEGREE, ROWS } from "./grid.ts";
+import { LAPSE, type Sample, SNOW_COVER } from "./tiles.ts";
 
-/** Cells of the model across the world and from a pole to the other, both included. */
-export const [COLUMNS, ROWS] = [3600, 1801];
-/** Cells in a degree. The first one is at 180 degrees west, on the north pole. */
-export const PER_DEGREE = 10;
-
-/**
- * Water in the snow from which nothing is known, in meters: the model gives 10 m to every glacier,
- * and its grid spreads some of it beside them.
- */
-const GLACIER = 3;
-/** Water weighs this much for each cubic meter, in kilograms. */
-const WATER = 1000;
+/** Depth of snow from which a cell is a glacier, in meters. The model gives 40 m to most of them. */
+const GLACIER = 10;
 /**
  * How far around a cell the snow tells how it changes with the altitude: the standard deviation of
  * its weight, in meters, then how many of them count.
@@ -27,8 +18,6 @@ const FLAT = 100;
 /** Closest to a pole that cells get narrower, in degrees. */
 const NARROWEST = 80;
 
-/** How far over its ground the wind of the free air is read, in meters. */
-const REACH = LAYERS.gusts.reach[1];
 /**
  * Strongest gust for a mean wind over land. Published values go from 1.52 on a coast to 1.66
  * inland, for ten minutes: Harper, Kepert and Ginger, for the World Meteorological Organization.
@@ -111,42 +100,13 @@ function each(length: number, value: (i: number) => number): Field {
   return field;
 }
 
-/** Depth of the snow from the water in it and its density, or `NaN` where the model does not know. */
-export const depthOf = (water: Field, density: Field) =>
-  each(water.length, (i) => (water[i] < GLACIER ? (water[i] * WATER) / density[i] : NaN));
-
-/** The most of two times, or `NaN` when one of them is not known. In doubt, the most severe. */
-export const mostOf = (one: Field, other: Field) =>
-  each(one.length, (i) => Math.max(one[i], other[i]));
+/** The most of some times. */
+export const mostOf = (...fields: Field[]) =>
+  each(fields[0].length, (i) => Math.max(...fields.map((field) => field[i])));
 
 /** How fast the wind blows, from its parts to the east and to the north, in m/s. */
 export const speedOf = (east: Field, north: Field) =>
   each(east.length, (i) => Math.hypot(east[i], north[i]));
-
-/**
- * What the free air holds at some altitudes, between its levels, which come from the lowest to the
- * highest.
- */
-export function aloft(
-  altitudes: Field,
-  levels: Iterable<{ heights: Field; values: Field }>,
-): Field {
-  let found: Field | undefined;
-  let under: { heights: Field; values: Field } | undefined;
-  for (const level of levels) {
-    const [last, before] = [found, under];
-    found =
-      !last || !before
-        ? level.values
-        : each(altitudes.length, (i) => {
-            const part =
-              (altitudes[i] - before.heights[i]) / (level.heights[i] - before.heights[i]);
-            return part <= 0 ? last[i] : mix(before.values[i], level.values[i], Math.min(part, 1));
-          });
-    under = level;
-  }
-  return found!;
-}
 
 /**
  * What a layer says of each cell for a step: a value, what it gains with each meter, and the
@@ -162,21 +122,23 @@ export interface Step {
 export class Model {
   /** In meters, going on from the land over the water beside it. */
   readonly altitudes: Field;
-  /** Where the free air starts, `REACH` meters over the ground of the model. */
-  readonly free: Field;
   /** The highest ground of the model around each cell. */
   private tops: Field;
   private heights: Field;
   private share: Field;
+  private free: Field;
   private land: Field;
 
-  /** From the height of each cell, in meters, and the share of it that is land. */
-  constructor(altitudes: Field, share: Field) {
+  /**
+   * From the height of each cell, the share of it that is land, and the height where its wind is
+   * that of the free air, in meters.
+   */
+  constructor(altitudes: Field, share: Field, free: Field) {
     const land = each(share.length, (i) => Number(share[i] >= LAND));
     this.heights = altitudes;
     this.share = share;
+    this.free = free;
     this.land = land;
-    this.free = each(altitudes.length, (i) => altitudes[i] + REACH);
     const [count, sum] = [
       sumAround(land),
       sumAround(each(land.length, (i) => land[i] * altitudes[i])),
@@ -193,8 +155,9 @@ export class Model {
    * line closest to the cells around, up to the highest of them, as nothing is known over it. The
    * gain is never below 0.
    */
-  snowOf(depths: Field): Step {
+  snowOf(snow: Field): Step {
     const { land, altitudes } = this;
+    const depths = each(snow.length, (i) => (snow[i] < GLACIER ? snow[i] : NaN));
     const around = (value: (i: number) => number) =>
       sumAround(each(land.length, (i) => (land[i] && !Number.isNaN(depths[i]) ? value(i) : 0)));
     const [count, height, square] = [
@@ -228,7 +191,9 @@ export class Model {
     return {
       values: each(gusts.length, (i) => gusts[i] * KMH),
       gains: each(gusts.length, (i) =>
-        this.share[i] ? (Math.max(wind[i] * GUSTY - gusts[i], 0) * KMH) / REACH : 0,
+        this.share[i]
+          ? (Math.max(wind[i] * GUSTY - gusts[i], 0) * KMH) / (this.free[i] - this.heights[i])
+          : 0,
       ),
       altitudes: this.heights,
     };
@@ -265,11 +230,11 @@ export class Model {
     };
   }
 
-  /** The clouds of a step, in percent of the sky, from the shares at its start and at its end. */
+  /** The clouds of a step, in percent of the sky, from those at its start and at its end. */
   cloudsOf(before: Field, after: Field): Step {
     const none = new Float32Array(before.length);
     return {
-      values: each(before.length, (i) => 50 * (before[i] + after[i])),
+      values: each(before.length, (i) => (before[i] + after[i]) / 2),
       gains: none,
       altitudes: none,
     };

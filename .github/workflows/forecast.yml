@@ -5,8 +5,8 @@ name: Forecast
 on:
   workflow_dispatch:
   schedule:
-    # The four forecasts of a day are given out at 2:27, 9:34, 14:27 and 21:34, universal time.
-    - cron: "7 3,10,15,22 * * *"
+    # The four forecasts of a day are there at 3:06, 9:04, 15:07 and 21:06, universal time.
+    - cron: "20 3,9,15,21 * * *"
   push:
     branches: [main]
     paths:
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
-      # The tools of ECMWF, to unpack its files.
+      # The tools of ECMWF, to unpack the files.
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libeccodes-tools
       - run: npm run cut -w @hikairn/forecast
       - uses: ./.github/actions/pack

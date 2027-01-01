@@ -7,8 +7,8 @@ import { clamp } from "@hikairn/engine";
  */
 export const FORECAST = "/v2/{layer}/{step}/{z}/{x}/{y}.bin";
 /**
- * Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the
- * model about 10 km. Finer ones err as much.
+ * Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, as a cell of the
+ * model. Finer ones err as much.
  */
 export const FORECAST_ZOOM = 3;
 /**
@@ -67,7 +67,7 @@ const layers = {
   /** Depth in meters. */
   snow: {
     hours: 24,
-    steps: 8,
+    steps: 4,
     value: { most: 10, steps: 180, power: 2 },
     gain: { most: 0.01, steps: 127, power: 2 },
     altitude: [0, 32],

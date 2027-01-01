@@ -93,11 +93,10 @@ export const SOURCES: Source[] = [
   { id: "weather", name: "Open-Meteo", address: "https://open-meteo.com", license: CC_BY },
   {
     id: "forecast",
-    name: "ECMWF",
-    address: "https://www.ecmwf.int/en/forecasts/datasets/open-data",
+    name: "Deutscher Wetterdienst",
+    address: "https://www.dwd.de/EN/ourservices/opendata/opendata.html",
     license: CC_BY,
-    notice:
-      "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). © 2026 European Centre for Medium-Range Weather Forecasts (ECMWF). ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.",
+    notice: "Forecasts of the ICON model of the Deutscher Wetterdienst, changed to fit the relief.",
   },
   { id: "antennas", name: "OpenCelliD", address: "https://opencellid.org", license: CC_BY_SA },
   {

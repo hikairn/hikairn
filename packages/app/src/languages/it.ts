@@ -72,15 +72,15 @@ export default {
   fall: "Pioggia o neve in 3 h",
   forecastLimits: {
     temperature:
-      "Una stima su quadrati di 10 km, per la quota di ogni luogo. Non vede le conche fredde del mattino né il sole su un pendio.",
+      "Una stima su quadrati di 13 km, per la quota di ogni luogo. Non vede le conche fredde del mattino né il sole su un pendio.",
     storms:
-      "Un rischio su quadrati di 10 km, dall'energia dell'aria e dalla pioggia. Un temporale può scoppiare altrove o a un'altra ora.",
+      "Un rischio su quadrati di 13 km, dall'energia dell'aria e dalla pioggia. Un temporale può scoppiare altrove o a un'altra ora.",
     snow: "Una stima senza il vento né i vecchi nevai, che può non vedere uno strato sottile.",
-    rain: "Una stima per quadrati di 10 km, che può non vedere un temporale isolato.",
+    rain: "Una stima per quadrati di 13 km, che può non vedere un temporale isolato.",
     gusts:
-      "Una stima per quadrati di 10 km, a cui spesso sfuggono le raffiche dei temporali e delle valli.",
+      "Una stima per quadrati di 13 km, a cui spesso sfuggono le raffiche dei temporali e delle valli.",
     clouds:
-      "Una stima per quadrati di 10 km, a cui spesso sfugge la nebbia delle valli. Conta anche un velo molto sopra le cime.",
+      "Una stima per quadrati di 13 km, a cui spesso sfugge la nebbia delle valli. Conta anche un velo molto sopra le cime.",
   },
   noForecast: "Dove è grigio, non c'è una previsione.",
   calculated: (time) => `Ultimo calcolo: ${time}`,
