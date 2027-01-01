@@ -35,6 +35,7 @@ import { cut, hoursOf, linesOf, pack, type Trace, unpack } from "./data/trace.ts
 import { type Range, USUAL } from "./limits.ts";
 import { during } from "./loading.ts";
 import { type Networks, USUAL_NETWORKS } from "./networks.ts";
+import type { Strings } from "./i18n.ts";
 import { createPlanning } from "./planning.ts";
 import { type Units, usualUnits } from "./units.ts";
 
@@ -45,8 +46,10 @@ type Notice =
   | "gpxFailed"
   | "linkFailed"
   | "eraseFailed"
+  | "accountFailed"
   | "locationRefused"
-  | "outingWaiting";
+  | "outingWaiting"
+  | ((t: Strings) => string);
 
 /** The hike, route or file being looked at. `needs` is set when it breaks the limits. */
 export interface Selection {

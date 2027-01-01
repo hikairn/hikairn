@@ -4,6 +4,8 @@
 
 @source ".";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A phone, upright or on its side, where the height is what lacks. */
+@custom-variant phone (@media (width < 40rem) or (height < 30rem));
 
 /* The look is defined here, and pages and components use these names. The interface is black and
    white, with colors only on the map and the logo. */
@@ -19,7 +21,8 @@
   --primary: #141414;
   --primary-foreground: #ffffff;
   --radius: 0.625rem;
-  --panel: 24rem;
+  /* It leaves the larger part of a narrow screen to the map. */
+  --panel: min(24rem, 43vw);
   /* Height of a button among others, enough for a finger where there is one. */
   --small: 2rem;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 16px rgb(0 0 0 / 0.12);
@@ -45,6 +48,9 @@
 }
 
 @theme static {
+  /* From this width, panels open at the left and no longer at the bottom. It takes in phones on
+     their side. */
+  --breakpoint-md: 40rem;
   /* Spaces are the same everywhere: `edge` around a panel, 4 between its blocks, 3 inside one and
      between those of a small panel, 2 from an icon or a label to what it goes with, 1 in small
      text. */
@@ -133,6 +139,15 @@
 @utility gives-way {
   &:has([data-question]) > :not([data-question], :has([data-question]), [data-head]) {
     display: none;
+  }
+}
+
+/* What a panel covers fades as panels do, and keeps its place for the map not to move. See `room`. */
+@utility gives-room {
+  @apply transition-[opacity,visibility];
+  &[data-covered] {
+    visibility: hidden;
+    opacity: 0;
   }
 }
 

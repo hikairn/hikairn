@@ -1,5 +1,4 @@
 import { LogOut, UserRoundCog } from "lucide-react";
-import { useState } from "react";
 import { openSignIn } from "../account/clerk.ts";
 import { useI18n } from "../i18n.ts";
 import { accountOf, type Account as Known, forgetAccount, useStore } from "../store.ts";
@@ -46,10 +45,9 @@ function SignedOut() {
 
 function SignedIn({ account }: { account: Known }) {
   const { t } = useI18n();
-  const [failed, setFailed] = useState(false);
   const signOut = async () => {
     // Without a network at the start, Clerk is not there to end the session.
-    if (!window.Clerk?.loaded) return setFailed(true);
+    if (!window.Clerk?.loaded) return useStore.setState({ notice: "accountFailed" });
     await window.Clerk.signOut(forgetAccount);
   };
   return (
@@ -74,11 +72,6 @@ function SignedIn({ account }: { account: Known }) {
           {t.signOut}
         </Button>
       </div>
-      {failed && (
-        <p role="status" className="caption">
-          {t.accountFailed}
-        </p>
-      )}
     </>
   );
 }

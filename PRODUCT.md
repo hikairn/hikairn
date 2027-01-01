@@ -24,7 +24,7 @@ Tiles are a good example. Loading, keeping and decoding them, waiting for one's 
 | Reception | antennas, relief | the chance to find a network |
 | National parks | base map | a color and its limit |
 | Satellite | photos | pictures with even tones |
-| Forecast | rain, clouds, gusts, snow | colors at the altitude of the ground |
+| Forecast | rain, storms, temperature, clouds, gusts, snow | colors at the altitude of the ground |
 
 A new use should only have to add a line to this table.
 

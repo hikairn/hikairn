@@ -1,0 +1,10 @@
+# Their address changes with their format.
+/*
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=604800
+
+# The host only compresses some types, and that of any file is not one of them.
+/*.bin
+  Content-Type: application/x-protobuf

@@ -4,12 +4,12 @@ import { json } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import type { Feature } from "geojson";
 import PQueue from "p-queue";
-import { DIGITS } from "./src/data/link.ts";
-import { WEBCAMS } from "./src/data/sources.ts";
-import { webcamsOf } from "./src/data/webcams.ts";
+import { DIGITS } from "../src/data/link.ts";
+import { WEBCAMS } from "../src/data/sources.ts";
+import { webcamsOf } from "../src/data/webcams.ts";
 
-/** Where the site finds them. */
-const PUBLIC = fileURLToPath(new URL("../../apps/web/public", import.meta.url));
+/** What is sent, along with its rules. */
+const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 /** Fewer webcams than this mean a broken answer, which must not empty the map. */
 const FEWEST = 5000;
 /** Names of sites looked up at the same time. */

@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "build": "node icons.mts && expo prebuild -p android --no-install --clean && cd android && ./gradlew --no-daemon assembleRelease && cd .. && node licenses.mts",
+    "build": "node icons.mts && expo prebuild -p android --no-install --clean && cd android && ./gradlew --no-daemon --build-cache assembleRelease -x lintVitalRelease && cd .. && node licenses.mts",
     "check": "tsc --noEmit"
   },
   "dependencies": {

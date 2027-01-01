@@ -1,0 +1,25 @@
+name: App
+
+# Builds the Android app when something in it changes, and gives it to nobody. What it compiles is
+# kept for the tag that publishes, which can only read what was kept on this branch.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/app.yml, apps/mobile/**, package-lock.json]
+
+concurrency:
+  group: app
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/android
+      - run: npm run apk

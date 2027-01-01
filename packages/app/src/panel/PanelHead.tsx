@@ -14,11 +14,17 @@ interface Props {
 
 const closeList = () => useStore.setState({ list: null, preview: null });
 
-/** Title of a list or of a hike, which stays in view with what acts on it and what closes it. */
+/**
+ * Title of a list or of a hike, which stays in view with what acts on it and what closes it. On a
+ * phone on its side, it would leave no room for the rest.
+ */
 export function PanelHead({ title, below, children, onClose = closeList }: Props) {
   const { t } = useI18n();
   return (
-    <div data-head className="sticky top-0 z-1 border-b bg-background py-2 pr-2 pl-edge">
+    <div
+      data-head
+      className="sticky top-0 z-1 border-b bg-background py-2 pr-2 pl-edge md:phone:static"
+    >
       <div className="flex min-h-10 items-center gap-2">
         <h2 className="mr-auto min-w-0 flex-1 font-semibold wrap-anywhere">{title}</h2>
         <div className="flex shrink-0 items-center gap-1">

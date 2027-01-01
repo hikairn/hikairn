@@ -1,9 +1,10 @@
-import type { IControl, Map as MapLibre } from "maplibre-gl";
+import type { IControl, Map as MapLibre, PaddingOptions } from "maplibre-gl";
 import { keepWhole, paintLittle, prepareIcons } from "./detail.ts";
-import { hearLess, scrollEvenly, stayAbove } from "./gestures.ts";
+import { hearLess, holdMiddle, scrollEvenly, stayAbove } from "./gestures.ts";
 import { askAgain, keepCoarser } from "./tiles.ts";
 
 export { keepDetail } from "./detail.ts";
+export { OURS } from "./gestures.ts";
 
 /** Puts a control in an element of the app. MapLibre can only put it in a corner of the map. */
 export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
@@ -17,8 +18,9 @@ export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
  * All that the app changes inside MapLibre, which has no setting for it. To check at each new
  * version, with `Surface` in the engine.
  */
-export function adapt(map: MapLibre) {
+export function adapt(map: MapLibre, covered: () => Required<PaddingOptions>) {
   stayAbove(map);
+  holdMiddle(map, covered);
   hearLess(map);
   scrollEvenly(map);
   keepCoarser(map);

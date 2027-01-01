@@ -25,13 +25,18 @@ const [groundQueue, mapQueue] = [new PQueue({ concurrency: 6 }), new PQueue({ co
  * picture loads what it needs while one is worked out.
  */
 const receptionQueue = new PQueue({ concurrency: 2 });
+/** What has a queue of its own, all the rest sharing that of the map. */
+const OWN: { [turn in Turn & string]?: PQueue } = {
+  ground: groundQueue,
+  reception: receptionQueue,
+};
 /** What some tiles are for the map, or a queue of their own for what is not drawn. */
 export type Turn = (typeof TURNS)[number] | PQueue;
 /** The queue of some tiles, when their turn comes in it, and whether they are for the graphics card. */
 export function lineOf(turn: Turn) {
   if (typeof turn !== "string") return { queue: turn, turn: 0, paced: false };
   return {
-    queue: turn === "ground" ? groundQueue : turn === "reception" ? receptionQueue : mapQueue,
+    queue: OWN[turn] ?? mapQueue,
     turn: TURNS.indexOf(turn),
     paced: true,
   };

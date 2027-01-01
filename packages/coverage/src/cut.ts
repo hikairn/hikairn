@@ -7,8 +7,8 @@ import names from "mcc-mnc-list";
 import { GENERATIONS, kindOf, MOST_OPERATORS } from "./networks.ts";
 import { ANTENNAS, ANTENNAS_SIZE, ANTENNAS_ZOOM, OPERATORS } from "./tiles.ts";
 
-/** Where the site finds them. */
-const PUBLIC = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
+/** What is sent, along with its rules. */
+const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
 /** Latitude up to which there are maps. */
 const MAPPED = 85;
 /** Fewer antennas than this mean a broken copy, which must not empty the map. */

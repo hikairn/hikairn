@@ -60,6 +60,10 @@ export default {
   operators: "Operatori",
   snowCover: "Neve",
   clouds: "Nubi",
+  storms: "Temporali",
+  stormRisk: "Rischio di temporali",
+  noRisk: "Nessuno",
+  risks: ["Basso", "Moderato", "Alto", "Molto alto"],
   steepSnow: (degrees) => `Pendii da ${degrees}°`,
   snowSafety: "Leggi il bollettino valanghe ufficiale prima di partire.",
   avalanches:
@@ -67,6 +71,10 @@ export default {
   weatherSafety: "Leggi le allerte meteo ufficiali prima di partire.",
   fall: "Pioggia o neve in 3 h",
   forecastLimits: {
+    temperature:
+      "Una stima su quadrati di 10 km, per la quota di ogni luogo. Non vede le conche fredde del mattino né il sole su un pendio.",
+    storms:
+      "Un rischio su quadrati di 10 km, dall'energia dell'aria e dalla pioggia. Un temporale può scoppiare altrove o a un'altra ora.",
     snow: "Una stima senza il vento né i vecchi nevai, che può non vedere uno strato sottile.",
     rain: "Una stima per quadrati di 10 km, che può non vedere un temporale isolato.",
     gusts:

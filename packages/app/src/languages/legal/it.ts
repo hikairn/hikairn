@@ -65,8 +65,7 @@ export default {
     search: "Ricerca, in OpenStreetMap.",
     relief: "Rilievo e foto, da molte fonti aperte elencate nella sua pagina.",
     weather: "Previsione, da cui ricaviamo i nostri consigli sulle condizioni.",
-    forecast:
-      "Pioggia, nubi, raffiche e neve sulla mappa. Le riportiamo alla quota di ogni luogo, tranne le nubi.",
+    forecast: "Il meteo sulla mappa. Lo adattiamo alla quota di ogni luogo, quando ne dipende.",
     antennas:
       "Antenne, com'erano nel 2021. Le dividiamo in piccoli file, che hanno la stessa licenza.",
     operators: "Nomi delle reti telefoniche.",

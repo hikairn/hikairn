@@ -24,15 +24,15 @@ function DownloadApp(look: VariantProps<typeof buttonVariants>) {
   );
 }
 
-/** Offers the app once, over the map, where the credits first open. It stays in the settings. */
-export function AppOffer() {
+/** Offers the app once, when the credits are closed, which open first. It stays in the settings. */
+export function useAppOffer() {
   const { t } = useI18n();
   const offers = useStore((state) => state.offersApp);
   if (!app || !offers) return null;
   return (
     <aside
       aria-label={t.app}
-      className="floating flex items-center gap-3 p-2 pl-3 group-has-[.maplibregl-compact-show]:hidden md:w-fit"
+      className="floating flex max-w-md items-center gap-3 p-2 pl-3 group-has-[.maplibregl-compact-show]:hidden"
     >
       <Logo width={32} height={32} className="shrink-0" />
       <p className="flex-1 text-sm leading-snug">{t.appUse}</p>

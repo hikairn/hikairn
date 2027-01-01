@@ -29,8 +29,8 @@ function useClock({ state, parts }: Outing, walked: number) {
 }
 
 /**
- * The walk being recorded, in place of everything else at the bottom of the screen: how it goes,
- * and what one can do.
+ * The walk being recorded, in place of everything else at the edge of the screen: how it goes, and
+ * what one can do.
  */
 export function OutingSheet({ outing }: { outing: Outing }) {
   const { t, format } = useI18n();
@@ -57,7 +57,7 @@ export function OutingSheet({ outing }: { outing: Outing }) {
   return (
     <section
       aria-label={outing.name}
-      className="grid animate-in gap-4 p-edge fade-in slide-in-from-bottom-4"
+      className="grid animate-in gap-4 p-edge fade-in slide-in-from-bottom-4 md:phone:w-(--panel) md:phone:content-start md:phone:overflow-y-auto"
     >
       {strayed && (
         <p
@@ -77,7 +77,6 @@ export function OutingSheet({ outing }: { outing: Outing }) {
         {/* One cannot finish by mistake, as it takes a pause first. */}
         {!recording && (
           <Button
-            lively
             variant="secondary"
             size="large"
             className="col-span-2"
@@ -99,12 +98,12 @@ export function OutingSheet({ outing }: { outing: Outing }) {
           onConfirm={discard}
         />
         {recording ? (
-          <Button lively size="large" onClick={() => askPhone({ type: "pause" })}>
+          <Button size="large" onClick={() => askPhone({ type: "pause" })}>
             <Pause />
             {t.pause}
           </Button>
         ) : (
-          <Button lively size="large" onClick={() => askPhone({ type: "resume" })}>
+          <Button size="large" onClick={() => askPhone({ type: "resume" })}>
             <Play />
             {t.resume}
           </Button>

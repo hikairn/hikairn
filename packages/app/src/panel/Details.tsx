@@ -167,7 +167,7 @@ export function Details({
         </Card>
       )}
       {onPhone && !outing && !rough && (
-        <Button lively onClick={() => record({ name, track })}>
+        <Button onClick={() => record({ name, track })}>
           <Navigation />
           {t.follow}
         </Button>

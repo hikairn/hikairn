@@ -3,12 +3,10 @@ import { GeolocateControl, type Map as MapLibre, Marker } from "maplibre-gl";
 import type { Sent } from "../data/link.ts";
 import { ALL_SHOWN } from "./fading.ts";
 import { watchHeading } from "./heading.ts";
-import { hang } from "./maplibre/index.ts";
+import { hang, OURS } from "./maplibre/index.ts";
 
 /** Time to turn the map toward a new heading, in milliseconds. */
 const TURN = 200;
-/** MapLibre stops following the user when the map moves for any other reason. */
-const OURS = { geolocateSource: true };
 
 /** Zoom that shows the hikes around the user, once they have come in. */
 const AROUND = ALL_SHOWN;
@@ -62,7 +60,7 @@ export function addLocate(
     const at: LonLat = [coords.longitude, coords.latitude];
     onFound({ at, time: timestamp });
     marker.setLngLat(at).addTo(map);
-    if (!settled) map.jumpTo({ center: at, zoom: AROUND });
+    if (!settled) map.easeTo({ center: at, zoom: AROUND, duration: 0 });
     settled = true;
     // Only a touch brings the map closer. What follows keeps the zoom that the user chose.
     locate.options.zoomToUserAccuracy = false;

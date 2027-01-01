@@ -1,5 +1,11 @@
 import { fromTile, radians, worldMeters } from "@hikairn/engine";
-import type { CameraUpdateTransformFunction, Map as MapLibre } from "maplibre-gl";
+import type {
+  CameraUpdateTransformFunction,
+  EaseToOptions,
+  LngLatLike,
+  Map as MapLibre,
+  PaddingOptions,
+} from "maplibre-gl";
 import {
   awaitsRelief,
   cameraGround,
@@ -86,7 +92,7 @@ export function stayAbove(map: MapLibre) {
       elevation,
     };
     if ([centerGround(map), cameraGround(map)].some((place) => awaitsRelief(map, place))) return;
-    if (missingAt(map, pose) > TOLERANCE) map.easeTo({ duration: 0 });
+    if (missingAt(map, pose) > TOLERANCE) map.easeTo({ duration: 0, offset: [0, 0] });
   });
 
   const [release, ease] = [camera.releaseElevation.bind(camera), camera.easeTo.bind(camera)];
@@ -97,4 +103,42 @@ export function stayAbove(map: MapLibre) {
       camera.applyUpdatedState({ ...camera.getStateForUpdate(), elevation });
     release();
   };
+}
+
+/** MapLibre stops following the user when the map moves for any other reason. */
+export const OURS = { geolocateSource: true };
+
+/**
+ * Makes each movement hold the middle of what is not covered, or bring its center there, unless it
+ * tells an offset or a place to turn around. A screen that turns or changes its size holds it too.
+ * MapLibre goes by the middle of the whole map.
+ */
+export function holdMiddle(map: MapLibre, covered: () => Required<PaddingOptions>) {
+  const camera = map["_camera"];
+  const offsetNow = (): [number, number] => {
+    const { top, right, bottom, left } = covered();
+    return [(left - right) / 2, (top - bottom) / 2];
+  };
+  const centerAt = (offset: [number, number]) => {
+    const { clientWidth, clientHeight } = map.getContainer();
+    const middle: [number, number] = [clientWidth / 2 + offset[0], clientHeight / 2 + offset[1]];
+    // `unproject` would give the relief there, which is beside the plane that the camera turns on.
+    return camera.cameraForScreenBox(middle, middle, map.getBearing())!.center;
+  };
+  const held = <Options extends EaseToOptions>(options: Options): Options => {
+    if (options.offset || options.around) return options;
+    const offset = offsetNow();
+    if (options.center) return { ...options, offset };
+    return { freezeElevation: true, ...options, center: centerAt(offset), offset };
+  };
+  const [ease, fly] = [camera.easeTo.bind(camera), camera.flyTo.bind(camera)];
+  camera.easeTo = (options, data) => ease(held(options), data);
+  camera.flyTo = (options, data) => fly(held(options), data);
+  let center: LngLatLike | undefined;
+  map.on("moveend", () => {
+    center = centerAt(offsetNow());
+  });
+  map.on("resize", () => {
+    if (center && !map.isMoving()) map.easeTo({ center, duration: 0 }, OURS);
+  });
 }

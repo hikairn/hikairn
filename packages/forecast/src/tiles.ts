@@ -1,11 +1,11 @@
 import { clamp } from "@hikairn/engine";
 
 /**
- * Files of the forecast, one for each layer, step of time and tile of the map. They are sent with
- * the site of the last tag, so the address must change with this format, as that of the antennas
- * does. An older site then finds no file and shows no forecast.
+ * Files of the forecast, one for each layer, step of time and tile of the map. They have a site of
+ * their own, as they change four times a day. The address of a layer must change with its format:
+ * an older app then finds no file and shows no forecast.
  */
-export const FORECAST = "/forecast/{layer}/{step}/{z}/{x}/{y}.bin";
+export const FORECAST = "/{layer}/{step}/{z}/{x}/{y}.bin";
 /**
  * Finest zoom of these tiles. In the Alps, a sample is then about 13 km wide, and a cell of the
  * model about 10 km. Finer ones err as much.
@@ -41,6 +41,11 @@ interface Layer {
    */
   gain?: Scale;
   /**
+   * What it gains with each meter, when this is the same everywhere. The altitude is then the one
+   * where it is 0, so it can go below.
+   */
+  lapse?: number;
+  /**
    * Lowest altitude that a byte can say, then meters to the next one. Values are given at these
    * altitudes, so nothing is lost.
    */
@@ -53,6 +58,11 @@ interface Layer {
    */
   reach?: number;
 }
+
+/** How much warmer it gets with each meter of altitude, in degrees, in the standard atmosphere. */
+export const LAPSE = -0.0065;
+/** Less than any value. It can be read between two samples. */
+const LEAST = -1000;
 
 const layers = {
   /** Depth in meters. */
@@ -88,6 +98,28 @@ const layers = {
     hours: 3,
     steps: 32,
     value: { most: 100, steps: 100, power: 1 },
+    altitude: [0, 1],
+    left: Infinity,
+    reach: 0,
+  },
+  /** In degrees, by the altitude where it freezes. */
+  temperature: {
+    hours: 3,
+    steps: 32,
+    value: { most: 1, steps: 1, power: 1 },
+    lapse: LAPSE,
+    altitude: [-10_800, 80],
+    left: Infinity,
+  },
+  /**
+   * Energy that storms can take from the air, in J for each square meter: the one that lifts a
+   * kilogram of it, times the water that falls. Lightning follows this product: Romps and others,
+   * 2014, https://doi.org/10.1126/science.1259100.
+   */
+  storms: {
+    hours: 3,
+    steps: 32,
+    value: { most: 100_000, steps: 250, power: 4 },
     altitude: [0, 1],
     left: Infinity,
     reach: 0,
@@ -200,6 +232,7 @@ export function numbersOf(layer: LayerName, bytes: Uint8Array) {
   const {
     value,
     gain,
+    lapse,
     altitude: [lowest, step],
     left,
   } = LAYERS[layer];
@@ -207,17 +240,14 @@ export function numbersOf(layer: LayerName, bytes: Uint8Array) {
   for (let i = 0; i < PLANE; i++) {
     const place = HEAD + i;
     if (bytes[place] === UNKNOWN) continue;
+    const altitude = lowest + bytes[place + 2 * PLANE] * step;
+    if (lapse) {
+      numbers.set([-lapse * altitude, lapse, LEAST, 1], 4 * i);
+      continue;
+    }
     const here = read(bytes[place], value);
     const more = gain ? read(bytes[place + PLANE], gain) : Number(here > 0);
-    numbers.set(
-      [
-        (gain ? here : 0) - more * (lowest + bytes[place + 2 * PLANE] * step),
-        more,
-        Math.min(here, left),
-        1,
-      ],
-      4 * i,
-    );
+    numbers.set([(gain ? here : 0) - more * altitude, more, Math.min(here, left), 1], 4 * i);
   }
   return numbers;
 }

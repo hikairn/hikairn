@@ -11,17 +11,3 @@
 # So that phones know what to do with it.
 /hikairn.apk
   Content-Type: application/vnd.android.package-archive
-
-# The forecast changes four times a day, and the app looks at its age.
-/forecast/*
-  Cache-Control: public, max-age=3600
-
-# These change once a month at most, and the address of the antennas changes with their format.
-/webcams.json
-  Cache-Control: public, max-age=86400
-/antennas/*
-  Cache-Control: public, max-age=604800
-
-# The host only compresses some types, and that of any file is not one of them.
-/antennas/*.bin
-  Content-Type: application/x-protobuf

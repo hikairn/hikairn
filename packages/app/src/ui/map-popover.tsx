@@ -32,17 +32,21 @@ interface Props {
   onSwitch: (on: boolean) => void;
   /** What chooses what it shows, in the place of its name. */
   title?: ReactNode;
-  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }
 
-/** A button of the map that opens a panel beside it, which starts with a switch for what it shows. */
-export const MapPopover = ({ icon, label, on, onSwitch, title, onOpenChange, children }: Props) => (
+/**
+ * A button of the map that shows something as soon as it opens its panel, which starts with a
+ * switch for it. Closing the panel leaves the map as it is.
+ */
+export const MapPopover = ({ icon, label, on, onSwitch, title, children }: Props) => (
   <Flyout
     beside
     label={label}
     stays
-    onOpenChange={onOpenChange}
+    onOpenChange={(open) => {
+      if (open && !on) onSwitch(true);
+    }}
     button={<MapButton icon={icon} on={on} />}
   >
     {title ? (

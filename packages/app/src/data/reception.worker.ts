@@ -27,7 +27,7 @@ import PQueue from "p-queue";
 import type { Networks } from "../networks.ts";
 import { find, findBitmap, getJson } from "./fetch.ts";
 import { once } from "./memory.ts";
-import { RELIEF_TILES, tileUrl } from "./sources.ts";
+import { OWN, RELIEF_TILES, tileUrl } from "./sources.ts";
 
 /** Tiles of relief and files of antennas across the world. */
 const [TILES, FILES] = [2 ** DISTANT_ZOOM, 2 ** ANTENNAS_ZOOM];
@@ -45,11 +45,11 @@ const loadRelief = once(async (x: number, y: number) =>
 );
 
 const loadAntennas = once(async (x: number, y: number) => {
-  const response = await find(location.origin + tileUrl(ANTENNAS, ANTENNAS_ZOOM, x, y));
+  const response = await find(OWN.antennas + tileUrl(ANTENNAS, ANTENNAS_ZOOM, x, y));
   return new Uint16Array(response ? await response.arrayBuffer() : []);
 });
 
-const loadOperators = once(() => getJson<string[]>(location.origin + OPERATORS));
+const loadOperators = once(() => getJson<string[]>(OWN.antennas + OPERATORS));
 
 /** Meters across a pixel of the relief of a picture, then how many of them antennas reach. */
 function scaleOf(y: number) {

@@ -83,6 +83,11 @@ export interface ForecastSource {
    * each time that it is so many times higher.
    */
   ends: Ends;
+  /**
+   * Whether it changes as much with each unit instead, for what can go below 0. It then always
+   * shows.
+   */
+  even?: boolean;
   /** Colors from one to the other. */
   inks: Inks;
   /** Colors of the slopes that are steep enough for avalanches, between two slopes in degrees. */

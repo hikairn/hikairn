@@ -1,7 +1,5 @@
 /// <reference lib="webworker" />
-import { ANTENNAS } from "@hikairn/coverage";
-import { FORECAST } from "@hikairn/forecast";
-import { SERVERS, WEBCAMS } from "@hikairn/app/sources";
+import { OWN, SERVERS } from "@hikairn/app/sources";
 import { clientsClaim, registerQuotaErrorCallback } from "@vite-pwa/workbox-swkit/core";
 import { CacheExpiration } from "@vite-pwa/workbox-swkit/expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "@vite-pwa/workbox-swkit/precaching";
@@ -94,15 +92,14 @@ self.skipWaiting();
 clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
-for (const [name, server] of Object.entries(SERVERS))
-  registerRoute(({ url }) => url.origin === server, new Kept(name));
-// What the site itself gives, besides the app. Only antennas can be missing for good, where there
-// are none.
-for (const [path, kept] of [
-  [ANTENNAS, new Kept("antennas")],
-  [WEBCAMS, new Kept("webcams", [200])],
-  [FORECAST, new Kept("forecast", [200], PATIENCE)],
-] as const) {
-  const [folder] = path.split("{");
-  registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(folder), kept);
-}
+/** What we make ourselves. Only antennas can be missing for good, where there are none. */
+const OURS: Record<keyof typeof OWN, Kept> = {
+  forecast: new Kept("forecast", [200], PATIENCE),
+  antennas: new Kept("antennas"),
+  webcams: new Kept("webcams", [200]),
+};
+for (const [name, server] of Object.entries({ ...SERVERS, ...OWN }))
+  registerRoute(
+    ({ url }) => url.origin === server,
+    OURS[name as keyof typeof OWN] ?? new Kept(name),
+  );

@@ -94,6 +94,7 @@
 }
 
 .maplibregl-popup-content {
+  overflow-y: auto;
   padding: var(--spacing-edge);
   border-radius: var(--radius);
   background: var(--background);

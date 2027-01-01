@@ -37,6 +37,8 @@ uniform vec3 u_snowColor;
 uniform vec3 u_unknownColor;
 /** Values from which it shows, then from which it looks the same. */
 uniform vec2 u_forecastEnds;
+/** Whether it changes as much with each unit between them, and shows at any value. */
+uniform bool u_forecastEven;
 /** Colors from the first value to the last. */
 uniform vec3 u_forecastInks[4];
 /**
@@ -104,10 +106,15 @@ vec3 forecastOn(vec3 painted, vec2 part, vec2 inside, vec4 piece, float height, 
   float value = max(line, cell.b);
   if (u_forecastReach >= 0.0) value = min(value, cell.b + cell.g * u_forecastReach);
   value /= cell.a;
-  land *= smoothstep(0.85, 1.15, value / u_forecastEnds.x);
-  // Twice as much is the same change, whether there is little or a lot.
-  float share =
-    clamp(log(value / u_forecastEnds.x) / log(u_forecastEnds.y / u_forecastEnds.x), 0.0, 1.0);
+  float share;
+  if (u_forecastEven) {
+    share = (value - u_forecastEnds.x) / (u_forecastEnds.y - u_forecastEnds.x);
+  } else {
+    land *= smoothstep(0.85, 1.15, value / u_forecastEnds.x);
+    // Twice as much is the same change, whether there is little or a lot.
+    share = log(value / u_forecastEnds.x) / log(u_forecastEnds.y / u_forecastEnds.x);
+  }
+  share = clamp(share, 0.0, 1.0);
   vec3 ink = inkAt(u_forecastInks, share);
   if (u_others == FROZEN)
     ink = mix(ink, inkAt(u_otherInks, share), smoothstep(-MIXED, MIXED, line / max(cell.g, 0.01)));
@@ -237,12 +244,13 @@ export class Forecast {
     if (!shown) return { u_forecast: this.empty };
     const {
       texture,
-      source: { ends, reach = -1, inks, steep, frozen, unknown },
+      source: { ends, even = false, reach = -1, inks, steep, frozen, unknown },
     } = shown;
     const others = steep?.inks ?? frozen;
     return {
       u_forecast: texture,
       u_forecastEnds: ends,
+      u_forecastEven: even,
       u_forecastReach: reach,
       u_forecastInks: inks.flatMap(toRgb),
       u_unknownColor: toRgb(unknown),

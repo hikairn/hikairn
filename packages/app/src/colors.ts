@@ -20,6 +20,10 @@ export const FLAKE_INKS = ["#f1dcf6", "#d093de", "#9a4db5", "#582078"] as const;
 export const GUST_INKS = ["#d5f2dc", "#69c6a4", "#1b8584", "#123f5c"] as const;
 /** Colors of the clouds, from a few to a whole sky. */
 export const CLOUD_INKS = ["#eef0f3", "#c5cbd3", "#8f99a6", "#5a6573"] as const;
+/** Colors of the temperature, from the cold to the heat. */
+export const WARMTH_INKS = ["#6f8fe0", "#cdeaf2", "#ffe19a", "#e0694a"] as const;
+/** Colors of the storms, from a few to the strongest. */
+export const STORM_INKS = ["#fbdde9", "#f094b8", "#c7427f", "#611a45"] as const;
 /** Color of the phone reception, whose strength alone changes. */
 export const RECEPTION_COLOR = "#4678eb";
 /**

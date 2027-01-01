@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
@@ -26,25 +25,8 @@ const ACCOUNT_SERVER = `https://${atob(PUBLIC_CLERK_KEY.split("_")[2]).slice(0, 
 const ROBOTS = ["https://*.protect.clerk.com:*", "https://challenges.cloudflare.com"];
 /** Clerk starts from an empty style, then adds its rules by code. */
 const EMPTY_STYLE = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
-/**
- * Without the antennas, the forecast or the webcams on this computer, those of the published site
- * stand in while developing.
- */
-const proxy = {
-  // The server of the accounts, when it runs: `npm run dev -w @hikairn/api`.
-  "/api": "http://localhost:8787",
-  ...Object.fromEntries(
-    ["/antennas", "/forecast", "/webcams.json"].map((folder) => [
-      folder,
-      {
-        target: SITE,
-        changeOrigin: true,
-        bypass: ({ url }) =>
-          existsSync(new URL(`public${url}`, import.meta.url)) ? url : undefined,
-      },
-    ]),
-  ),
-};
+/** The server of the accounts, when it runs: `npm run dev -w @hikairn/api`. */
+const proxy = { "/api": "http://localhost:8787" };
 
 /**
  * Shaders are text for the tool that makes the code smaller, which leaves them as they are. This

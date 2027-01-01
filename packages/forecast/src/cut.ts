@@ -26,8 +26,8 @@ import {
  * often closes the connection.
  */
 const SOURCE = "https://storage.googleapis.com/ecmwf-open-data";
-/** Where the site finds the files. */
-const PUBLIC = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
+/** What is sent, along with its rules. */
+const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
 /** Hours between two forecasts, and how many of the last ones are tried. */
 const [EVERY, TRIED] = [6, 6];
 /** What turns a height of the model into meters. */
@@ -38,11 +38,19 @@ const PRESSED = 7;
 const FREEZING = 273.15;
 /** Levels of the free air, in hPa, from the lowest to the one over the highest mountains. */
 const LEVELS = [925, 850, 700, 600, 500, 400];
+const shareOf = ({ values }: Step, counts: (value: number) => boolean) =>
+  values.filter(counts).length / values.length;
 /**
  * Shares outside of which a forecast is broken: land under snow, which goes from about 10 to 50 %
  * with the season, then cells where some rain falls, and those that clouds mostly cover.
  */
-const USUAL = { snow: [0.03, 0.7], rain: [0.05, 0.4], clouds: [0.3, 0.9] } as const;
+const USUAL: {
+  [layer in LayerName]?: [share: (about: Step) => number, least: number, most: number];
+} = {
+  snow: [(about) => model.shareUnder(about), 0.03, 0.7],
+  rain: [(about) => shareOf(about, (water) => water > 0), 0.05, 0.4],
+  clouds: [(about) => shareOf(about, (share) => share > 50), 0.3, 0.9],
+};
 
 /** Fields loaded and unpacked at the same time. */
 const queue = new PQueue({ concurrency: 8 });
@@ -121,10 +129,22 @@ const model = new Model(
   (await ground("z")).map((value) => value / GRAVITY),
   await ground("lsm"),
 );
-rmSync(PUBLIC + FORECAST.split("{")[0], { recursive: true, force: true });
+for (const layer of Object.keys(LAYERS))
+  rmSync(join(PUBLIC, layer), { recursive: true, force: true });
+
+/** Stops when a layer does not look as it usually does. */
+function check(layer: LayerName, about: Step) {
+  const usual = USUAL[layer];
+  if (!usual) return;
+  const [shareIn, least, most] = usual;
+  const share = shareIn(about);
+  if (!(share > least && share < most))
+    throw new Error(`${layer} on ${Math.round(share * 100)} % of the cells.`);
+}
 
 /** Writes the tiles of a layer for a step, counted from the start of its forecast. */
 function write(layer: LayerName, start: number, step: number, about: Step) {
+  if (!step) check(layer, about);
   let size = 0;
   for (let zoom = 0; zoom <= FORECAST_ZOOM; zoom++) {
     for (const [x, y] of squareOf(0, 0, 2 ** zoom)) {
@@ -147,12 +167,6 @@ function write(layer: LayerName, start: number, step: number, about: Step) {
   console.log(`${layer} ${step}: ${(size / 1e6).toFixed(2)} MB`);
 }
 
-function check(layer: keyof typeof USUAL, share: number) {
-  const [least, most] = USUAL[layer];
-  if (!(share > least && share < most))
-    throw new Error(`${layer} on ${Math.round(share * 100)} % of the cells.`);
-}
-
 const depthAfter = async (hours: number) => {
   const read = await openHour(starts.snow, hours);
   return depthOf(...(await Promise.all([read("sd"), read("rsn")])));
@@ -163,9 +177,7 @@ for (let step = 0; step < LAYERS.snow.steps; step++) {
     lastHour("snow", starts.snow) - LAYERS.snow.hours * (LAYERS.snow.steps - 1 - step),
   );
   // New snow of the day counts, and so does what melts during it.
-  const snow = model.snowOf(mostOf(depths, after));
-  if (!step) check("snow", model.shareUnder(snow));
-  write("snow", starts.snow, step, snow);
+  write("snow", starts.snow, step, model.snowOf(mostOf(depths, after)));
   depths = after;
 }
 
@@ -174,7 +186,7 @@ for (let step = 0; step < LAYERS.snow.steps; step++) {
  * another name.
  */
 const HOURLY = 90;
-/** What makes the rain, the gusts and the clouds at an hour. */
+/** What makes the layers of the air at an hour. */
 async function readAir(hours: number) {
   const [read, over] = await Promise.all([
     openHour(starts.air, hours),
@@ -188,33 +200,47 @@ async function readAir(hours: number) {
     ]);
     return { heights, values: speedOf(east, north) };
   });
-  const [fallen, temperature, gusts, clouds] = await Promise.all([
+  const [fallen, temperature, gusts, clouds, energy] = await Promise.all([
     read("tp"),
     read("2t"),
     read(hours > HOURLY ? "10fg3" : "10fg"),
     read("tcc"),
+    read("mucape"),
   ]);
-  return { fallen, temperature, gusts, clouds, wind: aloft(model.free, await Promise.all(levels)) };
+  return {
+    fallen,
+    temperature,
+    gusts,
+    clouds,
+    energy,
+    wind: aloft(model.free, await Promise.all(levels)),
+  };
 }
+type Air = Awaited<ReturnType<typeof readAir>>;
+/** What falls between two hours, in mm. */
+const waterOf = (before: Air, after: Air) =>
+  after.fallen.map((water, i) => (water - before.fallen[i]) * 1000);
+/** The mean of two hours. */
+const meanOf = (one: Air["temperature"], other: Air["temperature"]) =>
+  one.map((value, i) => (value + other[i]) / 2);
+/** In degrees. */
+const warmthOf = (before: Air, after: Air) =>
+  meanOf(before.temperature, after.temperature).map((kelvin) => kelvin - FREEZING);
+/** How each layer of the air is worked out for a step, from its start and its end. */
+const AIR: { [layer in LayerName]?: (before: Air, after: Air) => Step } = {
+  rain: (before, after) => model.rainOf(waterOf(before, after), warmthOf(before, after)),
+  gusts: (before, after) =>
+    model.gustsOf(mostOf(before.gusts, after.gusts), mostOf(before.wind, after.wind)),
+  clouds: (before, after) => model.cloudsOf(before.clouds, after.clouds),
+  temperature: (before, after) => model.temperatureOf(warmthOf(before, after)),
+  storms: (before, after) =>
+    model.stormsOf(meanOf(before.energy, after.energy), waterOf(before, after)),
+};
 let air = await readAir(0);
 for (let step = 0; step < LAYERS.rain.steps; step++) {
   const [before, after] = [air, await readAir((step + 1) * LAYERS.rain.hours)];
-  const rain = model.rainOf(
-    after.fallen.map((water, i) => (water - before.fallen[i]) * 1000),
-    after.temperature.map((value, i) => (value + before.temperature[i]) / 2 - FREEZING),
-  );
-  if (!step) check("rain", rain.values.filter(Boolean).length / rain.values.length);
-  write("rain", starts.air, step, rain);
-  write(
-    "gusts",
-    starts.air,
-    step,
-    model.gustsOf(mostOf(before.gusts, after.gusts), mostOf(before.wind, after.wind)),
-  );
-  const clouds = model.cloudsOf(before.clouds, after.clouds);
-  if (!step)
-    check("clouds", clouds.values.filter((share) => share > 50).length / clouds.values.length);
-  write("clouds", starts.air, step, clouds);
+  for (const [layer, make] of Object.entries(AIR))
+    write(layer as LayerName, starts.air, step, make(before, after));
   air = after;
 }
 rmSync(work, { recursive: true });

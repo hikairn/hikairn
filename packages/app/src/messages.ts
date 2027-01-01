@@ -19,15 +19,15 @@ export type ToPhone =
   | { type: "share"; name: string; format: FileFormat; content: string }
   /** Sends a text with another app. */
   | { type: "send"; text: string }
-  /** Asks for an account at Google, for the app that has this name there. */
-  | { type: "google"; client: string };
+  /** Asks for an account at Google, for the app that has this name there, with a word used once. */
+  | { type: "google"; client: string; nonce: string };
 
 /** What the app answers. */
 export type FromPhone =
   | { type: "outing"; outing: Outing | null }
   | { type: "fix"; fix: Fix }
   | { type: "refused" }
-  /** Proof from Google of who the user is, or nothing when they gave up. */
-  | { type: "google"; token: string | null }
+  /** Proof from Google of who the user is, why it gives none, or nothing when they gave up. */
+  | { type: "google"; token?: string; problem?: string }
   /** The back button was pressed while something was open. */
   | { type: "back" };

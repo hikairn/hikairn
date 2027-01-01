@@ -52,7 +52,7 @@ npm run format   # puts the files in shape
 npm run build    # static site in apps/web/dist
 ```
 
-A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The workflows also send it with any new data. They need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can only edit Cloudflare Pages, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`, then `APP_KEY` and `APP_KEY_PASSWORD`, which sign the Android app. If this key is lost, everyone has to install the app again.
+A tag such as `v0.8.0` publishes the site, and the Android app when it changed. The forecast, the antennas and the webcams each have a site of their own, which their workflow sends when they change. The workflows need these secrets of the repository: `CLOUDFLARE_API_TOKEN`, which can only edit Cloudflare Pages, `CLOUDFLARE_ANALYTICS_TOKEN`, which can only read the visits, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID`, then `APP_KEY` and `APP_KEY_PASSWORD`, which sign the Android app. If this key is lost, everyone has to install the app again.
 
 A push that changes the code of the antennas, the forecast or the webcams computes them again. When their result stays the same, write `[same data]` in the message of the last commit to skip this.
 
@@ -64,7 +64,7 @@ A push that changes the code of the antennas, the forecast or the webcams comput
 |---|---|
 | `packages/engine` | Ratings, routes and GPX, and the landscape renderer |
 | `packages/coverage` | Phone reception |
-| `packages/forecast` | Rain, clouds, gusts and snow, from the forecast of ECMWF |
+| `packages/forecast` | Rain, storms, temperature, clouds, gusts and snow, from the forecast of ECMWF |
 | `packages/wasm` | The heaviest work, in WebAssembly: pictures, relief and falls from the trails |
 | `packages/app` | The interface, in React and [MapLibre](https://maplibre.org) |
 | `apps/web` | The site, in Astro |
@@ -77,7 +77,7 @@ The principles of the project and its next steps are in [PRODUCT.md](PRODUCT.md)
 
 ## Sources
 
-[OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the rain, the clouds, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas. The signs of the map come from [Pinhead](https://pinhead.ink), in the public domain.
+[OpenStreetMap](https://www.openstreetmap.org/copyright) through [OpenFreeMap](https://openfreemap.org), [OpenStreetMap US](https://openstreetmap.us) and [Photon](https://photon.komoot.io), [Mapterhorn](https://mapterhorn.com) for the relief and the photos, [Waymarked Trails](https://hiking.waymarkedtrails.org) for the marked hikes, [Open-Meteo](https://open-meteo.com) for the weather, [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, changed to fit the relief) for the rain, the storms, the temperature, the clouds, the gusts and the snow on the map, and [OpenCelliD](https://opencellid.org) (CC BY-SA 4.0) for the antennas. The signs of the map come from [Pinhead](https://pinhead.ink), in the public domain.
 
 ---
 

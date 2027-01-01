@@ -66,7 +66,7 @@ export default {
     relief: "Relieve y fotos, de muchas fuentes abiertas que enumera su página.",
     weather: "Previsión, de la que sacamos nuestros consejos sobre las condiciones.",
     forecast:
-      "Lluvia, nubes, rachas y nieve en el mapa. Las llevamos a la altitud de cada lugar, salvo las nubes.",
+      "El tiempo en el mapa. Lo adaptamos a la altitud de cada lugar, cuando depende de ella.",
     antennas:
       "Antenas, tal como eran en 2021. Las dividimos en archivos pequeños, que tienen la misma licencia.",
     operators: "Nombres de las redes telefónicas.",

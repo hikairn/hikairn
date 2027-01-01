@@ -1,0 +1,6 @@
+# They change four times a day, and the app looks at their age.
+/*
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600

@@ -9,12 +9,12 @@ import {
   useState,
 } from "react";
 import { useI18n } from "../i18n.ts";
+import { covers, givesRoom } from "../ui/room.ts";
 
-/**
- * Heights that it settles at on phones, as shares of the room under the search: its head alone,
- * whatever that takes, enough to read along with the map, or all.
- */
-const STOPS = [0, 0.45, 1];
+/** Share of the room under the search that it takes on phones, to be read along with the map. */
+export const BESIDE_MAP = 0.45;
+/** Shares that it settles at: its head alone, whatever that takes, along with the map, or all. */
+const STOPS = [0, BESIDE_MAP, 1];
 const [HEAD, USUAL] = [0, 1];
 /** Pixels under which a finger only touched the handle. */
 const STILL = 5;
@@ -45,6 +45,11 @@ export function Sheet({
   const [pulled, setPulled] = useState<number | null>(null);
   const [head, setHead] = useState(0);
   const pull = useRef({ from: 0, share: 0, moved: false });
+
+  useLayoutEffect(() => {
+    const leave = [covers(sheet.current), givesRoom(sheet.current)];
+    return () => leave.forEach((done) => done?.());
+  }, []);
 
   // The head changes with what is open, which can come later, and with what it tells.
   useLayoutEffect(() => {
@@ -87,8 +92,8 @@ export function Sheet({
       ref={sheet}
       style={{ "--height": `max(${head}px, ${(pulled ?? STOPS[stop]) * 100}%)` } as CSSProperties}
       className={cn(
-        "floating flex max-h-full flex-col overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none",
-        pulled === null && "transition-[max-height]",
+        "floating gives-room flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none",
+        pulled === null && "transition-[max-height,opacity,visibility]!",
       )}
     >
       <button

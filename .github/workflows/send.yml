@@ -1,10 +1,19 @@
 name: Send
 
-# Puts the site together and sends it to Cloudflare Pages. The code is that of the last tag,
-# whichever workflow asks. A run that fails leaves the site as it was. Only this workflow
-# and the one that sends the server get the token, and they run no code of the repository.
+# Sends a site to Cloudflare Pages: the app, or one kind of data. Another workflow made it and kept
+# it as `site.tar`. A run that fails leaves the site as it was. Only this workflow and the one that
+# sends the server get the token, and they run no code of the repository.
 on:
   workflow_call:
+    inputs:
+      project:
+        description: Name of the site at Cloudflare.
+        type: string
+        required: true
+      branch:
+        description: The one that is published there. Any other name makes a preview.
+        type: string
+        default: main
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
@@ -16,32 +25,19 @@ permissions:
 
 jobs:
   send:
-    # One run at a time sends the site. The others wait for their turn.
-    concurrency:
-      group: send
-      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        # A failure anywhere in a chain of commands stops the job.
-        shell: bash
     steps:
-      - run: |
-          mkdir site
-          gh release download build --pattern site.tar.gz --output - | tar -xzf - -C site
-          for data in forecast antennas; do
-            gh release download "$data" --pattern "$data.tar.gz" --output - | tar -xzf - -C site
-          done
-          gh release download webcams --pattern webcams.json --dir site
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: site
+      - run: mkdir site && tar --extract --file=site.tar --directory=site
       # The date fixes the packages that wrangler brings, as its number fixes wrangler. Without
       # scripts, none of them runs while it is installed.
       - run: npm install --global --ignore-scripts --before=2026-12-30 wrangler@4.177.0
-      # For Cloudflare, the branch `site` is the published site. Any other name makes a preview.
-      - run: wrangler pages deploy site --project-name=hikairn --branch=site
+      - run: wrangler pages deploy site --project-name="$PROJECT" --branch="$BRANCH"
         env:
+          PROJECT: ${{ inputs.project }}
+          BRANCH: ${{ inputs.branch }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

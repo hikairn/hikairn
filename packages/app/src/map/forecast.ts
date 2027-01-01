@@ -7,31 +7,112 @@ import {
   RAIN_INKS,
   SLOPE_INKS,
   SNOW_INKS,
+  STORM_INKS,
   unknownColor,
+  WARMTH_INKS,
 } from "../colors.ts";
 import { workshop } from "../data/workshop.ts";
+import type { formatter, Strings } from "../i18n.ts";
 
-interface Look extends Pick<ForecastSource, "inks" | "frozen"> {
-  /** Values written under the colors, from the one where they start to the one where they end. */
-  marks: number[];
+/** Meters of fresh snow for each mm of water, as forecasters usually count. */
+export const FRESH = 0.01;
+
+type Format = ReturnType<typeof formatter>;
+const PERCENT = { size: 1, unit: "%" };
+
+/** How many units of the layer one of another measure holds, or how it is turned into it. */
+export interface Measure {
+  size?: number;
+  convert?: (value: number) => number;
+  unit: string;
+  digits?: number;
 }
 
+/** All that the app says and shows of a layer. */
+interface Look extends Pick<ForecastSource, "inks" | "frozen" | "even"> {
+  name: (t: Strings) => string;
+  /** What its value at a point is called, when it has a name of its own. */
+  figure?: (t: Strings) => string;
+  /** Values written under the colors, from the one where they start to the one where they end. */
+  marks: number[];
+  /** What they are written in, unless they are named. */
+  measure?: (measures: Format["measures"]) => Measure;
+  /** What each one means, for what has no measure that people know. */
+  names?: (t: Strings) => readonly string[];
+  /** Writes its value at a point, where it may fall as snow. */
+  write: (value: number, format: Format, falls: boolean, t: Strings) => string;
+  /** Whether to warn of avalanches, and to show the slopes where they start. */
+  avalanches?: true;
+}
+
+/** What storms can take from the air, in J for each square meter, from a low risk to the highest. */
+const STORMS = [200, 1000, 5000, 25_000];
+
 /**
- * How each layer looks. Snow goes from 5 cm to 4 m, as on the maps of the Swiss service. Gusts show
- * from 30 km/h.
+ * The layers, in the order that the user chooses from. Snow goes from 5 cm to 4 m, as on the maps
+ * of the Swiss service. Gusts show from 30 km/h.
  */
 export const LOOKS: Record<LayerName, Look> = {
-  snow: { inks: SNOW_INKS, marks: [SNOW_COVER, 0.2, 0.5, 1, 2, 4] },
-  rain: { inks: RAIN_INKS, frozen: FLAKE_INKS, marks: [0.5, 2, 5, 10, 30] },
-  gusts: { inks: GUST_INKS, marks: [30, 45, 60, 80, 120] },
-  clouds: { inks: CLOUD_INKS, marks: [20, 40, 60, 80, 100] },
+  rain: {
+    name: (t) => t.rain,
+    figure: (t) => t.fall,
+    inks: RAIN_INKS,
+    frozen: FLAKE_INKS,
+    marks: [0.5, 2, 5, 10, 30],
+    measure: ({ rain }) => rain,
+    write: (value, { measure, measures }, falls) => {
+      // Next to nothing is worth one more digit.
+      const more = Number(value < 1);
+      return falls
+        ? measure("snow", value * FRESH, more)
+        : measure("rain", value, measures.rain.digits - 1 + more);
+    },
+  },
+  storms: {
+    name: (t) => t.storms,
+    figure: (t) => t.stormRisk,
+    inks: STORM_INKS,
+    marks: STORMS,
+    names: (t) => t.risks,
+    write: (value, _, __, t) =>
+      [t.noRisk, ...t.risks][STORMS.filter((mark) => value >= mark).length],
+  },
+  temperature: {
+    name: (t) => t.temperature,
+    inks: WARMTH_INKS,
+    even: true,
+    marks: [-20, -10, 0, 10, 20, 30],
+    measure: ({ degrees, toDegrees }) => ({ unit: degrees, convert: toDegrees }),
+    write: (value, { number, measures: { degrees, toDegrees } }) =>
+      `${number(toDegrees(value))} ${degrees}`,
+  },
+  clouds: {
+    name: (t) => t.clouds,
+    inks: CLOUD_INKS,
+    marks: [20, 40, 60, 80, 100],
+    measure: () => PERCENT,
+    write: (value, { percent }) => percent(value / 100),
+  },
+  gusts: {
+    name: (t) => t.gusts,
+    inks: GUST_INKS,
+    marks: [30, 45, 60, 80, 120],
+    measure: ({ speed }) => speed,
+    write: (value, { measure }) => measure("speed", value),
+  },
+  snow: {
+    name: (t) => t.snowCover,
+    inks: SNOW_INKS,
+    marks: [SNOW_COVER, 0.2, 0.5, 1, 2, 4],
+    measure: ({ snow }) => snow,
+    write: (value, { measure }) => measure("snow", value),
+    avalanches: true,
+  },
 };
 export const endsOf = (layer: LayerName): [first: number, last: number] => [
   LOOKS[layer].marks[0],
   LOOKS[layer].marks.at(-1)!,
 ];
-/** Meters of fresh snow for each mm of water, as forecasters usually count. */
-export const FRESH = 0.01;
 /**
  * Slopes between which their color changes, in degrees. Most avalanches start from the first one
  * on.
@@ -44,9 +125,10 @@ export const forecastOf = (layer: LayerName, step: number, steep: boolean): Fore
   samples: SAMPLES,
   reach: LAYERS[layer].reach,
   ends: endsOf(layer),
+  even: LOOKS[layer].even,
   inks: LOOKS[layer].inks,
   frozen: LOOKS[layer].frozen,
-  steep: layer === "snow" && steep ? { slopes: SLOPES, inks: SLOPE_INKS } : undefined,
+  steep: LOOKS[layer].avalanches && steep ? { slopes: SLOPES, inks: SLOPE_INKS } : undefined,
   unknown: unknownColor,
   tile: (zoom, x, y) => workshop.forecast(layer, step, zoom, x, y),
 });

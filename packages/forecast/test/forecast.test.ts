@@ -120,12 +120,12 @@ describe("the files of the site", () => {
 
   it("keep their format as long as their address, for the site that is online to read them", () => {
     const format = createHash("sha256");
-    for (const layer of ["snow", "rain", "gusts"] as const)
+    for (const layer of Object.keys(LAYERS) as LayerName[])
       format.update(pack(layer, start, sample));
     expect([FORECAST, format.digest("hex").slice(0, 12)]).toMatchInlineSnapshot(`
       [
-        "/forecast/{layer}/{step}/{z}/{x}/{y}.bin",
-        "79e2898c0821",
+        "/{layer}/{step}/{z}/{x}/{y}.bin",
+        "95846071fdb7",
       ]
     `);
   });
@@ -252,6 +252,36 @@ describe("the rain", () => {
 
   it("does not count when the model lets next to nothing fall", async () => {
     expect((await say("rain", rain(0.2, 11), 1000)).value).toBe(0);
+  });
+});
+
+describe("the temperature", () => {
+  const model = new Model(even(1000), even(1));
+  const warmth = async (degrees: number, height: number) => {
+    const sample = model.at(model.temperatureOf(even(degrees)), 8, 46)!;
+    return (await say("temperature", sample, height)).value;
+  };
+
+  it("falls with the altitude, below zero too", async () => {
+    // As precise as what the files hold.
+    const near = (value: number, wanted: number) =>
+      expect(Math.abs(value - wanted)).toBeLessThan(0.3);
+    near(await warmth(10, 1000), 10);
+    near(await warmth(10, 3000), -3);
+    near(await warmth(-40, 1000), -40);
+    near(await warmth(45, 1000), 45);
+  });
+});
+
+describe("the storms", () => {
+  const model = new Model(even(1000), even(1));
+  const risk = async (energy: number, water: number) =>
+    (await say("storms", model.at(model.stormsOf(even(energy), even(water)), 8, 46)!, 2000)).value;
+
+  it("need energy in the air and rain", async () => {
+    expect(await risk(2000, 0)).toBe(0);
+    expect(await risk(0, 10)).toBe(0);
+    expect(Math.abs((await risk(1000, 5)) / 5000 - 1)).toBeLessThan(0.05);
   });
 });
 

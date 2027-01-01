@@ -60,6 +60,10 @@ export default {
   operators: "Operadoras",
   snowCover: "Neve",
   clouds: "Nuvens",
+  storms: "Trovoadas",
+  stormRisk: "Risco de trovoada",
+  noRisk: "Nenhum",
+  risks: ["Baixo", "Moderado", "Alto", "Muito alto"],
   steepSnow: (degrees) => `Encostas a partir de ${degrees}°`,
   snowSafety: "Lê o boletim oficial de avalanches antes de sair.",
   avalanches:
@@ -67,6 +71,10 @@ export default {
   weatherSafety: "Lê os avisos meteorológicos oficiais antes de partires.",
   fall: "Chuva ou neve em 3 h",
   forecastLimits: {
+    temperature:
+      "Uma estimativa por quadrados de 10 km, para a altitude de cada lugar. Não vê as covas frias da manhã nem o sol numa encosta.",
+    storms:
+      "Um risco por quadrados de 10 km, a partir da energia do ar e da chuva. Uma trovoada pode rebentar noutro lugar ou a outra hora.",
     snow: "Uma estimativa sem o vento nem os nevados antigos, que pode não ver uma camada fina.",
     rain: "Uma estimativa por quadrados de 10 km, que pode não ver uma trovoada isolada.",
     gusts:

@@ -60,6 +60,10 @@ export default {
   operators: "Operadores",
   snowCover: "Nieve",
   clouds: "Nubes",
+  storms: "Tormentas",
+  stormRisk: "Riesgo de tormenta",
+  noRisk: "Ninguno",
+  risks: ["Bajo", "Moderado", "Alto", "Muy alto"],
   steepSnow: (degrees) => `Pendientes desde ${degrees}°`,
   snowSafety: "Lee el boletín oficial de aludes antes de salir.",
   avalanches:
@@ -67,6 +71,10 @@ export default {
   weatherSafety: "Lee los avisos meteorológicos oficiales antes de salir.",
   fall: "Lluvia o nieve en 3 h",
   forecastLimits: {
+    temperature:
+      "Una estimación por cuadrados de 10 km, para la altitud de cada lugar. No ve las hondonadas frías de la mañana ni el sol en una ladera.",
+    storms:
+      "Un riesgo por cuadrados de 10 km, según la energía del aire y la lluvia. Una tormenta puede estallar en otro lugar o a otra hora.",
     snow: "Una estimación sin el viento ni los neveros viejos, que puede no ver una capa fina.",
     rain: "Una estimación por cuadrados de 10 km, que puede no ver una tormenta aislada.",
     gusts:

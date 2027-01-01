@@ -20,7 +20,7 @@ export function SendPlace({ place, name, altitude, children, ...props }: Props) 
     return [title, where, linkTo(place)].filter(Boolean).join("\n");
   };
   return (
-    <Button lively variant="outline" onClick={() => send(write())} {...props}>
+    <Button variant="outline" onClick={() => send(write())} {...props}>
       {copied ? (
         <>
           <ClipboardCheck />

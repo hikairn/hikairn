@@ -14,10 +14,19 @@ export const HIKES = "https://hiking.waymarkedtrails.org/api/v1";
 export const PHOTO_TILES = "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp";
 /** Glyphs and icons of the map. */
 export const MAP_FONTS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
-/** Points of all the webcams of the world, in one file of the site. */
-export const WEBCAMS = "/webcams.json";
 export const PLACES = "https://photon.komoot.io/api";
 export const FORECASTS = "https://api.open-meteo.com/v1/forecast";
+/**
+ * What we make for the map ourselves. Each kind of data has a site of its own, which is sent when
+ * it changes and not with the app.
+ */
+export const OWN = {
+  forecast: "https://forecast.hikairn.com",
+  antennas: "https://antennas.hikairn.com",
+  webcams: "https://webcams.hikairn.com",
+};
+/** Points of all the webcams of the world, in one file. */
+export const WEBCAMS = "/webcams.json";
 
 /** The servers of the map, each with a single kind of data. */
 export const SERVERS = {
@@ -28,4 +37,9 @@ export const SERVERS = {
 };
 
 /** All the servers that the app asks. The site allows no other. */
-export const ASKED = [...Object.values(SERVERS), new URL(PLACES).origin, new URL(FORECASTS).origin];
+export const ASKED = [
+  ...Object.values(SERVERS),
+  ...Object.values(OWN),
+  new URL(PLACES).origin,
+  new URL(FORECASTS).origin,
+];

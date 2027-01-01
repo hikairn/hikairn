@@ -5,8 +5,11 @@ import { loadLegal, SERVICES } from "../src/legal.ts";
 import { noticesOf } from "../licenses.ts";
 
 const siteOf = (address: string) => new URL(address).host.split(".").slice(-2).join(".");
-/** The search has the rules of the company that runs it. */
-const OTHERS: Record<string, string> = { "komoot.com": "komoot.io" };
+/** The search has the rules of the company that runs it, and Cloudflare gives what is ours. */
+const OTHERS: Record<string, string> = {
+  "komoot.com": "komoot.io",
+  "cloudflare.com": "hikairn.com",
+};
 
 describe("the legal page", () => {
   it("names every server that the app asks", () => {

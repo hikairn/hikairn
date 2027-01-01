@@ -1,24 +1,25 @@
 import { distanceToLine, type LonLat, radians, rulerAt } from "@hikairn/engine";
 import { reachOf } from "@hikairn/engine/scene";
-import type { Map as MapLibre, PointLike } from "maplibre-gl";
+import type { Map as MapLibre, PaddingOptions, PointLike } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
 import { LOOKED_AT } from "./fading.ts";
 
 /** Highest that the ground is looked at over the center of the screen. */
 const HIGHEST = radians(60);
 
-/** The part of the ground that is looked at: its corners, in turn. */
-export function areaOf(map: MapLibre): LonLat[] {
+/** The part of the ground that is looked at, out of what is covered: its corners, in turn. */
+export function areaOf(map: MapLibre, covered: Required<PaddingOptions>): LonLat[] {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   const pitch = radians(map.getPitch());
   // How high over the center of the screen the ground is that far.
   const over = Math.min(Math.acos(Math.cos(pitch) / LOOKED_AT) - pitch, HIGHEST);
-  const top = Math.max(height / 2 - reachOf(map) * Math.tan(over), 0);
+  const top = Math.max(height / 2 - reachOf(map) * Math.tan(over), covered.top);
+  const [left, right, bottom] = [covered.left, width - covered.right, height - covered.bottom];
   return [
-    [0, top],
-    [width, top],
-    [width, height],
-    [0, height],
+    [left, top],
+    [right, top],
+    [right, bottom],
+    [left, bottom],
   ].map((corner) => map.unproject(corner as PointLike).toArray() as LonLat);
 }
 

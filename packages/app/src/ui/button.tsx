@@ -13,7 +13,7 @@ export const buttonVariants = cva(
         secondary: "bg-muted text-foreground hover:bg-muted/80",
         ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
         link: "link text-primary",
-        floating: "floating hover:bg-muted aria-pressed:bg-selected data-[state=open]:bg-selected",
+        floating: "floating hover:bg-muted aria-pressed:bg-selected aria-expanded:bg-selected",
       },
       size: {
         default: "min-h-10 px-4 py-2 leading-snug has-[>svg]:px-3",
@@ -31,15 +31,17 @@ export const buttonVariants = cva(
 const RING =
   "relative after:absolute after:inset-0 after:animate-ring after:rounded-full after:border-2 after:border-current";
 
-/** When it is `lively`, its icon bounces each time that it does something. */
+/**
+ * Its icon bounces when it does something. When it opens something, which it then tells as
+ * `aria-expanded`, this is answer enough.
+ */
 export function Button({
   className,
   variant,
   size,
-  lively,
   onClick,
   ...props
-}: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { lively?: boolean }) {
+}: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
   const [moving, setMoving] = useState(false);
   return (
     <button
@@ -48,7 +50,7 @@ export function Button({
         moving && ["[&_svg]:animate-pop", size === "icon" && RING],
       )}
       onClick={(event) => {
-        if (lively) setMoving(true);
+        if (!event.currentTarget.hasAttribute("aria-expanded")) setMoving(true);
         onClick?.(event);
       }}
       onAnimationEnd={() => setMoving(false)}

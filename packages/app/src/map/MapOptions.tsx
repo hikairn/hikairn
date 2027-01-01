@@ -159,7 +159,7 @@ export function MapOptions() {
   const { t } = useI18n();
   return (
     <div className="floating flex min-w-0 items-center gap-1 p-1">
-      <Basemap className="w-fit max-md:hidden" />
+      <Basemap className="w-fit phone:hidden" />
       <ColorBy />
       <Flyout
         label={t.mapOptions}
@@ -171,7 +171,7 @@ export function MapOptions() {
           </Button>
         }
       >
-        <Basemap className="md:hidden" />
+        <Basemap className="hidden phone:flex" />
         <Legend />
       </Flyout>
     </div>

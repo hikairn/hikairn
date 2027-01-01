@@ -60,6 +60,10 @@ export default {
   operators: "Anbieter",
   snowCover: "Schnee",
   clouds: "Wolken",
+  storms: "Gewitter",
+  stormRisk: "Gewitterrisiko",
+  noRisk: "Keines",
+  risks: ["Gering", "Mäßig", "Hoch", "Sehr hoch"],
   steepSnow: (degrees) => `Hänge ab ${degrees}°`,
   snowSafety: "Lies vor dem Aufbruch den offiziellen Lawinenbericht.",
   avalanches:
@@ -67,6 +71,10 @@ export default {
   weatherSafety: "Lies die amtlichen Wetterwarnungen, bevor du losgehst.",
   fall: "Regen oder Schnee in 3 h",
   forecastLimits: {
+    temperature:
+      "Eine Schätzung über Quadrate von 10 km, für die Höhe jedes Ortes. Sie sieht weder kalte Mulden am Morgen noch die Sonne auf einem Hang.",
+    storms:
+      "Ein Risiko über Quadrate von 10 km, aus der Energie der Luft und dem Regen. Ein Gewitter kann anderswo oder zu einer anderen Stunde ausbrechen.",
     snow: "Eine Schätzung ohne Wind und alte Schneefelder, die eine dünne Schicht verpassen kann.",
     rain: "Eine Schätzung für Quadrate von 10 km, die ein einzelnes Gewitter verpassen kann.",
     gusts: "Eine Schätzung für Quadrate von 10 km, die Böen bei Gewitter und im Tal oft verpasst.",

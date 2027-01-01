@@ -65,7 +65,7 @@ const en = {
     relief: "Relief and photos, from many open sources that its page lists.",
     weather: "Forecast, from which we work out our advice on the conditions.",
     forecast:
-      "Rain, clouds, gusts and snow on the map. We bring them to the altitude of each place, except the clouds.",
+      "The weather on the map. We bring it to the altitude of each place, when it changes with it.",
     antennas:
       "Antennas, as they were in 2021. We cut them into small files, which are under the same license.",
     operators: "Names of the phone networks.",

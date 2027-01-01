@@ -37,11 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - if: steps.app.outputs.changed
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
+        uses: ./.github/actions/android
       # Gradle signs the app with this key. Its default test key is public.
       - if: steps.app.outputs.changed
         run: |
@@ -88,15 +84,9 @@ jobs:
             apps/api/migrations
             apps/api/wrangler.jsonc
           retention-days: 1
-      # The site is sent from this release, now and with any new data, until the next tag.
-      - run: tar --create --gzip --file=site.tar.gz --directory=apps/web/dist .
-      - uses: ./.github/actions/keep
+      - uses: ./.github/actions/pack
         with:
-          release: build
-          title: Build
-          notes: Site of the last version, without the forecast, the antennas and the webcams.
-          files: site.tar.gz
-          token: ${{ github.token }}
+          folder: apps/web/dist
 
   # The server of the accounts goes before the site that asks it. Like the one that sends the site,
   # this job gets the token and runs no code of the repository.
@@ -120,6 +110,9 @@ jobs:
   send:
     needs: server
     uses: ./.github/workflows/send.yml
+    with:
+      project: hikairn
+      branch: site
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

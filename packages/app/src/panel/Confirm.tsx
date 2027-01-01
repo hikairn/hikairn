@@ -33,14 +33,17 @@ export function Confirm({
       >
         {button}
       </Collapsible.Trigger>
-      <Collapsible.Content data-question className="col-span-full grid basis-full gap-3">
+      <Collapsible.Content
+        data-question={isOpen || undefined}
+        className="col-span-full grid basis-full animate-in gap-3 fade-in"
+      >
         <p>{question}</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>
+          <Button variant="outline" className="min-w-fit flex-1" onClick={() => setOpen(false)}>
             {t.cancel}
           </Button>
           <Button
-            className="flex-1"
+            className="min-w-fit flex-1"
             onClick={() => {
               setOpen(false);
               onConfirm();

@@ -59,6 +59,10 @@ const en = {
   operators: "Operators",
   snowCover: "Snow",
   clouds: "Clouds",
+  storms: "Storms",
+  stormRisk: "Risk of storms",
+  noRisk: "None",
+  risks: ["Low", "Moderate", "High", "Very high"],
   steepSnow: (degrees: number) => `Slopes from ${degrees}°`,
   snowSafety: "Read the official avalanche bulletin before you leave.",
   avalanches:
@@ -66,6 +70,10 @@ const en = {
   weatherSafety: "Read the official weather warnings before you leave.",
   fall: "Rain or snow in 3 h",
   forecastLimits: {
+    temperature:
+      "An estimate over squares of 10 km, for the altitude of each place. It misses the cold hollows of the morning and the sun on a slope.",
+    storms:
+      "A risk over squares of 10 km, from the energy of the air and the rain. A storm can break elsewhere or at another hour.",
     snow: "An estimate without wind or old snow, which can miss a thin layer.",
     rain: "An estimate over squares of 10 km, which can miss a single storm.",
     gusts: "An estimate over squares of 10 km, which often misses the gusts of storms and valleys.",

@@ -13,7 +13,7 @@ import { Skeleton } from "../ui/skeleton.tsx";
 import { LabeledSwitch } from "../ui/switch.tsx";
 import { useAnswer } from "../useAnswer.ts";
 import { useStep } from "../useStep.ts";
-import { endsOf, FRESH, LOOKS, SLOPES } from "./forecast.ts";
+import { endsOf, FRESH, LOOKS, type Measure, SLOPES } from "./forecast.ts";
 import { PaintPopover } from "./PaintPopover.tsx";
 import { palettes } from "./style/index.ts";
 import { TimeChoice } from "./TimeControl.tsx";
@@ -23,8 +23,6 @@ import { usePalette } from "./usePalette.ts";
 const slopeAt = (step: number) =>
   SLOPES[0] + (step / (SLOPE_INKS.length - 1)) * (SLOPES[1] - SLOPES[0]);
 const partOf = (step: number) => step / SLOPE_INKS.length;
-
-const PERCENT = { size: 1, unit: "%", digits: 0 };
 
 /** Colors in a row, as they are on the map. */
 function useInks() {
@@ -39,20 +37,21 @@ function useInks() {
 function Legend({ layer }: { layer: LayerName }) {
   const { t, format } = useI18n();
   const look = useInks();
-  const { inks, frozen, marks } = LOOKS[layer];
+  const { inks, frozen, marks, measure, names, even } = LOOKS[layer];
   const [least, most] = endsOf(layer);
-  const { snow, rain, speed } = format.measures;
+  const placeOf = (value: number) =>
+    even ? (value - least) / (most - least) : Math.log(value / least) / Math.log(most / least);
   /**
    * What is written under the colors, in a measure of which each unit of the layer is worth so
    * many.
    */
   const written = (
-    { size, unit, digits }: { size: number; unit: string; digits: number },
+    { size = 1, convert = (value) => value / size, unit, digits = 0 }: Measure,
     worth = 1,
   ) =>
     marks.map((value, i) => ({
-      at: Math.log(value / least) / Math.log(most / least),
-      label: `${format.number((value * worth) / size, digits)}${i ? "" : ` ${unit}`}`,
+      at: placeOf(value),
+      label: `${format.number(convert(value * worth), digits)}${i ? "" : ` ${unit}`}`,
     }));
   return (
     <Gradients
@@ -60,14 +59,16 @@ function Legend({ layer }: { layer: LayerName }) {
         {
           label: frozen && t.skies.rain,
           look: look(inks),
-          marks: written({ digits: 0, ...{ snow, rain, gusts: speed, clouds: PERCENT }[layer] }),
+          marks: measure
+            ? written(measure(format.measures))
+            : marks.map((value, i) => ({ at: placeOf(value), label: names!(t)[i] })),
         },
         ...(frozen
           ? [
               {
                 label: t.skies.snow,
                 look: look(frozen),
-                marks: written({ ...snow, digits: 1 }, FRESH),
+                marks: written({ ...format.measures.snow, digits: 1 }, FRESH),
               },
             ]
           : []),
@@ -116,11 +117,11 @@ function LayerNotes({ layer }: { layer: LayerName }) {
   const start = useAnswer(() => workshop.forecastStart(layer, step, x, y), [layer, step, x, y], {
     keep: true,
   });
-  const snow = layer === "snow";
+  const { avalanches } = LOOKS[layer];
   return (
-    <Notes warning={snow ? t.snowSafety : t.weatherSafety}>
+    <Notes warning={avalanches ? t.snowSafety : t.weatherSafety}>
       {[
-        snow && t.avalanches,
+        avalanches && t.avalanches,
         t.forecastLimits[layer],
         t.noForecast,
         start && t.calculated(format.when(timeOf(start))),
@@ -129,16 +130,10 @@ function LayerNotes({ layer }: { layer: LayerName }) {
   );
 }
 
-/** Shows the rain, the gusts, the clouds or the snow on the map, at a time that is chosen here. */
+/** Shows a layer of the forecast on the map, at a time that is chosen here. */
 export function ForecastControl() {
   const { t } = useI18n();
   const { layer, forecastTime } = useParts("layer", "forecastTime");
-  const names = {
-    rain: t.rain,
-    clouds: t.clouds,
-    gusts: t.gusts,
-    snow: t.snowCover,
-  } satisfies Record<LayerName, string>;
   return (
     <PaintPopover
       icon={CloudSun}
@@ -151,9 +146,9 @@ export function ForecastControl() {
           label={t.weather}
           value={layer}
           onChange={(value) => useStore.setState({ layer: value })}
-          options={Object.entries(names).map(([value, label]) => ({
+          options={Object.entries(LOOKS).map(([value, { name }]) => ({
             value: value as LayerName,
-            label,
+            label: name(t),
           }))}
         />
       }
@@ -166,7 +161,7 @@ export function ForecastControl() {
         />
       </Suspense>
       <Legend layer={layer} />
-      {layer === "snow" && <Steep />}
+      {LOOKS[layer].avalanches && <Steep />}
       <LayerNotes layer={layer} />
     </PaintPopover>
   );

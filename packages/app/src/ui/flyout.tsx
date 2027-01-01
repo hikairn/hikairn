@@ -42,6 +42,7 @@ export function Flyout({
       <PopoverContent
         className={cn("grid w-72 gap-3", className)}
         side={beside ? "left" : undefined}
+        beside={beside}
         aria-label={label}
         onInteractOutside={stays ? stayOver : undefined}
         {...content}

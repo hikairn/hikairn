@@ -119,6 +119,9 @@ function Keeper() {
   return null;
 }
 
+/** Clerk would go back to the first page, and lose the map, each time that someone signs in. */
+const stay = async () => {};
+
 /** The account of the user, which is only loaded once they want one. */
 export function Session() {
   const { locale } = useI18n();
@@ -127,6 +130,8 @@ export function Session() {
     <ClerkProvider
       publishableKey={import.meta.env.PUBLIC_CLERK_KEY}
       telemetry={false}
+      routerPush={stay}
+      routerReplace={stay}
       localization={use(textsOf(locale))}
       appearance={look}
     >

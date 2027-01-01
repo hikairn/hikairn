@@ -10,7 +10,7 @@ import { addressIn, useI18n } from "../i18n.ts";
 import { readHikeLink, readLink } from "../data/link.ts";
 import { linesOf, unpack } from "../data/trace.ts";
 import { askPhone } from "../data/phone.ts";
-import { WEBCAMS } from "../data/sources.ts";
+import { OWN, WEBCAMS } from "../data/sources.ts";
 import { groundSource } from "../data/workshop.ts";
 import { loadRest } from "../loading.ts";
 import { LEGAL } from "../site.ts";
@@ -50,6 +50,8 @@ const createBox = (className = "") => Object.assign(document.createElement("div"
 const HOVERS = matchMedia("(hover: hover)").matches;
 /** Places of the colors laid on the ground, from the first one to the one above. */
 const [PARKS, RECEPTION] = [0, 1];
+/** How long a panel keeps its height before what the map shows is told again, in milliseconds. */
+const SETTLED = 100;
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
@@ -87,13 +89,14 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   const [sent] = useState(() => readLink(location.hash));
   const [linked] = useState(() => readHikeLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { painted, networks, hidden, layer, steep, selection, focus, moment, outing, units } =
+  const { painted, networks, hidden, layer, steep, list, selection, focus, moment, outing, units } =
     useParts(
       "painted",
       "networks",
       "hidden",
       "layer",
       "steep",
+      "list",
       "selection",
       "focus",
       "moment",
@@ -145,6 +148,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
       container: container.current!,
       tools: cells.tools.current!,
       credits: cells.credits.current!,
+      clearance: (map) => clearance(map, cells),
       style: withOverlay(style()),
       layers: () => layers(),
       buttons,
@@ -168,17 +172,14 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
           ? { bounds: boundsOf(linesOf(unpack(linked.trace)).flat()) }
           : null,
     });
-    const report = () => useStore.getState().moveTo(areaOf(instance), instance.getZoom());
     drawIcons(instance);
     instance.once("style.load", () => {
       setMap(instance);
       setTools(tools);
-      report();
       if (linked === "damaged") useStore.setState({ notice: "linkFailed" });
       else if (linked) useStore.getState().openTrace(linked.name, linked.trace);
     });
     instance.once("idle", loadRest);
-    instance.on("moveend", report);
     instance.on("click", click);
     instance.on("webglcontextrestored", onRestored);
     return () => {
@@ -204,7 +205,10 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     () => ground.setCover(RECEPTION, painted === "reception" ? receptionOf(networks) : null),
     [ground, painted, networks],
   );
-  useEffect(() => showOverlay(map, "webcams", webcams ? WEBCAMS : collection()), [map, webcams]);
+  useEffect(
+    () => showOverlay(map, "webcams", webcams ? OWN.webcams + WEBCAMS : collection()),
+    [map, webcams],
+  );
   const step = useStep(layer);
   useEffect(
     () => ground.setForecast(painted === "forecast" ? forecastOf(layer, step, steep) : null),
@@ -216,11 +220,33 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   }, [tools, outing?.id]);
 
   useEffect(() => {
+    if (!map) return;
+    const report = () =>
+      useStore.getState().moveTo(areaOf(map, clearance(map, cells)), map.getZoom());
+    report();
+    let settling: ReturnType<typeof setTimeout>;
+    const watch = new ResizeObserver(() => {
+      clearTimeout(settling);
+      settling = setTimeout(report, SETTLED);
+    });
+    for (const cell of [cells.view.current, cells.panel.current!.lastElementChild])
+      if (cell) watch.observe(cell);
+    map.on("moveend", report);
+    return () => {
+      clearTimeout(settling);
+      watch.disconnect();
+      map.off("moveend", report);
+    };
+  }, [map, list, selection]);
+
+  useEffect(() => {
     if (!map || !focus) return;
     if ("zoom" in focus) map.easeTo({ zoom: focus.zoom });
     else
       map.fitBounds(focus.bounds, {
         padding: clearance(map, cells, AROUND),
+        // The padding already moves it out of what is covered.
+        offset: [0, 0],
         maxZoom: CLOSEST,
         pitch: focus.above ? 0 : map.getPitch(),
       });

@@ -76,7 +76,7 @@ export function App() {
       case "warn":
         return recorder.warn(message.away);
       case "google":
-        return tell({ type: "google", token: await askGoogle(message.client) });
+        return tell({ type: "google", ...(await askGoogle(message.client, message.nonce)) });
     }
   };
 

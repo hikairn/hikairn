@@ -19,9 +19,9 @@ export const PAD = 8;
  * a row and a kind for each antenna, on two bytes each. The address changes with this format, as
  * browsers keep what they had.
  */
-export const ANTENNAS = "/antennas/v2/{x}/{y}.bin";
+export const ANTENNAS = "/v2/{x}/{y}.bin";
 /** Zoom of these files, and pixels of relief across each. */
 export const ANTENNAS_ZOOM = DISTANT_ZOOM - 1;
 export const ANTENNAS_SIZE = 2 * TILE_SIZE;
 /** Names of the operators, in the order that the kinds count them. */
-export const OPERATORS = "/antennas/v2/operators.json";
+export const OPERATORS = "/v2/operators.json";

@@ -61,6 +61,10 @@ export default {
   operators: "Opérateurs",
   snowCover: "Neige",
   clouds: "Nuages",
+  storms: "Orages",
+  stormRisk: "Risque d'orage",
+  noRisk: "Aucun",
+  risks: ["Faible", "Modéré", "Fort", "Très fort"],
   steepSnow: (degrees) => `Pentes dès ${degrees}°`,
   snowSafety: "Lis le bulletin avalanche officiel avant de partir.",
   avalanches:
@@ -68,6 +72,10 @@ export default {
   weatherSafety: "Lis les alertes météo officielles avant de partir.",
   fall: "Pluie ou neige en 3 h",
   forecastLimits: {
+    temperature:
+      "Une estimation par carrés de 10 km, pour l'altitude de chaque lieu. Elle ne voit ni les creux froids du matin ni le soleil sur une pente.",
+    storms:
+      "Un risque par carrés de 10 km, d'après l'énergie de l'air et la pluie. Un orage peut éclater ailleurs ou à une autre heure.",
     snow: "Une estimation sans le vent ni les vieux névés, qui peut manquer une fine couche.",
     rain: "Une estimation par carrés de 10 km, qui peut manquer un orage isolé.",
     gusts:

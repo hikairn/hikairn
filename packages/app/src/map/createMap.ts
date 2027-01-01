@@ -6,6 +6,7 @@ import {
   type CustomLayerInterface,
   Map as MapLibre,
   NavigationControl,
+  type PaddingOptions,
   setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
@@ -17,6 +18,7 @@ import { RELIEF_TILES } from "../data/sources.ts";
 import { INK, OWN_COLOR, PAPER } from "../colors.ts";
 import { SOURCES } from "../legal.ts";
 import { measuresOf, type Units } from "../units.ts";
+import { givesRoom } from "../ui/room.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
@@ -80,6 +82,8 @@ interface Settings {
   /** Where the buttons go, then the scale and the credits. */
   tools: HTMLElement;
   credits: HTMLElement;
+  /** Space that the rest of the screen takes on each side of a map, in pixels. */
+  clearance: (map: MapLibre) => Required<PaddingOptions>;
   style: StyleSpecification;
   /** Layers of our own at this moment, each with the one it goes under. */
   layers: () => (readonly [layer: CustomLayerInterface, next: string])[];
@@ -109,6 +113,7 @@ export function createMap({
   container,
   tools,
   credits,
+  clearance,
   style,
   layers,
   buttons,
@@ -140,7 +145,7 @@ export function createMap({
     // it.
     canvasContextAttributes: { antialias: devicePixelRatio < SHARPEST },
   });
-  adapt(map);
+  adapt(map, () => clearance(map));
   // A click acts at once, so the second one of a double click would touch what the first one has
   // just brought.
   map.getContainer().addEventListener(
@@ -193,6 +198,9 @@ export function createMap({
     new AttributionControl({ compact: true, customAttribution: [...CREDITS, legal] }),
     credits,
   );
+  const text = sources.querySelector(".maplibregl-ctrl-attrib-inner")!;
+  text.classList.add("gives-room");
+  map.once("remove", givesRoom(text)!);
   // The credits are read once, then fold behind their button.
   let folding: ReturnType<typeof setTimeout>;
   shown.then(() => {

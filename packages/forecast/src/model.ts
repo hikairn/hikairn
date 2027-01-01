@@ -1,5 +1,5 @@
 import { EARTH_CIRCUMFERENCE, mix, modulo, radians } from "@hikairn/engine";
-import { LAYERS, type Sample, SNOW_COVER } from "./tiles.ts";
+import { LAPSE, LAYERS, type Sample, SNOW_COVER } from "./tiles.ts";
 
 /** Cells of the model across the world and from a pole to the other, both included. */
 export const [COLUMNS, ROWS] = [3600, 1801];
@@ -46,8 +46,6 @@ const DRY = 0.25;
  * https://doi.org/10.1038/s41467-018-03629-7.
  */
 const SNOWS = 1;
-/** How much colder it gets with each meter of altitude, in degrees, in the standard atmosphere. */
-const COOLING = 0.0065;
 
 type Field = Float32Array<ArrayBuffer>;
 
@@ -221,7 +219,26 @@ export class Model {
     return {
       values: each(water.length, (i) => (water[i] < DRY ? 0 : water[i])),
       gains: new Float32Array(water.length),
-      altitudes: each(water.length, (i) => this.heights[i] + (temperatures[i] - SNOWS) / COOLING),
+      altitudes: each(water.length, (i) => this.heights[i] - (temperatures[i] - SNOWS) / LAPSE),
+    };
+  }
+
+  /** The altitude where it freezes, from the temperature of the cells in degrees. */
+  temperatureOf(temperatures: Field): Step {
+    return {
+      values: new Float32Array(temperatures.length).fill(1),
+      gains: new Float32Array(temperatures.length),
+      altitudes: each(temperatures.length, (i) => this.heights[i] - temperatures[i] / LAPSE),
+    };
+  }
+
+  /** What storms can take from the air, from its energy in J/kg and the water that falls, in mm. */
+  stormsOf(energy: Field, water: Field): Step {
+    const none = new Float32Array(water.length);
+    return {
+      values: each(water.length, (i) => Math.max(energy[i], 0) * (water[i] < DRY ? 0 : water[i])),
+      gains: none,
+      altitudes: none,
     };
   }
 

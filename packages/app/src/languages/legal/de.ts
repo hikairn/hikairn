@@ -67,7 +67,7 @@ export default {
     relief: "Relief und Fotos, aus vielen offenen Quellen, die seine Seite aufzählt.",
     weather: "Vorhersage, aus der wir unsere Hinweise zu den Bedingungen berechnen.",
     forecast:
-      "Regen, Wolken, Böen und Schnee auf der Karte. Wir rechnen sie auf die Höhenlage jedes Ortes um, außer den Wolken.",
+      "Das Wetter auf der Karte. Wir passen es an die Höhe jedes Ortes an, wenn es davon abhängt.",
     antennas:
       "Antennen, Stand 2021. Wir teilen sie in kleine Dateien auf, die unter derselben Lizenz stehen.",
     operators: "Namen der Handynetze.",

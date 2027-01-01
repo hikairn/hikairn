@@ -1,8 +1,8 @@
 import { Download, Upload } from "lucide-react";
-import { useState } from "react";
 import { download } from "../data/files.ts";
 import { addMissing, saved } from "../data/database.ts";
 import { useI18n } from "../i18n.ts";
+import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
 import { Field } from "../ui/field.tsx";
 import { FileButton } from "../ui/file-button.tsx";
@@ -13,7 +13,6 @@ const loadBackup = () => import("../data/backup.ts");
 /** Puts all the hikes in one file, or takes back those of a file. */
 export function Backup() {
   const { t } = useI18n();
-  const [result, setResult] = useState("");
   const keep = async () => {
     const [{ writeBackup }, hikes] = await Promise.all([loadBackup(), saved.toArray()]);
     download(`Hikairn ${new Date().toLocaleDateString("sv")}`, "json", writeBackup(hikes));
@@ -21,15 +20,16 @@ export function Backup() {
   const restore = async (file: File) => {
     try {
       const { readBackup } = await loadBackup();
-      setResult(t.restored(await addMissing(readBackup(await file.text()))));
+      const count = await addMissing(readBackup(await file.text()));
+      useStore.setState({ notice: () => t.restored(count) });
     } catch {
-      setResult(t.backupFailed);
+      useStore.setState({ notice: () => t.backupFailed });
     }
   };
   return (
     <Field label={t.saved} note={t.backupUse}>
       <div className="grid grid-cols-2 gap-2">
-        <Button lively variant="outline" size="small" onClick={keep}>
+        <Button variant="outline" size="small" onClick={keep}>
           <Download />
           {t.exportAll}
         </Button>
@@ -38,9 +38,6 @@ export function Backup() {
           {t.importAll}
         </FileButton>
       </div>
-      <p role="status" className="caption empty:hidden">
-        {result}
-      </p>
     </Field>
   );
 }

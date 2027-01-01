@@ -11,11 +11,15 @@ import { Level } from "../Level.tsx";
 import { SendPlace } from "../SendPlace.tsx";
 import { useParts } from "../store.ts";
 import { Button, buttonVariants } from "../ui/button.tsx";
+import { covers } from "../ui/room.ts";
 import { useAnswer } from "../useAnswer.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { Figure } from "./Figure.tsx";
 import { LayerFigures } from "./LayerFigures.tsx";
 import { type Target, titleOf } from "./targets.ts";
+
+/** Pixels to the right side of the map. The buttons there give their room. */
+const SIDE = 12;
 
 /**
  * What is known about a touched point, with the hikes that pass there and the option to start a
@@ -48,7 +52,8 @@ export function PointPopup({
   useBack(true, onClose);
   useEffect(() => {
     const { top, bottom } = clearance(map, cells);
-    const middle = (top + map.getContainer().clientHeight - bottom) / 2;
+    const { clientHeight } = map.getContainer();
+    const middle = (top + clientHeight - bottom) / 2;
     // On the side with more room, for good. MapLibre would change it while the map makes room for
     // the rest.
     const anchor = map.project(point).y < middle ? "top" : "bottom";
@@ -64,13 +69,14 @@ export function PointPopup({
       .setLngLat(point)
       .setDOMContent(content)
       .addTo(map);
-    // The bars would cover its end where the screen is short.
+    const frame = popup.getElement();
+    const uncover = covers(frame.querySelector(".maplibregl-popup-content"));
+    // The bars would cover its end where the screen is short, as when a phone turns.
     const resized = new ResizeObserver(() => {
-      const clear = clearance(map, cells);
-      const [box, { width, height }] = [
-        content.getBoundingClientRect(),
-        map.getContainer().getBoundingClientRect(),
-      ];
+      const clear = { ...clearance(map, cells), right: SIDE };
+      const { width, height } = map.getContainer().getBoundingClientRect();
+      frame.style.maxHeight = `${height - clear.top - clear.bottom}px`;
+      const box = frame.getBoundingClientRect();
       const missing = (start: number, end: number, least: number, most: number) =>
         Math.min(start - least, 0) || Math.max(end - most, 0);
       const move = [
@@ -79,7 +85,8 @@ export function PointPopup({
       ] as [number, number];
       if (move.some(Boolean)) map.panBy(move);
     });
-    resized.observe(content);
+    resized.observe(frame);
+    resized.observe(map.getContainer());
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -89,6 +96,7 @@ export function PointPopup({
       show([]);
       document.removeEventListener("keydown", escape);
       resized.disconnect();
+      uncover?.();
       popup.remove();
     };
   }, []);

@@ -1,0 +1,19 @@
+name: Pack
+description: Keeps a folder for the workflow that sends it. A single file goes faster than thousands.
+
+inputs:
+  folder:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - run: tar --create --file=site.tar --directory="$FOLDER" .
+      shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+    - uses: actions/upload-artifact@v5
+      with:
+        name: site
+        path: site.tar
+        retention-days: 1

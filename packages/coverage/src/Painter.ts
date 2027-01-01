@@ -1,4 +1,4 @@
-import { SEA_LEVEL, TILE_SIZE } from "@hikairn/engine";
+import { finished, SEA_LEVEL, TILE_SIZE } from "@hikairn/engine";
 import * as twgl from "twgl.js";
 import { BEST, REACH, reachOf, WORST } from "./model.ts";
 import {
@@ -33,15 +33,6 @@ export interface Ground {
   across: number;
   /** Where the picture starts in them, in pixels. */
   corner: readonly [number, number];
-}
-
-/** Lets the graphics card finish, so that the map stays smooth meanwhile. */
-async function finished(gl: WebGL2RenderingContext) {
-  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
-  gl.flush();
-  while (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED)
-    await new Promise((resolve) => setTimeout(resolve, 1));
-  gl.deleteSync(sync);
 }
 
 /** Numbers for each antenna. */
