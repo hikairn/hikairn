@@ -41,7 +41,7 @@ export default {
   account: "Als je een account maakt",
   accountUse: [
     "Een account bewaart je tochten, je opgenomen wandelingen en je instellingen, met je gewicht, op onze servers bij Cloudflare, zodat je ze op je andere apparaten terugvindt. Niemand anders kan ze in de app zien.",
-    "Inloggen gaat via Clerk, een Amerikaans bedrijf dat zich heeft aangesloten bij de overeenkomst tussen de Europese Unie en de Verenigde Staten. Het bewaart je e-mailadres, je foto, je wachtwoord in een onleesbare vorm als je er een kiest, en wanneer en vanwaar je inlogt. Het gebruikt de cookies die daarvoor nodig zijn. Als je met Google inlogt, weet Google dat.",
+    "Inloggen gaat via Clerk, een Amerikaans bedrijf dat zich heeft aangesloten bij de overeenkomst tussen de Europese Unie en de Verenigde Staten. Het bewaart je e-mailadres, je naam, je foto, je wachtwoord in een onleesbare vorm als je er een kiest, en wanneer en vanwaar je inlogt. Het gebruikt de cookies die daarvoor nodig zijn. Als je met Google inlogt, weet Google dat.",
     "Je hartslag, die iets zegt over je gezondheid, wordt alleen verstuurd als je akkoord gaat (AVG, artikel 9, lid 2, onder a). Je kunt je altijd bedenken in je account, en dan wordt hij van onze servers gewist.",
     "We gebruiken dit alles alleen om je het account te geven waar je om vroeg (AVG, artikel 6, lid 1, onder b), en bewaren het tot je het account verwijdert, op de pagina ervan. Dan wordt alles gewist van onze servers en bij Clerk, en uit de reservekopieën van onze database binnen 30 dagen. De back-up in de instellingen geeft je al je tochten in een bestand.",
   ],

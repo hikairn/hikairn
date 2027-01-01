@@ -42,7 +42,7 @@ export default {
   account: "Wenn du ein Konto anlegst",
   accountUse: [
     "Ein Konto speichert deine Touren, deine Aufzeichnungen und deine Einstellungen samt Gewicht auf unseren Servern bei Cloudflare, damit du sie auf deinen anderen Geräten wiederfindest. Niemand sonst kann sie in der App sehen.",
-    "Die Anmeldung läuft über Clerk, ein amerikanisches Unternehmen, das dem Abkommen zwischen der Europäischen Union und den USA beigetreten ist. Es speichert deine E-Mail-Adresse, dein Bild, dein Passwort in unlesbarer Form, falls du eines wählst, sowie Zeit und Ort deiner Anmeldungen. Es verwendet die Cookies, die dafür nötig sind. Wenn du dich mit Google anmeldest, erfährt Google davon.",
+    "Die Anmeldung läuft über Clerk, ein amerikanisches Unternehmen, das dem Abkommen zwischen der Europäischen Union und den USA beigetreten ist. Es speichert deine E-Mail-Adresse, deinen Namen, dein Bild, dein Passwort in unlesbarer Form, falls du eines wählst, sowie Zeit und Ort deiner Anmeldungen. Es verwendet die Cookies, die dafür nötig sind. Wenn du dich mit Google anmeldest, erfährt Google davon.",
     "Deine Herzfrequenz, die etwas über deine Gesundheit aussagt, wird nur gesendet, wenn du zustimmst (DSGVO, Artikel 9 Absatz 2 Buchstabe a). Du kannst es dir jederzeit in deinem Konto anders überlegen, dann wird sie von unseren Servern gelöscht.",
     "Wir verwenden all das nur, um dir das gewünschte Konto bereitzustellen (DSGVO, Artikel 6 Absatz 1 Buchstabe b), und speichern es, bis du das Konto auf seiner Seite löschst. Dann wird alles von unseren Servern und bei Clerk gelöscht, und aus den Sicherungskopien unserer Datenbank innerhalb von 30 Tagen. Die Sicherung in den Einstellungen gibt dir alle deine Touren in einer Datei.",
   ],

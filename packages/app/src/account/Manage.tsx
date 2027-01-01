@@ -84,7 +84,8 @@ export function Manage() {
   if (!user || !account) return null;
   return (
     <div className="grid gap-4">
-      <Email picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
+      <Name picture={<Picture onFile={(file) => tell(() => user.setProfileImage({ file }))} />} />
+      <Email />
       <Password />
       <Field
         label={t.sendHeart}
@@ -135,8 +136,52 @@ function Picture({ onFile }: { onFile: (file: File) => void }) {
   );
 }
 
+function Name({ picture }: { picture: ReactNode }) {
+  const { t } = useI18n();
+  const user = useUser().user!;
+  const tryTo = useTry();
+  const [isOpen, setOpen] = useState(false);
+  const { firstName, lastName, fullName } = user;
+  return (
+    <Entry
+      picture={picture}
+      label={fullName || t.noName}
+      action={t.change}
+      cancel={t.cancel}
+      isOpen={isOpen}
+      onOpen={setOpen}
+    >
+      <Form
+        asked={[
+          {
+            name: "firstName",
+            label: t.firstName,
+            autoComplete: "given-name",
+            defaultValue: firstName ?? "",
+            required: false,
+          },
+          {
+            name: "lastName",
+            label: t.lastName,
+            autoComplete: "family-name",
+            defaultValue: lastName ?? "",
+            required: false,
+          },
+        ]}
+        action={t.keep}
+        onSend={({ firstName, lastName }) =>
+          tryTo(async () => {
+            await user.update({ firstName: firstName.trim(), lastName: lastName.trim() });
+            setOpen(false);
+          })
+        }
+      />
+    </Entry>
+  );
+}
+
 /** The address that the user signs in with. A code tells that the new one is theirs. */
-function Email({ picture }: { picture: ReactNode }) {
+function Email() {
   const { t } = useI18n();
   const user = useUser().user!;
   const tryTo = useTry();
@@ -159,7 +204,6 @@ function Email({ picture }: { picture: ReactNode }) {
   };
   return (
     <Entry
-      picture={picture}
       label={t.email}
       note={user.primaryEmailAddress?.emailAddress}
       action={t.change}

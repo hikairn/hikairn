@@ -63,6 +63,8 @@ export interface Selection {
 export interface Account {
   id: string;
   email: string;
+  /** First and last name, or nothing. */
+  name: string;
   /** Address of their picture, which Clerk keeps. */
   picture: string;
   /** Version of the hikes of the account that is here already. */

@@ -41,7 +41,7 @@ export default {
   account: "Se crei un account",
   accountUse: [
     "Un account conserva le tue escursioni, le tue uscite e le tue impostazioni, compreso il peso, sui nostri server presso Cloudflare, per ritrovarle sugli altri dispositivi. Nessun altro può vederle nell'app.",
-    "L'accesso passa da Clerk, un'azienda americana che ha aderito all'accordo tra l'Unione europea e gli Stati Uniti. Conserva il tuo indirizzo e-mail, la tua foto, la tua password in una forma illeggibile se ne scegli una, e quando e da dove accedi. Usa i cookie necessari per questo. Se accedi con Google, Google lo sa.",
+    "L'accesso passa da Clerk, un'azienda americana che ha aderito all'accordo tra l'Unione europea e gli Stati Uniti. Conserva il tuo indirizzo e-mail, il tuo nome, la tua foto, la tua password in una forma illeggibile se ne scegli una, e quando e da dove accedi. Usa i cookie necessari per questo. Se accedi con Google, Google lo sa.",
     "La tua frequenza cardiaca, che dice qualcosa della tua salute, viene inviata solo se sei d'accordo (GDPR, articolo 9.2.a). Puoi cambiare idea in ogni momento nel tuo account, e allora viene cancellata dai nostri server.",
     "Tutto questo serve solo a fornirti l'account che hai chiesto (GDPR, articolo 6.1.b), e lo conserviamo finché non elimini l'account, dalla sua pagina. Allora tutto viene cancellato dai nostri server e da Clerk, e dalle copie di sicurezza del nostro database entro 30 giorni. Il backup nelle impostazioni ti dà tutte le tue escursioni in un file.",
   ],

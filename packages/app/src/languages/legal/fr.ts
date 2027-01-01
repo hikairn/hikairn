@@ -41,7 +41,7 @@ export default {
   account: "Si tu crées un compte",
   accountUse: [
     "Un compte garde tes randos, tes sorties et tes réglages, dont ton poids, sur nos serveurs chez Cloudflare, pour que tu les retrouves sur tes autres appareils. Personne d'autre ne peut les voir dans l'app.",
-    "La connexion passe par Clerk, une entreprise américaine qui a rejoint l'accord entre l'Union européenne et les États-Unis. Elle garde ton adresse e-mail, ta photo, ton mot de passe sous une forme illisible si tu en choisis un, ainsi que le moment et l'endroit de tes connexions. Elle utilise les cookies nécessaires pour cela. Si tu te connectes avec Google, Google le sait.",
+    "La connexion passe par Clerk, une entreprise américaine qui a rejoint l'accord entre l'Union européenne et les États-Unis. Elle garde ton adresse e-mail, ton nom, ta photo, ton mot de passe sous une forme illisible si tu en choisis un, ainsi que le moment et l'endroit de tes connexions. Elle utilise les cookies nécessaires pour cela. Si tu te connectes avec Google, Google le sait.",
     "Ta fréquence cardiaque, qui renseigne sur ta santé, n'est envoyée que si tu es d'accord (RGPD, article 9.2.a). Tu peux changer d'avis à tout moment dans ton compte, ce qui l'efface de nos serveurs.",
     "Tout cela ne sert qu'à te fournir le compte que tu as demandé (RGPD, article 6.1.b), et nous le gardons jusqu'à ce que tu supprimes le compte, depuis sa page. Tout est alors effacé de nos serveurs et de chez Clerk, puis des copies de secours de notre base en 30 jours au plus. La sauvegarde dans les réglages te donne toutes tes randos dans un fichier.",
   ],

@@ -41,7 +41,7 @@ export default {
   account: "Se criares uma conta",
   accountUse: [
     "Uma conta guarda as tuas caminhadas, as tuas saídas e as tuas definições, incluindo o peso, nos nossos servidores na Cloudflare, para as encontrares nos teus outros dispositivos. Mais ninguém as pode ver na app.",
-    "A sessão é iniciada através da Clerk, uma empresa americana que aderiu ao acordo entre a União Europeia e os Estados Unidos. Ela guarda o teu endereço de e-mail, a tua foto, a tua palavra-passe numa forma ilegível se escolheres uma, e quando e de onde inicias sessão. Usa os cookies necessários para isso. Se iniciares sessão com o Google, o Google sabe.",
+    "A sessão é iniciada através da Clerk, uma empresa americana que aderiu ao acordo entre a União Europeia e os Estados Unidos. Ela guarda o teu endereço de e-mail, o teu nome, a tua foto, a tua palavra-passe numa forma ilegível se escolheres uma, e quando e de onde inicias sessão. Usa os cookies necessários para isso. Se iniciares sessão com o Google, o Google sabe.",
     "A tua frequência cardíaca, que diz algo sobre a tua saúde, só é enviada se concordares (RGPD, artigo 9.º, n.º 2, alínea a). Podes mudar de ideias a qualquer momento na tua conta, o que a apaga dos nossos servidores.",
     "Tudo isto só serve para te dar a conta que pediste (RGPD, artigo 6.º, n.º 1, alínea b), e guardamo-lo até eliminares a conta, na página dela. Tudo é então apagado dos nossos servidores e da Clerk, e das cópias de segurança da nossa base em 30 dias no máximo. A cópia de segurança nas definições dá-te todas as tuas caminhadas num ficheiro.",
   ],
