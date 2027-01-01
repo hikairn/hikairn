@@ -1,7 +1,11 @@
-import type { Map as MapLibre } from "maplibre-gl";
+import { LngLat, type Map as MapLibre, Point } from "maplibre-gl";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { keepDetail } from "../src/map/maplibre/detail.ts";
 import { askAgain } from "../src/map/maplibre/tiles.ts";
+
+// The room kept for the ground depends on the screen.
+vi.stubGlobal("screen", { width: 1280, height: 800 });
+const { holdGround } = await import("../src/map/maplibre/gestures.ts");
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -48,4 +52,22 @@ test("a tile of the map that failed is asked again as long as it is in view", as
   expect(reload).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(60_000);
   expect(reload.mock.calls.map(([key]) => key)).toEqual(["seen"]);
+});
+
+test("a drag in high latitudes turns the Earth by as much as the ground under the finger", () => {
+  /** How far MapLibre turns the Earth for a drag of 10 pixels, each of a hundredth of a degree. */
+  const draggedWhen = (usual: number) => {
+    const handlers = {
+      _handleMapControls: ({ deltas }: { deltas: { panDelta?: Point } }) => ({
+        center: new LngLat(deltas.panDelta ? usual : 0, 78),
+      }),
+      _computePreZoomAroundLoc: (_: object, { x }: Point) => new LngLat(x / 100, 78),
+    };
+    const camera = { _projectState: () => ({}) };
+    holdGround({ _camera: camera, _handlerManager: handlers, terrain: {} } as unknown as MapLibre);
+    const deltas = { panDelta: new Point(10, 0), around: new Point(50, 0) };
+    return handlers._handleMapControls({ deltas }).center.lng;
+  };
+  expect(draggedWhen(-30)).toBeCloseTo(-0.1);
+  expect(draggedWhen(-0.09)).toBe(-0.09);
 });

@@ -1,10 +1,12 @@
 import { fromTile, radians, worldMeters } from "@hikairn/engine";
-import type {
-  CameraUpdateTransformFunction,
-  EaseToOptions,
-  LngLatLike,
-  Map as MapLibre,
-  PaddingOptions,
+import {
+  type CameraUpdateTransformFunction,
+  type EaseToOptions,
+  LngLat,
+  type LngLatLike,
+  type Map as MapLibre,
+  type PaddingOptions,
+  type Point,
 } from "maplibre-gl";
 import {
   awaitsRelief,
@@ -102,6 +104,37 @@ export function stayAbove(map: MapLibre) {
     if (camera.isHoldingElevation())
       camera.applyUpdatedState({ ...camera.getStateForUpdate(), elevation });
     release();
+  };
+}
+
+/** Degrees from a meridian to another one, the short way. */
+const turnOf = (from: LngLat, to: LngLat) => new LngLat(to.lng - from.lng, 0).wrap().lng;
+
+/**
+ * Keeps the ground under the finger in high latitudes. MapLibre turns the Earth by the way that the
+ * finger makes around the pole on the screen. Once the pole is close to the horizon, or behind it,
+ * that is up to hundreds of times too far.
+ */
+export function holdGround(map: MapLibre) {
+  const [camera, handlers] = [map["_camera"], map["_handlerManager"]];
+  type State = Parameters<typeof camera._projectState>[0];
+  type Gesture = { state: State; deltas: { panDelta?: Point; around: Point } };
+  const usual: (gesture: Gesture) => State = handlers._handleMapControls.bind(handlers);
+  handlers._handleMapControls = (gesture: Gesture): State => {
+    const moved = usual(gesture);
+    const { state, deltas } = gesture;
+    const { panDelta, around } = deltas;
+    if (!panDelta || !map.terrain) return moved;
+    const before = usual({ ...gesture, deltas: { ...deltas, panDelta: undefined } });
+    const projected = camera._projectState(state);
+    const [from, to]: LngLat[] = [around.sub(panDelta), around].map((point) =>
+      handlers._computePreZoomAroundLoc(projected, point),
+    );
+    const turn = turnOf(to, from);
+    // The Earth turns as a whole, so the center goes no further than the ground under the finger.
+    const fits = before.center.distanceTo(moved.center) <= from.distanceTo(to);
+    if (fits || Math.abs(turn) >= Math.abs(turnOf(before.center, moved.center))) return moved;
+    return { ...moved, center: new LngLat(before.center.lng + turn, moved.center.lat).wrap() };
   };
 }
 

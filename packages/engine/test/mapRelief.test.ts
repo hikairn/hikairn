@@ -1,5 +1,6 @@
+import { LngLat } from "maplibre-gl";
 import { expect, test, vi } from "vitest";
-import { isIn, type Place } from "../src/index.ts";
+import { isIn, type Place, tileAt } from "../src/index.ts";
 import type { Known, Terrain } from "../src/scene/MapRelief.ts";
 import type { Placed } from "../src/scene/Pieces.ts";
 
@@ -24,7 +25,7 @@ function toldWhile(tiles: Place[]) {
     awaits: () => false,
   };
   const tileManager = {} as Terrain["tileManager"];
-  giveRelief({ tileManager } as Terrain, known);
+  giveRelief({ tileManager, getElevationForLngLat: () => 0 } as unknown as Terrain, known);
   const { dem } = tileManager.getSourceTile(
     { canonical: { z: fine.zoom, x: fine.x, y: fine.y }, wrap: 0 } as Parameters<
       Terrain["getTerrainData"]
@@ -37,4 +38,14 @@ function toldWhile(tiles: Place[]) {
 test("the range of a tile stays the same whatever is drawn, so that the map can rest", () => {
   for (const drawn of [[], [wide], [fine]])
     expect(toldWhile(drawn)).toMatchObject({ min: 1000, max: 1200 });
+});
+
+test("past the end of flat maps, the camera is told the height of the ground at that end", () => {
+  const height = vi.fn<Terrain["getElevationForLngLat"]>(() => 1200);
+  const terrain = { tileManager: {}, getElevationForLngLat: height } as unknown as Terrain;
+  giveRelief(terrain, {} as Known);
+  for (const lat of [46, 88, -90]) terrain.getElevationForLngLat(new LngLat(8, lat), 10);
+  const [near, ...beyond] = height.mock.calls.map(([{ lat }]) => lat);
+  expect(near).toBe(46);
+  for (const lat of beyond) expect(tileAt([8, lat], 14).y).toBe(lat > 0 ? 0 : 2 ** 14 - 1);
 });

@@ -76,8 +76,8 @@ uniform vec4 u_pieces[${QUARTERS}];
 
 ${passed("out")}
 
-/** Tiles from the last one after which the pole is close, then as good as reached. */
-const vec2 POLE = vec2(3.0, 9.0);
+/** Way from the end of a flat map to where the pole is as good as reached, the world being 1 wide. */
+const float POLE = 2.0;
 /** Share of the light that still water mirrors, seen from straight above. */
 const float MIRROR = 0.02;
 
@@ -91,10 +91,11 @@ void main() {
   vec2 part = vec2(inside) / ${float(SQUARES)};
   vec2 place = u_tile.xy + part * u_tile.z;
   if (u_pole != 0.0) {
-    float beyond = corner.y > ${SQUARES} ? POLE.y : POLE.x * part.y;
+    // Closer together where flat maps end, as the eye may be there.
+    float beyond = POLE * pow(part.y, 5.0);
     part.y = max(u_pole, 0.0);
     inside.y = int(part.y) * ${SQUARES};
-    place.y = u_tile.y + (part.y + u_pole * beyond) * u_tile.z;
+    place.y = u_tile.y + part.y * u_tile.z + u_pole * beyond;
   }
   float height = heightOf(texelFetch(u_ground, inside + ${BORDER}, 0));
   vec3 point = pointAt(place, height);

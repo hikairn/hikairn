@@ -1,5 +1,5 @@
-import { clamp, cornerFrom, isIn, mixFour, type Place } from "@hikairn/engine";
-import type { Map as MapLibre } from "maplibre-gl";
+import { clamp, cornerFrom, isIn, LAST_LATITUDE, mixFour, type Place } from "@hikairn/engine";
+import { LngLat, type Map as MapLibre } from "maplibre-gl";
 import { GRID, type Placed } from "./Pieces.ts";
 
 /** Zoom at which a tile is as good as a point. */
@@ -59,7 +59,8 @@ function heightIn({ corners, zoom, x, y }: Placed, place: readonly [number, numb
  * camera. It would otherwise load its own, and where that one is missing or coarser, things would
  * stand above the ground that shows, or under it.
  */
-export function giveRelief({ tileManager }: Terrain, known: Known) {
+export function giveRelief(terrain: Terrain, known: Known) {
+  const { tileManager } = terrain;
   const drawnAt = (tile: Place) => known.tiles.find((ground) => isIn(tile, ground));
   const pieceAt = (place: readonly [number, number]) =>
     known.under(drawnAt(pointAt(place)) ?? pointAt(place));
@@ -96,6 +97,10 @@ export function giveRelief({ tileManager }: Terrain, known: Known) {
   // level of the sea.
   tileManager.isStillWaitingForDEM = (id) =>
     known.under(placeOf(id)) ? known.awaits(placeOf(id)) : !known.ready;
+  // To the poles, the ground goes on as it is where flat maps end. MapLibre would take it for the sea.
+  const usual = terrain.getElevationForLngLat.bind(terrain);
+  terrain.getElevationForLngLat = ({ lng, lat }, zoom) =>
+    usual(new LngLat(lng, clamp(lat, -LAST_LATITUDE, LAST_LATITUDE)), zoom);
 }
 
 /** Whether a finer relief is on its way at a place of the world, which is 1 wide. */

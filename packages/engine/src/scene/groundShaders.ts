@@ -98,7 +98,9 @@ float heightOn(vec2 place, int level) {
     pixelHeight(corner, level), pixelHeight(corner + ivec2(1, 0), level),
     pixelHeight(corner + ivec2(0, 1), level), pixelHeight(corner + 1, level));
   vec2 part = fract(pixel);
-  float own = around[(part.x >= 0.5 ? 1 : 0) + (part.y >= 0.5 ? 2 : 0)];
+  // Halfway between two pixels, either of them may be the one that is there.
+  float own = max(around[(part.x >= 0.5 ? 1 : 0) + (part.y >= 0.5 ? 2 : 0)],
+    around[(part.x > 0.5 ? 1 : 0) + (part.y > 0.5 ? 2 : 0)]);
   if (!known(own)) return own;
   around = mix(around, vec4(own), lessThanEqual(around, vec4(UNKNOWN)));
   vec2 rows = mix(around.xz, around.yw, part.x);

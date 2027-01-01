@@ -1,6 +1,6 @@
 import type { IControl, Map as MapLibre, PaddingOptions } from "maplibre-gl";
 import { keepWhole, paintLittle, prepareIcons } from "./detail.ts";
-import { hearLess, holdMiddle, scrollEvenly, stayAbove } from "./gestures.ts";
+import { hearLess, holdGround, holdMiddle, scrollEvenly, stayAbove } from "./gestures.ts";
 import { askAgain, keepCoarser } from "./tiles.ts";
 
 export { keepDetail } from "./detail.ts";
@@ -21,6 +21,7 @@ export function hang(map: MapLibre, control: IControl, place: HTMLElement) {
 export function adapt(map: MapLibre, covered: () => Required<PaddingOptions>) {
   stayAbove(map);
   holdMiddle(map, covered);
+  holdGround(map);
   hearLess(map);
   scrollEvenly(map);
   keepCoarser(map);
