@@ -41,6 +41,8 @@ const POINTED_GLOW = 1;
 const WIDTHS = { ...WAY_WIDTHS, glow: [5, 13], pointedGlow: [6, 15] } as const;
 /** The same for the route and for what was walked, which show at any zoom and at any distance. */
 const [OWN_EDGE, OWN_LINE] = [9, 5.5];
+/** Strength of the walks that are not pointed at while one is. */
+const FADED = 0.4;
 const EVERYWHERE = [1e6, 1e7] as const;
 const NOWHERE = [0, 0] as const;
 /** Colors of the levels, none for those that are hidden. */
@@ -81,6 +83,7 @@ export class TrailLayer extends GroundLayer {
   private ramp = RAMP;
   private track: Own = { lines: [] };
   private walked: Own = { lines: [] };
+  private faded: Own = { lines: [] };
   /** The band under the hikes of each tile. */
   private hikes = new Map<Hike[], Own>();
   private pointed: Own = { lines: [] };
@@ -117,14 +120,18 @@ export class TrailLayer extends GroundLayer {
     );
   }
 
-  /** Shows what was walked, between pauses. */
-  setWalked(parts: LonLat[][]) {
-    this.replace(
-      "walked",
-      parts
-        .filter(({ length }) => length > 1)
-        .map((points): Line => ({ points, levels: () => BAND })),
-    );
+  /** Shows what was walked, between pauses, over what matters less for now. */
+  setWalked(parts: LonLat[][], faded: LonLat[][] = []) {
+    for (const [part, lines] of [
+      ["walked", parts],
+      ["faded", faded],
+    ] as const)
+      this.replace(
+        part,
+        lines
+          .filter(({ length }) => length > 1)
+          .map((points): Line => ({ points, levels: () => BAND })),
+      );
   }
 
   /** Outlines the ways that belong to hikes. */
@@ -143,7 +150,7 @@ export class TrailLayer extends GroundLayer {
     this.replace("pointed", bandOf(hikes));
   }
 
-  private replace(part: "track" | "pointed" | "walked", lines: Line[]) {
+  private replace(part: "track" | "pointed" | "walked" | "faded", lines: Line[]) {
     const { drawn } = this[part];
     if (drawn) this.old.push(drawn.shape);
     this[part] = { lines };
@@ -234,9 +241,10 @@ export class TrailLayer extends GroundLayer {
     const flat = !this.map.terrain;
     const shapes = this.shapesOf(gl, flat);
     const own = [...this.seen(this.track), ...this.seen(this.walked)];
+    const faded = this.seen(this.faded);
     const shown = shownAt(zoom);
     const { strength, reach: fades } = shown ?? { strength: 0, reach: NOWHERE };
-    if (!shown && !own.length) return;
+    if (!shown && !own.length && !faded.length) return;
     const { program } = shapes;
     const { nearZ, farZ } = input;
     // Trails take long to come, so they are asked for before the ground shows.
@@ -249,7 +257,7 @@ export class TrailLayer extends GroundLayer {
 
     const glows = (hikes: Own[]) => (shown ? hikes.flatMap((own) => this.seen(own)) : []);
     const [hikes, pointed] = [glows([...this.hikes.values()]), glows([this.pointed])];
-    shapes.prepare([...places, ...hikes, ...pointed, ...own]);
+    shapes.prepare([...places, ...hikes, ...pointed, ...faded, ...own]);
     gl.useProgram(program.program);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
@@ -296,7 +304,9 @@ export class TrailLayer extends GroundLayer {
     twgl.setUniforms(program, { u_glow: false, u_opacity: strength, u_ramp: this.ramp });
     this.drawn = places;
     drawAll(places, grow(WIDTHS.edge), grow(WIDTHS.line));
-    twgl.setUniforms(program, { u_fades: EVERYWHERE, u_opacity: 1, u_ramp: RAMP });
+    twgl.setUniforms(program, { u_fades: EVERYWHERE, u_opacity: FADED, u_ramp: RAMP });
+    drawAll(faded, 0, OWN_LINE);
+    twgl.setUniforms(program, { u_opacity: 1 });
     drawAll(own, OWN_EDGE, OWN_LINE);
 
     gl.bindVertexArray(null);

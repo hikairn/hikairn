@@ -1,8 +1,9 @@
 import type { LonLat } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import { useEffect } from "react";
-import { useParts } from "../store.ts";
-import { cursorFeature, showOverlay, startsOf, wayFeature } from "./overlay.ts";
+import { isPlanning } from "../planning.ts";
+import { useParts, useStore } from "../store.ts";
+import { cursorFeature, showOverlay, endsOf, wayFeature } from "./overlay.ts";
 import type { TrailLayer } from "./trails/TrailLayer.ts";
 
 const NONE: LonLat[][] = [];
@@ -21,6 +22,7 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
     list,
     outing,
     walks,
+    walk,
   } = useParts(
     "color",
     "hidden",
@@ -33,6 +35,7 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
     "list",
     "outing",
     "walks",
+    "walk",
   );
   useEffect(() => trails.setColor(color, hidden), [trails, color, hidden]);
 
@@ -48,13 +51,21 @@ export function useTrails(map: MapLibre | null, trails: TrailLayer) {
   const outlined = list === "nearby" || !!selection;
   useEffect(() => trails.setHikes(outlined ? hikeTiles : []), [trails, hikeTiles, outlined]);
   useEffect(() => trails.setPointed(pointed), [trails, pointed]);
-  useEffect(
-    () =>
+  useEffect(() => {
+    const linesOf = (isIn: (id: string) => boolean) =>
+      walks.flatMap(({ hike, parts }) => (isIn(hike.id) ? parts : []));
+    if (outing) trails.setWalked(outing.parts.map((part) => part.map(({ at }) => at)));
+    else
       trails.setWalked(
-        outing?.parts.map((part) => part.map(({ at }) => at)) ??
-          walks.flatMap(({ parts }) => parts),
-      ),
-    [trails, outing, walks],
-  );
-  useEffect(() => showOverlay(map, "starts", startsOf(walks)), [map, walks]);
+        linesOf((id) => !walk || id === walk),
+        linesOf((id) => !!walk && id !== walk),
+      );
+  }, [trails, outing, walks, walk]);
+
+  const planning = useStore(isPlanning);
+  const shown = (selection ?? route)?.track;
+  useEffect(() => {
+    const ways = shown ? [shown.points] : walks.map(({ parts }) => parts.flat());
+    showOverlay(map, "ends", endsOf(planning ? [] : ways));
+  }, [map, shown, walks, planning]);
 }

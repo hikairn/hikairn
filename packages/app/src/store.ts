@@ -112,8 +112,10 @@ export interface State {
     at: number | null;
     measure: Measure;
   };
-  /** These walks as the map shows them: their lines, between pauses, and their grade. */
-  walks: { parts: LonLat[][]; grade: number | null }[];
+  /** These walks as the map shows them, with their lines between pauses. */
+  walks: { hike: Saved; parts: LonLat[][] }[];
+  /** The one that is pointed at, in the list or on the map. */
+  walk: string | null;
   units: Units;
   /** Weight of the user in kilograms, to estimate the energy that a walk takes. */
   weight: number;
@@ -311,6 +313,7 @@ export const useStore = create<State>()(
         list: null,
         log: { span: "all", at: null, measure: "distance" },
         walks: [],
+        walk: null,
         units: usualUnits(),
         weight: 70,
         pace: USUAL_PACE,

@@ -35,7 +35,7 @@ import { Pin, PIN, RouteMarkers } from "./RouteMarkers.tsx";
 import { Scale } from "./Scale.tsx";
 import { parksOf } from "./parks.ts";
 import { createStyle, drawIcons } from "./style/index.ts";
-import { legAt, type Target, targetAt } from "./targets.ts";
+import { lineAt, walkAt, type Target, targetAt } from "./targets.ts";
 import { TimeControl } from "./TimeControl.tsx";
 import { TrailLayer } from "./trails/TrailLayer.ts";
 import { useLevel } from "./useLevel.ts";
@@ -126,12 +126,15 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     const state = useStore.getState();
     const { addStop, route } = state;
     const planning = isPlanning(state);
+    const walk = walkAt(target, point, state.walks);
+    if (walk) return void state.openSaved(walk);
     const hit = targetAt(target, point, trails, state, locale) ?? {
       at: lngLat.toArray(),
       hikes: [],
     };
     if (planning) {
-      const leg = hit.stop ? -1 : legAt(target, point, route?.legs ?? []);
+      const legs = route?.legs.map((leg) => leg?.points ?? []) ?? [];
+      const leg = hit.stop ? -1 : lineAt(target, point, legs);
       return void addStop(hit.at, leg < 0 ? undefined : leg);
     }
     setTouched({ ...hit, hikes: hit.hikes.filter(({ id }) => id !== selection?.id) });

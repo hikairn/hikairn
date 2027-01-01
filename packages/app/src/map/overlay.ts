@@ -1,5 +1,5 @@
-import type { LonLat, Track } from "@hikairn/engine";
-import { colorOf, INK, PAPER } from "../colors.ts";
+import { lengthOf, type LonLat, type Track } from "@hikairn/engine";
+import { INK, PAPER } from "../colors.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import type {
   GeoJSONSource,
@@ -9,6 +9,7 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import { PLACES_ZOOM } from "../zooms.ts";
+import { END, START } from "./style/icons.ts";
 import { ARROW, PLACE_ICON, PLACE_SIZE } from "./style/index.ts";
 
 export const collection = (features: Feature[] = []): FeatureCollection => ({
@@ -38,19 +39,25 @@ export const wayFeature = (track: Track | undefined) =>
 export const cursorFeature = (track: Track | undefined, cursor: number | null) =>
   collection(track && cursor !== null ? [pointFeature(track.points[cursor])] : []);
 
-/**
- * Where walks start, in the color of their grade. It tells where they are from so far that their
- * lines are too small.
- */
-export const startsOf = (walks: { parts: LonLat[][]; grade: number | null }[]) =>
+/** A way that ends this close to its start is a loop, in meters. */
+const LOOP = 50;
+/** Signs where some ways start and end. That of the start goes over the other one. */
+export const endsOf = (ways: (readonly number[])[][]) =>
   collection(
-    walks.map(({ parts: [[start]], grade }) => ({
-      ...pointFeature(start),
-      properties: { color: colorOf((grade ?? 0) - 1) },
-    })),
+    ways.flatMap((points) => {
+      const [start, end] = [points[0], points.at(-1)!];
+      const isLoop = lengthOf([start, end] as LonLat[]) < LOOP;
+      const signs = isLoop
+        ? [[START, start] as const]
+        : ([
+            [END, end],
+            [START, start],
+          ] as const);
+      return signs.map(([sign, at]) => ({ ...pointFeature(at), properties: { sign } }));
+    }),
   );
 
-const overlaySources = ["way", "starts", "cursor", "webcams"] as const;
+const overlaySources = ["way", "ends", "cursor", "webcams"] as const;
 /** Points, or the address of a file of them. */
 type Data = FeatureCollection | string;
 /** What is empty is hidden, or the map would load as many tiles of nothing as of the rest. */
@@ -73,15 +80,15 @@ const overlayLayers: LayerSpecification[] = [
     },
   },
   {
-    id: "starts",
-    type: "circle",
-    source: "starts",
-    paint: {
-      "circle-radius": 6,
-      "circle-color": ["get", "color"],
-      "circle-stroke-color": PAPER,
-      "circle-stroke-width": 2,
-      "circle-pitch-alignment": "map",
+    id: "ends",
+    type: "symbol",
+    source: "ends",
+    layout: {
+      "icon-image": ["get", "sign"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 11, 1],
+      "icon-allow-overlap": true,
+      // In the order that they are given.
+      "symbol-z-order": "source",
     },
   },
   {

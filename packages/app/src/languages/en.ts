@@ -196,13 +196,8 @@ const en = {
   previous: "Previous",
   next: "Next",
   measure: "Measure",
-  records: "Records",
+  bestWalk: "Best walk",
   walks: (count: number) => (count === 1 ? "1 walk" : `${count} walks`),
-  best: {
-    day: (value: string) => `Best day: ${value}`,
-    month: (value: string) => `Best month: ${value}`,
-    year: (value: string) => `Best year: ${value}`,
-  },
 
   outingOn: (day: string) => `Walk of ${day}`,
   record: "Record",

@@ -197,13 +197,8 @@ export default {
   previous: "Vorige",
   next: "Volgende",
   measure: "Maat",
-  records: "Records",
+  bestWalk: "Record",
   walks: (count) => (count === 1 ? "1 activiteit" : `${count} activiteiten`),
-  best: {
-    day: (value) => `Beste dag: ${value}`,
-    month: (value) => `Beste maand: ${value}`,
-    year: (value) => `Beste jaar: ${value}`,
-  },
 
   outingOn: (day) => `Tocht van ${day}`,
   record: "Opnemen",

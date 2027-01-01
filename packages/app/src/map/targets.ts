@@ -1,4 +1,4 @@
-import { isSame, type LonLat, radians, rulerAt, type Track } from "@hikairn/engine";
+import { isSame, type LonLat, type Position, radians, rulerAt } from "@hikairn/engine";
 import type { Map as MapLibre } from "maplibre-gl";
 import type { Hike } from "../data/hikes.ts";
 import type { Webcam } from "../data/webcams.ts";
@@ -60,17 +60,29 @@ export function stopAt(map: MapLibre, pointer: Pointer, stops: LonLat[]) {
   return near.length ? closest(near, away) : null;
 }
 
-/** The leg of a route that is touched, or -1. */
-export function legAt(map: MapLibre, pointer: Pointer, legs: (Track | null)[]) {
+/** The line that is touched among some, or -1. */
+export function lineAt(map: MapLibre, pointer: Pointer, lines: (readonly Position[])[]) {
   const place = map.unproject([pointer.x, pointer.y]).toArray() as LonLat;
   const ruler = rulerAt(place);
   const away = awayFrom(map, pointer);
-  return legs.findIndex(
-    (leg) =>
-      leg &&
-      away(ruler.pointOnLine(leg.points as unknown as LonLat[], place).point as LonLat) < CLOSE,
+  return lines.findIndex(
+    (line) =>
+      line.length > 1 &&
+      away(ruler.pointOnLine(line as unknown as LonLat[], place).point as LonLat) < CLOSE,
   );
 }
+
+/** The walk that is touched among those that show together. */
+export const walkAt = (map: MapLibre, pointer: Pointer, walks: State["walks"]) => {
+  const lines = walks.flatMap(({ hike, parts }) => parts.map((line) => ({ hike, line })));
+  return lines[
+    lineAt(
+      map,
+      pointer,
+      lines.map(({ line }) => line),
+    )
+  ]?.hike;
+};
 
 /**
  * What the pointer holds on to, for all that points at the map or touches it. The rule is the same

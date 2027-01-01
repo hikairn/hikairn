@@ -28,15 +28,17 @@ import { SavedRow } from "./SavedRow.tsx";
 function useOnMap(hikes: Saved[]) {
   const walks = useAnswer(async () => {
     const lines = await workshop.outline(hikes.map(({ trace }) => trace));
-    return hikes.map(({ summary }, i) => ({ parts: lines[i], grade: summary.grade }));
+    return hikes.map((hike, i) => ({ hike, parts: lines[i] }));
   }, [hikes.map(({ id, changed }) => `${id}/${changed}`).join()]);
   useEffect(() => {
     if (!walks?.length) return;
     const bounds = boundsOf(walks.flatMap(({ parts }) => parts.flat()));
     useStore.setState({ walks, focus: { bounds, above: true } });
-    return () => void useStore.setState({ walks: [] });
+    return () => void useStore.setState({ walks: [], walk: null });
   }, [walks]);
 }
+
+const point = (walk: string | null) => useStore.setState({ walk });
 
 /** Chooses a month, a year or everything. */
 function PeriodChoice({ activities, from, to }: Period & { activities: Saved[] }) {
@@ -92,6 +94,7 @@ function Statistics({ activities }: { activities: Saved[] }) {
     [activities, span, chosen],
   );
   useOnMap(hikes);
+  const walk = useStore((state) => state.walk);
   if (!activities.length)
     return <p className="px-edge py-4 text-muted-foreground">{t.noneWalked}</p>;
 
@@ -105,13 +108,18 @@ function Statistics({ activities }: { activities: Saved[] }) {
     ascent: format.height,
     hours: format.hours,
   };
+  const units = {
+    distance: format.measures.distance,
+    ascent: format.measures.height,
+    hours: { unit: "h", size: 1 },
+  };
   const inner = ({ month: "day", year: "month", all: "year" } as const)[span];
-  const most = Math.max(...parts.map((part) => part.totals[measure]));
+  const best = hikes.length ? bestOf(hikes, measure) : null;
   return (
     <>
       <div className="grid gap-4 border-b p-edge">
         <PeriodChoice activities={activities} from={from} to={to} />
-        {hikes.length ? (
+        {best ? (
           <>
             <Card>
               <Choice
@@ -122,16 +130,31 @@ function Statistics({ activities }: { activities: Saved[] }) {
                 options={MEASURES.map((name) => [name, names[name]])}
               />
               <Bars
-                highest={most ? t.best[inner](write[measure](most)) : "\u00a0"}
+                unit={units[measure]}
+                write={write[measure]}
                 bars={parts.map((part) => ({
                   value: part.totals[measure],
                   mark: format.brief(part.from, inner),
-                  label: `${format.moment(part.from, inner)}: ${write[measure](part.totals[measure])}`,
+                  name: format.moment(part.from, inner),
                 }))}
                 onOpen={
                   inner === "day" ? undefined : (i) => setLog({ span: inner, at: parts[i].from })
                 }
               />
+              <Button
+                variant="ghost"
+                size="row"
+                className="-mx-2 w-auto"
+                onClick={() => useStore.getState().openSaved(best)}
+              >
+                <span className="mr-auto">
+                  <span className="caption block font-normal">{t.bestWalk}</span>
+                  {best.name}
+                </span>
+                <span className="whitespace-nowrap tabular-nums">
+                  {write[measure](amountOf(best, measure))}
+                </span>
+              </Button>
             </Card>
             <Card title={t.walks(hikes.length)}>
               <AllFigures summary={totals} walked />
@@ -144,35 +167,17 @@ function Statistics({ activities }: { activities: Saved[] }) {
       <ul>
         {hikes.map((hike) => (
           <li key={hike.id}>
-            <SavedRow hike={hike} />
+            <SavedRow
+              hike={hike}
+              data-pointed={hike.id === walk || undefined}
+              onPointerEnter={() => point(hike.id)}
+              onPointerLeave={() => point(null)}
+              onFocus={() => point(hike.id)}
+              onBlur={() => point(null)}
+            />
           </li>
         ))}
       </ul>
-      {hikes.length > 1 && (
-        <div className="p-edge">
-          <Card title={t.records}>
-            <div className="-mx-2">
-              {MEASURES.map((name) => {
-                const best = bestOf(hikes, name);
-                return (
-                  <Button
-                    key={name}
-                    variant="ghost"
-                    size="row"
-                    onClick={() => useStore.getState().openSaved(best)}
-                  >
-                    <span className="mr-auto">
-                      {names[name]}
-                      <span className="caption block font-normal">{best.name}</span>
-                    </span>
-                    <span className="tabular-nums">{write[name](amountOf(best, name))}</span>
-                  </Button>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
-      )}
     </>
   );
 }

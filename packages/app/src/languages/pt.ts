@@ -197,13 +197,8 @@ export default {
   previous: "Anterior",
   next: "Seguinte",
   measure: "Medida",
-  records: "Recordes",
+  bestWalk: "Recorde",
   walks: (count) => (count === 1 ? "1 saída" : `${count} saídas`),
-  best: {
-    day: (value) => `Melhor dia: ${value}`,
-    month: (value) => `Melhor mês: ${value}`,
-    year: (value) => `Melhor ano: ${value}`,
-  },
 
   outingOn: (day) => `Saída de ${day}`,
   record: "Gravar",
