@@ -33,11 +33,8 @@ export function useBack(isOpen: boolean, close: () => void) {
 let panels = 0;
 export const isPanelOpen = () => panels > 0;
 
-/**
- * Whether a menu or a small panel is open, for one that opens by itself as for one that is told to.
- * One that `stays` is not closed by a touch of the map.
- */
-export function useOpen(given?: boolean, onChange?: (open: boolean) => void, stays = false) {
+/** Whether a menu or a small panel is open, for one that opens by itself as for one that is told to. */
+export function useOpen(given?: boolean, onChange?: (open: boolean) => void) {
   const [own, setOwn] = useState(false);
   const isOpen = given ?? own;
   const change = (value: boolean) => {
@@ -46,11 +43,11 @@ export function useOpen(given?: boolean, onChange?: (open: boolean) => void, sta
   };
   useBack(isOpen, () => change(false));
   useEffect(() => {
-    if (!isOpen || stays) return;
+    if (!isOpen) return;
     panels++;
     return () => {
       panels--;
     };
-  }, [isOpen, stays]);
+  }, [isOpen]);
   return [isOpen, change] as const;
 }

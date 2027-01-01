@@ -18,10 +18,9 @@ const APART = 8;
 function Popover({
   open,
   onOpenChange,
-  stays,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Root> & { stays?: boolean }) {
-  const [isOpen, setOpen] = useOpen(open, onOpenChange, stays);
+}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const [isOpen, setOpen] = useOpen(open, onOpenChange);
   return <PopoverPrimitive.Root open={isOpen} onOpenChange={setOpen} {...props} />;
 }
 

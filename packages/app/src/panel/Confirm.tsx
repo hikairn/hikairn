@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { Collapsible } from "radix-ui";
-import type { ReactElement } from "react";
-import { useOpen } from "../back.ts";
+import { type ReactElement, useState } from "react";
+import { useBack } from "../back.ts";
 import { useI18n } from "../i18n.ts";
 import { Button } from "../ui/button.tsx";
 
@@ -21,8 +21,8 @@ export function Confirm({
   onConfirm: () => void;
 }) {
   const { t } = useI18n();
-  // It is a part of the page, so the map can still be touched.
-  const [isOpen, setOpen] = useOpen(undefined, undefined, true);
+  const [isOpen, setOpen] = useState(false);
+  useBack(isOpen, () => setOpen(false));
   return (
     <Collapsible.Root className="contents" open={isOpen} onOpenChange={setOpen}>
       <Collapsible.Trigger

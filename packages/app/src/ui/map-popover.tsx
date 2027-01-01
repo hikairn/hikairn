@@ -43,7 +43,6 @@ export const MapPopover = ({ icon, label, on, onSwitch, title, children }: Props
   <Flyout
     beside
     label={label}
-    stays
     onOpenChange={(open) => {
       if (open && !on) onSwitch(true);
     }}
