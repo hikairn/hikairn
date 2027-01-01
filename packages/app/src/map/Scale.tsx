@@ -5,8 +5,8 @@ import { useSyncExternalStore } from "react";
 import { useStore } from "../store.ts";
 import { measuresOf, type Units } from "../units.ts";
 
-/** Widest that the bar gets, in pixels. */
-const WIDEST = 100;
+/** Widest that the bar gets, in pixels. It gets half as wide, where `1000 km` has to fit. */
+const WIDEST = 120;
 /** First digits of the lengths that it shows. */
 const ROUND = [5, 3, 2, 1];
 

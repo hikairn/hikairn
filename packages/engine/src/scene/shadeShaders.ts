@@ -31,8 +31,10 @@ vec2 insideOf(float pixels) {
 }
 
 vec3 sunHere(vec2 place) {
-  return u_usualSun == vec3(0.0) ? sunAt(place)
-    : normalize(mix(u_usualSun, u_southernSun, (place.y - u_tile.y) / u_tile.z));
+  if (u_usualSun == vec3(0.0)) return sunAt(place);
+  vec2 side = mix(u_usualSun.xy, u_southernSun.xy, (place.y - u_tile.y) / u_tile.z);
+  // It is as high everywhere, even in a piece that holds both poles.
+  return vec3(normalize(side) * length(u_usualSun.xy), u_usualSun.z);
 }
 
 /** Highest ground around, in meters. */

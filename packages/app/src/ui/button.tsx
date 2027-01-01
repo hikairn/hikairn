@@ -8,10 +8,9 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline:
-          "border bg-background hover:bg-muted hover:text-foreground dark:bg-border/30 dark:hover:bg-border/50",
+        outline: "border bg-background hover:bg-muted hover:text-foreground dark:bg-border/30",
         secondary: "bg-muted text-foreground hover:bg-muted/80",
-        ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
+        ghost: "hover:bg-muted hover:text-foreground",
         link: "link text-primary",
         floating: "floating hover:bg-muted aria-pressed:bg-selected aria-expanded:bg-selected",
       },

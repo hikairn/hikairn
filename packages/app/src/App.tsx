@@ -271,8 +271,9 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
             >
               <Status
                 className={cn(
-                  "px-side md:row-2 md:self-end",
-                  isOpen ? "max-md:*:mb-2 md:col-[2/-1]" : "md:col-[1/-1]",
+                  "px-side before:flex-1 after:flex-1 md:col-[1/-1] md:row-2 md:self-end",
+                  // In the middle of the map, unless the panel reaches there.
+                  isOpen && "max-md:*:mb-2 md:before:min-w-(--panel)",
                 )}
               />
               {!walk && <Panel panel={cells.panel} />}
