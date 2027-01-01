@@ -73,7 +73,7 @@ export function ReceptionControl() {
       <Gradients
         scales={[
           {
-            look: { background: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` },
+            look: { backgroundImage: `linear-gradient(to right, transparent, ${RECEPTION_COLOR})` },
             marks: SCALE.map(({ chance, at }) => ({ at, label: format.percent(chance) })),
           },
         ]}
