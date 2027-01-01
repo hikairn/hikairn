@@ -11,14 +11,13 @@ import { Level } from "../Level.tsx";
 import { SendPlace } from "../SendPlace.tsx";
 import { useParts } from "../store.ts";
 import { Button, buttonVariants } from "../ui/button.tsx";
-import { covers } from "../ui/room.ts";
 import { useAnswer } from "../useAnswer.ts";
 import { type Cells, clearance } from "./cells.ts";
 import { Figure } from "./Figure.tsx";
 import { LayerFigures } from "./LayerFigures.tsx";
 import { type Target, titleOf } from "./targets.ts";
 
-/** Pixels to the right side of the map. The buttons there give their room. */
+/** Pixels to the right side of the map. It goes over the buttons there. */
 const SIDE = 12;
 
 /**
@@ -70,7 +69,6 @@ export function PointPopup({
       .setDOMContent(content)
       .addTo(map);
     const frame = popup.getElement();
-    const uncover = covers(frame.querySelector(".maplibregl-popup-content"));
     // The bars would cover its end where the screen is short, as when a phone turns.
     const resized = new ResizeObserver(() => {
       const clear = { ...clearance(map, cells), right: SIDE };
@@ -96,7 +94,6 @@ export function PointPopup({
       show([]);
       document.removeEventListener("keydown", escape);
       resized.disconnect();
-      uncover?.();
       popup.remove();
     };
   }, []);

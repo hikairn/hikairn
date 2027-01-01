@@ -1,6 +1,5 @@
 import { cn } from "cn";
 import { type ComponentProps, type ReactNode, useRef } from "react";
-import { covers } from "./room.ts";
 
 /** What a message looks like, for a text as for a button. */
 export const MESSAGE =
@@ -17,19 +16,13 @@ export function MessagePlace({ children, className, ...props }: ComponentProps<"
     <div
       role="status"
       className={cn(
-        "flex justify-center transition-[opacity,visibility]",
+        "z-panel flex justify-center transition-[opacity,visibility]",
         !children && "invisible opacity-0",
         className,
       )}
       {...props}
     >
-      <div ref={covers}>
-        {typeof last.current === "string" ? (
-          <p className={MESSAGE}>{last.current}</p>
-        ) : (
-          last.current
-        )}
-      </div>
+      {typeof last.current === "string" ? <p className={MESSAGE}>{last.current}</p> : last.current}
     </div>
   );
 }

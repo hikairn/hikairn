@@ -1,6 +1,8 @@
 import type { Map as MapLibre, PaddingOptions } from "maplibre-gl";
 import type { RefObject } from "react";
-import { BESIDE_MAP } from "../panel/Sheet.tsx";
+
+/** Share of the room under the search that a panel takes on phones, to be read along with the map. */
+export const BESIDE_MAP = 0.45;
 
 /** Buttons in one block, which look like those of MapLibre. */
 export const BLOCK = "maplibregl-ctrl maplibregl-ctrl-group";

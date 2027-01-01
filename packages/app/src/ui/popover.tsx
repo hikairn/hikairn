@@ -2,7 +2,6 @@ import { cn } from "cn";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 import { useOpen } from "../back.ts";
-import { covers } from "./room.ts";
 
 /**
  * Name of the part of the map that panels stay in, for them never to hide the search over it, nor
@@ -77,12 +76,10 @@ function Panel({ className, align = "start", beside, ...props }: PanelProps) {
       sideOffset={APART}
       collisionBoundary={document.getElementById(beside ? STAGE : VIEW)}
       className={cn(
-        "floating z-10 max-h-(--radix-popover-content-available-height) max-md:max-h-[min(var(--radix-popover-content-available-height),58dvh)] max-w-[calc(100vw-2*var(--spacing-side))] overflow-y-auto overscroll-contain p-edge text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "floating z-menu max-h-(--radix-popover-content-available-height) max-md:max-h-[min(var(--radix-popover-content-available-height),58dvh)] max-w-[calc(100vw-2*var(--spacing-side))] overflow-y-auto overscroll-contain p-edge text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className,
       )}
       {...props}
-      // The library gives an empty one above.
-      ref={covers}
     />
   );
 }

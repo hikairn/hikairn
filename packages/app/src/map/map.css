@@ -93,6 +93,9 @@
   }
 }
 
+.maplibregl-popup {
+  z-index: var(--z-index-popup);
+}
 .maplibregl-popup-content {
   overflow-y: auto;
   padding: var(--spacing-edge);

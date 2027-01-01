@@ -5,7 +5,6 @@ import { useI18n } from "../i18n.ts";
 import { Logo } from "../Logo.tsx";
 import { useStore } from "../store.ts";
 import { Button } from "../ui/button.tsx";
-import { covers } from "../ui/room.ts";
 import { Input } from "../ui/input.tsx";
 import { useAnswer } from "../useAnswer.ts";
 
@@ -53,10 +52,7 @@ export function Search() {
         onChange={(event) => setQuery(event.target.value)}
       />
       {(message || !!places?.length) && (
-        <div
-          ref={covers}
-          className="floating absolute inset-x-0 top-12 z-2 animate-in fade-in max-h-[calc(100dvh-3rem-2*var(--spacing-side))] overflow-y-auto border p-1"
-        >
+        <div className="floating absolute inset-x-0 top-12 z-menu animate-in fade-in max-h-[calc(100dvh-3rem-2*var(--spacing-side))] overflow-y-auto border p-1">
           {message && <p className="p-2 text-muted-foreground">{message}</p>}
           {places?.map((place) => (
             <Button

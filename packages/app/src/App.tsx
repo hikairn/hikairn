@@ -37,7 +37,6 @@ import { Button } from "./ui/button.tsx";
 import { Dot } from "./ui/dot.tsx";
 import { STAGE, TOOLS, VIEW } from "./ui/popover.tsx";
 import { MessagePlace } from "./ui/message.tsx";
-import { givesRoom } from "./ui/room.ts";
 import { useOuting, useRecord, useWalk } from "./useOuting.ts";
 
 const Saved = later(async () => (await import("./panel/Saved.tsx")).Saved);
@@ -66,9 +65,8 @@ function Places({ bar }: { bar?: boolean }) {
     : ({ variant: "floating", className: "" } as const);
   const place = (name: NonNullable<State["list"]>, label: string, icon: ReactNode) => (
     <Button
-      ref={givesRoom}
       {...look}
-      className={cn("relative gives-room", look.className)}
+      className={cn("relative", look.className)}
       aria-expanded={list === name && !selection}
       onClick={() => toggleList(name)}
     >
@@ -108,7 +106,7 @@ function Loading() {
     <div
       role="progressbar"
       aria-label={t.loading}
-      className="pointer-events-none absolute inset-x-0 top-0 z-2 animate-in fade-in delay-200 fill-mode-backwards"
+      className="pointer-events-none absolute inset-x-0 top-0 z-menu animate-in fade-in delay-200 fill-mode-backwards"
     >
       <div className="loading h-1 [--moving:var(--foreground)] [--still:transparent]" />
     </div>
@@ -189,7 +187,6 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
     view: useRef(null),
     panel: useRef(null),
   };
-  useEffect(() => givesRoom(cells.tools.current), []);
   const i18n = useMemo(() => ({ locale, t, format: formatter(locale, units) }), [locale, t, units]);
   return (
     <I18n value={i18n}>
@@ -199,9 +196,9 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
         </Suspense>
       )}
       <div className="flex h-dvh flex-col overflow-hidden md:phone:flex-row-reverse">
-        <div className="relative min-h-0 min-w-0 flex-1">
+        <div className="relative isolate min-h-0 min-w-0 flex-1">
           <HikeMap key={maps} cells={cells} onRestored={anotherMap} />
-          <div className="group pointer-events-none absolute inset-0 z-1 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[minmax(0,var(--panel))_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']">
+          <div className="group pointer-events-none absolute inset-0 grid gap-apart p-side [&_.floating]:pointer-events-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto] max-md:[grid-template-areas:'search_tools'_'bar_tools'_'view_tools'_'foot_foot'] md:grid-cols-[minmax(0,var(--panel))_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)_auto] md:[grid-template-areas:'search_middle_tools'_'panel_middle_tools'_'foot_foot_foot']">
             <div id={STAGE} className="col-[1/-1] row-[2/-2] md:phone:row-[2/-1]" />
             {!walk && <Search />}
             {/* A walk leaves the room of the search and of the panel. */}
@@ -240,8 +237,7 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
             <div
               ref={cells.tools}
               id={TOOLS}
-              data-parts
-              className="*:gives-room flex min-h-0 flex-col flex-wrap-reverse content-start gap-apart [grid-area:tools] md:phone:row-end-[-1] md:phone:mb-8 md:phone:w-22"
+              className="flex min-h-0 flex-col flex-wrap-reverse content-start gap-apart [grid-area:tools] md:phone:row-end-[-1] md:phone:mb-8 md:phone:w-22"
             >
               <div className={BLOCK}>
                 <Account />
@@ -256,19 +252,17 @@ function Everything({ locale, strings }: { locale: Locale; strings: Promise<Stri
                */}
               <div className="flex gap-apart max-md:flex-col-reverse md:items-end md:justify-between">
                 {!walk && (
-                  <div ref={givesRoom} className="gives-room min-w-0">
+                  <div className="min-w-0">
                     <MapOptions />
                   </div>
                 )}
-                <div ref={givesRoom} className="gives-room ml-auto shrink-0">
-                  <div ref={cells.credits} className="flex items-center gap-apart" />
-                </div>
+                <div ref={cells.credits} className="ml-auto flex shrink-0 items-center gap-apart" />
               </div>
             </div>
             {/* On phones, it goes over all that is under the search. */}
             <div
               ref={cells.panel}
-              className="z-1 flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel] md:phone:row-end-[-1]"
+              className="z-panel flex min-h-0 flex-col max-md:col-span-full max-md:row-[3/-1] max-md:-mx-side max-md:-mb-side max-md:justify-end md:[grid-area:panel] md:phone:row-end-[-1]"
             >
               {/* On phones, a message goes over what is open. */}
               {open && !walk && <Status className="mb-2 md:hidden" />}

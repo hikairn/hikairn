@@ -71,6 +71,14 @@
   --text-xl--line-height: 1.25;
 }
 
+/* What goes over what, from the lowest. The map and then the buttons are under all of these. What
+   opens covers the rest, and nothing makes room for it. */
+@theme static {
+  --z-index-popup: 1;
+  --z-index-panel: 2;
+  --z-index-menu: 3;
+}
+
 @theme inline {
   --font-sans: var(--font-body);
   --color-background: var(--background);
@@ -139,15 +147,6 @@
 @utility gives-way {
   &:has([data-question]) > :not([data-question], :has([data-question]), [data-head]) {
     display: none;
-  }
-}
-
-/* What a panel covers fades as panels do, and keeps its place for the map not to move. See `room`. */
-@utility gives-room {
-  @apply transition-[opacity,visibility];
-  &[data-covered] {
-    visibility: hidden;
-    opacity: 0;
   }
 }
 

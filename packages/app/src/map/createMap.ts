@@ -18,7 +18,6 @@ import { RELIEF_TILES } from "../data/sources.ts";
 import { INK, OWN_COLOR, PAPER } from "../colors.ts";
 import { SOURCES } from "../legal.ts";
 import { measuresOf, type Units } from "../units.ts";
-import { givesRoom } from "../ui/room.ts";
 import { CONTOUR_RELIEF, CONTOURS } from "./contours.ts";
 import { addLocate } from "./locate.ts";
 import { adapt, hang, keepDetail } from "./maplibre/index.ts";
@@ -198,9 +197,6 @@ export function createMap({
     new AttributionControl({ compact: true, customAttribution: [...CREDITS, legal] }),
     credits,
   );
-  const text = sources.querySelector(".maplibregl-ctrl-attrib-inner")!;
-  text.classList.add("gives-room");
-  map.once("remove", givesRoom(text)!);
   // The credits are read once, then fold behind their button.
   let folding: ReturnType<typeof setTimeout>;
   shown.then(() => {

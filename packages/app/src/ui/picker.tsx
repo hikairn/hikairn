@@ -45,7 +45,7 @@ export function Picker<Value extends string>({
         <Select.Content
           position="popper"
           sideOffset={4}
-          className="z-50 min-w-(--radix-select-trigger-width) rounded-md border bg-background p-1 text-foreground shadow-md data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
+          className="z-menu min-w-(--radix-select-trigger-width) rounded-md border bg-background p-1 text-foreground shadow-md data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
           <Select.Viewport>
             {options.map((option) => (

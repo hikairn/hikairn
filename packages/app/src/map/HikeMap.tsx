@@ -50,8 +50,6 @@ const createBox = (className = "") => Object.assign(document.createElement("div"
 const HOVERS = matchMedia("(hover: hover)").matches;
 /** Places of the colors laid on the ground, from the first one to the one above. */
 const [PARKS, RECEPTION] = [0, 1];
-/** How long a panel keeps its height before what the map shows is told again, in milliseconds. */
-const SETTLED = 100;
 /** Closest that the map gets to show an area. */
 const CLOSEST = 16;
 
@@ -89,20 +87,31 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   const [sent] = useState(() => readLink(location.hash));
   const [linked] = useState(() => readHikeLink(location.hash));
   const [touched, setTouched] = useState<Target | null>(sent && { ...sent, hikes: [] });
-  const { painted, networks, hidden, layer, steep, list, selection, focus, moment, outing, units } =
-    useParts(
-      "painted",
-      "networks",
-      "hidden",
-      "layer",
-      "steep",
-      "list",
-      "selection",
-      "focus",
-      "moment",
-      "outing",
-      "units",
-    );
+  const {
+    painted,
+    networks,
+    hidden,
+    layer,
+    steep,
+    panelHeight,
+    selection,
+    focus,
+    moment,
+    outing,
+    units,
+  } = useParts(
+    "painted",
+    "networks",
+    "hidden",
+    "layer",
+    "steep",
+    "panelHeight",
+    "selection",
+    "focus",
+    "moment",
+    "outing",
+    "units",
+  );
   const level = useLevel(map);
   const scene = level ? plane : relief;
   const layers = useEffectEvent(() => [[trails, "way"] as const, [scene, trails.id] as const]);
@@ -224,20 +233,9 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
     const report = () =>
       useStore.getState().moveTo(areaOf(map, clearance(map, cells)), map.getZoom());
     report();
-    let settling: ReturnType<typeof setTimeout>;
-    const watch = new ResizeObserver(() => {
-      clearTimeout(settling);
-      settling = setTimeout(report, SETTLED);
-    });
-    for (const cell of [cells.view.current, cells.panel.current!.lastElementChild])
-      if (cell) watch.observe(cell);
     map.on("moveend", report);
-    return () => {
-      clearTimeout(settling);
-      watch.disconnect();
-      map.off("moveend", report);
-    };
-  }, [map, list, selection]);
+    return () => void map.off("moveend", report);
+  }, [map, panelHeight]);
 
   useEffect(() => {
     if (!map || !focus) return;
@@ -257,7 +255,7 @@ export function HikeMap({ cells, onRestored }: { cells: Cells; onRestored: () =>
   return (
     <>
       <div
-        className="absolute! inset-0 isolate"
+        className="absolute! inset-0"
         ref={container}
         onPointerDownCapture={() => {
           closing.current = isPanelOpen();

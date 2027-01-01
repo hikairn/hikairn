@@ -52,7 +52,7 @@ export function MapPointer({ map, trails }: { map: MapLibre; trails: TrailLayer 
   const { place, stop } = found;
   const more = found.hikes.length - NAMED;
   return (
-    <div className="pointer-events-none absolute z-1" style={{ left: found.x, top: found.y }}>
+    <div className="pointer-events-none absolute" style={{ left: found.x, top: found.y }}>
       <span
         className={cn(
           "absolute -translate-1/2 rounded-full border-3 border-foreground",

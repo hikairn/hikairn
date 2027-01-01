@@ -4,15 +4,15 @@ import {
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { useI18n } from "../i18n.ts";
-import { covers, givesRoom } from "../ui/room.ts";
+import { BESIDE_MAP } from "../map/cells.ts";
+import { useStore } from "../store.ts";
 
-/** Share of the room under the search that it takes on phones, to be read along with the map. */
-export const BESIDE_MAP = 0.45;
 /** Shares that it settles at: its head alone, whatever that takes, along with the map, or all. */
 const STOPS = [0, BESIDE_MAP, 1];
 const [HEAD, USUAL] = [0, 1];
@@ -46,10 +46,26 @@ export function Sheet({
   const [head, setHead] = useState(0);
   const pull = useRef({ from: 0, share: 0, moved: false });
 
-  useLayoutEffect(() => {
-    const leave = [covers(sheet.current), givesRoom(sheet.current)];
-    return () => leave.forEach((done) => done?.());
-  }, []);
+  // As the map does, it tells where it is once it has moved, not on the way.
+  const isHeld = pulled !== null;
+  useEffect(() => {
+    if (isHeld) return;
+    const panel = sheet.current!;
+    const settle = () => {
+      const isMoving = panel
+        .getAnimations()
+        .some((one) => one instanceof CSSTransition && one.transitionProperty === "max-height");
+      if (!isMoving) useStore.setState({ panelHeight: panel.offsetHeight });
+    };
+    const watch = new ResizeObserver(settle);
+    watch.observe(panel);
+    panel.addEventListener("transitionend", settle);
+    return () => {
+      watch.disconnect();
+      panel.removeEventListener("transitionend", settle);
+    };
+  }, [isHeld]);
+  useEffect(() => () => void useStore.setState({ panelHeight: 0 }), []);
 
   // The head changes with what is open, which can come later, and with what it tells.
   useLayoutEffect(() => {
@@ -92,8 +108,8 @@ export function Sheet({
       ref={sheet}
       style={{ "--height": `max(${head}px, ${(pulled ?? STOPS[stop]) * 100}%)` } as CSSProperties}
       className={cn(
-        "floating gives-room flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none",
-        pulled === null && "transition-[max-height,opacity,visibility]!",
+        "floating flex max-h-full animate-in flex-col fade-in overflow-hidden max-md:max-h-(--height) max-md:rounded-b-none",
+        !isHeld && "transition-[max-height]!",
       )}
     >
       {/* The head goes up under it: its buttons are taller than what shows of them. */}
@@ -113,7 +129,7 @@ export function Sheet({
         key={name}
         className={cn(
           "overscroll-contain",
-          STOPS[stop] || pulled !== null
+          STOPS[stop] || isHeld
             ? "overflow-y-auto"
             : "overflow-hidden max-md:touch-none md:overflow-y-auto",
         )}

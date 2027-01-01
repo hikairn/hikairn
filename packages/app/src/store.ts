@@ -154,6 +154,8 @@ export interface State {
   /** Center of the view, once the map is there. */
   center: LonLat | null;
   zoom: number;
+  /** What the panel takes once it is at rest, in pixels. What the map shows is told again then. */
+  panelHeight: number;
   /** It stays, with its line on the map, while something else is looked at. */
   route: Route | null;
   /** The route before each change. */
@@ -347,6 +349,7 @@ export const useStore = create<State>()(
         area: [],
         center: null,
         zoom: 0,
+        panelHeight: 0,
         position: null,
         outing: null,
         hikes: null,
